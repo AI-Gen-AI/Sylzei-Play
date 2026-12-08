@@ -6,6 +6,39 @@ export function evaluateCausalDagR2(
   orderedStepIds: string[]
 ): RubricEvaluationResult {
   const validNodeIds = new Set(params.nodes.map((n) => n.id));
+  if (validNodeIds.size !== params.nodes.length) {
+    return { outcomeBand: "INSUFFICIENT", criteriaSatisfied: [], diagnosticCodes: ["INVALID_CAUSAL_GRAPH"] };
+  }
+
+  // Validate the entire graph, not just the steps the learner happened to select.
+  const adjacency = new Map<string, string[]>();
+  const incoming = new Map<string, number>();
+  for (const id of validNodeIds) {
+    adjacency.set(id, []);
+    incoming.set(id, 0);
+  }
+  for (const { fromPrecondition, toStep } of params.edges) {
+    if (!validNodeIds.has(fromPrecondition) || !validNodeIds.has(toStep)) {
+      return { outcomeBand: "INSUFFICIENT", criteriaSatisfied: [], diagnosticCodes: ["INVALID_CAUSAL_GRAPH"] };
+    }
+    adjacency.get(fromPrecondition)!.push(toStep);
+    incoming.set(toStep, incoming.get(toStep)! + 1);
+  }
+  const ready = [...validNodeIds].filter(id => incoming.get(id) === 0);
+  let visited = 0;
+  while (ready.length > 0) {
+    const id = ready.pop()!;
+    visited += 1;
+    for (const successor of adjacency.get(id)!) {
+      const remaining = incoming.get(successor)! - 1;
+      incoming.set(successor, remaining);
+      if (remaining === 0) ready.push(successor);
+    }
+  }
+  if (visited !== validNodeIds.size) {
+    return { outcomeBand: "INSUFFICIENT", criteriaSatisfied: [], diagnosticCodes: ["INVALID_CAUSAL_GRAPH"] };
+  }
+
   const forbiddenSet = new Set(params.forbiddenSteps);
   const seen = new Set<string>();
   const positionById = new Map<string, number>();
