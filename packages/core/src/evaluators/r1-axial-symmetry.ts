@@ -134,6 +134,22 @@ export function evaluateAxialSymmetryR1(
   }
 
   const lockedCells = new Set(params.lockedReferencePieces.map((p) => cellKey(p.x, p.y)));
+  // Empty or duplicate reference geometry cannot establish a learning outcome.
+  if (
+    lockedCells.size === 0 ||
+    lockedCells.size !== params.lockedReferencePieces.length ||
+    params.lockedReferencePieces.some(p =>
+      !Number.isInteger(p.x) || !Number.isInteger(p.y) ||
+      p.x < 0 || p.x >= params.gridWidth || p.y < 0 || p.y >= params.gridHeight
+    )
+  ) {
+    return {
+      outcomeBand: "INSUFFICIENT",
+      criteriaSatisfied: [],
+      diagnosticCodes: ["UNSOLVABLE_VARIANT_GEOMETRY"],
+    };
+  }
+
   const placedMap = new Map<string, GridPiece>();
   const diagnosticCodes = new Set<string>();
 
