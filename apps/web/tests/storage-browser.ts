@@ -1,3 +1,4 @@
+import {playUiCases} from "./play-ui-browser";
 import * as storage from "../src/storage/db";
 import {SaveSlotSchema,VariantAttemptLedgerSchema} from "@sylzei/content-schemas";
 import type {SaveSlot} from "@sylzei/content-schemas";
@@ -135,5 +136,6 @@ await test("WBS 3.2.3.01: a same-slot full restore preserves pending presentatio
  await importSlotBackupSafely(backup,"slot_1");
  equal(await snapshot(),before,"full restore changed data");
 });
+await playUiCases(test);
 await db.delete();
 (window as any).__sylzeiStorageTests={tests};

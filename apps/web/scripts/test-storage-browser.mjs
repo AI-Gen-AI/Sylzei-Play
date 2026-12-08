@@ -55,7 +55,7 @@ try {
   });
   await call("Runtime.enable");
   let result;
-  for(let i=0;i<150;i++){
+  for(let i=0;i<450;i++){
     const reply=await call("Runtime.evaluate",{expression:"JSON.stringify(window.__sylzeiStorageTests ?? null)",returnByValue:true});
     result=JSON.parse(reply.result?.value??"null");
     if(result)break;
