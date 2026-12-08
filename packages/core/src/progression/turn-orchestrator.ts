@@ -7,7 +7,7 @@ import type {
 } from "../contracts.js";
 import { evaluateAxialSymmetryR1 } from "../evaluators/r1-axial-symmetry.js";
 import { evaluateCausalDagR2 } from "../evaluators/r2-causal-dag.js";
-import { deriveVerifiedIsomorphicVariant } from "../variants/isomorphic-deriver.js";
+import { computeAxialSemanticHash, deriveVerifiedIsomorphicVariant } from "../variants/isomorphic-deriver.js";
 import { advanceCompetencyProgress } from "./competency-engine.js";
 import {
   classifyEvidenceRole,
@@ -160,9 +160,29 @@ export function resolveChallengeTurn(input: EvaluationSubmissionInput): CoreTurn
           .map((l) => l.semanticGroup),
       ]);
 
+      const sameContext = (cand: ChallengeVariant) =>
+        cand.challengeId === input.variant.challengeId &&
+        cand.competencyId === input.variant.competencyId &&
+        cand.intendedRole === input.variant.intendedRole &&
+        cand.mechanic.mechanicType === input.variant.mechanic.mechanicType;
+      // Do not reissue the same construction under a different authored ID/group.
+      const constructionShape = (v: ChallengeVariant) =>
+        v.mechanic.mechanicType === "R1_AXIAL_SYMMETRY" &&
+        v.mechanic.subMode === "CONSTRUCT_MIRROR"
+          ? computeAxialSemanticHash(v.mechanic) : null;
+      const usedShapes = new Set<string>();
+      for (const v of [input.variant, ...input.availablePoolVariants]) {
+        if (!sameContext(v)) continue;
+        if (v.id !== input.variant.id &&
+            !mergedLedgers[v.id]?.everRevealedA2 &&
+            !usedSemanticGroups.has(v.semanticGroup)) continue;
+        const shape = constructionShape(v);
+        if (shape !== null) usedShapes.add(shape);
+      }
       const unrevealedStatic = input.availablePoolVariants.find((cand) => {
-        if (cand.id === input.variant.id) return false;
-        if (cand.intendedRole !== input.variant.intendedRole) return false;
+        if (cand.id === input.variant.id || !sameContext(cand)) return false;
+        const shape = constructionShape(cand);
+        if (shape !== null && usedShapes.has(shape)) return false;
         const l = mergedLedgers[cand.id];
         if (l?.everRevealedA2) return false;
         return !usedSemanticGroups.has(cand.semanticGroup);
@@ -175,15 +195,25 @@ export function resolveChallengeTurn(input: EvaluationSubmissionInput): CoreTurn
           isDerivedIsomorphic: false,
         };
       } else {
-        const template =
-          input.availablePoolVariants.find(
-            (v) => v.isDerivableTemplate && v.intendedRole === input.variant.intendedRole
-          ) ?? input.variant;
-        const derived = deriveVerifiedIsomorphicVariant(
-          template,
-          workingLedger.totalSubmissions,
-          usedSemanticGroups
-        );
+        // A derived variant must not recycle a known static or persisted identifier.
+        const excludedIds = new Set([
+          input.variant.id,
+          ...input.availablePoolVariants.map(v => v.id),
+          ...Object.keys(mergedLedgers),
+        ]);
+        for (const v of [input.variant, ...input.availablePoolVariants]) {
+          if (sameContext(v) && v.mechanic.mechanicType === "R1_AXIAL_SYMMETRY") {
+            usedSemanticGroups.add(`derived_${computeAxialSemanticHash(v.mechanic)}`);
+          }
+        }
+        let derived: ChallengeVariant | null = null;
+        for (const template of input.availablePoolVariants) {
+          if (!sameContext(template) || !template.isDerivableTemplate) continue;
+          derived = deriveVerifiedIsomorphicVariant(
+            template, workingLedger.totalSubmissions, usedSemanticGroups, excludedIds
+          );
+          if (derived) break;
+        }
         nextVariantRecommendation = derived
           ? {
               kind: "OFFER_FRESH_VARIANT",
