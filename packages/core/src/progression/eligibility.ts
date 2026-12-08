@@ -45,6 +45,7 @@ export function recordAssistanceOnLedger(
     ...ledger,
     lastAttemptSessionId: sessionId,
     activeRunMaxAssistance: nextActive,
+    activeRunFailedSubmissions: isNewSession ? 0 : ledger.activeRunFailedSubmissions,
     everRevealedA2: ledger.everRevealedA2 || becomesA2,
     firstRevealSource:
       !ledger.everRevealedA2 && becomesA2 ? source : ledger.firstRevealSource,
@@ -99,6 +100,11 @@ export function classifyEvidenceRole(params: {
   }
 
   if (variant.intendedRole === "TRUE_TRANSFER") {
+    // A construction or diagnostic exercise is not a real R1 transfer.
+    if (variant.mechanic.mechanicType === "R1_AXIAL_SYMMETRY" &&
+        variant.mechanic.subMode !== "RESONATOR_EQUILIBRIUM") {
+      return "PRACTICE";
+    }
     return "TRUE_TRANSFER";
   }
 
