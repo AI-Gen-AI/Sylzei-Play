@@ -1,0 +1,156 @@
+{
+  "scope": "Private internal web preview, no publication authorized",
+  "sources": "SYL-CANON-01 v1.7 and SYL-PLAY-12 v0.2; originals preserved outside repo",
+  "notes": [
+    "Character crops are not final animation assets or new canon.",
+    "No generative alterations.",
+    "Full Nova concept board contains superseded names: use current canonical stage names.",
+    "Media clips, clean sprites and rights review remain pending."
+  ],
+  "assets": [
+    {
+      "referenceId": "SYL-MARCA-01",
+      "sourceName": "SYL-MARCA-01_Logotipo_Principal_APROBADO.png",
+      "sourceDriveUrl": "https://drive.google.com/file/d/1-3Cl5KWCGtfk803gK44AsAQmC9MGncJ5/view",
+      "sourceSha256": "c391158de9693047ab5b2c8c5eee8f96627a11cc5dc6cd42019b3f98c1145bb7",
+      "publicPath": "/assets/brand/SYL-MARCA-01_Logotipo_Principal_APROBADO.png",
+      "deliverySha256": "c391158de9693047ab5b2c8c5eee8f96627a11cc5dc6cd42019b3f98c1145bb7",
+      "bytes": 883493,
+      "dimensions": [
+        2172,
+        724
+      ],
+      "codec": "png",
+      "derivation": "Exact source bytes; approved logo",
+      "status": "APPROVED_SOURCE_COPY"
+    },
+    {
+      "referenceId": "SYL-ARB-01",
+      "sourceName": "SYL-ARB-01_Gran_Arbol_Panoramica.webp",
+      "sourceDriveUrl": "https://drive.google.com/file/d/1642GixD-Df2eGrqFZ5ZFBxEcB6Sc6LV6/view",
+      "sourceSha256": "4f8f62fae2cf214dba4f33b1986933d92301959b5a747d2ebf98d414bcd795f4",
+      "publicPath": "/assets/environments/SYL-ARB-01_Gran_Arbol_Panoramica.webp",
+      "deliverySha256": "4f8f62fae2cf214dba4f33b1986933d92301959b5a747d2ebf98d414bcd795f4",
+      "bytes": 85388,
+      "dimensions": [
+        1376,
+        768
+      ],
+      "codec": "webp",
+      "derivation": "Exact source bytes",
+      "status": "APPROVED_SOURCE_COPY"
+    },
+    {
+      "referenceId": "SYL-CIU-01",
+      "sourceName": "SYL-CIU-01_Ciudadela_Central.webp",
+      "sourceDriveUrl": "https://drive.google.com/file/d/1CzqiodtTIZRf57VlWPBrzDTWSlo_7i9W/view",
+      "sourceSha256": "0be7447985a87a768aa40afd1b681356bba3ee5b95e3ce2baec9bc6b5dcb4940",
+      "publicPath": "/assets/environments/SYL-CIU-01_Ciudadela_Central.webp",
+      "deliverySha256": "0be7447985a87a768aa40afd1b681356bba3ee5b95e3ce2baec9bc6b5dcb4940",
+      "bytes": 128036,
+      "dimensions": [
+        1376,
+        768
+      ],
+      "codec": "webp",
+      "derivation": "Exact source bytes",
+      "status": "APPROVED_SOURCE_COPY"
+    },
+    {
+      "referenceId": "SYL-LLA-01",
+      "sourceName": "SYL-LLA-01_Campo_Ensayos.webp",
+      "sourceDriveUrl": "https://drive.google.com/file/d/1_WdGMrNGuvUJCalGCBVopPaKnRdT8CSQ/view",
+      "sourceSha256": "a3814a1fb874e269fe5e7aac7d8096392d767274e42b3ec109ab9156a4cf2ce5",
+      "publicPath": "/assets/environments/SYL-LLA-01_Campo_Ensayos.webp",
+      "deliverySha256": "a3814a1fb874e269fe5e7aac7d8096392d767274e42b3ec109ab9156a4cf2ce5",
+      "bytes": 180896,
+      "dimensions": [
+        1376,
+        768
+      ],
+      "codec": "webp",
+      "derivation": "Exact source bytes",
+      "status": "APPROVED_SOURCE_COPY"
+    },
+    {
+      "referenceId": "SYL-LLA-02",
+      "sourceName": "SYL-LLA-02_Llanuras_Practica_Metamorfosis_Convergencia.webp",
+      "sourceDriveUrl": "https://drive.google.com/file/d/1lQMqD1FVbUCAsnwBG_tO-gDpC8Q5WSGq/view",
+      "sourceSha256": "264c76e11cd02f7a2eaf2c09a01ff43cfb663c9722193e9d56f8005f08e55bef",
+      "publicPath": "/assets/environments/SYL-LLA-02_Llanuras_Practica_Metamorfosis_Convergencia.webp",
+      "deliverySha256": "264c76e11cd02f7a2eaf2c09a01ff43cfb663c9722193e9d56f8005f08e55bef",
+      "bytes": 143344,
+      "dimensions": [
+        1376,
+        768
+      ],
+      "codec": "webp",
+      "derivation": "Exact source bytes",
+      "status": "APPROVED_SOURCE_COPY"
+    },
+    {
+      "referenceId": "SYL-NEX-01",
+      "sourceName": "SYL-NEX-01_Nexo_del_Saber_Panoramica_Maestra_V1_APROBADA.png",
+      "sourceDriveUrl": "https://drive.google.com/file/d/1AcQNuePVVQFvMGp3w056AIMSDmPN1TXJ/view",
+      "sourceSha256": "30c64373cfab4bd655f1eac64fe5ea598a46130520515ba76a037b2464e5ad70",
+      "publicPath": "/assets/environments/SYL-NEX-01_Nexo_del_Saber_Panoramica.webp",
+      "deliverySha256": "ee4ab1eca803a756c433b8549a7b6d42427dc234972ee5a43bbaf5579c582972",
+      "bytes": 550888,
+      "dimensions": [
+        1600,
+        900
+      ],
+      "codec": "webp",
+      "derivation": "Resized to 1600px width and encoded as WebP",
+      "status": "PREVIEW_ONLY"
+    },
+    {
+      "referenceId": "SYL-MAX-05",
+      "sourceName": "SYL-MAX-05 - Forma I Explorador APROBADA.png",
+      "sourceDriveUrl": "https://drive.google.com/file/d/191YOsdaOj6gMk_CG7_9OhgvdDQflyiog/view",
+      "sourceSha256": "a479a5a4104820e5330712d3f42f6904bf330b44967873cf41bb450193216cbf",
+      "publicPath": "/assets/characters/SYL-MAX-05.webp",
+      "deliverySha256": "20aba4b8aa3f04b230c336a376f395b6b083909a6aeb027c0b4b505545a783f4",
+      "bytes": 49464,
+      "dimensions": [
+        183,
+        196
+      ],
+      "codec": "webp",
+      "derivation": "Crop of approved three-quarter view: x235 y979 w183 h196; preview portrait, not transparent sprite",
+      "status": "PREVIEW_ONLY"
+    },
+    {
+      "referenceId": "SYL-MAX-06",
+      "sourceName": "SYL-MAX-06 - Forma II Aprendiz APROBADA.png",
+      "sourceDriveUrl": "https://drive.google.com/file/d/1i2mlAgU-0bxng5oGx1ZPcoOllLElhTyo/view",
+      "sourceSha256": "cce8bd8538ba20aae3c589048f4614ff227af2661e176839f4b7cf5ded531ef3",
+      "publicPath": "/assets/characters/SYL-MAX-06.webp",
+      "deliverySha256": "45b6f9af5d12671f991025dbf1f3e3ae29a77e8f6631cb71de3c51709f8c8792",
+      "bytes": 100298,
+      "dimensions": [
+        263,
+        290
+      ],
+      "codec": "webp",
+      "derivation": "Crop of approved three-quarter view: x309 y868 w263 h290; preview portrait, not transparent sprite",
+      "status": "PREVIEW_ONLY"
+    },
+    {
+      "referenceId": "SYL-NOVA-CONCEPT-V1",
+      "sourceName": "SYL-NOVA - Evolucion de Nova V1 - Diseno visual APROBADO.png",
+      "sourceDriveUrl": "https://drive.google.com/file/d/1FwmdFCKPMnmaJtDWS9OT1N5uEwJGMPSF/view",
+      "sourceSha256": "3077e9dd06e62611b586768b8837c3432ead9c6912d64e6fa96716a4430610aa",
+      "publicPath": "/assets/characters/NOVA-EXPLORER.webp",
+      "deliverySha256": "bad79c4ad0fc068889373797de6963009ffd60ca03bb39b77aa80959b6a894a6",
+      "bytes": 42904,
+      "dimensions": [
+        184,
+        169
+      ],
+      "codec": "webp",
+      "derivation": "Crop of first form from approved concept sheet: x60 y170 w184 h169. Visual prototype only; historical stage names are superseded; not a new approved individual model.",
+      "status": "PREVIEW_ONLY"
+    }
+  ]
+}
