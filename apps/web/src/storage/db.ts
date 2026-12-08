@@ -1,6 +1,8 @@
 import Dexie, { type Table } from "dexie";
 import {
   SlotBackupPackageSchema,
+  SaveSlotSchema,
+  SlotIdSchema,
   type CharacterProgressState,
   type CompetencyProgressState,
   type EvidenceRecord,
@@ -41,6 +43,39 @@ const DB_NAME = import.meta.env.DEV
   : "sylzei_play_local_v1";
 
 export const db = new SylzeiPlayDatabase(DB_NAME);
+
+// Slot creation and reactivation are serialized within the same local transaction.
+export async function activateSlot(
+  slotId: SlotId,
+  emblemId: SaveSlot["emblemId"],
+  timestampIso: string
+): Promise<SaveSlot> {
+  const initial = SaveSlotSchema.parse({
+    slotId, emblemId, createdAtIso: timestampIso, lastActiveAtIso: timestampIso,
+    activeCompanionId: "char.max", saveSchemaVersion: 1,
+  });
+  return db.transaction("rw", db.saveSlots, async () => {
+    const existing = await db.saveSlots.get(initial.slotId);
+    const next = existing
+      ? SaveSlotSchema.parse({ ...existing, lastActiveAtIso: timestampIso })
+      : initial;
+    await db.saveSlots.put(next);
+    return next;
+  });
+}
+
+// Permission is advisory and deliberately separate from opening a local save.
+export async function requestPersistentStorage(
+  storage: Pick<StorageManager, "persist"> | Partial<Pick<StorageManager, "persist">> | undefined = globalThis.navigator?.storage
+): Promise<"GRANTED" | "NOT_GRANTED" | "UNAVAILABLE"> {
+  if (typeof storage?.persist !== "function") return "UNAVAILABLE";
+  try {
+    return await storage.persist() ? "GRANTED" : "NOT_GRANTED";
+  } catch {
+    return "NOT_GRANTED";
+  }
+}
+
 
 // INV-11 & ADR-004: Guardar antes de animar en una única transacción atómica
 export async function commitTurnResolutionAtomic(
@@ -120,6 +155,7 @@ export async function importSlotBackupSafely(
   rawUnknown: unknown,
   targetSlotId: SlotId
 ): Promise<void> {
+  SlotIdSchema.parse(targetSlotId);
   const parsed = SlotBackupPackageSchema.parse(rawUnknown);
   const expectedChecksum = computeSimpleChecksum(JSON.stringify(parsed.payload));
   if (expectedChecksum !== parsed.checksumHex) {
@@ -138,6 +174,18 @@ export async function importSlotBackupSafely(
       db.pendingPresentations,
     ],
     async () => {
+      // Global primary keys must not be overwritten in another slot. Check
+      // before deleting the destination, inside the same write transaction.
+      const existingEvidence = await db.evidenceRecords.bulkGet(
+        parsed.payload.evidenceRecords.map(record => record.eventId)
+      );
+      const existingPresentations = await db.pendingPresentations.bulkGet(
+        parsed.payload.pendingPresentations.map(record => record.presentationId)
+      );
+      if (existingEvidence.some(record => record && record.slotId !== targetSlotId) ||
+          existingPresentations.some(record => record && record.slotId !== targetSlotId)) {
+        throw new Error("La copia contiene identificadores pertenecientes a otra partida.");
+      }
       await db.narrativeProgress.where("slotId").equals(targetSlotId).delete();
       await db.characterProgress.where("slotId").equals(targetSlotId).delete();
       await db.competencyProgress.where("slotId").equals(targetSlotId).delete();
