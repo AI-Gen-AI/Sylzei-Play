@@ -37,6 +37,12 @@ export function evaluateCharacterEvolution(params: {
     triggerEventId,
   } = params;
 
+  // Defense in depth: progression must never cross save slots.
+  const competencyForSlot = (id: string) => {
+    const state = allCompetenciesInSlot[id];
+    return state?.slotId === previousCharacter.slotId && state.competencyId === id ? state : undefined;
+  };
+
   let currentFormTier = previousCharacter.currentFormTier;
   let grantedUnderPolicyVersion = previousCharacter.grantedUnderPolicyVersion;
   const unlockedCapabilities = new Set(previousCharacter.unlockedCapabilityIds);
@@ -50,26 +56,27 @@ export function evaluateCharacterEvolution(params: {
 
   if (applicablePolicy) {
     const competenciesSatisfied = applicablePolicy.requiredCompetencies.every((req) => {
-      const state = allCompetenciesInSlot[req.competencyId];
+      const state = competencyForSlot(req.competencyId);
       if (!state) return false;
       const stageOk = STAGE_RANK[state.accreditedStage] >= STAGE_RANK[req.minStage];
       const transferOk = !req.requireTransferVerified || state.transferVerified;
       return stageOk && transferOk;
     });
 
-    const directAutonomousCount = allEvidenceRecordsInSlot.filter(
+    const directAutonomousCount = new Set(allEvidenceRecordsInSlot.filter(
       (ev) =>
+        ev.slotId === previousCharacter.slotId &&
         ev.protagonistCharacterId === previousCharacter.characterId &&
         ev.assistanceLevel === "A0" &&
         (ev.evidenceRole === "COMPREHENSION" ||
           ev.evidenceRole === "INDEPENDENT_APPLICATION" ||
           ev.evidenceRole === "TRUE_TRANSFER")
-    ).length;
+    ).map(ev => ev.eventId)).size;
 
     const signatureSatisfied =
       applicablePolicy.characterBondRequirement.requiredSignatureCompetencyIds.every(
         (sigCompId) => {
-          const st = allCompetenciesInSlot[sigCompId];
+          const st = competencyForSlot(sigCompId);
           return st !== undefined && STAGE_RANK[st.accreditedStage] >= STAGE_RANK.APPLIED;
         }
       );
@@ -100,7 +107,7 @@ export function evaluateCharacterEvolution(params: {
     if (currentFormTier < manif.minFormTierToCarry) continue;
 
     const allRequiredAccredited = manif.requiredCompetencyIds.every((compId) => {
-      const st = allCompetenciesInSlot[compId];
+      const st = competencyForSlot(compId);
       return st !== undefined && STAGE_RANK[st.accreditedStage] >= STAGE_RANK.APPLIED;
     });
 
