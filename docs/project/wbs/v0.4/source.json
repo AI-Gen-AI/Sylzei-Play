@@ -1,0 +1,24 @@
+{
+  "document": "SYL-PLAY-10_EDT_WBS_v0.4.xlsx",
+  "sourceSha256": "fd7bc963bd38ec18945a412531d4f45b452531b4f433ac0f1ab95f2dc4e2e215",
+  "date": "2026-12-08",
+  "scope": "V0.1-alpha interno",
+  "sourceFormat": "original XLSX conservado en el archivo entregado al propietario; CSV exportado desde sus cinco hojas; copia XLSX de datos reconstruida, no binariamente idéntica",
+  "counts": {
+    "controlAccounts": 5,
+    "deliverables": 10,
+    "workPackages": 37,
+    "activities": 144,
+    "acceptanceCases": 15
+  },
+  "status": "planning reference; not approved schedule baseline",
+  "baseCommit": "0e88c67bf6700937f70a62c91f2aa06df8169c7a",
+  "sourceCsvSha256": {
+    "guia.csv": "11e98a6495fc1c1f3bec94d8cbf9e4a6b0b1ea9cdf0615aad940a5bc45f1e6ae",
+    "edt.csv": "dc9dd4e59568038a264fe80d6458ed4b2f1a518c01f082121bc96656e4601cde",
+    "actividades.csv": "e3213ecc1286da496f6f290f36bcd35b6084c4b359359c62e79ea4350c63c7b9",
+    "aceptacion.csv": "d19131737b1d1d75d6ef4a7ce5bb4da0363766ef581157e5d4bcb422e428b774",
+    "fuentes.csv": "44a86346eea856821807674c3ca272875eae4619c142585aaac69eb0a51e4a59"
+  },
+  "xlsxDataCopySha256": "49287eb7e8d84150ea6f7f1070510cb779f9d7aff99cb2265c432bd42efc6cf9"
+}
