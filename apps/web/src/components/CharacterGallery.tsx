@@ -65,7 +65,7 @@ export const CharacterGallery: React.FC = () => (
         <p className="eyebrow">Personajes</p>
         <h2 id="characters-title">Max y Nova</h2>
         <p className="section-description">
-          Las primeras figuras del universo Sylzei, con su identidad aprobada.
+          Las primeras figuras del universo Sylzei. Los retratos son provisionales, recortes de hojas aprobadas.
         </p>
       </div>
       <div className="character-grid">

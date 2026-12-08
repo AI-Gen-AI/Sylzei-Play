@@ -41,8 +41,8 @@ export const CHARACTERS: readonly CharacterProfile[] = [
     traits: ["Pelaje blanco/crema", "Ojos turquesa", "Cola de cometa digital"],
     forms: [
       {
-        displayName: "I. Exploradora",
-        sheetCode: "NOVA-CANON-S01",
+        displayName: "Primera forma (concepto)",
+        sheetCode: "SYL-NOVA-CONCEPT-V1",
         assetPath: "/assets/characters/NOVA-EXPLORER.webp",
       },
     ],

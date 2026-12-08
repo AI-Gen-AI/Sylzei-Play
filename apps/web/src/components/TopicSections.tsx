@@ -1,37 +1,32 @@
 import React from "react";
 
-export const PlayBanner: React.FC = () => (
-  <section id="sylzei-play" className="section play-banner" aria-labelledby="play-banner-title">
-    <div className="container">
-      <p className="eyebrow">Sylzei Play</p>
-      <h2 id="play-banner-title">Entra al Nexo del Saber</h2>
-      <p>
-        Tres partidas locales, sin datos personales. Elige tu emblema, acompaña a Max y Nova y activa
-        las conexiones del Nexo.
-      </p>
-      <a className="button button--primary button--large" href="/jugar">
-        Jugar ahora
-      </a>
-    </div>
-  </section>
-);
-
 export interface TopicSectionProps {
   id: string;
   eyebrow: string;
   title: string;
   description: string;
+  status?: string;
+  image?: { src: string; alt: string };
 }
 
-export const TopicSection: React.FC<TopicSectionProps> = ({ id, eyebrow, title, description }) => (
-  <section id={id} className="section" aria-labelledby={`${id}-title`}>
-    <div className="container topic-card">
-      <div className="section-heading">
-        <p className="eyebrow">{eyebrow}</p>
-        <h2 id={`${id}-title`}>{title}</h2>
-        <p className="section-description">{description}</p>
+export const TopicSection: React.FC<TopicSectionProps> = ({ id, eyebrow, title, description, status, image }) => {
+  const headingId = `${id}-title`;
+
+  return (
+    <section id={id} className="section" aria-labelledby={headingId}>
+      <div className={image ? "container topic-layout" : "container"}>
+        <div className="section-heading">
+          <p className="eyebrow">{eyebrow}</p>
+          <h2 id={headingId}>{title}</h2>
+          <p className="section-description">{description}</p>
+          {status && <p className="status-pill">{status}</p>}
+        </div>
+        {image && (
+          <figure className="topic-media">
+            <img src={image.src} alt={image.alt} loading="lazy" decoding="async" />
+          </figure>
+        )}
       </div>
-      <p className="status-pill">Próximamente</p>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
