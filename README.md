@@ -1,5 +1,8 @@
 # Sylzei Play — Monorepo Semilla (V0.0 / V0.1-alpha)
 
+> **Continuidad del proyecto (08/12/2026):** consultar [AGENTS.md](AGENTS.md), [WBS v0.4](docs/project/wbs/README.md) y [especificaciones SDD](docs/specs/README.md) antes de desarrollar. La declaración de cero pruebas más abajo se refiere al entorno de generación original; en la línea base VPS posterior se observaron build, tipado, 6 pruebas y anti-debug correctos. Las pruebas nuevas de persistencia, E2E e iPad siguen pendientes.
+
+
 Repositorio base de **Sylzei Play** preparado para continuar el desarrollo, la compilación y la ejecución de pruebas en el VPS de producción mediante un agente de programación con acceso al entorno real (Node.js + pnpm + TypeScript + Vitest).
 
 ## 1. Estado real de ejecución y pruebas (Declaración de integridad)
