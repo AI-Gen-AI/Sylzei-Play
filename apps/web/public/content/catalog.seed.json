@@ -1,0 +1,158 @@
+{
+  "catalogVersion": "1.0.0",
+  "characters": [
+    {
+      "id": "char.max",
+      "name": "Max",
+      "characterNature": "STANDARD_SINGLE",
+      "specialtyIds": [
+        "spec.logizei"
+      ],
+      "playableScope": "ACTIVE_V0",
+      "baselineIdentityTraits": [
+        "Pelaje dorado y crema",
+        "Ojos ámbar",
+        "Cola espiral áurea"
+      ],
+      "forms": [
+        {
+          "id": "form.max.explorer",
+          "characterId": "char.max",
+          "formTier": 1,
+          "canonicalDisplayName": "I. Explorador",
+          "approvedSheetCode": "SYL-MAX-05",
+          "assetPath": "/assets/characters/SYL-MAX-05.webp",
+          "morphologyNotes": "Cuerpo compacto, pelaje limpio sin marcas, espiral elemental."
+        },
+        {
+          "id": "form.max.apprentice",
+          "characterId": "char.max",
+          "formTier": 2,
+          "canonicalDisplayName": "II. Aprendiz",
+          "approvedSheetCode": "SYL-MAX-06",
+          "assetPath": "/assets/characters/SYL-MAX-06.webp",
+          "morphologyNotes": "Cuerpo juvenil ágil sin marcas corporales permanentes; operadores latentes hasta acreditación."
+        }
+      ],
+      "capabilities": [
+        {
+          "id": "cap.max.axis_sight_basic",
+          "characterId": "char.max",
+          "name": "Visión de Patrones",
+          "description": "Ilumina el eje central y las guías espaciales del núcleo.",
+          "category": "PERCEPTUAL",
+          "unlockMode": "INNATE_INITIAL",
+          "requiredFormTier": 1,
+          "requiredCompetencyIds": []
+        },
+        {
+          "id": "cap.max.composite_pattern_reveal",
+          "characterId": "char.max",
+          "name": "Proyección de Equilibrio",
+          "description": "Detecta ejes compuestos y relaciones ocultas en el Nexo.",
+          "category": "OPERATIONAL",
+          "unlockMode": "BY_FORM_TIER",
+          "requiredFormTier": 2,
+          "requiredCompetencyIds": [
+            "comp.logizei.axial_reflection"
+          ]
+        }
+      ],
+      "manifestations": [
+        {
+          "id": "manif.max.axial_balance",
+          "characterId": "char.max",
+          "label": "Equilibrio Simétrico",
+          "glyphToken": "◇|◇",
+          "manifestationKind": "GEOMETRIC_PATTERN",
+          "minFormTierToCarry": 2,
+          "requiredCompetencyIds": [
+            "comp.logizei.axial_reflection"
+          ]
+        },
+        {
+          "id": "manif.max.op_add",
+          "characterId": "char.max",
+          "label": "Suma (Latente)",
+          "glyphToken": "+",
+          "manifestationKind": "ARITHMETIC_OPERATOR",
+          "minFormTierToCarry": 2,
+          "requiredCompetencyIds": [
+            "comp.logizei.additive_balance"
+          ]
+        },
+        {
+          "id": "manif.max.op_sub",
+          "characterId": "char.max",
+          "label": "Resta (Latente)",
+          "glyphToken": "−",
+          "manifestationKind": "ARITHMETIC_OPERATOR",
+          "minFormTierToCarry": 2,
+          "requiredCompetencyIds": [
+            "comp.logizei.subtractive_balance"
+          ]
+        },
+        {
+          "id": "manif.max.op_mul",
+          "characterId": "char.max",
+          "label": "Multiplicación (Latente)",
+          "glyphToken": "×",
+          "manifestationKind": "ARITHMETIC_OPERATOR",
+          "minFormTierToCarry": 2,
+          "requiredCompetencyIds": [
+            "comp.logizei.multiplicative_scaling"
+          ]
+        },
+        {
+          "id": "manif.max.op_div",
+          "characterId": "char.max",
+          "label": "División (Latente)",
+          "glyphToken": "÷",
+          "manifestationKind": "ARITHMETIC_OPERATOR",
+          "minFormTierToCarry": 2,
+          "requiredCompetencyIds": [
+            "comp.logizei.equal_partition"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "char.nova",
+      "name": "Nova",
+      "characterNature": "STANDARD_SINGLE",
+      "specialtyIds": [
+        "spec.techzei"
+      ],
+      "playableScope": "ACTIVE_V0",
+      "baselineIdentityTraits": [
+        "Pelaje blanco/crema",
+        "Ojos turquesa",
+        "Cola de cometa digital"
+      ],
+      "forms": [
+        {
+          "id": "form.nova.explorer",
+          "characterId": "char.nova",
+          "formTier": 1,
+          "canonicalDisplayName": "I. Exploradora",
+          "approvedSheetCode": "NOVA-CANON-S01",
+          "assetPath": "/assets/characters/NOVA-EXPLORER.webp",
+          "morphologyNotes": "Modelo audiovisual aprobado en S01/S02."
+        }
+      ],
+      "capabilities": [
+        {
+          "id": "cap.nova.tech_scan_basic",
+          "characterId": "char.nova",
+          "name": "Tech-Scan",
+          "description": "Visualiza dependencias internas entre módulos de energía.",
+          "category": "PERCEPTUAL",
+          "unlockMode": "INNATE_INITIAL",
+          "requiredFormTier": 1,
+          "requiredCompetencyIds": []
+        }
+      ],
+      "manifestations": []
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "sylzei-play-monorepo",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "build": "pnpm -r build",
+    "dev": "pnpm --filter @sylzei/web dev",
+    "verify:no-debug": "node apps/web/scripts/verify-no-debug.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
