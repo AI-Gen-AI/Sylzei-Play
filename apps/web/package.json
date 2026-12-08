@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/lato": "^5.3.1",
     "@sylzei/content-schemas": "workspace:*",
     "@sylzei/core": "workspace:*",
     "dexie": "^4.0.10",

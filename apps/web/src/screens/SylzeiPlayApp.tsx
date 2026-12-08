@@ -56,58 +56,32 @@ export const SylzeiPlayApp: React.FC = () => {
   const [feedbackBanner, setFeedbackBanner] = useState<string>("");
 
   return (
-    <main style={{ maxWidth: 960, margin: "0 auto", padding: 24 }}>
-      <header
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 24,
-          borderBottom: "1px solid #1e293b",
-          paddingBottom: 12,
-        }}
-      >
-        <div>
-          <strong>Sylzei Play</strong> · Mi Universo Sylzei ({activeSlot})
-        </div>
-        {screen !== "UX_01_ENTRY" && (
-          <div style={{ display: "flex", gap: 10 }}>
-            <button
-              type="button"
-              onClick={() => setScreen("UX_03_NEXO_HUB")}
-              style={{ minHeight: 44, padding: "8px 14px", borderRadius: 10, cursor: "pointer" }}
-            >
+    <main className="play-main">
+      {screen !== "UX_01_ENTRY" && (
+        <header className="play-bar">
+          <p>
+            <strong>Sylzei Play</strong> · Mi Universo Sylzei ({activeSlot})
+          </p>
+          <div className="play-actions">
+            <button type="button" className="button button--ghost button--compact" onClick={() => setScreen("UX_03_NEXO_HUB")}>
               Nexo del Saber
             </button>
-            <button
-              type="button"
-              onClick={() => setScreen("UX_02_SLOTS")}
-              style={{ minHeight: 44, padding: "8px 14px", borderRadius: 10, cursor: "pointer" }}
-            >
+            <button type="button" className="button button--ghost button--compact" onClick={() => setScreen("UX_02_SLOTS")}>
               Cambiar partida
             </button>
           </div>
-        )}
-      </header>
+        </header>
+      )}
 
       {screen === "UX_01_ENTRY" && (
-        <section style={{ textAlign: "center", padding: "48px 16px" }}>
-          <h1>El Nexo del Saber</h1>
+        <section className="play-hero">
+          <p className="eyebrow">Sylzei Play</p>
+          <h1 className="play-heading">El Nexo del Saber</h1>
           <p>Aprender activa la energía; consolidar y demostrar conocimiento transforma al Sylzei.</p>
           <button
             type="button"
+            className="button button--primary button--large"
             onClick={() => setScreen("UX_02_SLOTS")}
-            style={{
-              minHeight: 60,
-              padding: "14px 32px",
-              fontSize: 18,
-              fontWeight: 700,
-              borderRadius: 14,
-              border: "none",
-              background: "#facc15",
-              color: "#0f172a",
-              cursor: "pointer",
-            }}
           >
             Entrar al Nexo del Saber
           </button>
@@ -115,27 +89,17 @@ export const SylzeiPlayApp: React.FC = () => {
       )}
 
       {screen === "UX_02_SLOTS" && (
-        <section style={{ display: "grid", gap: 16 }}>
-          <h2>Elige tu emblema de travesía (3 partidas locales sin datos personales)</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+        <section className="panel">
+          <h2 className="play-heading">Elige tu emblema de travesía (3 partidas locales sin datos personales)</h2>
+          <div className="choice-grid">
             {(["slot_1", "slot_2", "slot_3"] as const).map((slot, idx) => (
               <button
                 key={slot}
                 type="button"
+                className="choice-card"
                 onClick={() => {
                   setActiveSlot(slot);
                   setScreen("UX_03_NEXO_HUB");
-                }}
-                style={{
-                  minHeight: 110,
-                  padding: 20,
-                  borderRadius: 16,
-                  border: "2px solid #334155",
-                  background: "#131c38",
-                  color: "#f8fafc",
-                  fontSize: 17,
-                  fontWeight: 700,
-                  cursor: "pointer",
                 }}
               >
                 Partida {idx + 1} ({["Espiral", "Cometa", "Cristal"][idx]})
@@ -146,34 +110,34 @@ export const SylzeiPlayApp: React.FC = () => {
       )}
 
       {screen === "UX_03_NEXO_HUB" && (
-        <section style={{ display: "grid", gap: 16 }}>
-          <h2>Mi Universo Sylzei — Nexo del Saber</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
+        <section className="panel">
+          <h2 className="play-heading">Mi Universo Sylzei — Nexo del Saber</h2>
+          <div className="choice-grid">
             <button
               type="button"
+              className="choice-card choice-card--hub"
               onClick={() => {
                 setFeedbackBanner("");
                 setRevealA2(false);
                 setScreen("UX_06_MAX_ADVENTURE");
               }}
-              style={{ minHeight: 84, borderRadius: 14, fontWeight: 700, cursor: "pointer" }}
             >
               Aventuras: Max y el Núcleo Latente de Simetría
             </button>
             <button
               type="button"
+              className="choice-card choice-card--hub"
               onClick={() => setScreen("UX_04_MIS_SYLZEI")}
-              style={{ minHeight: 84, borderRadius: 14, fontWeight: 700, cursor: "pointer" }}
             >
               Mis Sylzei (Formas, Capacidades y Manifestaciones)
             </button>
             <button
               type="button"
+              className="choice-card choice-card--hub"
               onClick={() => {
                 setFeedbackBanner("");
                 setScreen("UX_10_NOVA_FIXTURE");
               }}
-              style={{ minHeight: 84, borderRadius: 14, fontWeight: 700, cursor: "pointer" }}
             >
               Validación Técnica R2: Relé de Nova (Techzei)
             </button>
@@ -182,15 +146,15 @@ export const SylzeiPlayApp: React.FC = () => {
       )}
 
       {screen === "UX_04_MIS_SYLZEI" && (
-        <section style={{ padding: 20, background: "#131c38", borderRadius: 16 }}>
-          <h2>Mis Sylzei — Max (Logizei)</h2>
+        <section className="panel">
+          <h2 className="play-heading">Mis Sylzei — Max (Logizei)</h2>
           <p>Referencia canónica Nivel I: SYL-MAX-05 · Nivel II: SYL-MAX-06 (Operadores + − × ÷ latentes hasta acreditar aritmética).</p>
         </section>
       )}
 
       {screen === "UX_06_MAX_ADVENTURE" && (
-        <section style={{ display: "grid", gap: 16 }}>
-          <h2>Max en el Campo de los Ensayos — Núcleo Latente de Simetría</h2>
+        <section className="panel">
+          <h2 className="play-heading">Max en el Campo de los Ensayos — Núcleo Latente de Simetría</h2>
           <PersistentVideoStage
             videoSrc={null}
             posterSrc="/assets/environments/SYL-LLA-01_Campo_Ensayos.webp"
@@ -201,11 +165,7 @@ export const SylzeiPlayApp: React.FC = () => {
             fallbackNarrativeText="Un núcleo orgánico-mineral brilla en una mitad y espera completar sus conexiones simétricas."
             onEnded={() => undefined}
           />
-          {feedbackBanner && (
-            <div style={{ padding: 14, borderRadius: 12, background: "#1e293b", color: "#fde68a" }}>
-              {feedbackBanner}
-            </div>
-          )}
+          {feedbackBanner && <div className="feedback feedback--primary">{feedbackBanner}</div>}
           <AxialGlyphCanvas
             params={SAMPLE_MAX_PARAMS}
             revealSolutionActive={revealA2}
@@ -231,12 +191,8 @@ export const SylzeiPlayApp: React.FC = () => {
       )}
 
       {screen === "UX_10_NOVA_FIXTURE" && (
-        <section style={{ display: "grid", gap: 16 }}>
-          {feedbackBanner && (
-            <div style={{ padding: 14, borderRadius: 12, background: "#1e293b", color: "#7dd3fc" }}>
-              {feedbackBanner}
-            </div>
-          )}
+        <section className="panel">
+          {feedbackBanner && <div className="feedback feedback--accent">{feedbackBanner}</div>}
           <CausalRelayCanvas
             params={SAMPLE_NOVA_DAG}
             onSubmitSequence={(steps) => {
