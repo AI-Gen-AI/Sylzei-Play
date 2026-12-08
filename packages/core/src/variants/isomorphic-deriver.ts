@@ -9,29 +9,48 @@ import {
 } from "../evaluators/r1-axial-symmetry.js";
 
 export function computeAxialSemanticHash(params: AxialSymmetryParams): string {
-  const sortedRefs = [...params.lockedReferencePieces]
-    .sort((a, b) => a.x - b.x || a.y - b.y)
-    .map((p) => `${p.x},${p.y}:${p.kind}:${p.orientationDeg}`)
-    .join("|");
-  const axisTag =
-    params.axis.kind === "VERTICAL"
-      ? `V:${params.axis.x}`
-      : params.axis.kind === "HORIZONTAL"
-      ? `H:${params.axis.y}`
-      : `${params.axis.kind}:${params.axis.originX},${params.axis.originY}`;
-  return `${params.subMode}#${axisTag}#${sortedRefs}`;
+  // Encode the reasoning geometry relative to the axis, not the board position.
+  // A parallel translation and a global crystal/filament permutation are not new skills.
+  const axis = params.axis;
+  const projected = params.lockedReferencePieces.map(piece => {
+    let normal: number, tangent: number;
+    switch (axis.kind) {
+      case "VERTICAL": normal = piece.x - axis.x; tangent = piece.y; break;
+      case "HORIZONTAL": normal = piece.y - axis.y; tangent = piece.x; break;
+      case "DIAGONAL_MAIN":
+        normal = (piece.x - axis.originX) - (piece.y - axis.originY);
+        tangent = piece.x + piece.y; break;
+      case "DIAGONAL_ANTI":
+        normal = (piece.x - axis.originX) + (piece.y - axis.originY);
+        tangent = piece.x - piece.y; break;
+    }
+    return { normal, tangent, kind: piece.kind, orientation: piece.orientationDeg };
+  });
+  const minTangent = Math.min(...projected.map(p => p.tangent));
+  const encode = (swap: boolean) => projected.map(p => {
+    const kind = swap && p.kind === "CRYSTAL_CYAN" ? "FILAMENT_GOLD"
+      : swap && p.kind === "FILAMENT_GOLD" ? "CRYSTAL_CYAN" : p.kind;
+    return JSON.stringify([p.normal, p.tangent - minTangent, kind, p.orientation]);
+  }).sort().join("|");
+  const canonical = [encode(false), encode(true)].sort()[0];
+  return `${params.subMode}#${axis.kind}#${canonical}`;
 }
 
 export function deriveVerifiedIsomorphicVariant(
   templateVariant: ChallengeVariant,
   seedIndex: number,
-  excludedSemanticGroups: Set<string>
+  excludedSemanticGroups: ReadonlySet<string>,
+  excludedVariantIds: ReadonlySet<string> = new Set()
 ): ChallengeVariant | null {
-  if (templateVariant.mechanic.mechanicType !== "R1_AXIAL_SYMMETRY") {
+  if (!Number.isSafeInteger(seedIndex) || seedIndex < 0 ||
+      !templateVariant.isDerivableTemplate ||
+      templateVariant.intendedRole !== "APPLICATION" ||
+      templateVariant.mechanic.mechanicType !== "R1_AXIAL_SYMMETRY") {
     return null;
   }
   const base = templateVariant.mechanic;
-  if (base.subMode === "DIAGNOSTIC_MULTI_SEAL") {
+  // Repair and diagnostic assets need their own validated fixtures.
+  if (base.subMode !== "CONSTRUCT_MIRROR" || base.preplacedMutablePieces.length !== 0) {
     return null;
   }
 
@@ -46,7 +65,10 @@ export function deriveVerifiedIsomorphicVariant(
   ];
 
   for (let step = 0; step < candidateOffsets.length; step += 1) {
-    const candidate = candidateOffsets[(seedIndex + step) % candidateOffsets.length]!;
+    const candidateIndex = (seedIndex % candidateOffsets.length + step) % candidateOffsets.length;
+    const candidate = candidateOffsets[candidateIndex]!;
+    const candidateId = `${templateVariant.id}_iso_${candidateIndex + 1}`;
+    if (excludedVariantIds.has(candidateId)) continue;
     const transformedRefs: GridPiece[] = base.lockedReferencePieces.map((piece) => ({
       x: piece.x + candidate.dx,
       y: piece.y + candidate.dy,
@@ -88,14 +110,15 @@ export function deriveVerifiedIsomorphicVariant(
     });
     if (selfCheck.outcomeBand !== "SATISFIED") continue;
 
-    const semanticHash = `derived_${computeAxialSemanticHash(candidateParams)}`;
+    const candidateHash = computeAxialSemanticHash(candidateParams);
+    if (candidateHash === computeAxialSemanticHash(base)) continue;
+    const semanticHash = `derived_${candidateHash}`;
     if (excludedSemanticGroups.has(semanticHash)) continue;
-
-    const cleanIndex = seedIndex + step + 1;
     return {
       ...templateVariant,
-      id: `${templateVariant.id}_iso_${cleanIndex}`,
+      id: candidateId,
       semanticGroup: semanticHash,
+      isDerivableTemplate: false,
       mechanic: candidateParams,
     };
   }
