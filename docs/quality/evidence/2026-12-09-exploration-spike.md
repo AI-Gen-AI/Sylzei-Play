@@ -1,0 +1,7 @@
+# Issue #9 — experimental character control (09/12/2026)
+
+Base eab01bbe875e91414be63ad3ccedd17e8a861239. Independent internal preview, not a new WBS baseline or production release. Route /jugar/explorar. Proof of feasibility only: select Max/Nova, move between six adjacent points using touch-friendly buttons or keyboard arrows, stay within the map, investigate the nucleus only on arrival. No platform physics, collisions, free roaming, final locomotion assets, progression, persistence or new dependencies. Approved environment and existing PREVIEW_ONLY portraits used as moving tokens; not final character sprites or a change to canon.
+
+Acceptance: keyboard movement and boundaries; waypoint interaction; selecting Nova and directional controls; no learning evidence, character evolution or save writes. RED session 0614ba7ce9ab4ceb8b16deeebc8b31a5: existing 16/16 pass, 3 new scenarios fail for missing feature. GREEN c3b0642762db4e6185e6d2dffa68af98: 19/19 native Chrome scenarios, 128/128 unit tests, typecheck, build, anti-debug and diff check PASS. Browser events are synthetic; physical touch/iPad, independent visual review and player acceptance remain pending.
+
+Next product decision: after the core narrative/atomic-learning work, evaluate a walkable scene with properly approved transparent character assets, directional animation, obstacles/interactions and pedagogical connection. Keep movement accessible, no credit for exploration alone. No merge into alpha until scope and acceptance reviewed.
