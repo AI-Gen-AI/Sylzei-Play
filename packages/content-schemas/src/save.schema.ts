@@ -28,6 +28,13 @@ export const NarrativeProgressStateSchema = z.object({
   visitedNodeIds: z.array(z.string()).default([]),
   unlockedRegionIds: z.array(PermanentIdSchema).default([]),
   updatedAtIso: z.string(),
+  // Optional additive field; old Max saves and DB indexes remain unchanged.
+  novaRelay: z.object({
+    contentVersion: SemVerSchema,
+    variantId: PermanentIdSchema,
+    activatedStepIds: z.array(z.string().min(2)).max(32),
+    revision: z.number().int().nonnegative(),
+  }).optional(),
 });
 export type NarrativeProgressState = z.infer<typeof NarrativeProgressStateSchema>;
 

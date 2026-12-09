@@ -2,8 +2,7 @@ import React, { useRef, useState } from "react";
 import type { SaveSlot, SlotId } from "@sylzei/content-schemas";
 import { MaxStoryScreen } from "./MaxStoryScreen.js";
 import { ExplorationScreen } from "./ExplorationScreen.js";
-import { CausalRelayCanvas } from "../mechanics/CausalRelayCanvas.js";
-import { NOVA_RELAY_PARAMS } from "../content/nova-adventure.js";
+import { NovaStoryScreen } from "./NovaStoryScreen.js";
 import { ImmersiveBackdrop } from "../components/ImmersiveBackdrop.js";
 import { MisSylzeiCollection } from "../components/MisSylzeiCollection.js";
 import { ENVIRONMENT_ART } from "../content/media.js";
@@ -203,7 +202,7 @@ export const SylzeiPlayApp: React.FC = () => {
             <h1 id="hub-title" className="play-heading">
               Nexo del Saber
             </h1>
-            <p className="feedback">Vista previa interna: las partidas y preferencias se guardan localmente. La aventura de Max guarda el aprendizaje y el progreso. El relé de Nova es un juego de prueba sin acreditación todavía.</p>
+            <p className="feedback">Vista previa interna: las partidas y preferencias se guardan localmente. La aventura de Max guarda el aprendizaje y el progreso. La aventura de Nova guarda el recorrido y las conexiones, sin acreditar aprendizaje todavía.</p>
             {storageNotice && <p className="feedback" role="status">{storageNotice}</p>}
             {storageError && <p className="feedback" role="alert">{storageError}</p>}
             {activeSave && (
@@ -269,14 +268,8 @@ export const SylzeiPlayApp: React.FC = () => {
           onOpenNova={()=>{setScreen("UX_10_NOVA_FIXTURE");}} />
       )}
 
-      {screen === "UX_10_NOVA_FIXTURE" && (
-        <section className="play-stage play-stage--nova" aria-labelledby="nova-title">
-          <ImmersiveBackdrop src={ENVIRONMENT_ART.ciudadela} />
-          <div className="immersive-content play-stage__content">
-            <h1 id="nova-title" className="play-heading">Relé de Nova</h1>
-            <CausalRelayCanvas params={NOVA_RELAY_PARAMS} />
-          </div>
-        </section>
+      {screen === "UX_10_NOVA_FIXTURE" && activeSave && (
+        <NovaStoryScreen key={activeSave.slotId} save={activeSave} onBack={()=>setScreen("UX_03_NEXO_HUB")} />
       )}
     </main>
   );

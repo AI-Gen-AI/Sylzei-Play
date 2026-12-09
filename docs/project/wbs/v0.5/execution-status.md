@@ -6,13 +6,13 @@ Common baseline #23 merged at 5f9556fbcdce589e19cc33d74239e1177632b9f4. Preserve
 |---|---|---|---|
 | 1.2.4.01 | G1 / technical direction | PARTIAL | Baseline merged; nominal availability and resource-loaded estimates not ratified. |
 | 1.2.4.02 | Product / #22; G1 review | SPEC_READY | DP-01 contract with P0 audiovisual minimum; independent acceptance pending. |
-| 2.2.5.01 | G2 / technical direction | IN_PROGRESS | Versioned R2 initial and distinct transfer graph, N1-N4 candidate, no accreditation; policy review and persistence integration remain. |
+| 2.2.5.01 | G2 / technical direction | CANDIDATE_AUTHOR_VERIFIED | Initial and distinct R2 graph, N1-N4 story and persistence verified; pedagogy and G5 pending. |
 | 2.2.5.02 | G2 | BACKLOG | Unlock policy and canon reserved. |
 | 3.1.5.01 | G3-M / technical direction | CANDIDATE_AUTHOR_VERIFIED | N4 scene, undo and N5 restoration; actual captures, regression. Product/G5 pending. |
 | 3.1.5.02 | G3-N / technical direction | CANDIDATE_AUTHOR_VERIFIED | Investigation/activation, R2 partial flow, error recovery, both orders. Product/G5 pending. |
 | 3.1.5.03 | G3 | BACKLOG | Existing #18 retained; #10 not automatically merged. |
-| 3.3.6.01 | G1/G3 | PARTIAL | Existing hub and Max resume; Nova persistent resume not implemented. |
-| 3.3.6.02 | G2/G3-N | BACKLOG | Reuse existing DB, versioned story, atomic assistance and no unapproved credit. |
+| 3.3.6.01 | G1/G3 | CANDIDATE_AUTHOR_VERIFIED | Both journeys resume separately; partial Nova prefix, reload, other slots verified. |
+| 3.3.6.02 | G2/G3-N | CANDIDATE_AUTHOR_VERIFIED | Nova story N1-N4, atomic assistance, stale write guard and backup; no mastery credit. |
 | 3.3.6.03 | G3 | BACKLOG | Keep provisional Max keepsake; no new inventory. |
 | 3.3.6.04 | G3 | BACKLOG | Collaboration and subsequent unlock remain out of first demo. |
 | 4.1.4.01 | G4 / deterministic asset verification + technical direction | PARTIAL | 9/9 asset hashes, reusable SVG devices and pieces, reduced-motion alternative. Original sprites, S04 transfer and review pending. |
@@ -20,4 +20,6 @@ Common baseline #23 merged at 5f9556fbcdce589e19cc33d74239e1177632b9f4. Preserve
 | 5.1.6.01 | G5 | BLOCKED | Independent free review failed 429; local review timed out; author tests do not substitute. |
 | 5.1.6.02 | G5 + Product | BACKLOG | Physical iPhone/iPad and experience acceptance. |
 
-G3-M/N are functional workstreams, not separate newly created agents. This cycle directly executed both changes, with isolated file ownership. G2/G5 local/free attempts are recorded in evidence. No unverified resource capacity or date commitment. Next critical dependency: product review of playable candidate and independent G5, then persistent Nova story/transfer and integrated acceptance.
+G3-M/N are functional workstreams, not separate newly created agents. This cycle directly executed both changes, with isolated file ownership. G2/G5 local/free attempts are recorded in evidence. No unverified resource capacity or date commitment. Next critical dependency: product review and independent G5, improved character assets, physical-device and integrated acceptance.
+
+Second DP-01 increment: [persistent Nova journey evidence](../../../quality/evidence/2026-12-09-dp01-nova-journey.md). Dependent candidate on #24, not merged.

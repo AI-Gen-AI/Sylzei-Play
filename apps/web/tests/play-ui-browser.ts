@@ -224,8 +224,9 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await goToTarget(doc,"Nova");click(doc(),/Investigar relé/);
   await waitFor(()=>button(doc(),/Abrir relé de Nova/),"Relay portal missing");
   click(doc(),/Abrir relé de Nova/);
-  await waitFor(()=>doc().querySelector("#nova-title"),"Actual Nova relay missing");
-  if(await db.evidenceRecords.count()||await db.characterProgress.count()||await db.narrativeProgress.count())throw Error("Nova exploration granted learning");
+  await waitFor(()=>doc().querySelector('[data-nova-node="N1"]'),"Nova story entrance missing");
+  if(await db.evidenceRecords.count()||await db.characterProgress.count()||await db.competencyProgress.count())throw Error("Nova exploration granted learning");
+  if((await db.narrativeProgress.get(["slot_1","adv.nova.ciudadela_relay"]))?.currentNodeId!=="N1")throw Error("Nova entrance not saved");
  }));
  async function startNova(doc:()=>Document){
   click(doc(),/Entrar al Nexo/);
@@ -233,6 +234,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/Nueva travesía.*Espiral/i);
   await waitFor(()=>button(doc(),/Relé de Nova/i),"Nova relay missing");
   click(doc(),/Relé de Nova/i);
+  await waitFor(()=>button(doc(),/Investigar la conexión/),"Nova narrative opening missing");
+  click(doc(),/Investigar la conexión/);
   await waitFor(()=>doc().querySelector('[data-nova-position="stabilize_core"]'),"Nova not at the core");
  }
  async function inspectNova(doc:()=>Document,label:string,id:string){
@@ -267,7 +270,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await activateNova(doc,"Abrir canal B","channel_b");
   await activateNova(doc,"Calibrar emisor","calibrate_emitter");
   await waitFor(()=>doc().querySelector('[data-relay-outcome="SATISFIED"]'),"Valid A-B order rejected");
-  if(await db.evidenceRecords.count()||await db.characterProgress.count()||await db.narrativeProgress.count())throw Error("Demo granted learning or evolution");
+  if(await db.evidenceRecords.count()||await db.characterProgress.count()||await db.competencyProgress.count())throw Error("Story granted unapproved learning or evolution");
  }));
  await test("DP01 Nova: blocked emitter explains missing prerequisites, corrects without resetting working devices",()=>withPlay(async(_,doc)=>{
   await startNova(doc);
@@ -313,6 +316,83 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    }
    if(width===390)await captureScene(doc(),".nova-relay","nova-mobile");
   }
+ }));
+ const novaId="adv.nova.ciudadela_relay";
+ const novaSaved=()=>db.narrativeProgress.get(["slot_1",novaId]);
+ async function returnNova(doc:()=>Document){
+  click(doc(),/^Nexo del Saber$/);
+  await waitFor(()=>button(doc(),/Relé de Nova/i),"Nova station missing");
+  click(doc(),/Relé de Nova/i);
+ }
+ await test("DP01 Nova journey: resume verified partial flow, transfer, close and retain Max independently",()=>withPlay(async(frame,doc)=>{
+  await startNova(doc);
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+  await activateNova(doc,"Abrir canal B","channel_b");
+  await returnNova(doc);
+  await waitFor(()=>doc().querySelector('[data-nova-selected="channel_b"]'),"Partial flow lost after returning");
+  frame.contentWindow!.location.reload();
+  await waitFor(()=>button(doc(),/Entrar al Nexo/),"Reload missing entry");
+  click(doc(),/Entrar al Nexo/);
+  await waitFor(()=>button(doc(),/Continuar.*Espiral/i),"Save lost");
+  click(doc(),/Continuar.*Espiral/i);
+  await waitFor(()=>button(doc(),/Aventuras: Max/),"Hub missing");
+  click(doc(),/Aventuras: Max/);await waitNode(doc,"N1");
+  const maxBefore=await db.narrativeProgress.get(["slot_1","adv.max.symmetry_core"]);
+  const learningBefore=JSON.stringify([await db.evidenceRecords.toArray(),await db.characterProgress.toArray(),await db.competencyProgress.toArray(),await db.pendingPresentations.toArray()]);
+  await returnNova(doc);
+  await waitFor(()=>doc().querySelector('[data-nova-selected="channel_b"]'),"Reload lost validated prefix");
+  if(doc().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==1)throw Error("Restored flow inaccurate");
+  await activateNova(doc,"Abrir canal A","channel_a");
+  await activateNova(doc,"Calibrar emisor","calibrate_emitter");
+  await waitFor(()=>button(doc(),/Explorar otra red/),"Transfer unavailable");
+  click(doc(),/Explorar otra red/);
+  await waitFor(()=>doc().querySelector('[data-nova-node="N3"] [data-nova-module="source"]'),"Different network missing");
+  if(doc().querySelector('[data-nova-module="channel_a"]'))throw Error("Transfer reused first graph");
+  await inspectNova(doc,"Activar terminal","terminal");click(doc(),/Activar dispositivo/);
+  await waitFor(()=>doc().querySelector('[data-relay-outcome="INSUFFICIENT"]'),"Transfer premature terminal accepted");
+  if(doc().querySelector('[data-tech-scan]')||doc().querySelector('[data-relay-wire][data-powered="true"]'))throw Error("Transfer revealed or powered before help");
+  await activateNova(doc,"Preparar fuente","source");
+  await activateNova(doc,"Ajustar filtro","filter");
+  await activateNova(doc,"Verificar sensor","sensor");
+  await activateNova(doc,"Activar terminal","terminal");
+  await waitFor(()=>button(doc(),/Volver a la Ciudadela/),"Closure unavailable");
+  await captureScene(doc(),".nova-network","nova-transfer");
+  click(doc(),/Volver a la Ciudadela/);
+  await waitFor(()=>button(doc(),/Finalizar aventura de Nova/),"Closure not entered");
+  click(doc(),/Finalizar aventura de Nova/);
+  await waitFor(()=>doc().querySelector('[data-nova-completed="true"]'),"Completion missing");
+  await captureScene(doc(),".nova-closure","nova-closure");
+  if((await novaSaved())?.status!=="COMPLETED")throw Error("Closure shown before persistence");
+  if(JSON.stringify(await db.narrativeProgress.get(["slot_1","adv.max.symmetry_core"]))!==JSON.stringify(maxBefore))throw Error("Nova modified Max");
+  if(JSON.stringify([await db.evidenceRecords.toArray(),await db.characterProgress.toArray(),await db.competencyProgress.toArray(),await db.pendingPresentations.toArray()])!==learningBefore)throw Error("Nova wrote mastery/evolution");
+  await returnNova(doc);
+  await waitFor(()=>doc().querySelector('[data-nova-completed="true"]'),"Completed story not resumed");
+  click(doc(),/Cambiar partida/);
+  await waitFor(()=>button(doc(),/Nueva travesía.*Cometa/i),"Other slot missing");
+  click(doc(),/Nueva travesía.*Cometa/i);
+  await waitFor(()=>button(doc(),/Relé de Nova/i),"Other hub missing");
+  click(doc(),/Relé de Nova/i);
+  await waitFor(()=>doc().querySelector('[data-nova-node="N1"]'),"Other slot inherited story");
+  if((await novaSaved())?.status!=="COMPLETED")throw Error("Other slot changed original");
+ }));
+ await test("DP01 Nova journey: failed activation write stays dark; A2 survives reset and reentry",()=>withPlay(async(frame,doc)=>{
+  await startNova(doc);
+  if(!(await db.variantLedger.get(["slot_1","var.nova.relay_initial"]))?.everRevealedA2)throw Error("Guided graph shown before recording A2");
+  await inspectNova(doc,"Estabilizar núcleo","stabilize_core");
+  const hook=()=>{throw Error("synthetic write failure")};
+  const frameDb=await (frame.contentWindow as Window & typeof globalThis).eval('import("/src/storage/db.ts").then(m=>m.db)');
+  frameDb.narrativeProgress.hook("updating",hook);
+  try{
+   click(doc(),/Activar dispositivo/);
+   await waitFor(()=>doc().querySelector('[data-nova-save-error]'),"Failed write not reported");
+   if(doc().querySelector('[data-nova-selected]'))throw Error("Displayed uncommitted activation");
+  }finally{frameDb.narrativeProgress.hook("updating").unsubscribe(hook);}
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+  click(doc(),/Reiniciar relé/);
+  await waitFor(()=>!doc().querySelector('[data-nova-selected]'),"Reset not saved");
+  await returnNova(doc);
+  await waitFor(()=>doc().querySelector('[data-nova-node="N2"]'),"Reset reentry missing");
+  if(!(await db.variantLedger.get(["slot_1","var.nova.relay_initial"]))?.everRevealedA2)throw Error("Reset erased A2");
  }));
  async function story(frame:HTMLIFrameElement,doc:()=>Document,guided:boolean){
   await startMax(doc);

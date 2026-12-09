@@ -2,6 +2,7 @@ import {maxStoryCases} from "./max-story-browser";
 import {maxContentCases} from "./max-content-browser";
 import {atomicLearningCases} from "./atomic-learning-browser";
 import {playUiCases} from "./play-ui-browser";
+import {novaStoryCases} from "./nova-story-browser";
 import * as storage from "../src/storage/db";
 import {SaveSlotSchema,VariantAttemptLedgerSchema} from "@sylzei/content-schemas";
 import type {SaveSlot} from "@sylzei/content-schemas";
@@ -142,6 +143,7 @@ await test("WBS 3.2.3.01: a same-slot full restore preserves pending presentatio
 await atomicLearningCases(test);
 await maxContentCases(test);
 await maxStoryCases(test);
+await novaStoryCases(test);
 await playUiCases(test);
 await db.delete();
 (window as any).__sylzeiStorageTests={tests};
