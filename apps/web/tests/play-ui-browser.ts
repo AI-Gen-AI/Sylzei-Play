@@ -212,55 +212,74 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/Relé de Nova/i);
   await waitFor(()=>doc().querySelector('[data-nova-position="stabilize_core"]'),"Nova not at the core");
  }
- async function visitNova(doc:()=>Document,label:string,id:string){
-  exactButton(doc(),"Visitar "+label);
-  await waitFor(()=>doc().querySelector('[data-nova-position="'+id+'"]'),"Nova did not reach "+label);
- }
- async function activateNova(doc:()=>Document,id:string){
-  click(doc(),/Activar módulo con Nova/);
+ async function touchNova(doc:()=>Document,label:string,id:string){
+  exactButton(doc(),label);
+  await waitFor(()=>doc().querySelector('[data-nova-position="'+id+'"] img'),"Nova did not move to "+label);
   await waitFor(()=>doc().querySelector('[data-nova-selected="'+id+'"]'),"Module not added: "+id);
  }
- await test("UX Nova: walk through modules, record a sequence, accept either valid channel order and reset",()=>withPlay(async(_,doc)=>{
+ await test("UX Nova: one tap moves Nova and selects a module; both valid orders connect",()=>withPlay(async(_,doc)=>{
   await startNova(doc);
-  const remote=doc().querySelector<HTMLButtonElement>('button[aria-label="Visitar Calibrar emisor"]');
-  if(!remote?.disabled)throw Error("Nova can jump diagonally");
-  await activateNova(doc,"stabilize_core");
-  await visitNova(doc,"Abrir canal B","channel_b");await activateNova(doc,"channel_b");
-  await visitNova(doc,"Calibrar emisor","calibrate_emitter");
-  await visitNova(doc,"Abrir canal A","channel_a");await activateNova(doc,"channel_a");
-  await visitNova(doc,"Calibrar emisor","calibrate_emitter");await activateNova(doc,"calibrate_emitter");
-  click(doc(),/Probar secuencia causal/);
+  if(button(doc(),/Comprobar conexión/))throw Error("Check available before any activation");
+  await touchNova(doc,"Estabilizar núcleo","stabilize_core");
+  await touchNova(doc,"Abrir canal B","channel_b");
+  await touchNova(doc,"Abrir canal B","channel_b");
+  if(doc().querySelectorAll('[data-nova-selected]').length!==2)throw Error("Repeated tap duplicated module");
+  await touchNova(doc,"Abrir canal A","channel_a");
+  await touchNova(doc,"Calibrar emisor","calibrate_emitter");
+  click(doc(),/Comprobar conexión/);
   await waitFor(()=>doc().querySelector('[data-relay-outcome="SATISFIED"]'),"Valid B-A order rejected");
   if(!doc().querySelector('[data-relay-powered="true"]'))throw Error("Valid relay not illuminated");
   click(doc(),/Reiniciar relé/);
-  await waitFor(()=>doc().querySelector('[data-nova-position="stabilize_core"]'),"Reset position missing");
+  await waitFor(()=>doc().querySelector('[data-nova-position="stabilize_core"] img'),"Reset position missing");
   if(doc().querySelector('[data-nova-selected]')||doc().querySelector('[data-relay-powered="true"]'))throw Error("Reset retained activation");
-  await activateNova(doc,"stabilize_core");
-  await visitNova(doc,"Abrir canal A","channel_a");await activateNova(doc,"channel_a");
-  await visitNova(doc,"Calibrar emisor","calibrate_emitter");
-  await visitNova(doc,"Abrir canal B","channel_b");await activateNova(doc,"channel_b");
-  await visitNova(doc,"Calibrar emisor","calibrate_emitter");await activateNova(doc,"calibrate_emitter");
-  click(doc(),/Probar secuencia causal/);
+  await touchNova(doc,"Estabilizar núcleo","stabilize_core");
+  await touchNova(doc,"Abrir canal A","channel_a");
+  await touchNova(doc,"Abrir canal B","channel_b");
+  await touchNova(doc,"Calibrar emisor","calibrate_emitter");
+  click(doc(),/Comprobar conexión/);
   await waitFor(()=>doc().querySelector('[data-relay-outcome="SATISFIED"]'),"Valid A-B order rejected");
   if(await db.evidenceRecords.count()||await db.characterProgress.count()||await db.narrativeProgress.count())throw Error("Relay demo granted learning or evolution");
  }));
- await test("UX Nova: wrong order never powers the relay, optional Tech-Scan explains dependencies and undo invalidates result",()=>withPlay(async(_,doc)=>{
+ await test("UX Nova: incorrect order explains a specific unmet dependency, help is optional and undo invalidates result",()=>withPlay(async(_,doc)=>{
   await startNova(doc);
-  await visitNova(doc,"Abrir canal A","channel_a");await activateNova(doc,"channel_a");
-  await visitNova(doc,"Estabilizar núcleo","stabilize_core");await activateNova(doc,"stabilize_core");
-  await visitNova(doc,"Abrir canal B","channel_b");await activateNova(doc,"channel_b");
-  await visitNova(doc,"Calibrar emisor","calibrate_emitter");await activateNova(doc,"calibrate_emitter");
-  click(doc(),/Probar secuencia causal/);
-  await waitFor(()=>doc().querySelector('[data-relay-outcome="INSUFFICIENT"]'),"Wrong causal order accepted");
+  await touchNova(doc,"Abrir canal A","channel_a");
+  await touchNova(doc,"Estabilizar núcleo","stabilize_core");
+  await touchNova(doc,"Abrir canal B","channel_b");
+  await touchNova(doc,"Calibrar emisor","calibrate_emitter");
+  click(doc(),/Comprobar conexión/);
+  const result=await waitFor(()=>doc().querySelector('[data-relay-outcome="INSUFFICIENT"]'),"Wrong causal order accepted");
+  if(!result.textContent?.includes("Estabilizar núcleo")||!result.textContent?.includes("Abrir canal A"))throw Error("Feedback does not explain the actual error");
   if(doc().querySelector('[data-relay-powered="true"]'))throw Error("Invalid relay powered");
-  click(doc(),/Activar Tech-Scan/);
+  click(doc(),/Pista de Nova/);
   await waitFor(()=>doc().querySelector('[data-tech-scan="true"]'),"Scan missing");
   const hint=doc().querySelector('[data-tech-scan="true"]')?.textContent??"";
   if(!hint.includes("Estabilizar núcleo")||!hint.includes("Abrir canal A")||hint.includes("stabilize_core"))throw Error("Scan not human readable");
-  click(doc(),/Deshacer última activación/);
+  click(doc(),/Deshacer/);
   await waitFor(()=>!doc().querySelector('[data-nova-selected="calibrate_emitter"]'),"Undo did not remove last");
   if(doc().querySelector('[data-relay-outcome="INSUFFICIENT"]')||doc().querySelector('[data-relay-powered="true"]'))throw Error("Stale result after edit");
   if(await db.evidenceRecords.count()||await db.characterProgress.count())throw Error("Guidance awarded mastery");
+ }));
+ await test("UX Nova mobile: at 390 and 320 CSS px all four actions are visible, large enough and check close to board",()=>withPlay(async(frame,doc)=>{
+  await startNova(doc);
+  for(const width of [390,320]){
+   frame.width=String(width);frame.height="760";
+   await delay(120);
+   const d=doc();
+   const relay=d.querySelector<HTMLElement>(".nova-relay");
+   const board=d.querySelector<HTMLElement>(".nova-network");
+   const check=[...d.querySelectorAll<HTMLButtonElement>("button")].find(b=>/Comprobar conexión/.test(b.textContent??""));
+   if(!relay||!board||!check)throw Error("Compact mobile controls absent");
+   const modules=[...board.querySelectorAll<HTMLButtonElement>("button[data-nova-module]")];
+   if(modules.length!==4)throw Error("Need four direct touch targets");
+   const rect=relay.getBoundingClientRect(), br=board.getBoundingClientRect(), cr=check.getBoundingClientRect();
+   if(cr.bottom-rect.top>520)throw Error("Mobile check too far below board at "+width+": "+Math.round(cr.bottom-rect.top));
+   if(br.top-rect.top>150)throw Error("Long instruction before board at "+width+": "+Math.round(br.top-rect.top)+"; relay width "+Math.round(rect.width)+"; viewport "+d.documentElement.clientWidth+"; intro "+Math.round(relay.querySelector(".nova-intro")!.getBoundingClientRect().height));
+   if(d.documentElement.scrollWidth>d.documentElement.clientWidth+1)throw Error("Mobile page horizontally overflows");
+   for(const module of modules){
+    const r=module.getBoundingClientRect();
+    if(r.width<44||r.height<44||r.left<0||r.right>width+1)throw Error("Module touch target too small or clipped");
+   }
+  }
  }));
  async function story(frame:HTMLIFrameElement,doc:()=>Document,guided:boolean){
   await startMax(doc);

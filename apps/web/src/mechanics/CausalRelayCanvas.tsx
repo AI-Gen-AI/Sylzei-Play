@@ -6,13 +6,8 @@ import "./nova-relay.css";
 
 export interface CausalRelayCanvasProps { params:CausalDagParams }
 
-const directions=[
- {label:"Arriba",arrow:"↑",dx:0,dy:-1,key:"ArrowUp"},
- {label:"Izquierda",arrow:"←",dx:-1,dy:0,key:"ArrowLeft"},
- {label:"Derecha",arrow:"→",dx:1,dy:0,key:"ArrowRight"},
- {label:"Abajo",arrow:"↓",dx:0,dy:1,key:"ArrowDown"},
-] as const;
 const icons:Record<string,string>={stabilize_core:"⬡",channel_a:"A",channel_b:"B",calibrate_emitter:"✦"};
+const shortLabels:Record<string,string>={stabilize_core:"Núcleo",channel_a:"Canal A",channel_b:"Canal B",calibrate_emitter:"Emisor"};
 
 export function CausalRelayCanvas({params}:CausalRelayCanvasProps){
  const [position,setPosition]=useState(0);
@@ -23,74 +18,78 @@ export function CausalRelayCanvas({params}:CausalRelayCanvasProps){
  const active=params.nodes[position];
  const powered=outcome?.outcomeBand==="SATISFIED";
  const label=(id:string)=>params.nodes.find(n=>n.id===id)?.label??"Módulo desconocido";
- const coordinate=(i:number)=>({x:i%2,y:Math.floor(i/2)});
- const adjacent=(i:number,j:number)=>{
-  const a=coordinate(i),b=coordinate(j);return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1;
- };
- function target(dx:number,dy:number){
-  const p=coordinate(position),x=p.x+dx,y=p.y+dy;
-  const i=y*2+x;
-  return x>=0&&x<2&&y>=0&&i<params.nodes.length?i:-1;
+ const prepared=params.requiredTargetSteps.filter(id=>selected.includes(id)).length;
+ const ready=prepared===params.requiredTargetSteps.length&&selected.length>0;
+ const violated=params.edges.find(e=>{
+  const to=selected.indexOf(e.toStep),from=selected.indexOf(e.fromPrecondition);
+  return to>=0&&(from<0||from>=to);
+ });
+ function activate(i:number){
+  const node=params.nodes[i];if(!node)return;
+  setPosition(i);
+  if(!selected.includes(node.id)){
+   setSelected(prev=>prev.includes(node.id)?prev:[...prev,node.id]);
+   setOutcome(null);
+  }
  }
- function visit(i:number){if(i>=0&&i<params.nodes.length&&adjacent(position,i))setPosition(i);}
- function edit(next:string[]){setSelected(next);setOutcome(null);}
+ function undo(){
+  if(!selected.length)return;
+  const next=selected.slice(0,-1);
+  setSelected(next);setOutcome(null);
+  const previous=params.nodes.findIndex(n=>n.id===next.at(-1));
+  setPosition(previous>=0?previous:0);
+ }
  function reset(){setPosition(0);setSelected([]);setOutcome(null);setScan(false);}
  if(!active)return <p role="alert">El relé no está disponible.</p>;
 
  return <section className="nova-relay" aria-label="Juego del relé causal de Nova" data-relay-powered={powered}>
-  <header className="nova-companion" data-nova-position={active.id}>
-   <img src={nova.forms[0].assetPath} alt="Nova, referencia visual provisional"/>
-   <div><h2>Nova · Techzei</h2><p>El relé de la Ciudadela ha dejado de responder. Visita los módulos y prepara el orden de conexión.</p>
-    <p aria-live="polite"><strong>Nova está en:</strong> {active.label}</p></div>
+  <header className="nova-intro">
+   <strong>¡Enciende la Ciudadela!</strong>
+   <p>Toca los módulos en orden. Nova los activará.</p>
+   <div className="nova-progress" role="status" aria-live="polite">
+    <span>{prepared}/{params.requiredTargetSteps.length} módulos</span>
+    <span>{powered?"Conectado":"Por conectar"}</span>
+   </div>
   </header>
-  <div className="nova-mission"><strong>Tu misión</strong><p>Conecta el núcleo, los dos canales y el emisor. Puedes elegir el orden, comprobarlo y corregirlo sin perder nada.</p></div>
-  <div className="nova-network" role="group" aria-label="Módulos del relé" tabIndex={0} onKeyDown={e=>{
-   if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
-   const d=directions.find(d=>d.key===e.key);if(!d)return;e.preventDefault();visit(target(d.dx,d.dy));
-  }}>
+  <div className="nova-network" role="group" aria-label="Módulos del relé">
    {params.nodes.map((node,i)=>{
     const order=selected.indexOf(node.id),here=position===i;
-    return <article className="nova-module" key={node.id} data-selected={order>=0} data-here={here}>
-      <span className="nova-module-symbol" aria-hidden="true">{icons[node.id]??"◇"}</span>
+    return <button type="button" className="nova-module" key={node.id} data-nova-module={node.id}
+      data-nova-position={here?node.id:undefined} data-nova-selected={order>=0?node.id:undefined}
+      data-selected={order>=0} data-here={here} aria-label={node.label}
+      aria-pressed={order>=0} aria-description={(here?"Nova está aquí. ":"")+(order>=0?"Paso "+(order+1):"Toca para activar.")}
+      onClick={()=>activate(i)}>
+      <span className="nova-module-top">
+       <span className="nova-module-symbol" aria-hidden="true">{icons[node.id]??"◇"}</span>
+       {here&&<img className="nova-board-avatar" src={nova.forms[0].assetPath} alt="Nova aquí"/>}
+      </span>
       <strong>{node.label}</strong>
-      <span className="nova-module-state">{order<0?"Pendiente":powered?"Conectado":"Paso "+(order+1)}</span>
-      {here&&<span className="nova-here">Nova aquí</span>}
-      <button type="button" className="button button--ghost" disabled={!adjacent(position,i)}
-       aria-label={"Visitar "+node.label} onClick={()=>visit(i)}>{here?"Ubicación actual":"Visitar"}</button>
-    </article>;
+      <span className="nova-module-state">{order<0?"Toca para activar":powered?"Conectado":"Paso "+(order+1)}</span>
+    </button>;
    })}
   </div>
-  <div className="nova-actions">
-   <div className="nova-directions" role="group" aria-label="Mover a Nova">
-    {directions.map(d=><button type="button" key={d.key} aria-label={"Mover a Nova "+d.label.toLowerCase()}
-     disabled={target(d.dx,d.dy)<0} onClick={()=>visit(target(d.dx,d.dy))}>{d.arrow}</button>)}
-   </div>
-   <button type="button" className="button button--primary" disabled={selected.includes(active.id)}
-    onClick={()=>edit([...selected,active.id])}>Activar módulo con Nova</button>
+  <div className="nova-order" aria-label="Tu orden">
+   <span>Tu orden</span>
+   {selected.length?<ol>{selected.map(id=><li key={id}>{shortLabels[id]??label(id)}</li>)}</ol>:<span>Elige el primer módulo.</span>}
   </div>
-  <section className="nova-sequence" aria-label="Secuencia preparada">
-   <h3>Tu secuencia</h3>
-   {selected.length?<ol>{selected.map(id=><li key={id} data-nova-selected={id}>{label(id)}</li>)}</ol>:<p>Selecciona el primer módulo.</p>}
-   <div className="nova-actions">
-    <button type="button" className="button button--ghost" disabled={!selected.length}
-     onClick={()=>edit(selected.slice(0,-1))}>Deshacer última activación</button>
-    <button type="button" className="button button--ghost" onClick={reset}>Reiniciar relé</button>
-   </div>
-  </section>
-  <button type="button" className="button button--primary" disabled={!selected.length}
-   onClick={()=>setOutcome(evaluateCausalDagR2(params,selected))}>Probar secuencia causal</button>
+  <button type="button" className="button button--primary nova-check" disabled={!ready}
+   onClick={()=>setOutcome(evaluateCausalDagR2(params,selected))}>Comprobar conexión</button>
   {outcome&&<div className="nova-feedback" data-relay-outcome={outcome.outcomeBand} role="status">
    <strong>{powered?"¡Relé conectado!":"Todavía no está conectado"}</strong>
-   <p>{powered?"La energía llega al emisor. Has respetado las dependencias entre los módulos.":
-    outcome.diagnosticCodes.includes("CAUSAL_PRECONDITION_VIOLATED")?"Algún módulo se ha activado antes de que estuviera preparado. Revisa las dependencias con Nova.":
-    "Comprueba si has incluido todos los módulos necesarios."}</p>
+   <p>{powered?"La energía llega al emisor. ¡Buen trabajo!":
+    outcome.diagnosticCodes.includes("CAUSAL_PRECONDITION_VIOLATED")&&violated?
+     label(violated.fromPrecondition)+" debe ir antes de "+label(violated.toStep)+". Prueba otro orden.":
+    "Comprueba los módulos necesarios y vuelve a intentarlo."}</p>
   </div>}
-  <section className="nova-scan">
-   <button type="button" className="button button--ghost" aria-pressed={scan} onClick={()=>setScan(v=>!v)}>
-    {scan?"Cerrar Tech-Scan":"Activar Tech-Scan (ayuda)"}</button>
-   {scan&&<div data-tech-scan="true"><p><strong>Pistas de Nova:</strong> un módulo debe estar preparado antes del que depende de él.</p>
-    <ul>{params.edges.map(e=><li key={e.fromPrecondition+"-"+e.toStep}>{label(e.fromPrecondition)} antes de {label(e.toStep)}</li>)}</ul></div>}
-  </section>
-  <small>Prueba interna de lógica causal. La ayuda y el resultado de este relé no acreditan todavía conocimientos ni modifican tu partida.</small>
+  <div className="nova-actions">
+    <button type="button" className="button button--ghost" disabled={!selected.length} onClick={undo}>Deshacer</button>
+    <button type="button" className="button button--ghost" onClick={reset}>Reiniciar relé</button>
+    <button type="button" className="button button--ghost" aria-pressed={scan} onClick={()=>setScan(v=>!v)}>
+    {scan?"Cerrar pista":"Pista de Nova"}</button>
+  </div>
+  {scan&&<section className="nova-scan" data-tech-scan="true"><p><strong>Tech-Scan:</strong> estos módulos deben prepararse primero.</p>
+    <ul>{params.edges.map(e=><li key={e.fromPrecondition+"-"+e.toStep}>{label(e.fromPrecondition)} antes de {label(e.toStep)}</li>)}</ul>
+  </section>}
+  <small>Prueba interna de lógica causal. Este juego aún no modifica el aprendizaje ni la evolución de Nova.</small>
  </section>;
 }

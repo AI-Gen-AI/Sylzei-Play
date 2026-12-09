@@ -136,7 +136,7 @@ export const SylzeiPlayApp: React.FC = () => {
 
 
   return (
-    <main className="play-main">
+    <main className={"play-main"+(screen==="UX_10_NOVA_FIXTURE"?" play-main--nova":"")}>
       {screen !== "UX_01_ENTRY" && (
         <header className="play-bar">
           <p>
@@ -288,16 +288,11 @@ export const SylzeiPlayApp: React.FC = () => {
       )}
 
       {screen === "UX_10_NOVA_FIXTURE" && (
-        <section className="play-stage" aria-labelledby="nova-title">
+        <section className="play-stage play-stage--nova" aria-labelledby="nova-title">
           <ImmersiveBackdrop src={ENVIRONMENT_ART.ciudadela} />
           <div className="immersive-content play-stage__content">
-            <p className="eyebrow">Nova · Techzei</p>
-            <h1 id="nova-title" className="play-heading">
-              Relé de Nova: conecta la Ciudadela
-            </h1>
-            <div className="challenge-board">
-              <CausalRelayCanvas params={SAMPLE_NOVA_DAG} />
-            </div>
+            <h1 id="nova-title" className="play-heading">Relé de Nova</h1>
+            <CausalRelayCanvas params={SAMPLE_NOVA_DAG} />
           </div>
         </section>
       )}
