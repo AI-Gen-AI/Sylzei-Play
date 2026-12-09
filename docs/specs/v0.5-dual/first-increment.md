@@ -36,7 +36,7 @@ Selección Max/Nova desde nueva partida; regreso y reanudación de cualquiera si
 | AC-DUAL-04 | Colección: conservar primer recuerdo por cierre confirmado, único por slot; sin efecto pedagógico ni penalización. Desbloqueo posterior no habilitado hasta reglas y activos aprobados. |
 | AC-DUAL-05 | Revisar diff y pruebas R1/R2, navegador, accesibilidad y rendimiento. Probar iPhone e iPad físicos, incluyendo lectura y toque, sonido desactivado, movimiento reducido, pausa/retoma. Comprobar el mínimo visual P0 de ambos personajes integrado en juego, con alternativa estática al movimiento. Captura/vídeo de los dos recorridos; revisión independiente G5 y aceptación de producto separadas. El acabado P1 no bloquea este corte. |
 
-Criterio de Dirección: un jugador nuevo identifica objetivo y primera acción sin que un adulto le dicte una secuencia; comprobar con recorrido de adulto interno sin instrucción previa. No declarar aprendizaje/disfrute de niños a partir de pruebas automatizadas. Ninguna prueba con menores sin protocolo/consentimiento y revisión apropiada. La prueba física y el feedback real son pendientes. 
+Criterio de Dirección: un jugador nuevo identifica objetivo y primera acción sin que un adulto le dicte una secuencia; comprobar con recorrido de adulto interno sin instrucción previa. No declarar aprendizaje/disfrute de niños a partir de pruebas automatizadas. Ninguna prueba con menores sin protocolo/consentimiento y revisión apropiada. La prueba física y el feedback real son pendientes.
 
 ## Entrega inmediata de ejecución
 1. Confirmar rama/PR activas y qué partes existentes satisfacen los contratos. No repetir #18 ni #21.
