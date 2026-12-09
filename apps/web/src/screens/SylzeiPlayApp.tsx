@@ -1,9 +1,8 @@
 import React, { useRef, useState } from "react";
-import type { AxialSymmetryParams, CausalDagParams, SaveSlot, SlotId } from "@sylzei/content-schemas";
-import { evaluateAxialSymmetryR1, evaluateCausalDagR2 } from "@sylzei/core";
-import { AxialGlyphCanvas } from "../mechanics/AxialGlyphCanvas.js";
+import type { CausalDagParams, SaveSlot, SlotId } from "@sylzei/content-schemas";
+import { evaluateCausalDagR2 } from "@sylzei/core";
+import { MaxStoryScreen } from "./MaxStoryScreen.js";
 import { CausalRelayCanvas } from "../mechanics/CausalRelayCanvas.js";
-import { PersistentVideoStage } from "../media/PersistentVideoStage.js";
 import { ImmersiveBackdrop } from "../components/ImmersiveBackdrop.js";
 import { MisSylzeiCollection } from "../components/MisSylzeiCollection.js";
 import { ENVIRONMENT_ART } from "../content/media.js";
@@ -16,23 +15,6 @@ type ScreenId =
   | "UX_04_MIS_SYLZEI"
   | "UX_06_MAX_ADVENTURE"
   | "UX_10_NOVA_FIXTURE";
-
-const SAMPLE_MAX_PARAMS: AxialSymmetryParams = {
-  mechanicType: "R1_AXIAL_SYMMETRY",
-  subMode: "CONSTRUCT_MIRROR",
-  gridWidth: 8,
-  gridHeight: 6,
-  axis: { kind: "VERTICAL", x: 3.5 },
-  lockedReferencePieces: [
-    { x: 1, y: 1, kind: "CRYSTAL_CYAN", orientationDeg: "0" },
-    { x: 2, y: 2, kind: "FILAMENT_GOLD", orientationDeg: "0" },
-    { x: 2, y: 4, kind: "CRYSTAL_CYAN", orientationDeg: "0" },
-  ],
-  preplacedMutablePieces: [],
-  diagnosticSeals: [],
-  conceptualHintText:
-    "Max: Observa cuántos pasos separan cada cristal turquesa y filamento dorado del eje central en el Núcleo Latente.",
-};
 
 const SAMPLE_NOVA_DAG: CausalDagParams = {
   mechanicType: "R2_CAUSAL_DAG",
@@ -84,7 +66,6 @@ export const SylzeiPlayApp: React.FC = () => {
   const busyRef = useRef(false);
   const [storageError, setStorageError] = useState("");
   const [storageNotice, setStorageNotice] = useState("");
-  const [revealA2, setRevealA2] = useState(false);
   const [feedbackBanner, setFeedbackBanner] = useState<string>("");
 
   async function openSlots(askPermission = false) {
@@ -95,7 +76,6 @@ export const SylzeiPlayApp: React.FC = () => {
     setSlotsLoaded(false);
     setStorageError("");
     setFeedbackBanner("");
-    setRevealA2(false);
     setScreen("UX_02_SLOTS");
     if (askPermission) {
       void requestPersistentStorage().then(result => {
@@ -241,7 +221,7 @@ export const SylzeiPlayApp: React.FC = () => {
             <h1 id="hub-title" className="play-heading">
               Nexo del Saber
             </h1>
-            <p className="feedback">Vista previa interna: las partidas y preferencias se guardan localmente. Los retos aún no guardan aprendizaje ni conceden evolución.</p>
+            <p className="feedback">Vista previa interna: las partidas y preferencias se guardan localmente. La aventura de Max guarda el aprendizaje y el progreso. El relé de Nova continúa como demostración.</p>
             {storageNotice && <p className="feedback" role="status">{storageNotice}</p>}
             {storageError && <p className="feedback" role="alert">{storageError}</p>}
             {activeSave && (
@@ -261,8 +241,7 @@ export const SylzeiPlayApp: React.FC = () => {
                 description="Completa la simetría del núcleo en el Campo de los Ensayos."
                 onSelect={() => {
                   setFeedbackBanner("");
-                  setRevealA2(false);
-                  setScreen("UX_06_MAX_ADVENTURE");
+                                setScreen("UX_06_MAX_ADVENTURE");
                 }}
               />
               <StationButton
@@ -289,55 +268,8 @@ export const SylzeiPlayApp: React.FC = () => {
         <MisSylzeiCollection onBackToHub={() => setScreen("UX_03_NEXO_HUB")} />
       )}
 
-      {screen === "UX_06_MAX_ADVENTURE" && (
-        <section className="play-stage play-stage--challenge" aria-labelledby="challenge-title">
-          <ImmersiveBackdrop src={ENVIRONMENT_ART.campoEnsayos} />
-          <div className="immersive-content play-stage__content">
-            <p className="eyebrow">Max · Logizei</p>
-            <h1 id="challenge-title" className="play-heading">
-              Max en el Campo de los Ensayos — Núcleo Latente de Simetría
-            </h1>
-            <p>Reto de demostración: todavía no guarda resultados de aprendizaje ni activa evolución.</p>
-            <PersistentVideoStage
-              videoSrc={null}
-              posterSrc={ENVIRONMENT_ART.campoEnsayos}
-              captionsVttSrc={null}
-              subtitlesEnabled={activeSave?.subtitlesEnabled ?? true}
-              audioMuted={activeSave?.audioMuted ?? false}
-              isActiveStage={false}
-              fallbackNarrativeText="Un núcleo orgánico-mineral brilla en una mitad y espera completar sus conexiones simétricas."
-              onEnded={() => undefined}
-            />
-            {feedbackBanner && (
-              <div className="feedback feedback--primary" role="status">
-                {feedbackBanner}
-              </div>
-            )}
-            <div className="challenge-board">
-              <AxialGlyphCanvas
-                params={SAMPLE_MAX_PARAMS}
-                revealSolutionActive={revealA2}
-                onRequestConceptualHintA1={() => setFeedbackBanner(SAMPLE_MAX_PARAMS.conceptualHintText)}
-                onRequestRevealingHelpA2={async () => {
-                  setRevealA2(true);
-                  setFeedbackBanner(
-                    "Práctica guiada activa (A2): se muestran las posiciones guía. Podrás comprobar tu autonomía en una variante nueva."
-                  );
-                }}
-                onSubmitCheck={(pieces) => {
-                  const res = evaluateAxialSymmetryR1(SAMPLE_MAX_PARAMS, {
-                    placedMutablePieces: pieces,
-                  });
-                  setFeedbackBanner(
-                    res.outcomeBand === "SATISFIED"
-                      ? "¡Equilibrio axial verificado! El Núcleo Latente responde con energía dorada."
-                      : "Aún falta ajustar la simetría. Observa las distancias al eje y vuelve a intentarlo."
-                  );
-                }}
-              />
-            </div>
-          </div>
-        </section>
+      {screen === "UX_06_MAX_ADVENTURE" && activeSave && (
+        <MaxStoryScreen key={activeSave.slotId} save={activeSave} onBack={()=>setScreen("UX_03_NEXO_HUB")} />
       )}
 
       {screen === "UX_10_NOVA_FIXTURE" && (

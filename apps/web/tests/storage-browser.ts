@@ -1,3 +1,4 @@
+import {maxStoryCases} from "./max-story-browser";
 import {maxContentCases} from "./max-content-browser";
 import {atomicLearningCases} from "./atomic-learning-browser";
 import {playUiCases} from "./play-ui-browser";
@@ -140,6 +141,7 @@ await test("WBS 3.2.3.01: a same-slot full restore preserves pending presentatio
 });
 await atomicLearningCases(test);
 await maxContentCases(test);
+await maxStoryCases(test);
 await playUiCases(test);
 await db.delete();
 (window as any).__sylzeiStorageTests={tests};
