@@ -5,6 +5,7 @@ import {ImmersiveBackdrop} from "../components/ImmersiveBackdrop.js";
 import {ENVIRONMENT_ART} from "../content/media.js";
 import {MaxStoryBoard} from "../mechanics/MaxStoryBoard.js";
 import {IllustratedStoryScene} from "../media/IllustratedStoryScene.js";
+import {ChallengeAudio} from "../media/ChallengeAudio.js";
 import {confirmMaxPresentation} from "../storage/db.js";
 import {loadMaxStoryContent,openMaxStory,advanceMaxIntro,recordStoryAssistance,submitStoryTurn,finishMaxStory,
  type MaxStoryContent,type MaxStorySnapshot} from "../storage/max-story.js";
@@ -18,6 +19,7 @@ export function MaxStoryScreen({save,onBack}:{save:SaveSlot;onBack:()=>void}){
  const [feedback,setFeedback]=useState("");
  const [busy,setBusy]=useState(false);
  const [guided,setGuided]=useState(false);
+ const [successCount,setSuccessCount]=useState(0);
  const [revision,setRevision]=useState(0);
  const session=useRef<string>(crypto.randomUUID());
  const running=useRef(false);
@@ -67,7 +69,7 @@ export function MaxStoryScreen({save,onBack}:{save:SaveSlot;onBack:()=>void}){
    if(changed)setGuided(false);
    if(result.result.kind==="COMMITTED"){
     const rubric=result.result.resolution.rubricOutcome;
-    if(rubric.outcomeBand==="SATISFIED")setFeedback("¡Equilibrio restaurado! Max ha activado otra parte de la pasarela.");
+    if(rubric.outcomeBand==="SATISFIED"){setSuccessCount(n=>n+1);setFeedback("¡Equilibrio restaurado! Max ha activado otra parte de la pasarela.");}
     else if(rubric.autoTriggeredRevealA2){setGuided(true);setFeedback("Max te acompaña con una guía. Puedes probar de nuevo.");}
     else setFeedback(rubric.diagnosticCodes.includes("DISCORDANT_PIECE_NOT_IDENTIFIED")?"Has encontrado el sello equilibrado. Señala también la pieza desplazada.":"Observa las parejas de piezas y sus direcciones. Puedes intentarlo otra vez.");
    }
@@ -96,9 +98,10 @@ export function MaxStoryScreen({save,onBack}:{save:SaveSlot;onBack:()=>void}){
   <button className="button button--primary" disabled={busy} onClick={()=>void perform(async()=>{update(await advanceMaxIntro(c,save.slotId,clock()));setFeedback("");})}>Activar Visión de Patrones</button>
  </>}
  {node?.nodeKind==="CHALLENGE_STAGE"&&v?.mechanic.mechanicType==="R1_AXIAL_SYMMETRY"&&<div data-guided={guided}>
+ <ChallengeAudio muted={save.audioMuted} successCount={successCount}/>
  <p>{v.promptText}</p>
  {step==="N3"&&<p>Configuración {c.bundle.storyRoute.N3.indexOf(v.id)+1} de 2</p>}
- <MaxStoryBoard key={v.id} params={v.mechanic} boards={c.bundle.diagnosticBoards[v.id]??[]} solution={c.bundle.solutions[v.id]??[]} guided={guided} busy={busy} onSubmit={submit}/>
+ <MaxStoryBoard key={v.id} params={v.mechanic} boards={c.bundle.diagnosticBoards[v.id]??[]} solution={c.bundle.solutions[v.id]??[]} guided={guided} busy={busy} companionArt={form.assetPath} onSubmit={submit}/>
  <div className="story-tools"><button type="button" disabled={busy} onClick={()=>void assistance("A1")}>Pista de Max</button>
  <button type="button" disabled={busy} onClick={()=>void assistance("A2")}>Mostrar guía de Max</button></div>
  {guided&&<p>Práctica guiada: la ayuda se ha guardado. Puedes resolver este reto y continuar la historia.</p>}

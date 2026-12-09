@@ -55,7 +55,24 @@ try {
   });
   await call("Runtime.enable");
   let result;
-  for(let i=0;i<450;i++){
+  for(let i=0;i<600;i++){
+    // The test page requests a real pointer gesture for audible playback.
+    // No browser autoplay policy overrides or production-side test hooks.
+    const gesture=await call("Runtime.evaluate",{expression:`(() => {
+      const frame=document.querySelector("iframe");
+      const button=frame?.contentDocument?.querySelector("[data-test-user-gesture]");
+      if(!button)return null;
+      frame.scrollIntoView({block:"center",inline:"start"});
+      button.scrollIntoView({block:"center",inline:"center"});
+      const f=frame.getBoundingClientRect(),b=button.getBoundingClientRect();
+      return {x:f.left+frame.clientLeft+b.left+b.width/2,y:f.top+frame.clientTop+b.top+b.height/2};
+    })()`,returnByValue:true});
+    const point=gesture.result?.value;
+    if(point){
+      await call("Input.dispatchMouseEvent",{type:"mousePressed",button:"left",clickCount:1,...point});
+      await call("Input.dispatchMouseEvent",{type:"mouseReleased",button:"left",clickCount:1,...point});
+      await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.contentDocument?.querySelector("[data-test-user-gesture]")?.removeAttribute("data-test-user-gesture")'});
+    }
     const reply=await call("Runtime.evaluate",{expression:"JSON.stringify(window.__sylzeiStorageTests ?? null)",returnByValue:true});
     result=JSON.parse(reply.result?.value??"null");
     if(result)break;
