@@ -1,5 +1,11 @@
 # Especificaciones SDD — V0.1-alpha
 
+## Alcance dual v0.5 — #22
+
+Consultar [primer incremento dual](v0.5-dual/first-increment.md) y [delta WBS](../project/wbs/v0.5/README.md). Este contrato inicial de producto requiere revisión técnica y fichas SDD por actividad antes de declarar READY. Se conservan las especificaciones históricas v0.4.
+
+## Línea base v0.4
+
 144 fichas, una por actividad WBS. Agrupadas en 37 archivos por paquete. Cada ficha conserva el criterio de la WBS, concreta un escenario y salvaguarda y distingue diseño de prueba, ejecución, implementación, revisión o decisión. Estado DRAFT_REVIEW: no son tareas despachadas ni pruebas ya ejecutadas.
 
 [Registro JSON](v0.1-alpha/specifications.json) · [Matriz de trazabilidad](../quality/traceability.csv) · [WBS](../project/wbs/README.md) · [AGENTS.md](../../AGENTS.md).
