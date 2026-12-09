@@ -1,6 +1,12 @@
-# WBS / EDT — SYL-PLAY-10 v0.4
+# WBS / EDT — SYL-PLAY-10
 
-Referencia aprobada para organizar el trabajo, no cronograma ratificado. Alcance: corte interno V0.1-alpha, no producto completo. Cinco cuentas de control, diez entregables, 37 paquetes, 144 actividades; 15 casos de aceptación integrada.
+## Plan operativo v0.5 — alcance dual
+
+Decisión de Presidencia del 09/12/2026, [#22](https://github.com/AI-Gen-AI/Sylzei-Play/issues/22): Max y Nova desde el inicio, desarrollo paralelo y desbloqueo progresivo de otros Sylzei. Leer el [delta v0.5](v0.5/README.md), sus [15 actividades adicionales](v0.5/activities-delta.csv) y el [contrato del primer incremento dual](../../specs/v0.5-dual/first-increment.md). La planificación combina las 144 actividades originales con el delta (159 en total); estimaciones, responsables nominales y cronograma del alcance ampliado siguen pendientes de revisión técnica. No equivale a implementación ni aprobación de canon nuevo.
+
+## Línea base histórica v0.4
+
+Referencia original del corte interno V0.1-alpha: cinco cuentas de control, diez entregables, 37 paquetes, 144 actividades y 15 casos de aceptación integrada.
 
 ## Fuentes de datos
 - [EDT](v0.4/edt.csv): jerarquía orientada a entregables. Nivel 0 proyecto, nivel 1 cuenta, nivel 2 entregable, nivel 3 paquete.
