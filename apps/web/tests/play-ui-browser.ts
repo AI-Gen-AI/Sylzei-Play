@@ -204,6 +204,64 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().querySelector("#nova-title"),"Actual Nova relay missing");
   if(await db.evidenceRecords.count()||await db.characterProgress.count()||await db.narrativeProgress.count())throw Error("Nova exploration granted learning");
  }));
+ async function startNova(doc:()=>Document){
+  click(doc(),/Entrar al Nexo/);
+  await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
+  click(doc(),/Nueva travesía.*Espiral/i);
+  await waitFor(()=>button(doc(),/Relé de Nova/i),"Nova relay missing");
+  click(doc(),/Relé de Nova/i);
+  await waitFor(()=>doc().querySelector('[data-nova-position="stabilize_core"]'),"Nova not at the core");
+ }
+ async function visitNova(doc:()=>Document,label:string,id:string){
+  exactButton(doc(),"Visitar "+label);
+  await waitFor(()=>doc().querySelector('[data-nova-position="'+id+'"]'),"Nova did not reach "+label);
+ }
+ async function activateNova(doc:()=>Document,id:string){
+  click(doc(),/Activar módulo con Nova/);
+  await waitFor(()=>doc().querySelector('[data-nova-selected="'+id+'"]'),"Module not added: "+id);
+ }
+ await test("UX Nova: walk through modules, record a sequence, accept either valid channel order and reset",()=>withPlay(async(_,doc)=>{
+  await startNova(doc);
+  const remote=doc().querySelector<HTMLButtonElement>('button[aria-label="Visitar Calibrar emisor"]');
+  if(!remote?.disabled)throw Error("Nova can jump diagonally");
+  await activateNova(doc,"stabilize_core");
+  await visitNova(doc,"Abrir canal B","channel_b");await activateNova(doc,"channel_b");
+  await visitNova(doc,"Calibrar emisor","calibrate_emitter");
+  await visitNova(doc,"Abrir canal A","channel_a");await activateNova(doc,"channel_a");
+  await visitNova(doc,"Calibrar emisor","calibrate_emitter");await activateNova(doc,"calibrate_emitter");
+  click(doc(),/Probar secuencia causal/);
+  await waitFor(()=>doc().querySelector('[data-relay-outcome="SATISFIED"]'),"Valid B-A order rejected");
+  if(!doc().querySelector('[data-relay-powered="true"]'))throw Error("Valid relay not illuminated");
+  click(doc(),/Reiniciar relé/);
+  await waitFor(()=>doc().querySelector('[data-nova-position="stabilize_core"]'),"Reset position missing");
+  if(doc().querySelector('[data-nova-selected]')||doc().querySelector('[data-relay-powered="true"]'))throw Error("Reset retained activation");
+  await activateNova(doc,"stabilize_core");
+  await visitNova(doc,"Abrir canal A","channel_a");await activateNova(doc,"channel_a");
+  await visitNova(doc,"Calibrar emisor","calibrate_emitter");
+  await visitNova(doc,"Abrir canal B","channel_b");await activateNova(doc,"channel_b");
+  await visitNova(doc,"Calibrar emisor","calibrate_emitter");await activateNova(doc,"calibrate_emitter");
+  click(doc(),/Probar secuencia causal/);
+  await waitFor(()=>doc().querySelector('[data-relay-outcome="SATISFIED"]'),"Valid A-B order rejected");
+  if(await db.evidenceRecords.count()||await db.characterProgress.count()||await db.narrativeProgress.count())throw Error("Relay demo granted learning or evolution");
+ }));
+ await test("UX Nova: wrong order never powers the relay, optional Tech-Scan explains dependencies and undo invalidates result",()=>withPlay(async(_,doc)=>{
+  await startNova(doc);
+  await visitNova(doc,"Abrir canal A","channel_a");await activateNova(doc,"channel_a");
+  await visitNova(doc,"Estabilizar núcleo","stabilize_core");await activateNova(doc,"stabilize_core");
+  await visitNova(doc,"Abrir canal B","channel_b");await activateNova(doc,"channel_b");
+  await visitNova(doc,"Calibrar emisor","calibrate_emitter");await activateNova(doc,"calibrate_emitter");
+  click(doc(),/Probar secuencia causal/);
+  await waitFor(()=>doc().querySelector('[data-relay-outcome="INSUFFICIENT"]'),"Wrong causal order accepted");
+  if(doc().querySelector('[data-relay-powered="true"]'))throw Error("Invalid relay powered");
+  click(doc(),/Activar Tech-Scan/);
+  await waitFor(()=>doc().querySelector('[data-tech-scan="true"]'),"Scan missing");
+  const hint=doc().querySelector('[data-tech-scan="true"]')?.textContent??"";
+  if(!hint.includes("Estabilizar núcleo")||!hint.includes("Abrir canal A")||hint.includes("stabilize_core"))throw Error("Scan not human readable");
+  click(doc(),/Deshacer última activación/);
+  await waitFor(()=>!doc().querySelector('[data-nova-selected="calibrate_emitter"]'),"Undo did not remove last");
+  if(doc().querySelector('[data-relay-outcome="INSUFFICIENT"]')||doc().querySelector('[data-relay-powered="true"]'))throw Error("Stale result after edit");
+  if(await db.evidenceRecords.count()||await db.characterProgress.count())throw Error("Guidance awarded mastery");
+ }));
  async function story(frame:HTMLIFrameElement,doc:()=>Document,guided:boolean){
   await startMax(doc);
   await waitNode(doc,"N1");
