@@ -25,16 +25,37 @@ async function captureScene(doc:Document,selector:string,name:string){
  await waitFor(()=>!target.hasAttribute("data-test-capture"),"Scene capture acknowledgement missing");
 }
 async function withPlay(run:(frame:HTMLIFrameElement,doc:()=>Document)=>Promise<void>){
+ localStorage.removeItem("sylzei.play.lastSlot.v1");
  const frame=document.createElement("iframe");
  frame.src="/jugar";frame.width="1024";frame.height="768";
  document.body.append(frame);
  const doc=()=>frame.contentDocument!;
  try{
-  await waitFor(()=>button(doc(),/Entrar al Nexo/),"Entry did not load");
+  await waitFor(()=>doc().querySelector(".choice-card")||doc().querySelector("[data-world-slot]"),"Game entry did not load");
   await run(frame,doc);
  }finally{frame.remove();}
 }
 export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promise<void>){
+ async function openSettings(doc:()=>Document){
+  if(doc().querySelector("[data-settings-panel]"))return;
+  await waitFor(()=>button(doc(),/^Configuración$/),"Settings unavailable");
+  click(doc(),/^Configuración$/);
+  await waitFor(()=>doc().querySelector("[data-settings-panel]"),"Settings not opened");
+ }
+ async function openWorldAdventure(doc:()=>Document,id:"max"|"nova"){
+  const region=await waitFor(()=>doc().querySelector<HTMLButtonElement>('[data-world-alternative="'+id+'"]'),"Missing world region "+id);
+  region.click();
+  const launch=await waitFor(()=>{const b=doc().querySelector<HTMLButtonElement>('[data-world-launch="'+id+'"]');return b&&!b.disabled?b:null;},"Adventure unavailable "+id);
+  launch.click();
+ }
+ async function resumeWorld(doc:()=>Document){
+  await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Last valid slot did not reopen directly");
+  if(doc().querySelector(".choice-card"))throw Error("Last valid slot asked again");
+ }
+ async function worldStatus(doc:()=>Document,id:"max"|"nova",status:string){
+  return waitFor(()=>doc().querySelector('[data-world-alternative="'+id+'"][data-world-status="'+status+'"]'),"Incorrect saved world status "+id+" "+status);
+ }
+
  await test("DP01 G2: versioned Nova graph, distinct transfer and rejected forbidden/duplicate/unknown prefix",async()=>{
   if(NOVA_ADVENTURE_CANDIDATE.nodes.length!==4||NOVA_ADVENTURE_CANDIDATE.protagonistCharacterId!=="char.nova")throw Error("Nova adventure contract invalid");
   const t=NOVA_TRANSFER_CANDIDATE.mechanic;
@@ -52,45 +73,39 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  });
 
  await test("UX intermediate: entry cannot bypass saved-slot selection",()=>withPlay(async(_,doc)=>{
-  click(doc(),/Entrar al Nexo/);
   await waitFor(()=>doc().querySelector(".choice-card"),"No slot choices");
-  if(button(doc(),/^Nexo del Saber$/))throw Error("Hub available before selecting a save");
+  if(button(doc(),/^Mundo$/)||button(doc(),/^Jugar$/)||await db.saveSlots.count())throw Error("Entry bypasses explicit initial save or repeats Play");
  }));
  await test("UX intermediate: create slot, return to selector, reload and reopen",()=>withPlay(async(frame,doc)=>{
-  click(doc(),/Entrar al Nexo/);
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot does not show Nueva travesía");
   click(doc(),/Nueva travesía.*Espiral/i);
   await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub did not open");
   const saved=await db.saveSlots.get("slot_1");
   if(saved?.emblemId!=="SPIRAL")throw Error("No saved Spiral metadata");
-  click(doc(),/Cambiar partida/);
+  await openSettings(doc);click(doc(),/Cambiar partida/);
   await waitFor(()=>button(doc(),/Continuar.*Espiral/i),"Existing slot not recognized");
   frame.contentWindow!.location.reload();
-  await waitFor(()=>button(doc(),/Entrar al Nexo/),"Reload did not return to entry");
-  click(doc(),/Entrar al Nexo/);
-  await waitFor(()=>button(doc(),/Continuar.*Espiral/i),"Existing slot lost after reload");
-  click(doc(),/Continuar.*Espiral/i);
+  await resumeWorld(doc);
   await waitFor(()=>doc().querySelector(".play-stage--hub"),"Saved slot did not reopen");
   if((await db.saveSlots.get("slot_1"))?.createdAtIso!==saved.createdAtIso)throw Error("Creation timestamp overwritten");
  }));
  await test("UX intermediate: preferences saved per slot, not copied between slots",()=>withPlay(async(_,doc)=>{
-  click(doc(),/Entrar al Nexo/);
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Missing Spiral");
   click(doc(),/Nueva travesía.*Espiral/i);
-  await waitFor(()=>button(doc(),/Audio activado/i),"No audio preference");
+  await openSettings(doc);await waitFor(()=>button(doc(),/Audio activado/i),"No audio preference");
   click(doc(),/Audio activado/i);
-  await waitFor(()=>button(doc(),/Audio silenciado/i),"Audio not muted");
+  await openSettings(doc);await waitFor(()=>button(doc(),/Audio silenciado/i),"Audio not muted");
   click(doc(),/Subtítulos activados/i);
-  await waitFor(()=>button(doc(),/Subtítulos desactivados/i),"Subtitles not switched");
-  click(doc(),/Cambiar partida/);
+  await openSettings(doc);await waitFor(()=>button(doc(),/Subtítulos desactivados/i),"Subtitles not switched");
+  await openSettings(doc);click(doc(),/Cambiar partida/);
   await waitFor(()=>button(doc(),/Nueva travesía.*Cometa/i),"Missing Comet");
   click(doc(),/Nueva travesía.*Cometa/i);
-  await waitFor(()=>button(doc(),/Audio activado/i),"Second slot inherited mute");
+  await openSettings(doc);await waitFor(()=>button(doc(),/Audio activado/i),"Second slot inherited mute");
   if(!button(doc(),/Subtítulos activados/i))throw Error("Second slot inherited subtitle preference");
-  click(doc(),/Cambiar partida/);
+  await openSettings(doc);click(doc(),/Cambiar partida/);
   await waitFor(()=>button(doc(),/Continuar.*Espiral/i),"Missing saved Spiral");
   click(doc(),/Continuar.*Espiral/i);
-  await waitFor(()=>button(doc(),/Audio silenciado/i),"First slot lost mute");
+  await openSettings(doc);await waitFor(()=>button(doc(),/Audio silenciado/i),"First slot lost mute");
   if(!button(doc(),/Subtítulos desactivados/i))throw Error("First slot lost subtitle preference");
   const a=await db.saveSlots.get("slot_1"),b=await db.saveSlots.get("slot_2");
   if(!a?.audioMuted||a.subtitlesEnabled||b?.audioMuted||!b?.subtitlesEnabled)throw Error("Preferences mixed in IndexedDB");
@@ -98,15 +113,13 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  await test("UX intermediate: permission denial warns but does not prevent saving",()=>withPlay(async(frame,doc)=>{
   const storage=frame.contentWindow!.navigator.storage;
   Object.defineProperty(storage,"persist",{configurable:true,value:async()=>false});
-  click(doc(),/Entrar al Nexo/);
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Permission denied blocked the slots");
-  await waitFor(()=>doc().body.textContent?.includes("podría borrar los datos"),"No storage warning");
   click(doc(),/Nueva travesía.*Espiral/i);
+  await waitFor(()=>doc().body.textContent?.includes("podría borrar los datos"),"No storage warning");
   await waitFor(()=>doc().querySelector(".play-stage--hub"),"Permission denied blocked saving");
   if(!(await db.saveSlots.get("slot_1")))throw Error("No saved slot after permission denial");
  }));
  await test("UX intermediate: failed IndexedDB save cannot enter the hub",()=>withPlay(async(frame,doc)=>{
-  click(doc(),/Entrar al Nexo/);
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Slot choices missing");
   const frameDb=await (frame.contentWindow as Window & typeof globalThis).eval(
    'import("/src/storage/db.ts").then(m=>m.db)'
@@ -118,8 +131,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(await db.saveSlots.get("slot_1"))throw Error("Failed save left a slot");
  }));
  async function openCollection(doc:()=>Document){
-  await waitFor(()=>button(doc(),/^Nexo del Saber$/),"Navigation must become available after saving");
-  click(doc(),/^Nexo del Saber$/);
+  await waitFor(()=>button(doc(),/^Mundo$/),"Navigation must become available after saving");
+  click(doc(),/^Mundo$/);
   await waitFor(()=>button(doc(),/Mis Sylzei.*Formas/i),"Collection station missing");
   click(doc(),/Mis Sylzei.*Formas/i);
   await waitFor(()=>doc().querySelector('[data-current-form-tier]'),"No live character form");
@@ -142,7 +155,6 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(Boolean(doc.querySelector('[data-evolution-pending="true"]'))!==pending)throw Error("Wrong pending evolution display");
  }
  await test("UX 3.3.4: fresh slot shows only Explorer, innate capability, latent symbols and no reward; read-only",()=>withPlay(async(_,doc)=>{
-  click(doc(),/Entrar al Nexo/);
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
   click(doc(),/Nueva travesía.*Espiral/i);
   await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
@@ -151,12 +163,12 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(await db.characterProgress.count()||await db.competencyProgress.count()||await db.narrativeProgress.count()||await db.evidenceRecords.count())throw Error("Collection reading granted progress");
  }));
  async function startMax(doc:()=>Document,existing=false){
-  click(doc(),/Entrar al Nexo/);
-  const choice=existing?/Continuar.*Espiral/i:/Nueva travesía.*Espiral/i;
-  await waitFor(()=>button(doc(),choice),"Slot missing");
-  click(doc(),choice);
-  await waitFor(()=>button(doc(),/Aventuras: Max/),"No Max adventure");
-  click(doc(),/Aventuras: Max/);
+  if(existing)await resumeWorld(doc);
+  else{
+   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Slot missing");
+   click(doc(),/Nueva travesía.*Espiral/i);
+  }
+  await openWorldAdventure(doc,"max");
  }
  const waitNode=(doc:()=>Document,node:string)=>waitFor(()=>doc().querySelector('[data-story-node="'+node+'"]'),"Missing narrative node "+node);
  function exactButton(doc:Document,label:string){
@@ -184,8 +196,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(!(await db.variantLedger.get(["slot_1",variant]))?.everRevealedA2)throw Error("Revealed without committed A2");
  }
  async function openExploration(doc:()=>Document){
-  await waitFor(()=>button(doc(),/^Nexo del Saber$/),"Navigation must become available after saving");
-  click(doc(),/^Nexo del Saber$/);
+  await waitFor(()=>button(doc(),/^Mundo$/),"Navigation must become available after saving");
+  click(doc(),/^Mundo$/);
   await waitFor(()=>button(doc(),/Explorar con Max o Nova/),"Exploration station missing");
   click(doc(),/Explorar con Max o Nova/);
   await waitFor(()=>doc().querySelector('[data-exploration-companion="Max"]'),"Exploration did not load");
@@ -197,7 +209,6 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().querySelector('[aria-label="'+name+' en '+(name==="Max"?"Núcleo":"Relé")+'"]'),"Target not reached");
  }
  await test("UX exploration: choose either companion, move only between connected points and enter the actual Max adventure",()=>withPlay(async(_,doc)=>{
-  click(doc(),/Entrar al Nexo/);
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
   click(doc(),/Nueva travesía.*Espiral/i);
   await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
@@ -225,7 +236,6 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(await db.evidenceRecords.count())throw Error("Exploration granted evidence");
  }));
  await test("UX exploration: Nova enters the existing relay without awarding competence or modifying saved Max",()=>withPlay(async(_,doc)=>{
-  click(doc(),/Entrar al Nexo/);
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
   click(doc(),/Nueva travesía.*Espiral/i);
   await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
@@ -240,11 +250,9 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if((await db.narrativeProgress.get(["slot_1","adv.nova.ciudadela_relay"]))?.currentNodeId!=="N1")throw Error("Nova entrance not saved");
  }));
  async function startNova(doc:()=>Document){
-  click(doc(),/Entrar al Nexo/);
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
   click(doc(),/Nueva travesía.*Espiral/i);
-  await waitFor(()=>button(doc(),/Relé de Nova/i),"Nova relay missing");
-  click(doc(),/Relé de Nova/i);
+  await openWorldAdventure(doc,"nova");
   await waitFor(()=>button(doc(),/Investigar la conexión/),"Nova narrative opening missing");
   click(doc(),/Investigar la conexión/);
   await waitFor(()=>doc().querySelector('[data-nova-position="stabilize_core"]'),"Nova not at the core");
@@ -279,6 +287,51 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/Activar dispositivo/);
   await waitFor(()=>doc().querySelector('[data-nova-selected="'+id+'"]'),"Device did not activate: "+id);
  }
+ await test("DP04 World: canonical map, native touch and keyboard, actual statuses, direct resume and missing pointer",()=>withPlay(async(frame,doc)=>{
+  await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"New save unavailable");
+  click(doc(),/Nueva travesía.*Espiral/i);
+  await worldStatus(doc,"max","DISPONIBLE");await worldStatus(doc,"nova","DISPONIBLE");
+  const map=doc().querySelector<HTMLElement>("[data-world-map]")!;
+  const panorama=await waitFor(()=>{const img=map.querySelector<HTMLImageElement>(".world-panorama");return img?.complete&&img.naturalWidth===1600?img:null;},"Canonical panorama not loaded");
+  if(!panorama.src.includes("SYL-NEX-01")||await db.narrativeProgress.count()||await db.evidenceRecords.count())throw Error("Map read created progress or used wrong art");
+  for(const width of [1440,1024,390,320]){
+   frame.width=String(width);frame.height="850";await delay(120);
+   const area=map.getBoundingClientRect();
+   for(const pin of map.querySelectorAll<HTMLButtonElement>("[data-world-pin]")){
+    const r=pin.getBoundingClientRect();
+    if(r.width<43.5||r.height<43.5||r.left<area.left||r.right>area.right||r.top<area.top||r.bottom>area.bottom)throw Error("Map pin clipped or too small at "+width);
+   }
+   if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+2)throw Error("World horizontal overflow at "+width);
+   if(width===1024||width===390)await captureScene(doc(),".world-screen",width===1024?"world-desktop":"world-mobile");
+  }
+  await gestureClick(doc(),/^Max$/);
+  await waitFor(()=>doc().querySelector('[data-world-region="max"]'),"Pointer did not select Max");
+  const nova=map.querySelector<HTMLButtonElement>('[data-world-pin="nova"]')!;
+  nova.focus();nova.setAttribute("data-test-user-key","Enter");
+  await waitFor(()=>!nova.hasAttribute("data-test-user-key"),"Keyboard not delivered");
+  await waitFor(()=>doc().querySelector('[data-world-region="nova"]'),"Enter did not select Nova");
+  frame.width="1024";await delay(120);
+  await openWorldAdventure(doc,"max");await waitNode(doc,"N1");
+  click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
+  await waitFor(()=>button(doc(),/^Mundo$/),"Map return unavailable");click(doc(),/^Mundo$/);
+  await worldStatus(doc,"max","EN_CURSO");await worldStatus(doc,"nova","DISPONIBLE");
+  await openWorldAdventure(doc,"nova");
+  await waitFor(()=>button(doc(),/Investigar la conexión/),"Nova entrance missing");
+  click(doc(),/Investigar la conexión/);
+  await waitFor(()=>doc().querySelector('[data-nova-node="N2"]'),"Nova story not started");
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+  await waitFor(()=>button(doc(),/^Mundo$/),"Map return unavailable");click(doc(),/^Mundo$/);
+  await worldStatus(doc,"max","EN_CURSO");await worldStatus(doc,"nova","EN_CURSO");
+  const saved=JSON.stringify(await db.narrativeProgress.toArray());
+  frame.contentWindow!.location.reload();
+  await resumeWorld(doc);await worldStatus(doc,"max","EN_CURSO");await worldStatus(doc,"nova","EN_CURSO");
+  if(JSON.stringify(await db.narrativeProgress.toArray())!==saved)throw Error("Direct resume mutated narratives");
+  frame.contentWindow!.localStorage.setItem("sylzei.play.lastSlot.v1","slot_3");
+  frame.contentWindow!.location.reload();
+  await waitFor(()=>button(doc(),/Continuar.*Espiral/i),"Missing pointer did not offer existing slot");
+  if(await db.saveSlots.count()!==1)throw Error("Missing pointer created another slot");
+  click(doc(),/Continuar.*Espiral/i);await worldStatus(doc,"nova","EN_CURSO");
+ }));
  await test("DP03 Nova: actual sprite frames, walking ends, accepted action animates once",()=>withPlay(async(_,doc)=>{
   await startNova(doc);
   const sprite=()=>doc().querySelector<HTMLCanvasElement>("[data-nova-sprite]");
@@ -453,10 +506,9 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  const novaId="adv.nova.ciudadela_relay";
  const novaSaved=()=>db.narrativeProgress.get(["slot_1",novaId]);
  async function returnNova(doc:()=>Document){
-  await waitFor(()=>button(doc(),/^Nexo del Saber$/),"Navigation must become available after saving");
-  click(doc(),/^Nexo del Saber$/);
-  await waitFor(()=>button(doc(),/Relé de Nova/i),"Nova station missing");
-  click(doc(),/Relé de Nova/i);
+  await waitFor(()=>button(doc(),/^Mundo$/),"Navigation must become available after saving");
+  click(doc(),/^Mundo$/);
+  await openWorldAdventure(doc,"nova");
  }
  await test("DP01 Nova journey: resume verified partial flow, transfer, close and retain Max independently",()=>withPlay(async(frame,doc)=>{
   await startNova(doc);
@@ -465,12 +517,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await returnNova(doc);
   await waitFor(()=>doc().querySelector('[data-nova-selected="channel_b"]'),"Partial flow lost after returning");
   frame.contentWindow!.location.reload();
-  await waitFor(()=>button(doc(),/Entrar al Nexo/),"Reload missing entry");
-  click(doc(),/Entrar al Nexo/);
-  await waitFor(()=>button(doc(),/Continuar.*Espiral/i),"Save lost");
-  click(doc(),/Continuar.*Espiral/i);
-  await waitFor(()=>button(doc(),/Aventuras: Max/),"Hub missing");
-  click(doc(),/Aventuras: Max/);await waitNode(doc,"N1");
+  await resumeWorld(doc);
+  await openWorldAdventure(doc,"max");await waitNode(doc,"N1");
   const maxBefore=await db.narrativeProgress.get(["slot_1","adv.max.symmetry_core"]);
   const learningBefore=JSON.stringify([await db.evidenceRecords.toArray(),await db.characterProgress.toArray(),await db.competencyProgress.toArray(),await db.pendingPresentations.toArray()]);
   await returnNova(doc);
@@ -510,13 +558,16 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if((await novaSaved())?.status!=="COMPLETED")throw Error("Closure shown before persistence");
   if(JSON.stringify(await db.narrativeProgress.get(["slot_1","adv.max.symmetry_core"]))!==JSON.stringify(maxBefore))throw Error("Nova modified Max");
   if(JSON.stringify([await db.evidenceRecords.toArray(),await db.characterProgress.toArray(),await db.competencyProgress.toArray(),await db.pendingPresentations.toArray()])!==learningBefore)throw Error("Nova wrote mastery/evolution");
-  await returnNova(doc);
+  await waitFor(()=>button(doc(),/^Mundo$/),"World unavailable after completion");
+  click(doc(),/^Mundo$/);
+  await worldStatus(doc,"nova","COMPLETADA");
+  await worldStatus(doc,"max","EN_CURSO");
+  await openWorldAdventure(doc,"nova");
   await waitFor(()=>doc().querySelector('[data-nova-completed="true"]'),"Completed story not resumed");
-  click(doc(),/Cambiar partida/);
+  await openSettings(doc);click(doc(),/Cambiar partida/);
   await waitFor(()=>button(doc(),/Nueva travesía.*Cometa/i),"Other slot missing");
   click(doc(),/Nueva travesía.*Cometa/i);
-  await waitFor(()=>button(doc(),/Relé de Nova/i),"Other hub missing");
-  click(doc(),/Relé de Nova/i);
+  await openWorldAdventure(doc,"nova");
   await waitFor(()=>doc().querySelector('[data-nova-node="N1"]'),"Other slot inherited story");
   if((await novaSaved())?.status!=="COMPLETED")throw Error("Other slot changed original");
  }));
@@ -557,7 +608,6 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().querySelector('[data-story-variant="var.max.construction_2"]'),"Second board missing");
   if(!guided){
    frame.contentWindow!.location.reload();
-   await waitFor(()=>button(doc(),/Entrar al Nexo/),"Reload missing entry");
    await startMax(doc,true);
    await waitFor(()=>doc().querySelector('[data-story-variant="var.max.construction_2"]'),"Lost second board");
   }
@@ -659,15 +709,18 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(evidence.length!==4)throw Error("Wrong evidence count: "+evidence.length);
   if(guided&&evidence.some(e=>e.evidenceRole!=="PRACTICE"))throw Error("Guided credited as mastery");
   if(!guided){
+   await waitFor(()=>button(doc(),/^Mundo$/),"World unavailable before pending presentation");
+   click(doc(),/^Mundo$/);
+   await worldStatus(doc,"max","COMPLETADA");
+   await waitFor(()=>doc().querySelector('[data-world-pin="max"] img[src$="max-explorer.png"]'),"Map spoiled unpresented evolution");
+   doc().querySelector<HTMLButtonElement>('[data-world-alternative="max"]')!.click();
+   await waitFor(()=>button(doc(),/Retomar presentación de Max/),"Pending presentation CTA missing");
    await openCollection(doc);
    assertCollection(doc(),2,true,true);
    const beforePresentation=await db.pendingPresentations.toArray();
    if(beforePresentation.length!==1||beforePresentation[0]!.status!=="PENDING")throw Error("Collection prematurely acknowledged evolution");
    frame.contentWindow!.location.reload();
-   await waitFor(()=>button(doc(),/Entrar al Nexo/),"Reload missing entry");
-   click(doc(),/Entrar al Nexo/);
-   await waitFor(()=>button(doc(),/Continuar.*Espiral/i),"Saved slot missing");
-   click(doc(),/Continuar.*Espiral/i);
+   await resumeWorld(doc);
    await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
    await openCollection(doc);
    assertCollection(doc(),2,true,true);
@@ -678,6 +731,10 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    await waitFor(()=>doc().body.textContent?.includes("Max · Aprendiz"),"New form not visible");
    const p=await db.pendingPresentations.toArray();
    if(p.length!==1||p[0]!.status!=="PRESENTED")throw Error("Evolution not acknowledged");
+   await waitFor(()=>button(doc(),/^Mundo$/),"World unavailable after presentation");
+   click(doc(),/^Mundo$/);
+   await waitFor(()=>doc().querySelector('[data-world-pin="max"] img[src$="max-apprentice.png"]'),"Map did not reflect presented form");
+
   }
   await openCollection(doc);
   assertCollection(doc(),guided?1:2,true);
@@ -693,14 +750,11 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   exactButton(doc(),"Elegir a Nova");await delay(60);
   if(doc().querySelector('[data-amulet-active="true"]'))throw Error("Amulet effect survived companion change");
   frame.contentWindow!.location.reload();
-  await waitFor(()=>button(doc(),/Entrar al Nexo/),"Reload missing entry");
-  click(doc(),/Entrar al Nexo/);
-  await waitFor(()=>button(doc(),/Continuar.*Espiral/i),"Saved slot missing");
-  click(doc(),/Continuar.*Espiral/i);
+  await resumeWorld(doc);
   await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
   await openCollection(doc);
   assertCollection(doc(),guided?1:2,true);
-  click(doc(),/Cambiar partida/);
+  await openSettings(doc);click(doc(),/Cambiar partida/);
   await waitFor(()=>button(doc(),/Nueva travesía.*Cometa/i),"Other slot missing");
   click(doc(),/Nueva travesía.*Cometa/i);
   await waitFor(()=>doc().querySelector(".play-stage--hub"),"Other hub missing");
@@ -716,48 +770,46 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
   exactButton(doc(),"Seleccionar sello A");await delay(60);
   await waitFor(()=>doc().querySelector('[data-max-draft="true"]'),"Draft not detected");
-  await waitFor(()=>button(doc(),/^Nexo del Saber$/),"Navigation must become available after saving");
-  click(doc(),/^Nexo del Saber$/);
+  await waitFor(()=>button(doc(),/^Mundo$/),"Navigation must become available after saving");
+  click(doc(),/^Mundo$/);
   const dialog=await waitFor(()=>doc().querySelector<HTMLDialogElement>('dialog[role="alertdialog"]:modal'),"No modal draft departure warning");
   const background=doc().querySelector<HTMLButtonElement>('[aria-label="Seleccionar sello A"]')!;
   background.focus();
   if(!dialog.contains(doc().activeElement))throw Error("Modal allows focus behind it");
   dialog.dispatchEvent(new (doc().defaultView as Window & typeof globalThis).Event("cancel",{cancelable:true}));
   await waitFor(()=>!doc().querySelector("dialog[open]"),"Escape cancellation did not dismiss modal");
-  await waitFor(()=>doc().activeElement?.textContent?.trim()==="Nexo del Saber","Cancel did not restore trigger focus");
+  await waitFor(()=>doc().activeElement?.textContent?.trim()==="Mundo","Cancel did not restore trigger focus");
   if(!doc().querySelector('[data-story-node="N2"]')||doc().querySelector('[aria-label="Seleccionar sello A"]')?.getAttribute("aria-pressed")!=="true")throw Error("Cancel discarded selection");
-  await waitFor(()=>button(doc(),/^Nexo del Saber$/),"Navigation must become available after saving");
-  click(doc(),/^Nexo del Saber$/);
+  await waitFor(()=>button(doc(),/^Mundo$/),"Navigation must become available after saving");
+  click(doc(),/^Mundo$/);
   await waitFor(()=>button(doc(),/^Salir sin comprobar$/),"Confirmation missing");
   click(doc(),/^Salir sin comprobar$/);
   await waitFor(()=>doc().querySelector(".play-stage--hub"),"Confirmed exit failed");
-  click(doc(),/Relé de Nova/i);
+  await openWorldAdventure(doc,"nova");
   await waitFor(()=>button(doc(),/Investigar la conexión/),"Nova did not open independently");
   if(doc().querySelector("[data-story-node]"))throw Error("Both adventures active");
   click(doc(),/Investigar la conexión/);
   await waitFor(()=>doc().querySelector('[data-nova-node="N2"]'),"Nova did not progress");
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
-  await waitFor(()=>button(doc(),/^Nexo del Saber$/),"Navigation must become available after saving");
-  click(doc(),/^Nexo del Saber$/);
-  await waitFor(()=>button(doc(),/Aventuras: Max/),"No return to hub");
-  click(doc(),/Aventuras: Max/);await waitNode(doc,"N2");
+  await waitFor(()=>button(doc(),/^Mundo$/),"Navigation must become available after saving");
+  click(doc(),/^Mundo$/);
+  await openWorldAdventure(doc,"max");await waitNode(doc,"N2");
   if(doc().querySelector('[aria-label="Seleccionar sello A"]')?.getAttribute("aria-pressed")!=="false")throw Error("Discarded draft unexpectedly restored");
   if(doc().querySelector("[data-nova-node]"))throw Error("Nova active inside Max mission");
   exactButton(doc(),"Seleccionar sello A");await delay(60);
   exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
   click(doc(),/Comprobar equilibrio/);await waitNode(doc,"N3");
   await place(doc,"Cristal","izquierda",6,1);
-  click(doc(),/^Cambiar partida$/);
+  await openSettings(doc);click(doc(),/^Cambiar partida$/);
   await waitFor(()=>button(doc(),/^Salir sin comprobar$/),"No warning before slot change");
   click(doc(),/^Seguir con Max$/);await delay(60);
   if(!doc().querySelector('[data-max-draft="true"]'))throw Error("Slot cancellation lost draft");
-  click(doc(),/^Cambiar partida$/);
+  await openSettings(doc);click(doc(),/^Cambiar partida$/);
   await waitFor(()=>button(doc(),/^Salir sin comprobar$/),"No second slot warning");
   click(doc(),/^Salir sin comprobar$/);
   await waitFor(()=>button(doc(),/Continuar.*Espiral/i),"Slot selector missing");
   click(doc(),/Continuar.*Espiral/i);
-  await waitFor(()=>button(doc(),/Aventuras: Max/),"Saved slot lost");
-  click(doc(),/Aventuras: Max/);await waitNode(doc,"N3");
+  await openWorldAdventure(doc,"max");await waitNode(doc,"N3");
   if(doc().querySelector('[data-max-draft="true"]'))throw Error("Discarded N3 draft restored");
   if(await db.evidenceRecords.count()!==1)throw Error("Unsubmitted draft granted evidence");
   const nova=await db.narrativeProgress.get(["slot_1","adv.nova.ciudadela_relay"]);
@@ -819,15 +871,15 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await gestureClick(doc(),/Activar ambiente y efectos/);
   const next=await waitFor(()=>doc().querySelector<HTMLAudioElement>('audio[data-sound="ambience"]'),"Cannot reenable sound");
   await waitFor(()=>next.currentTime>0.1&&!next.paused,"Sound did not resume");
-  await waitFor(()=>button(doc(),/^Nexo del Saber$/),"Navigation must become available after saving");
-  click(doc(),/^Nexo del Saber$/);await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
+  await waitFor(()=>button(doc(),/^Mundo$/),"Navigation must become available after saving");
+  click(doc(),/^Mundo$/);await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
   if(!next.paused||doc().querySelector("audio"))throw Error("Audio survived navigation");
  }));
  await test("UX sound: saved mute prevents challenge audio without blocking visual interaction",()=>withPlay(async(_,doc)=>{
-  click(doc(),/Entrar al Nexo/);await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
-  click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>button(doc(),/Audio activado/i),"No mute setting");
-  click(doc(),/Audio activado/i);await waitFor(()=>button(doc(),/Audio silenciado/i),"Mute not saved");
-  click(doc(),/Aventuras: Max/);await waitNode(doc,"N1");click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
+  await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
+  click(doc(),/Nueva travesía.*Espiral/i);await openSettings(doc);await waitFor(()=>button(doc(),/Audio activado/i),"No mute setting");
+  click(doc(),/Audio activado/i);await openSettings(doc);await waitFor(()=>button(doc(),/Audio silenciado/i),"Mute not saved");
+  await openWorldAdventure(doc,"max");await waitNode(doc,"N1");click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
   if(!doc().querySelector('[data-challenge-audio="muted"]'))throw Error("Saved mute not respected in challenge");
   if(button(doc(),/Activar ambiente y efectos/)||doc().querySelector("audio"))throw Error("Muted slot loaded audio");
   exactButton(doc(),"Seleccionar sello A");await delay(60);exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
@@ -835,13 +887,12 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(await db.evidenceRecords.count()!==1||doc().querySelector("audio"))throw Error("Mute affected learning or played sound");
  }));
  await test("UX media: optional illustrated opening plays on demand with saved audio/subtitle preferences",()=>withPlay(async(frame,doc)=>{
-  click(doc(),/Entrar al Nexo/);
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
   click(doc(),/Nueva travesía.*Espiral/i);
-  await waitFor(()=>button(doc(),/Audio activado/i),"No audio preference");
+  await openSettings(doc);await waitFor(()=>button(doc(),/Audio activado/i),"No audio preference");
   click(doc(),/Audio activado/i);
-  await waitFor(()=>button(doc(),/Audio silenciado/i),"Mute not saved");
-  click(doc(),/Aventuras: Max/);
+  await openSettings(doc);await waitFor(()=>button(doc(),/Audio silenciado/i),"Mute not saved");
+  await openWorldAdventure(doc,"max");
   await waitNode(doc,"N1");
   if(doc().querySelector("video"))throw Error("Video loaded without request");
   const before=await db.evidenceRecords.count();
@@ -861,13 +912,12 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(doc().querySelector("video"))throw Error("Video remains in next node");
  }));
  await test("UX media: captions disabled and media failure never blocks the story",()=>withPlay(async(frame,doc)=>{
-  click(doc(),/Entrar al Nexo/);
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
   click(doc(),/Nueva travesía.*Espiral/i);
-  await waitFor(()=>button(doc(),/Subtítulos activados/i),"No subtitle preference");
+  await openSettings(doc);await waitFor(()=>button(doc(),/Subtítulos activados/i),"No subtitle preference");
   click(doc(),/Subtítulos activados/i);
-  await waitFor(()=>button(doc(),/Subtítulos desactivados/i),"Preference not saved");
-  click(doc(),/Aventuras: Max/);await waitNode(doc,"N1");
+  await openSettings(doc);await waitFor(()=>button(doc(),/Subtítulos desactivados/i),"Preference not saved");
+  await openWorldAdventure(doc,"max");await waitNode(doc,"N1");
   click(doc(),/Ver escena ilustrada/);
   const el=await waitFor(()=>doc().querySelector("video"),"Video missing");
   if(el.querySelector("track"))throw Error("Disabled captions still loaded");

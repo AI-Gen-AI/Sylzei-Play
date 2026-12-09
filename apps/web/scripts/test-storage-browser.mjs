@@ -5,12 +5,17 @@ import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {once} from "node:events";
+import {createServer as createPortProbe} from "node:net";
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const root=resolve(fileURLToPath(new URL("..",import.meta.url)));
 const profile=await mkdtemp(join(tmpdir(),"sylzei-browser-test-"));
 let server,chrome,ws;
 try {
-  server=await createServer({root,server:{host:"127.0.0.1",port:0,strictPort:true},clearScreen:false});
+  const probe=createPortProbe();
+  await new Promise((ok,fail)=>{probe.once("error",fail);probe.listen(0,"127.0.0.1",ok);});
+  const testPort=probe.address().port;
+  await new Promise((ok,fail)=>probe.close(error=>error?fail(error):ok()));
+  server=await createServer({root,server:{host:"127.0.0.1",port:testPort,strictPort:true},clearScreen:false});
   await server.listen();
   const address=server.httpServer.address();
   if(!address||typeof address==="string")throw Error("No local Vite port");
@@ -65,6 +70,14 @@ try {
     if(preference==="reduce"||preference==="no-preference"){
       await call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:preference}]});
       await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.removeAttribute("data-test-motion-pref")'});
+    }
+    const keyRequest=await call("Runtime.evaluate",{expression:'(() => {const f=document.querySelector("iframe"),e=f?.contentDocument?.querySelector("[data-test-user-key]");if(!e)return null;f.scrollIntoView({block:"center"});e.scrollIntoView({block:"center"});f.contentWindow.focus();e.focus();return {key:e.getAttribute("data-test-user-key"),focused:f.contentDocument.activeElement===e};})()',returnByValue:true});
+    if(keyRequest.result?.value?.key==="Enter"){
+      if(!keyRequest.result.value.focused)throw Error("Test target has no keyboard focus");
+      await call("Page.bringToFront");
+      await call("Input.dispatchKeyEvent",{type:"keyDown",key:"Enter",code:"Enter",text:"\r",unmodifiedText:"\r",windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+      await call("Input.dispatchKeyEvent",{type:"keyUp",key:"Enter",code:"Enter",windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+      await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.contentDocument?.querySelector("[data-test-user-key]")?.removeAttribute("data-test-user-key")'});
     }
     const gesture=await call("Runtime.evaluate",{expression:`(() => {
       const frame=document.querySelector("iframe");

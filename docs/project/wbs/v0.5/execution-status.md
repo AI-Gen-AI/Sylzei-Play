@@ -31,3 +31,5 @@ DP-02 visual candidate: [body companion evidence](../../../quality/evidence/2026
 DP-02 consolidation: native modal and focus restoration, label/body spacing corrected; 59/59 browser + 128/128 unit/schema. Local independent Qwen review timed out; G5 remains BLOCKED, no acceptance claimed. See companion evidence.
 
 DP-03 Nova runtime candidate: 3 mobile atlases + fallback, 62/62 Chrome/IndexedDB and 128/128 unit/schema. [Evidence](../../../quality/evidence/2026-12-09-dp03-nova-runtime.md). Gemini static persistence excerpt review: no demonstrated blocker; G5 remains partial, artwork and physical-device acceptance pending. DP-04 approved next, no new WBS IDs.
+
+DP-04: incorporated approved v0.5.1 scope from #28; real world-map candidate with automatic validated-slot resume, two regions, live story states and pending Max presentation respected. [Evidence](../../../quality/evidence/2026-12-09-dp04-world.md): 63/63 browser, 128/128 unit/schema, typecheck/build/S9 PASS. 3.3.6.01 functional author candidate; G5/physical/Product gates remain open. No new IDs, no new game or P1 transport implementation.
