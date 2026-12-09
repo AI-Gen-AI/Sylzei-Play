@@ -150,6 +150,60 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().querySelector('[data-guided="true"]'),"No guided state");
   if(!(await db.variantLedger.get(["slot_1",variant]))?.everRevealedA2)throw Error("Revealed without committed A2");
  }
+ async function openExploration(doc:()=>Document){
+  click(doc(),/^Nexo del Saber$/);
+  await waitFor(()=>button(doc(),/Explorar con Max o Nova/),"Exploration station missing");
+  click(doc(),/Explorar con Max o Nova/);
+  await waitFor(()=>doc().querySelector('[data-exploration-companion="Max"]'),"Exploration did not load");
+ }
+ async function goToTarget(doc:()=>Document,name:string){
+  exactButton(doc(),"Sendero");await delay(60);
+  exactButton(doc(),name==="Max"?"Raíces":"Conductos");await delay(60);
+  exactButton(doc(),name==="Max"?"Núcleo":"Relé");await delay(60);
+  await waitFor(()=>doc().querySelector('[aria-label="'+name+' en '+(name==="Max"?"Núcleo":"Relé")+'"]'),"Target not reached");
+ }
+ await test("UX exploration: choose either companion, move only between connected points and enter the actual Max adventure",()=>withPlay(async(_,doc)=>{
+  click(doc(),/Entrar al Nexo/);
+  await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
+  click(doc(),/Nueva travesía.*Espiral/i);
+  await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
+  await openExploration(doc);
+  if(button(doc(),/Entrar en aventura de Max/)||button(doc(),/Usar Amuleto del Equilibrio/))throw Error("Portal or amulet enabled before discovery");
+  const target=doc().querySelector<HTMLButtonElement>('button[aria-label="Núcleo"]');
+  if(!target?.disabled)throw Error("Can jump to distant nucleus");
+  const scene=doc().querySelector<HTMLElement>('[aria-label="Campo de los Ensayos"]');
+  if(!scene)throw Error("Missing Max scene");
+  scene.focus();
+  scene.dispatchEvent(new (doc().defaultView as Window & typeof globalThis).KeyboardEvent("keydown",{key:"ArrowLeft",bubbles:true,cancelable:true}));
+  await delay(60);
+  if(!doc().querySelector('[aria-label="Max en Entrada"]'))throw Error("Max left scene");
+  await goToTarget(doc,"Max");
+  click(doc(),/Investigar núcleo/);
+  await waitFor(()=>button(doc(),/Entrar en aventura de Max/),"No actual Max portal");
+  if(await db.evidenceRecords.count()||await db.characterProgress.count()||await db.narrativeProgress.count())throw Error("Exploration granted learning");
+  click(doc(),/Entrar en aventura de Max/);await waitNode(doc,"N1");
+  click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
+  await openExploration(doc);
+  await goToTarget(doc,"Max");click(doc(),/Investigar núcleo/);
+  await waitFor(()=>button(doc(),/Entrar en aventura de Max/),"No resumed Max portal");
+  click(doc(),/Entrar en aventura de Max/);
+  await waitNode(doc,"N2");
+  if(await db.evidenceRecords.count())throw Error("Exploration granted evidence");
+ }));
+ await test("UX exploration: Nova enters the existing relay without awarding competence or modifying saved Max",()=>withPlay(async(_,doc)=>{
+  click(doc(),/Entrar al Nexo/);
+  await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
+  click(doc(),/Nueva travesía.*Espiral/i);
+  await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
+  await openExploration(doc);
+  exactButton(doc(),"Elegir a Nova");
+  await waitFor(()=>doc().querySelector('[data-exploration-companion="Nova"]'),"Nova not selected");
+  await goToTarget(doc,"Nova");click(doc(),/Investigar relé/);
+  await waitFor(()=>button(doc(),/Abrir relé de Nova/),"Relay portal missing");
+  click(doc(),/Abrir relé de Nova/);
+  await waitFor(()=>doc().querySelector("#nova-title"),"Actual Nova relay missing");
+  if(await db.evidenceRecords.count()||await db.characterProgress.count()||await db.narrativeProgress.count())throw Error("Nova exploration granted learning");
+ }));
  async function story(frame:HTMLIFrameElement,doc:()=>Document,guided:boolean){
   await startMax(doc);
   await waitNode(doc,"N1");
@@ -229,6 +283,17 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   }
   await openCollection(doc);
   assertCollection(doc(),guided?1:2,true);
+  await openExploration(doc);
+  const explorer=doc().querySelector('[data-exploration-companion="Max"]');
+  const expectedArt=guided?"/assets/characters/SYL-MAX-05.webp":"/assets/characters/SYL-MAX-06.webp";
+  if(!explorer?.querySelector('.exploration-avatar img[src="'+expectedArt+'"]'))throw Error("Exploration ignored saved form");
+  const before=JSON.stringify(await db.characterProgress.toArray());
+  exactButton(doc(),"Mirador");await delay(60);
+  click(doc(),/Usar Amuleto del Equilibrio/);
+  await waitFor(()=>doc().querySelector('[data-amulet-active="true"]'),"Earned amulet did not activate");
+  if(await db.evidenceRecords.count()!==4||JSON.stringify(await db.characterProgress.toArray())!==before)throw Error("Amulet granted learning");
+  exactButton(doc(),"Elegir a Nova");await delay(60);
+  if(doc().querySelector('[data-amulet-active="true"]'))throw Error("Amulet effect survived companion change");
   frame.contentWindow!.location.reload();
   await waitFor(()=>button(doc(),/Entrar al Nexo/),"Reload missing entry");
   click(doc(),/Entrar al Nexo/);
@@ -243,6 +308,9 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().querySelector(".play-stage--hub"),"Other hub missing");
   await openCollection(doc);
   assertCollection(doc(),1,false);
+  await openExploration(doc);
+  exactButton(doc(),"Mirador");await delay(60);
+  if(button(doc(),/Usar Amuleto del Equilibrio/)||doc().querySelector('[data-amulet-active="true"]'))throw Error("Other slot inherited amulet");
   if((await db.evidenceRecords.count())!==4)throw Error("Collection modified evidence");
  }
  await test("UX N1-N5: autonomous complete journey, reload at second construction and acknowledge evolution",()=>withPlay((frame,doc)=>story(frame,doc,false)));
