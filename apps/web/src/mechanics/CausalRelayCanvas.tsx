@@ -1,4 +1,4 @@
-import React,{useState} from "react";
+import React,{useRef,useState} from "react";
 import type {CausalDagParams} from "@sylzei/content-schemas";
 import {evaluateCausalDagR2,type RubricEvaluationResult} from "@sylzei/core";
 import {CHARACTERS} from "../content/characters.js";
@@ -7,16 +7,25 @@ import {evaluateRelayActivation,NOVA_CONTENT_VERSION} from "../content/nova-adve
 import {RelayDeviceArt} from "./SceneObjects.js";
 import "./nova-relay.css";
 
-export interface CausalRelayCanvasProps { params:CausalDagParams }
-const shortLabels:Record<string,string>={stabilize_core:"Núcleo",channel_a:"Canal A",channel_b:"Canal B",calibrate_emitter:"Emisor"};
-const scenePositions:Record<string,{x:number;y:number}>={stabilize_core:{x:50,y:17},channel_a:{x:21,y:50},channel_b:{x:79,y:50},calibrate_emitter:{x:50,y:83}};
+import type {NovaAction} from "../storage/nova-story.js";
+export interface CausalRelayCanvasProps {
+ params:CausalDagParams;
+ selected:string[];
+ revealed:boolean;
+ transfer:boolean;
+ busy:boolean;
+ onAction:(action:NovaAction)=>Promise<boolean|null>;
+ onAdvance:()=>void;
+}
+const shortLabels:Record<string,string>={stabilize_core:"Núcleo",channel_a:"Canal A",channel_b:"Canal B",calibrate_emitter:"Emisor",source:"Fuente",filter:"Filtro",sensor:"Sensor",terminal:"Terminal"};
+const scenePositions:Record<string,{x:number;y:number}>={stabilize_core:{x:50,y:17},channel_a:{x:21,y:50},channel_b:{x:79,y:50},calibrate_emitter:{x:50,y:83},source:{x:24,y:23},filter:{x:76,y:23},sensor:{x:24,y:76},terminal:{x:76,y:76}};
 const deviceDescriptions:Record<string,string>={
  stabilize_core:"El núcleo inicia la conexión.",channel_a:"Este canal transmite la energía del núcleo.",
- channel_b:"Este canal abre otra ruta de energía.",calibrate_emitter:"El emisor ilumina la Ciudadela."
+ channel_b:"Este canal abre otra ruta de energía.",calibrate_emitter:"El emisor ilumina la Ciudadela.",source:"Una fuente de energía para esta red.",filter:"El filtro prepara la conexión.",sensor:"El sensor comprueba que la conexión está lista.",terminal:"El terminal permite completar la red."
 };
-export function CausalRelayCanvas({params}:CausalRelayCanvasProps){
+export function CausalRelayCanvas({params,selected,revealed,transfer,busy,onAction,onAdvance}:CausalRelayCanvasProps){
  const [position,setPosition]=useState(0);
- const [selected,setSelected]=useState<string[]>([]);
+ const inFlight=useRef(false);
  const [scan,setScan]=useState(false);
  const [outcome,setOutcome]=useState<RubricEvaluationResult|null>(null);
  const [blockedId,setBlockedId]=useState<string|null>(null);
@@ -27,27 +36,31 @@ export function CausalRelayCanvas({params}:CausalRelayCanvasProps){
  const missing=blockedId?params.edges.filter(e=>e.toStep===blockedId&&!selected.includes(e.fromPrecondition)).map(e=>e.fromPrecondition):[];
  const at=(id:string)=>scenePositions[id]??{x:50,y:50};
  function inspect(i:number){setPosition(i);setBlockedId(null);setOutcome(null);}
- function activate(){
-  if(!active||selected.includes(active.id))return;
-  const r=evaluateRelayActivation(params,selected,active.id);
-  setOutcome(r.evaluation);
-  if(r.accepted){setSelected(r.sequence);setBlockedId(null);}
-  else setBlockedId(active.id);
+ async function run(action:NovaAction){
+  if(inFlight.current||busy)return;
+  inFlight.current=true;
+  try{
+   const result=await onAction(action);
+   if(result===null)return;
+   if(action.kind==="activate"){
+    const evaluation=evaluateRelayActivation(params,selected,action.id).evaluation;
+    setOutcome(evaluation);setBlockedId(result?action.id:null);
+   }else if(action.kind==="help"){setScan(true);}
+   else{
+    setOutcome(null);setBlockedId(null);
+    const previous=action.kind==="undo"?params.nodes.findIndex(n=>n.id===selected.at(-2)):0;
+    setPosition(previous>=0?previous:0);
+    if(action.kind==="reset")setScan(false);
+   }
+  }finally{inFlight.current=false;}
  }
- function undo(){
-  if(!selected.length)return;
-  const next=selected.slice(0,-1);
-  setSelected(next);setOutcome(null);setBlockedId(null);
-  const previous=params.nodes.findIndex(n=>n.id===next.at(-1));
-  setPosition(previous>=0?previous:0);
- }
- function reset(){setPosition(0);setSelected([]);setOutcome(null);setBlockedId(null);setScan(false);}
+ function activate(){if(active&&!selected.includes(active.id))void run({kind:"activate",id:active.id});}
  if(!active)return <p role="alert">El relé no está disponible.</p>;
  const p=at(active.id);
  return <section className="nova-relay" aria-label="Laboratorio de Nova" data-relay-powered={powered} data-nova-content-version={NOVA_CONTENT_VERSION}>
   <header className="nova-intro">
-   <strong>¡Devuelve la luz a la Ciudadela!</strong>
-   <p>Toca un dispositivo para investigarlo. Después actívalo.</p>
+   <strong>{transfer?"¡Una red diferente!":"¡Devuelve la luz a la Ciudadela!"}</strong>
+   <p>{transfer?"Investiga esta nueva red. Experimenta antes de pedir ayuda.":"Toca un dispositivo para investigarlo. Después actívalo."}</p>
    <div className="nova-progress" role="status"><span>{selected.length}/{params.requiredTargetSteps.length} conectados</span><span>{powered?"Red restaurada":"Investigando"}</span></div>
   </header>
   <div className="nova-network" data-nova-world="lab" role="group" aria-label="Dispositivos del relé"
@@ -56,7 +69,8 @@ export function CausalRelayCanvas({params}:CausalRelayCanvasProps){
     {params.edges.map(edge=>{
      const a=at(edge.fromPrecondition),b=at(edge.toStep);
      const on=selected.includes(edge.fromPrecondition)&&selected.includes(edge.toStep);
-     const ready=selected.includes(edge.fromPrecondition)&&!selected.includes(edge.toStep);
+     const ready=revealed&&selected.includes(edge.fromPrecondition)&&!selected.includes(edge.toStep);
+     if(transfer&&!revealed&&!on)return null;
      return <g key={edge.fromPrecondition+"-"+edge.toStep}>
       <line className="nova-wire-base" x1={a.x} y1={a.y} x2={b.x} y2={b.y}/>
       <line className="nova-wire-flow" data-relay-wire={edge.fromPrecondition+"-"+edge.toStep}
@@ -69,9 +83,9 @@ export function CausalRelayCanvas({params}:CausalRelayCanvasProps){
     const loc=at(node.id);
     return <button type="button" className="nova-module" key={node.id} data-nova-module={node.id}
       data-nova-selected={on?node.id:undefined} data-here={here} data-connection-state={on?"connected":blocked?"needs-review":"idle"}
-      style={{left:loc.x+"%",top:loc.y+"%"}} aria-label={node.label} aria-pressed={here}
+      style={{left:loc.x+"%",top:loc.y+"%"}} aria-label={node.label} aria-pressed={here} disabled={busy}
       aria-description={on?"Conectado":blocked?"Faltan dependencias":"Investigar dispositivo"} onClick={()=>inspect(i)}>
-      <RelayDeviceArt kind={node.id} active={on} blocked={blocked}/>
+      <RelayDeviceArt kind={node.id==="source"?"stabilize_core":node.id==="terminal"?"calibrate_emitter":node.id} active={on} blocked={blocked}/>
       <strong>{shortLabels[node.id]??node.label}</strong>
       <span className="nova-module-state">{on?"✓ Conectado":blocked?"Falta conexión":here?"Investigar":"Inactivo"}</span>
     </button>;
@@ -79,23 +93,24 @@ export function CausalRelayCanvas({params}:CausalRelayCanvasProps){
    <div className="nova-scene-companion" data-nova-position={active.id} style={{left:(p.x+(p.x>50?-15:15))+"%",top:(p.y+5)+"%"}} aria-label={"Nova junto a "+label(active.id)}>
     <img src={nova.forms[0].assetPath} alt="Nova · referencia provisional"/>
    </div>
-   {powered&&<span className="nova-world-restored">Ciudadela iluminada</span>}
+   {powered&&<span className="nova-world-restored">{transfer?"Nueva red conectada":"Ciudadela iluminada"}</span>}
   </div>
   <div className="nova-inspect">
    <div><strong>{label(active.id)}</strong><p>{selected.includes(active.id)?"Este dispositivo ya está conectado.":deviceDescriptions[active.id]??"Investiga la conexión."}</p></div>
-   <button type="button" className="button button--primary nova-check" disabled={selected.includes(active.id)} onClick={activate}>Activar dispositivo</button>
+   <button type="button" className="button button--primary nova-check" disabled={busy||selected.includes(active.id)} onClick={activate}>Activar dispositivo</button>
   </div>
-  {powered?<div className="nova-feedback" data-relay-outcome="SATISFIED" role="status"><strong>¡Relé restaurado!</strong><p>El núcleo alimenta ambos canales y el emisor recibe la energía.</p></div>:
+  {powered?<div className="nova-feedback" data-relay-outcome="SATISFIED" role="status"><strong>¡Relé restaurado!</strong><p>{transfer?"La energía recorre la fuente, el filtro, el sensor y el terminal.":"El núcleo alimenta ambos canales y el emisor recibe la energía."}</p></div>:
    blockedId&&outcome?<div className="nova-feedback" data-relay-outcome={outcome.outcomeBand} role="status">
     <strong>{label(blockedId)} aún no funciona.</strong>
-    <p>{missing.length?"Antes necesitas: "+missing.map(label).join(" y ")+". Las conexiones correctas se conservan.":"Revisa este dispositivo y prueba otra conexión."}</p>
+    <p>{revealed&&missing.length?"Antes necesitas: "+missing.map(label).join(" y ")+". Las conexiones correctas se conservan.":"Revisa este dispositivo y prueba otra conexión."}</p>
    </div>:outcome&&<div className="nova-feedback" data-relay-outcome={outcome.outcomeBand} role="status">Conexión comprobada. La energía avanza por las rutas activadas.</div>}
   <div className="nova-actions">
-   <button type="button" className="button button--ghost" disabled={!selected.length} onClick={undo}>Deshacer</button>
-   <button type="button" className="button button--ghost" onClick={reset}>Reiniciar relé</button>
-   <button type="button" className="button button--ghost" aria-pressed={scan} onClick={()=>setScan(v=>!v)}>{scan?"Cerrar pista":"Pista de Nova"}</button>
+   <button type="button" className="button button--ghost" disabled={busy||!selected.length} onClick={()=>void run({kind:"undo"})}>Deshacer</button>
+   <button type="button" className="button button--ghost" disabled={busy} onClick={()=>void run({kind:"reset"})}>Reiniciar relé</button>
+   <button type="button" className="button button--ghost" aria-pressed={scan} disabled={busy} onClick={()=>scan?setScan(false):void run({kind:"help"})}>{scan?"Cerrar pista":"Pista de Nova"}</button>
   </div>
-  {scan&&<section className="nova-scan" data-tech-scan="true"><p><strong>Tech-Scan:</strong> observa las conexiones entre dispositivos.</p><ul>{params.edges.map(e=><li key={e.fromPrecondition+"-"+e.toStep}>{label(e.fromPrecondition)} antes de {label(e.toStep)}</li>)}</ul></section>}
+  {scan&&revealed&&<section className="nova-scan" data-tech-scan="true"><p><strong>Tech-Scan:</strong> observa las conexiones entre dispositivos.</p><ul>{params.edges.map(e=><li key={e.fromPrecondition+"-"+e.toStep}>{label(e.fromPrecondition)} antes de {label(e.toStep)}</li>)}</ul></section>}
+  {powered&&<button type="button" className="button button--primary" disabled={busy} onClick={onAdvance}>{transfer?"Volver a la Ciudadela":"Explorar otra red"}</button>}
   <small>Red ficticia · prueba narrativa interna, sin acreditación ni evolución de Nova. Retrato provisional.</small>
  </section>;
 }

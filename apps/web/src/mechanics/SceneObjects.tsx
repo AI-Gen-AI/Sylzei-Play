@@ -28,6 +28,10 @@ export function RelayDeviceArt({kind,active,blocked}:{kind:string;active:boolean
     <path d="M52 5 53 30 34 21M53 30 70 21M53 30 52 53" fill="none" stroke="#d7fffa" strokeWidth="1.5"/><path d="M22 37Q52 53 82 37" fill="none" stroke={glow} strokeWidth="3"/></>:
    kind==="calibrate_emitter"?<><path d="M30 45 39 23 65 23 74 45Z" fill="#294461" stroke="#a3bfd1" strokeWidth="2"/>
     <ellipse cx="52" cy="23" rx="23" ry="10" fill="#102b46" stroke={glow} strokeWidth="4"/><path d="M52 23V5M43 10 52 5 61 10" stroke={glow} strokeWidth="3" fill="none"/></>:
+   kind==="filter"?<><path d="M26 14H78L63 39V49H41V39Z" fill="#1e3a52" stroke="#9abac9" strokeWidth="2"/>
+    <path d="M34 22H70M38 29H66M43 36H61" stroke={glow} strokeWidth="4" strokeLinecap="round"/><path d="M52 39V49" stroke={glow} strokeWidth="4"/></>:
+   kind==="sensor"?<><circle cx="52" cy="29" r="22" fill="#17344c" stroke="#a3bfd1" strokeWidth="2"/>
+    <circle cx="52" cy="29" r="11" fill="none" stroke={glow} strokeWidth="3"/><circle cx="52" cy="29" r="4" fill={glow}/><path d="M52 4V12M52 46V54M27 29H35M69 29H77" stroke={glow} strokeWidth="2"/></>:
     <><path d="M27 42V20L41 9H63L77 20V42L63 53H41Z" fill="#1e3a52" stroke="#9abac9" strokeWidth="2"/>
     <path d="M35 32H69" stroke={glow} strokeWidth="12" strokeLinecap="round"/><path d="M52 17V47" stroke="#e3fafc" strokeWidth="3"/>
     <text x="52" y="34" textAnchor="middle" fill="#10283c" fontWeight="bold" fontSize="12">{kind==="channel_a"?"A":"B"}</text></>}
