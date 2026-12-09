@@ -9,6 +9,7 @@ type Props = {
  solution:GridPiece[];
  guided:boolean;
  busy:boolean;
+ companionArt:string;
  onSubmit:(response:PlayerMechanicResponse)=>void;
 };
 const kinds: {id:GridPieceKind;label:string;symbol:string}[]=[
@@ -48,13 +49,25 @@ function Grid({m,placed,guide,children}:{m:AxialSymmetryParams;placed:GridPiece[
  <Axis m={m}/>
  </div></div>;
 }
-export function MaxStoryBoard({params:m,boards,solution,guided,busy,onSubmit}:Props){
+export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt,onSubmit}:Props){
  const [placed,setPlaced]=useState<GridPiece[]>(()=>m.preplacedMutablePieces);
  const [kind,setKind]=useState<GridPieceKind>("CRYSTAL_CYAN");
  const [orientation,setOrientation]=useState<PieceOrientation>("0");
  const [seal,setSeal]=useState<string|null>(null);
  const [discordant,setDiscordant]=useState<Discordant|null>(null);
+ const [position,setPosition]=useState({x:0,y:0});
  const diag=m.subMode==="DIAGNOSTIC_MULTI_SEAL";
+ const fixed=(x:number,y:number)=>m.lockedReferencePieces.some(p=>p.x===x&&p.y===y);
+ const directions=[{label:"arriba",icon:"↑",dx:0,dy:-1},{label:"izquierda",icon:"←",dx:-1,dy:0},{label:"abajo",icon:"↓",dx:0,dy:1},{label:"derecha",icon:"→",dx:1,dy:0}];
+ function inBoard(x:number,y:number){return x>=0&&y>=0&&x<m.gridWidth&&y<m.gridHeight;}
+ function togglePiece(x:number,y:number){
+  if(busy||!inBoard(x,y)||fixed(x,y))return;
+  setPosition({x,y});
+  setPlaced(prev=>prev.some(q=>q.x===x&&q.y===y)?prev.filter(q=>q.x!==x||q.y!==y):[...prev,{x,y,kind,orientationDeg:orientation}]);
+ }
+ function marker(x:number,y:number){return position.x===x&&position.y===y?" story-cell--max":"";}
+ function token(x:number,y:number){return position.x===x&&position.y===y?<span className="story-max-token" aria-hidden="true">M</span>:null;}
+
  return <div className="story-board">
  {diag?<div className="story-seals">{boards.map(board=>{
  const option=m.diagnosticSeals.find(o=>o.sealId===board.sealId)!;
@@ -76,13 +89,27 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,onSubmit}:Pr
  })}</div>:<>
  <div className="story-tools" role="group" aria-label="Tipo de pieza">{kinds.filter(k=>k.id!=="CORRUPTED_SHARD").map(k=><button type="button" key={k.id} aria-label={"Pieza "+k.label} aria-pressed={kind===k.id} disabled={busy} onClick={()=>setKind(k.id)}>{k.symbol} {k.label}</button>)}</div>
  <div className="story-tools" role="group" aria-label="Orientación">{orientations.map(o=><button type="button" key={o.id} aria-label={"Orientación "+o.label} aria-pressed={orientation===o.id} disabled={busy} onClick={()=>setOrientation(o.id)}>{o.arrow} {o.label}</button>)}</div>
+ <div className="story-companion-control" data-max-position={position.x+","+position.y}>
+  <img src={companionArt} alt="Max, compañero del reto"/>
+  <div className="story-companion-control__info"><strong>Juega con Max</strong>
+    <p aria-live="polite">Columna {position.x+1}, fila {position.y+1}{fixed(position.x,position.y)?" · Pieza fija":""}</p>
+    <small>Desplaza a Max y usa la pieza que has elegido. También puedes tocar el tablero directamente.</small>
+  </div>
+  <div className="story-companion-control__moves" role="group" aria-label="Mover a Max">
+   {directions.map(d=><button type="button" key={d.label} aria-label={"Mover a Max "+d.label}
+    disabled={busy||!inBoard(position.x+d.dx,position.y+d.dy)}
+    onClick={()=>setPosition(p=>({x:p.x+d.dx,y:p.y+d.dy}))}>{d.icon}</button>)}
+  </div>
+  <button type="button" className="button button--primary" aria-label="Colocar o retirar con Max"
+   disabled={busy||fixed(position.x,position.y)} onClick={()=>togglePiece(position.x,position.y)}>Colocar / retirar con Max</button>
+ </div>
  <p className="story-instruction">Elige una pieza y su dirección. Toca una casilla para colocarla o retirar la pieza existente.</p>
  <Grid m={m} placed={placed} guide={guided?solution:[]}>{(x,y,locked,p,g)=>
- locked?<span key={x+":"+y} className="story-cell story-cell--locked" aria-label={description(locked)+", fija, "+x+","+y}><Glyph piece={locked}/></span>:
- <button key={x+":"+y} type="button" className={"story-cell"+(g?" story-cell--guide":"")}
+ locked?<span key={x+":"+y} className={"story-cell story-cell--locked"+marker(x,y)} aria-label={description(locked)+", fija, "+x+","+y}><Glyph piece={locked}/>{token(x,y)}</span>:
+ <button key={x+":"+y} type="button" className={"story-cell"+(g?" story-cell--guide":"")+marker(x,y)}
  aria-label={"Colocar o retirar pieza "+x+","+y} aria-description={p?description(p):"Casilla libre"} disabled={busy}
- onClick={()=>setPlaced(prev=>prev.some(q=>q.x===x&&q.y===y)?prev.filter(q=>q.x!==x||q.y!==y):[...prev,{x,y,kind,orientationDeg:orientation}])}>
- {p?<Glyph piece={p}/>:g?<span className="story-guide-ghost"><Glyph piece={g}/></span>:null}</button>
+ onClick={()=>togglePiece(x,y)}>
+ {p?<Glyph piece={p}/>:g?<span className="story-guide-ghost"><Glyph piece={g}/></span>:null}{token(x,y)}</button>
  }</Grid>
  <button type="button" className="button button--ghost" disabled={busy} onClick={()=>setPlaced(m.preplacedMutablePieces)}>Reiniciar piezas</button>
  </>}

@@ -12,6 +12,11 @@ function button(doc:Document,match:RegExp){
 function click(doc:Document,match:RegExp){
  const b=button(doc,match);if(!b)throw Error("Missing enabled button: "+match);b.click();
 }
+async function gestureClick(doc:Document,match:RegExp){
+ const b=button(doc,match);if(!b)throw Error("Missing enabled gesture button: "+match);
+ b.setAttribute("data-test-user-gesture","");
+ await waitFor(()=>!b.hasAttribute("data-test-user-gesture"),"Browser did not deliver pointer gesture");
+}
 async function withPlay(run:(frame:HTMLIFrameElement,doc:()=>Document)=>Promise<void>){
  const frame=document.createElement("iframe");
  frame.src="/jugar";frame.width="1024";frame.height="768";
@@ -242,6 +247,74 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  }
  await test("UX N1-N5: autonomous complete journey, reload at second construction and acknowledge evolution",()=>withPlay((frame,doc)=>story(frame,doc,false)));
  await test("UX N1-N5: guided complete journey keeps Max Explorer",()=>withPlay((frame,doc)=>story(frame,doc,true)));
+ await test("UX Max control: move, protect fixed pieces, act on the board and preserve learning boundaries",()=>withPlay(async(_,doc)=>{
+  await startMax(doc);await waitNode(doc,"N1");
+  click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
+  exactButton(doc(),"Seleccionar sello A");await delay(60);
+  exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
+  click(doc(),/Comprobar equilibrio/);await waitNode(doc,"N3");
+  const pos=()=>doc().querySelector('[data-max-position]')?.getAttribute("data-max-position");
+  await waitFor(()=>pos()==="0,0","Max cursor missing");
+  const move=async(direction:string)=>{exactButton(doc(),"Mover a Max "+direction);await delay(60);};
+  if(doc().querySelector('button[aria-label="Mover a Max izquierda"]:not(:disabled)'))throw Error("Max can leave board");
+  await move("derecha");await move("abajo");
+  if(pos()!=="1,1")throw Error("Max did not move to reference");
+  if(doc().querySelector('button[aria-label="Colocar o retirar con Max"]:not(:disabled)'))throw Error("Max may edit a fixed piece");
+  for(let i=0;i<5;i++)await move("derecha");
+  if(pos()!=="6,1")throw Error("Max position incorrect");
+  exactButton(doc(),"Pieza Cristal");await delay(60);
+  exactButton(doc(),"Orientación izquierda");await delay(60);
+  exactButton(doc(),"Colocar o retirar con Max");await delay(60);
+  const cell=doc().querySelector('button[aria-label="Colocar o retirar pieza 6,1"]');
+  if(!cell?.getAttribute("aria-description")?.includes("Cristal hacia izquierda"))throw Error("Max did not place piece");
+  exactButton(doc(),"Colocar o retirar con Max");await delay(60);
+  if(cell.getAttribute("aria-description")!=="Casilla libre")throw Error("Max did not remove piece");
+  await place(doc,"Cristal","izquierda",6,1);
+  await place(doc,"Filamento","arriba",5,2);
+  if(pos()!=="5,2")throw Error("Tap did not move Max");
+  await place(doc,"Anclaje","abajo",6,3);
+  if(await db.evidenceRecords.count()!==1)throw Error("Movement awarded learning");
+  click(doc(),/Comprobar equilibrio/);
+  await waitFor(()=>doc().querySelector('[data-story-variant="var.max.construction_2"]'),"Max action did not preserve actual solution");
+  if(await db.evidenceRecords.count()!==2)throw Error("Actual turn not committed once");
+  if(pos()!=="0,0")throw Error("New board inherited old position");
+ }));
+ await test("UX sound: optional challenge bed plays only on request, successful turn cues once, and exit stops audio",()=>withPlay(async(_,doc)=>{
+  await startMax(doc);await waitNode(doc,"N1");
+  click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
+  if(doc().querySelector("audio"))throw Error("Sound loaded without user request");
+  await gestureClick(doc(),/Activar ambiente y efectos/);
+  const bed=await waitFor(()=>doc().querySelector<HTMLAudioElement>('audio[data-sound="ambience"]'),"Missing ambience");
+  await waitFor(()=>bed.currentTime>0.1&&!bed.paused,"Ambient playback did not start");
+  if(!bed.loop||bed.volume>0.45)throw Error("Ambience should be quiet and looped");
+  click(doc(),/Comprobar equilibrio/);
+  await waitFor(()=>[...doc().querySelectorAll('[role="status"]')].some(el=>el.textContent?.includes("Observa")),"Missing failed turn feedback");
+  if(doc().querySelector<HTMLAudioElement>('audio[data-sound="success"]')?.currentTime)throw Error("Incorrect turn played success");
+  exactButton(doc(),"Seleccionar sello A");await delay(60);
+  exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
+  click(doc(),/Comprobar equilibrio/);await waitNode(doc,"N3");
+  const cue=await waitFor(()=>doc().querySelector<HTMLAudioElement>('audio[data-sound="success"]'),"Missing success sound");
+  await waitFor(()=>cue.currentTime>0.1,"Success sound did not play");
+  if(await db.evidenceRecords.count()!==2)throw Error("Wrong persisted turn count");
+  click(doc(),/Silenciar ambiente y efectos/);await delay(100);
+  if(!bed.paused||!cue.paused||doc().querySelector("audio"))throw Error("Mute failed");
+  await gestureClick(doc(),/Activar ambiente y efectos/);
+  const next=await waitFor(()=>doc().querySelector<HTMLAudioElement>('audio[data-sound="ambience"]'),"Cannot reenable sound");
+  await waitFor(()=>next.currentTime>0.1&&!next.paused,"Sound did not resume");
+  click(doc(),/^Nexo del Saber$/);await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
+  if(!next.paused||doc().querySelector("audio"))throw Error("Audio survived navigation");
+ }));
+ await test("UX sound: saved mute prevents challenge audio without blocking visual interaction",()=>withPlay(async(_,doc)=>{
+  click(doc(),/Entrar al Nexo/);await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
+  click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>button(doc(),/Audio activado/i),"No mute setting");
+  click(doc(),/Audio activado/i);await waitFor(()=>button(doc(),/Audio silenciado/i),"Mute not saved");
+  click(doc(),/Aventuras: Max/);await waitNode(doc,"N1");click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
+  if(!doc().querySelector('[data-challenge-audio="muted"]'))throw Error("Saved mute not respected in challenge");
+  if(button(doc(),/Activar ambiente y efectos/)||doc().querySelector("audio"))throw Error("Muted slot loaded audio");
+  exactButton(doc(),"Seleccionar sello A");await delay(60);exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
+  click(doc(),/Comprobar equilibrio/);await waitNode(doc,"N3");
+  if(await db.evidenceRecords.count()!==1||doc().querySelector("audio"))throw Error("Mute affected learning or played sound");
+ }));
  await test("UX media: optional illustrated opening plays on demand with saved audio/subtitle preferences",()=>withPlay(async(frame,doc)=>{
   click(doc(),/Entrar al Nexo/);
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
