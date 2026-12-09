@@ -497,6 +497,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
     if(grid.scrollWidth>scroller.clientWidth+1&&getComputedStyle(scroller).overflowX==="visible")throw Error("No internal grid scroll");
     if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+2)throw Error("Page overflow at "+width);
     if(overlaps(maxBody.getBoundingClientRect(),grid.getBoundingClientRect()))throw Error("Max covers mobile puzzle");
+    if(overlaps(maxBody.getBoundingClientRect(),world.querySelector(".core-world-location")!.getBoundingClientRect()))throw Error("Location label covers Max");
     const path=world.querySelector<HTMLElement>(".core-world-path")!;
     const before=maxBody.getBoundingClientRect();
     scroller.scrollLeft=scroller.scrollWidth;await delay(60);
@@ -631,8 +632,13 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().querySelector('[data-max-draft="true"]'),"Draft not detected");
   await waitFor(()=>button(doc(),/^Nexo del Saber$/),"Navigation must become available after saving");
   click(doc(),/^Nexo del Saber$/);
-  await waitFor(()=>doc().querySelector('[role="alertdialog"]'),"No draft departure warning");
-  click(doc(),/^Seguir con Max$/);await delay(60);
+  const dialog=await waitFor(()=>doc().querySelector<HTMLDialogElement>('dialog[role="alertdialog"]:modal'),"No modal draft departure warning");
+  const background=doc().querySelector<HTMLButtonElement>('[aria-label="Seleccionar sello A"]')!;
+  background.focus();
+  if(!dialog.contains(doc().activeElement))throw Error("Modal allows focus behind it");
+  dialog.dispatchEvent(new (doc().defaultView as Window & typeof globalThis).Event("cancel",{cancelable:true}));
+  await waitFor(()=>!doc().querySelector("dialog[open]"),"Escape cancellation did not dismiss modal");
+  await waitFor(()=>doc().activeElement?.textContent?.trim()==="Nexo del Saber","Cancel did not restore trigger focus");
   if(!doc().querySelector('[data-story-node="N2"]')||doc().querySelector('[aria-label="Seleccionar sello A"]')?.getAttribute("aria-pressed")!=="true")throw Error("Cancel discarded selection");
   await waitFor(()=>button(doc(),/^Nexo del Saber$/),"Navigation must become available after saving");
   click(doc(),/^Nexo del Saber$/);

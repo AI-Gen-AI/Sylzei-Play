@@ -18,3 +18,10 @@ First author regression 59/59 (session 1e2a7b58c7cb4acd911b370329d478f1); visual
 
 ## Remaining
 Independent G5, Product/manual experience and art/rights review; physical devices, formal accessibility/reduced-motion verification. Improve staged character poses and more organic scene composition rather than declare the current small actor/board treatment final. No locomotion or new reward/learning policy. Do not merge until parent chain and approvals.
+
+## Consolidation correction — same PR #27
+
+- Native modal departure confirmation blocks underlying pointer/focus; cancel restores trigger focus and preserves draft. Browser asserts modal state, attempts underlying focus and dispatches cancellation; no claim of physical keyboard/mobile Safari validation. Increased Max path height so its location label does not overlap its silhouette at 320/390 CSS px.
+- Final author regression: 59/59 Chrome/IndexedDB, 128/128 schema/core, typecheck/build/S9/diff PASS. Captures above refreshed to this candidate.
+- Independent local Qwen3 4B read-only review against parent 86d4662 timed out after 140 s; no answer or G5 approval. No paid fallback. GitHub checks at parent were Vercel deployment and comments only, not a full independent CI gate. Protected Vercel preview READY at parent; unauthenticated GET redirects to login, not a verified game page. Do not remove authentication.
+- Preserve hold pending G5, Product/art and physical-device acceptance. No new WBS IDs, learning/canon changes or production promotion.

@@ -27,3 +27,5 @@ Second DP-01 increment: [persistent Nova journey evidence](../../../quality/evid
 DP-02 functional correction: [evidence](../../../quality/evidence/2026-12-09-dp02-controls.md). 59/59 browser and 128/128 unit/schema. CANDIDATE_AUTHOR_VERIFIED for functional delta only; P0 visual and independent acceptance remain open. No new IDs.
 
 DP-02 visual candidate: [body companion evidence](../../../quality/evidence/2026-12-09-dp02-companions.md). 59/59 browser + 128/128 unit/schema. Max scroll separation and form, Nova positions and both networks verified. Art remains PARTIAL until Product/G5 review; 4.1.4.01 not DONE. No new WBS IDs.
+
+DP-02 consolidation: native modal and focus restoration, label/body spacing corrected; 59/59 browser + 128/128 unit/schema. Local independent Qwen review timed out; G5 remains BLOCKED, no acceptance claimed. See companion evidence.

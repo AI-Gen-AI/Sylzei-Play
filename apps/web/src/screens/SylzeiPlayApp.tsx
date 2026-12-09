@@ -51,6 +51,18 @@ export const SylzeiPlayApp: React.FC = () => {
   const [maxDraftDirty,setMaxDraftDirty]=useState(false);
   const [adventureSaving,setAdventureSaving]=useState(false);
   const [pendingLeave,setPendingLeave]=useState<"hub"|"slots"|null>(null);
+  const leaveDialog=useRef<HTMLDialogElement>(null);
+  const leaveTrigger=useRef<HTMLButtonElement|null>(null);
+  useEffect(()=>{
+    const dialog=leaveDialog.current;
+    if(pendingLeave&&dialog){
+      if(!dialog.open)dialog.showModal();
+      return()=>{if(dialog.open)dialog.close();};
+    }
+    const trigger=leaveTrigger.current;
+    leaveTrigger.current=null;
+    if(trigger?.isConnected&&!trigger.disabled)trigger.focus();
+  },[pendingLeave]);
   useEffect(()=>{
     if(screen!=="UX_06_MAX_ADVENTURE"||!maxDraftDirty)return;
     const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};
@@ -60,13 +72,13 @@ export const SylzeiPlayApp: React.FC = () => {
 
   function leave(target:"hub"|"slots"){
     if(busy||adventureSaving)return;
-    setPendingLeave(null);setMaxDraftDirty(false);
+    leaveTrigger.current=null;setPendingLeave(null);setMaxDraftDirty(false);
     if(target==="slots")void openSlots();
     else setScreen("UX_03_NEXO_HUB");
   }
-  function requestLeave(target:"hub"|"slots"){
-    if(busy||adventureSaving)return;
-    if(screen==="UX_06_MAX_ADVENTURE"&&maxDraftDirty)setPendingLeave(target);
+  function requestLeave(target:"hub"|"slots",trigger?:HTMLButtonElement){
+    if(busy||adventureSaving||pendingLeave)return;
+    if(screen==="UX_06_MAX_ADVENTURE"&&maxDraftDirty){leaveTrigger.current=trigger??null;setPendingLeave(target);}
     else leave(target);
   }
 
@@ -146,24 +158,25 @@ export const SylzeiPlayApp: React.FC = () => {
           </p>
           {activeSave && (
             <div className="play-actions">
-              <button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" onClick={() => requestLeave("hub")}>
+              <button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" onClick={e => requestLeave("hub",e.currentTarget)}>
                 Nexo del Saber
               </button>
-              <button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" onClick={() => requestLeave("slots")}>
+              <button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" onClick={e => requestLeave("slots",e.currentTarget)}>
                 Cambiar partida
               </button>
             </div>
           )}
         </header>
       )}
-      {pendingLeave&&<section className="feedback play-leave-confirm" role="alertdialog" aria-labelledby="leave-title" aria-describedby="leave-detail">
+      {pendingLeave&&<dialog ref={leaveDialog} className="feedback play-leave-confirm" role="alertdialog" aria-modal="true" aria-labelledby="leave-title" aria-describedby="leave-detail"
+        onCancel={e=>{e.preventDefault();setPendingLeave(null);}}>
         <h2 id="leave-title">¿Salir del reto sin comprobar?</h2>
         <p id="leave-detail">Tu avance guardado se conserva. Si sales, perderás el montaje o la selección temporal de este reto y volverás al último punto guardado.</p>
         <div className="play-actions">
           <button type="button" autoFocus className="button button--primary" onClick={()=>setPendingLeave(null)}>Seguir con Max</button>
           <button type="button" disabled={adventureSaving} className="button button--ghost" onClick={()=>leave(pendingLeave)}>Salir sin comprobar</button>
         </div>
-      </section>}
+      </dialog>}
 
       {screen === "UX_01_ENTRY" && (
         <section className="play-entry" aria-labelledby="play-entry-title">
