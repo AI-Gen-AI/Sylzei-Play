@@ -5,8 +5,8 @@ Vigentes para cualquier agente/modelo que trabaje en este proyecto. Metodología
 ## Leer antes de actuar
 1. [Alcance y decisiones](docs/product/REFERENCE.md).
 2. [Arquitectura y ADR](docs/architecture/REFERENCE.md).
-3. [WBS v0.4](docs/project/wbs/README.md): IDs, predecesoras, entregables, criterios originales.
-4. [Especificaciones SDD](docs/specs/README.md), localizar ID; [trazabilidad](docs/quality/traceability.csv); [aceptación integrada](docs/quality/ACCEPTANCE.md).
+3. [WBS](docs/project/wbs/README.md): línea base v0.4 + [delta v0.5](docs/project/wbs/v0.5/README.md) por decisión #22; IDs, dependencias, entregables y criterios.
+4. [Especificaciones SDD](docs/specs/README.md), localizar ID; [primer incremento dual](docs/specs/v0.5-dual/first-increment.md); [trazabilidad](docs/quality/traceability.csv); [aceptación integrada](docs/quality/ACCEPTANCE.md).
 5. Canon: docs/canon/web-preview-assets.json y referencias aprobadas vinculadas en fuentes.csv. Los documentos Drive citados conservan su autoridad y estado de decisión.
 
 ## Definition of Ready
@@ -32,7 +32,7 @@ Una actividad por ficha, AC-ID, escenario TC-ID, salvaguarda y entregable. Antes
 - Ramas aisladas y commits limitados por actividad/paquete; PR con IDs, tests y evidencia. No integrar producción, publicar URL nueva a familias, iniciar gasto/modelos de pago ni modificar canon sin autorización pertinente.
 
 ## Restricciones de producto
-Alpha interna: Max N1–N5 completo; Nova solo fixture R2; tres slots locales; 0 EUR incremental. Sin cuentas infantiles, PII, telemetría externa de aprendizaje ni compra. Historia completada incluso con A2; evolución solo por evidencia elegible. No penalizar inactividad. A2 irreversible antes de revelar; guardar antes de animar. No Phaser en alpha. Prueba iPad físico obligatoria, no sustituible por emulación. No usar activos/voz no aprobados.
+Alpha interna: Max N1–N5 y primera aventura persistente de Nova, ambos disponibles desde el inicio y desarrollados en paralelo según #22. Nova sigue siendo fixture en el código existente hasta integrar esa aventura. Preparar desbloqueo progresivo de otros Sylzei; orden, reglas y canon pendientes de aprobación. Dirección de Producto define experiencia, prioridades y aceptación; dirección técnica coordina backend/frontend, pruebas e integración. Tres slots locales; 0 EUR incremental. Sin cuentas infantiles, PII, telemetría externa de aprendizaje ni compra. Historia completada incluso con A2; evolución solo por evidencia elegible. No penalizar inactividad. A2 irreversible antes de revelar; guardar antes de animar. No Phaser en alpha. Prueba iPad físico obligatoria, no sustituible por emulación. No usar activos/voz no aprobados.
 
 ## Comandos
 Desde la raíz: `corepack pnpm install --frozen-lockfile`; `corepack pnpm -r --workspace-concurrency=1 typecheck`; `corepack pnpm -r --workspace-concurrency=1 test`; `corepack pnpm -r --workspace-concurrency=1 build`; `node apps/web/scripts/verify-no-debug.mjs`. Las futuras suites web requieren preparación aprobada. Nunca declarar verde una suite sin ejecutar y leer la salida. Validación documental: `python3 docs/quality/validate_wbs.py`.
