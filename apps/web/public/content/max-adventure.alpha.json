@@ -1,0 +1,1565 @@
+{
+  "policyStatus": "PROVISIONAL_INTERNAL",
+  "adventure": {
+    "id": "adv.max.symmetry_core",
+    "contentVersion": "1.0.0",
+    "title": "Max y el misterio de la simetría",
+    "protagonistCharacterId": "char.max",
+    "regionId": "region.llanuras_practica",
+    "designAgeBandHint": "8-10",
+    "entryNodeId": "N1",
+    "closureNodeId": "N5",
+    "nodes": [
+      {
+        "id": "N1",
+        "nodeKind": "VIDEO_STAGE",
+        "title": "Una pasarela sin equilibrio",
+        "videoSrc": null,
+        "posterSrc": "/assets/environments/SYL-LLA-01_Campo_Ensayos.webp",
+        "captionsVttSrc": null,
+        "fallbackNarrativeText": "Max descubre una pasarela de cristal. Una mitad brilla, pero la otra se ha apagado. Activa su Visión de Patrones para investigar.",
+        "exposeCompetencyId": "comp.logizei.axial_reflection",
+        "nextNodeId": "N2"
+      },
+      {
+        "id": "N2",
+        "nodeKind": "CHALLENGE_STAGE",
+        "challengeId": "chal.max.diagnosis",
+        "competencyId": "comp.logizei.axial_reflection",
+        "variantPoolIds": [
+          "var.max.diagnosis_1",
+          "var.max.diagnosis_2",
+          "var.max.diagnosis_3",
+          "var.max.diagnosis_4",
+          "var.max.diagnosis_5"
+        ],
+        "nextNodeId": "N3"
+      },
+      {
+        "id": "N3",
+        "nodeKind": "CHALLENGE_STAGE",
+        "challengeId": "chal.max.construction",
+        "competencyId": "comp.logizei.axial_reflection",
+        "variantPoolIds": [
+          "var.max.construction_1",
+          "var.max.construction_2",
+          "var.max.construction_3",
+          "var.max.construction_4",
+          "var.max.construction_5"
+        ],
+        "nextNodeId": "N4"
+      },
+      {
+        "id": "N4",
+        "nodeKind": "CHALLENGE_STAGE",
+        "challengeId": "chal.max.repair",
+        "competencyId": "comp.logizei.axial_reflection",
+        "variantPoolIds": [
+          "var.max.repair_1",
+          "var.max.repair_2",
+          "var.max.repair_3",
+          "var.max.repair_4",
+          "var.max.repair_5"
+        ],
+        "nextNodeId": "N5"
+      },
+      {
+        "id": "N5",
+        "nodeKind": "CLOSURE_STAGE",
+        "title": "La pasarela vuelve a brillar",
+        "summaryText": "Max y tú habéis restaurado la pasarela. El misterio termina, aunque siempre podéis volver para descubrir más."
+      }
+    ]
+  },
+  "nodeActivityFamilies": {
+    "N2": [
+      "F2"
+    ],
+    "N3": [
+      "F1"
+    ],
+    "N4": [
+      "F2",
+      "F5"
+    ]
+  },
+  "competency": {
+    "id": "comp.logizei.axial_reflection",
+    "definitionVersion": "1.0.0",
+    "title": "Reflexión axial",
+    "primarySpecialtyId": "spec.logizei",
+    "transversalSpecialtyIds": [],
+    "corePrinciple": "Un reflejo axial conserva la distancia perpendicular al eje e invierte la orientación correspondiente.",
+    "allowedActivityFamilies": [
+      "F1",
+      "F2",
+      "F5"
+    ],
+    "masteryPolicyId": "pol.mastery.max_alpha"
+  },
+  "masteryPolicy": {
+    "id": "pol.mastery.max_alpha",
+    "policyVersion": "1.0.0",
+    "autoRescueAfterFailedSubmissions": 3,
+    "maxExtraChecksPerSession": 2,
+    "comprehension": {
+      "minValidChecks": 1,
+      "allowedAssistance": [
+        "A0",
+        "A1"
+      ]
+    },
+    "application": {
+      "minDistinctSemanticGroups": 2,
+      "allowedAssistance": [
+        "A0"
+      ]
+    },
+    "consolidation": {
+      "requireTrueTransferA0": true,
+      "requireRetentionCheckA0": false
+    }
+  },
+  "evolutionPolicies": [
+    {
+      "id": "pol.evo.max.alpha",
+      "policyVersion": "1.0.0",
+      "characterId": "char.max",
+      "fromFormTier": 1,
+      "toFormTier": 2,
+      "requiredCompetencies": [
+        {
+          "competencyId": "comp.logizei.axial_reflection",
+          "minStage": "CONSOLIDATED",
+          "requireTransferVerified": true
+        }
+      ],
+      "characterBondRequirement": {
+        "minDirectAutonomousEvidencesWithCharacter": 3,
+        "requiredSignatureCompetencyIds": [
+          "comp.logizei.axial_reflection"
+        ]
+      },
+      "grantedCapabilityIds": [
+        "cap.max.composite_pattern_reveal"
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "var.max.diagnosis_1",
+      "challengeId": "chal.max.diagnosis",
+      "competencyId": "comp.logizei.axial_reflection",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "title": "Los sellos del puente",
+      "promptText": "Observa los tres sellos. Selecciona el que conserva el reflejo exacto.",
+      "activityFamily": "F2",
+      "intendedRole": "COMPREHENSION",
+      "semanticGroup": "max_diagnosis_1",
+      "isDerivableTemplate": false,
+      "mechanic": {
+        "mechanicType": "R1_AXIAL_SYMMETRY",
+        "subMode": "DIAGNOSTIC_MULTI_SEAL",
+        "gridWidth": 8,
+        "gridHeight": 6,
+        "axis": {
+          "kind": "VERTICAL",
+          "x": 3.5
+        },
+        "lockedReferencePieces": [
+          {
+            "x": 0,
+            "y": 1,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 1,
+            "y": 2,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "0"
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "180"
+          }
+        ],
+        "preplacedMutablePieces": [],
+        "diagnosticSeals": [
+          {
+            "sealId": "seal_a",
+            "label": "Sello A",
+            "isSymmetricValid": true,
+            "defectReason": "NONE"
+          },
+          {
+            "sealId": "seal_b",
+            "label": "Sello B",
+            "isSymmetricValid": false,
+            "defectReason": "DISTANCE_ERROR"
+          },
+          {
+            "sealId": "seal_c",
+            "label": "Sello C",
+            "isSymmetricValid": false,
+            "defectReason": "TRANSLATED_NOT_MIRRORED"
+          }
+        ],
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+      }
+    },
+    {
+      "id": "var.max.diagnosis_2",
+      "challengeId": "chal.max.diagnosis",
+      "competencyId": "comp.logizei.axial_reflection",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "title": "Los sellos del puente",
+      "promptText": "Observa los tres sellos. Selecciona el que conserva el reflejo exacto.",
+      "activityFamily": "F2",
+      "intendedRole": "COMPREHENSION",
+      "semanticGroup": "max_diagnosis_2",
+      "isDerivableTemplate": false,
+      "mechanic": {
+        "mechanicType": "R1_AXIAL_SYMMETRY",
+        "subMode": "DIAGNOSTIC_MULTI_SEAL",
+        "gridWidth": 8,
+        "gridHeight": 6,
+        "axis": {
+          "kind": "HORIZONTAL",
+          "y": 2.5
+        },
+        "lockedReferencePieces": [
+          {
+            "x": 1,
+            "y": 1,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "0"
+          },
+          {
+            "x": 3,
+            "y": 0,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 5,
+            "y": 1,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "270"
+          }
+        ],
+        "preplacedMutablePieces": [],
+        "diagnosticSeals": [
+          {
+            "sealId": "seal_a",
+            "label": "Sello A",
+            "isSymmetricValid": false,
+            "defectReason": "DISTANCE_ERROR"
+          },
+          {
+            "sealId": "seal_b",
+            "label": "Sello B",
+            "isSymmetricValid": false,
+            "defectReason": "TRANSLATED_NOT_MIRRORED"
+          },
+          {
+            "sealId": "seal_c",
+            "label": "Sello C",
+            "isSymmetricValid": true,
+            "defectReason": "NONE"
+          }
+        ],
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+      }
+    },
+    {
+      "id": "var.max.diagnosis_3",
+      "challengeId": "chal.max.diagnosis",
+      "competencyId": "comp.logizei.axial_reflection",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "title": "Los sellos del puente",
+      "promptText": "Observa los tres sellos. Selecciona el que conserva el reflejo exacto.",
+      "activityFamily": "F2",
+      "intendedRole": "COMPREHENSION",
+      "semanticGroup": "max_diagnosis_3",
+      "isDerivableTemplate": false,
+      "mechanic": {
+        "mechanicType": "R1_AXIAL_SYMMETRY",
+        "subMode": "DIAGNOSTIC_MULTI_SEAL",
+        "gridWidth": 8,
+        "gridHeight": 8,
+        "axis": {
+          "kind": "DIAGONAL_MAIN",
+          "originX": 0,
+          "originY": 0
+        },
+        "lockedReferencePieces": [
+          {
+            "x": 1,
+            "y": 4,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 0,
+            "y": 3,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "0"
+          },
+          {
+            "x": 2,
+            "y": 5,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "270"
+          }
+        ],
+        "preplacedMutablePieces": [],
+        "diagnosticSeals": [
+          {
+            "sealId": "seal_a",
+            "label": "Sello A",
+            "isSymmetricValid": false,
+            "defectReason": "TRANSLATED_NOT_MIRRORED"
+          },
+          {
+            "sealId": "seal_b",
+            "label": "Sello B",
+            "isSymmetricValid": true,
+            "defectReason": "NONE"
+          },
+          {
+            "sealId": "seal_c",
+            "label": "Sello C",
+            "isSymmetricValid": false,
+            "defectReason": "DISTANCE_ERROR"
+          }
+        ],
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+      }
+    },
+    {
+      "id": "var.max.diagnosis_4",
+      "challengeId": "chal.max.diagnosis",
+      "competencyId": "comp.logizei.axial_reflection",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "title": "Los sellos del puente",
+      "promptText": "Observa los tres sellos. Selecciona el que conserva el reflejo exacto.",
+      "activityFamily": "F2",
+      "intendedRole": "COMPREHENSION",
+      "semanticGroup": "max_diagnosis_4",
+      "isDerivableTemplate": false,
+      "mechanic": {
+        "mechanicType": "R1_AXIAL_SYMMETRY",
+        "subMode": "DIAGNOSTIC_MULTI_SEAL",
+        "gridWidth": 8,
+        "gridHeight": 8,
+        "axis": {
+          "kind": "DIAGONAL_ANTI",
+          "originX": 3.5,
+          "originY": 3.5
+        },
+        "lockedReferencePieces": [
+          {
+            "x": 0,
+            "y": 1,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 1,
+            "y": 3,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "180"
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "0"
+          }
+        ],
+        "preplacedMutablePieces": [],
+        "diagnosticSeals": [
+          {
+            "sealId": "seal_a",
+            "label": "Sello A",
+            "isSymmetricValid": true,
+            "defectReason": "NONE"
+          },
+          {
+            "sealId": "seal_b",
+            "label": "Sello B",
+            "isSymmetricValid": false,
+            "defectReason": "DISTANCE_ERROR"
+          },
+          {
+            "sealId": "seal_c",
+            "label": "Sello C",
+            "isSymmetricValid": false,
+            "defectReason": "TRANSLATED_NOT_MIRRORED"
+          }
+        ],
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+      }
+    },
+    {
+      "id": "var.max.diagnosis_5",
+      "challengeId": "chal.max.diagnosis",
+      "competencyId": "comp.logizei.axial_reflection",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "title": "Los sellos del puente",
+      "promptText": "Observa los tres sellos. Selecciona el que conserva el reflejo exacto.",
+      "activityFamily": "F2",
+      "intendedRole": "COMPREHENSION",
+      "semanticGroup": "max_diagnosis_5",
+      "isDerivableTemplate": false,
+      "mechanic": {
+        "mechanicType": "R1_AXIAL_SYMMETRY",
+        "subMode": "DIAGNOSTIC_MULTI_SEAL",
+        "gridWidth": 8,
+        "gridHeight": 6,
+        "axis": {
+          "kind": "VERTICAL",
+          "x": 3.5
+        },
+        "lockedReferencePieces": [
+          {
+            "x": 1,
+            "y": 0,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "270"
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "180"
+          },
+          {
+            "x": 0,
+            "y": 4,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "90"
+          }
+        ],
+        "preplacedMutablePieces": [],
+        "diagnosticSeals": [
+          {
+            "sealId": "seal_a",
+            "label": "Sello A",
+            "isSymmetricValid": false,
+            "defectReason": "DISTANCE_ERROR"
+          },
+          {
+            "sealId": "seal_b",
+            "label": "Sello B",
+            "isSymmetricValid": false,
+            "defectReason": "TRANSLATED_NOT_MIRRORED"
+          },
+          {
+            "sealId": "seal_c",
+            "label": "Sello C",
+            "isSymmetricValid": true,
+            "defectReason": "NONE"
+          }
+        ],
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+      }
+    },
+    {
+      "id": "var.max.construction_1",
+      "challengeId": "chal.max.construction",
+      "competencyId": "comp.logizei.axial_reflection",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "title": "Reconstruye el puente",
+      "promptText": "Coloca y orienta las piezas al otro lado del eje.",
+      "activityFamily": "F1",
+      "intendedRole": "APPLICATION",
+      "semanticGroup": "max_construction_1",
+      "isDerivableTemplate": true,
+      "mechanic": {
+        "mechanicType": "R1_AXIAL_SYMMETRY",
+        "subMode": "CONSTRUCT_MIRROR",
+        "gridWidth": 8,
+        "gridHeight": 6,
+        "axis": {
+          "kind": "VERTICAL",
+          "x": 3.5
+        },
+        "lockedReferencePieces": [
+          {
+            "x": 1,
+            "y": 1,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "0"
+          },
+          {
+            "x": 1,
+            "y": 3,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "180"
+          }
+        ],
+        "preplacedMutablePieces": [],
+        "diagnosticSeals": [],
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+      }
+    },
+    {
+      "id": "var.max.construction_2",
+      "challengeId": "chal.max.construction",
+      "competencyId": "comp.logizei.axial_reflection",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "title": "Reconstruye el puente",
+      "promptText": "Coloca y orienta las piezas al otro lado del eje.",
+      "activityFamily": "F1",
+      "intendedRole": "APPLICATION",
+      "semanticGroup": "max_construction_2",
+      "isDerivableTemplate": true,
+      "mechanic": {
+        "mechanicType": "R1_AXIAL_SYMMETRY",
+        "subMode": "CONSTRUCT_MIRROR",
+        "gridWidth": 8,
+        "gridHeight": 6,
+        "axis": {
+          "kind": "HORIZONTAL",
+          "y": 2.5
+        },
+        "lockedReferencePieces": [
+          {
+            "x": 1,
+            "y": 0,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "0"
+          },
+          {
+            "x": 3,
+            "y": 1,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 4,
+            "y": 0,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "270"
+          }
+        ],
+        "preplacedMutablePieces": [],
+        "diagnosticSeals": [],
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+      }
+    },
+    {
+      "id": "var.max.construction_3",
+      "challengeId": "chal.max.construction",
+      "competencyId": "comp.logizei.axial_reflection",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "title": "Reconstruye el puente",
+      "promptText": "Coloca y orienta las piezas al otro lado del eje.",
+      "activityFamily": "F1",
+      "intendedRole": "APPLICATION",
+      "semanticGroup": "max_construction_3",
+      "isDerivableTemplate": true,
+      "mechanic": {
+        "mechanicType": "R1_AXIAL_SYMMETRY",
+        "subMode": "CONSTRUCT_MIRROR",
+        "gridWidth": 8,
+        "gridHeight": 8,
+        "axis": {
+          "kind": "DIAGONAL_MAIN",
+          "originX": 0,
+          "originY": 0
+        },
+        "lockedReferencePieces": [
+          {
+            "x": 1,
+            "y": 3,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 2,
+            "y": 4,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "0"
+          },
+          {
+            "x": 1,
+            "y": 5,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "270"
+          }
+        ],
+        "preplacedMutablePieces": [],
+        "diagnosticSeals": [],
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+      }
+    },
+    {
+      "id": "var.max.construction_4",
+      "challengeId": "chal.max.construction",
+      "competencyId": "comp.logizei.axial_reflection",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "title": "Reconstruye el puente",
+      "promptText": "Coloca y orienta las piezas al otro lado del eje.",
+      "activityFamily": "F1",
+      "intendedRole": "APPLICATION",
+      "semanticGroup": "max_construction_4",
+      "isDerivableTemplate": true,
+      "mechanic": {
+        "mechanicType": "R1_AXIAL_SYMMETRY",
+        "subMode": "CONSTRUCT_MIRROR",
+        "gridWidth": 8,
+        "gridHeight": 8,
+        "axis": {
+          "kind": "DIAGONAL_ANTI",
+          "originX": 3.5,
+          "originY": 3.5
+        },
+        "lockedReferencePieces": [
+          {
+            "x": 1,
+            "y": 2,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "180"
+          },
+          {
+            "x": 3,
+            "y": 1,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "0"
+          }
+        ],
+        "preplacedMutablePieces": [],
+        "diagnosticSeals": [],
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+      }
+    },
+    {
+      "id": "var.max.construction_5",
+      "challengeId": "chal.max.construction",
+      "competencyId": "comp.logizei.axial_reflection",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "title": "Reconstruye el puente",
+      "promptText": "Coloca y orienta las piezas al otro lado del eje.",
+      "activityFamily": "F1",
+      "intendedRole": "APPLICATION",
+      "semanticGroup": "max_construction_5",
+      "isDerivableTemplate": true,
+      "mechanic": {
+        "mechanicType": "R1_AXIAL_SYMMETRY",
+        "subMode": "CONSTRUCT_MIRROR",
+        "gridWidth": 8,
+        "gridHeight": 6,
+        "axis": {
+          "kind": "VERTICAL",
+          "x": 3.5
+        },
+        "lockedReferencePieces": [
+          {
+            "x": 0,
+            "y": 0,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 1,
+            "y": 2,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "270"
+          },
+          {
+            "x": 2,
+            "y": 4,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "0"
+          }
+        ],
+        "preplacedMutablePieces": [],
+        "diagnosticSeals": [],
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+      }
+    },
+    {
+      "id": "var.max.repair_1",
+      "challengeId": "chal.max.repair",
+      "competencyId": "comp.logizei.axial_reflection",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "title": "Repara el resonador",
+      "promptText": "Retira el cristal discordante, reconstruye su pareja y completa el circuito.",
+      "activityFamily": "F5",
+      "intendedRole": "TRUE_TRANSFER",
+      "semanticGroup": "max_repair_1",
+      "isDerivableTemplate": false,
+      "mechanic": {
+        "mechanicType": "R1_AXIAL_SYMMETRY",
+        "subMode": "RESONATOR_EQUILIBRIUM",
+        "gridWidth": 8,
+        "gridHeight": 6,
+        "axis": {
+          "kind": "VERTICAL",
+          "x": 3.5
+        },
+        "lockedReferencePieces": [
+          {
+            "x": 0,
+            "y": 1,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "180"
+          },
+          {
+            "x": 1,
+            "y": 4,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "0"
+          }
+        ],
+        "preplacedMutablePieces": [
+          {
+            "x": 7,
+            "y": 1,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "270"
+          },
+          {
+            "x": 5,
+            "y": 2,
+            "kind": "CORRUPTED_SHARD",
+            "orientationDeg": "180"
+          }
+        ],
+        "diagnosticSeals": [],
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+      }
+    },
+    {
+      "id": "var.max.repair_2",
+      "challengeId": "chal.max.repair",
+      "competencyId": "comp.logizei.axial_reflection",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "title": "Repara el resonador",
+      "promptText": "Retira el cristal discordante, reconstruye su pareja y completa el circuito.",
+      "activityFamily": "F5",
+      "intendedRole": "TRUE_TRANSFER",
+      "semanticGroup": "max_repair_2",
+      "isDerivableTemplate": false,
+      "mechanic": {
+        "mechanicType": "R1_AXIAL_SYMMETRY",
+        "subMode": "RESONATOR_EQUILIBRIUM",
+        "gridWidth": 8,
+        "gridHeight": 6,
+        "axis": {
+          "kind": "HORIZONTAL",
+          "y": 2.5
+        },
+        "lockedReferencePieces": [
+          {
+            "x": 0,
+            "y": 0,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "0"
+          },
+          {
+            "x": 2,
+            "y": 1,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "270"
+          },
+          {
+            "x": 5,
+            "y": 0,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "90"
+          }
+        ],
+        "preplacedMutablePieces": [
+          {
+            "x": 0,
+            "y": 5,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "180"
+          },
+          {
+            "x": 2,
+            "y": 4,
+            "kind": "CORRUPTED_SHARD",
+            "orientationDeg": "270"
+          }
+        ],
+        "diagnosticSeals": [],
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+      }
+    },
+    {
+      "id": "var.max.repair_3",
+      "challengeId": "chal.max.repair",
+      "competencyId": "comp.logizei.axial_reflection",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "title": "Repara el resonador",
+      "promptText": "Retira el cristal discordante, reconstruye su pareja y completa el circuito.",
+      "activityFamily": "F5",
+      "intendedRole": "TRUE_TRANSFER",
+      "semanticGroup": "max_repair_3",
+      "isDerivableTemplate": false,
+      "mechanic": {
+        "mechanicType": "R1_AXIAL_SYMMETRY",
+        "subMode": "RESONATOR_EQUILIBRIUM",
+        "gridWidth": 8,
+        "gridHeight": 8,
+        "axis": {
+          "kind": "DIAGONAL_MAIN",
+          "originX": 0,
+          "originY": 0
+        },
+        "lockedReferencePieces": [
+          {
+            "x": 0,
+            "y": 2,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 2,
+            "y": 5,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "180"
+          },
+          {
+            "x": 1,
+            "y": 4,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "0"
+          }
+        ],
+        "preplacedMutablePieces": [
+          {
+            "x": 2,
+            "y": 0,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "180"
+          },
+          {
+            "x": 5,
+            "y": 2,
+            "kind": "CORRUPTED_SHARD",
+            "orientationDeg": "90"
+          }
+        ],
+        "diagnosticSeals": [],
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+      }
+    },
+    {
+      "id": "var.max.repair_4",
+      "challengeId": "chal.max.repair",
+      "competencyId": "comp.logizei.axial_reflection",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "title": "Repara el resonador",
+      "promptText": "Retira el cristal discordante, reconstruye su pareja y completa el circuito.",
+      "activityFamily": "F5",
+      "intendedRole": "TRUE_TRANSFER",
+      "semanticGroup": "max_repair_4",
+      "isDerivableTemplate": false,
+      "mechanic": {
+        "mechanicType": "R1_AXIAL_SYMMETRY",
+        "subMode": "RESONATOR_EQUILIBRIUM",
+        "gridWidth": 8,
+        "gridHeight": 8,
+        "axis": {
+          "kind": "DIAGONAL_ANTI",
+          "originX": 3.5,
+          "originY": 3.5
+        },
+        "lockedReferencePieces": [
+          {
+            "x": 0,
+            "y": 2,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "270"
+          },
+          {
+            "x": 1,
+            "y": 4,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "180"
+          }
+        ],
+        "preplacedMutablePieces": [
+          {
+            "x": 5,
+            "y": 7,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "180"
+          },
+          {
+            "x": 3,
+            "y": 6,
+            "kind": "CORRUPTED_SHARD",
+            "orientationDeg": "0"
+          }
+        ],
+        "diagnosticSeals": [],
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+      }
+    },
+    {
+      "id": "var.max.repair_5",
+      "challengeId": "chal.max.repair",
+      "competencyId": "comp.logizei.axial_reflection",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "title": "Repara el resonador",
+      "promptText": "Retira el cristal discordante, reconstruye su pareja y completa el circuito.",
+      "activityFamily": "F5",
+      "intendedRole": "TRUE_TRANSFER",
+      "semanticGroup": "max_repair_5",
+      "isDerivableTemplate": false,
+      "mechanic": {
+        "mechanicType": "R1_AXIAL_SYMMETRY",
+        "subMode": "RESONATOR_EQUILIBRIUM",
+        "gridWidth": 8,
+        "gridHeight": 6,
+        "axis": {
+          "kind": "VERTICAL",
+          "x": 3.5
+        },
+        "lockedReferencePieces": [
+          {
+            "x": 0,
+            "y": 2,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "270"
+          },
+          {
+            "x": 1,
+            "y": 1,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "0"
+          },
+          {
+            "x": 2,
+            "y": 4,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "90"
+          }
+        ],
+        "preplacedMutablePieces": [
+          {
+            "x": 7,
+            "y": 2,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 6,
+            "y": 1,
+            "kind": "CORRUPTED_SHARD",
+            "orientationDeg": "0"
+          }
+        ],
+        "diagnosticSeals": [],
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+      }
+    }
+  ],
+  "diagnosticBoards": {
+    "var.max.diagnosis_1": [
+      {
+        "sealId": "seal_a",
+        "pieces": [
+          {
+            "x": 7,
+            "y": 1,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "270"
+          },
+          {
+            "x": 6,
+            "y": 2,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "0"
+          },
+          {
+            "x": 5,
+            "y": 3,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "180"
+          }
+        ]
+      },
+      {
+        "sealId": "seal_b",
+        "pieces": [
+          {
+            "x": 6,
+            "y": 1,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "270"
+          },
+          {
+            "x": 6,
+            "y": 2,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "0"
+          },
+          {
+            "x": 5,
+            "y": 3,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "180"
+          }
+        ]
+      },
+      {
+        "sealId": "seal_c",
+        "pieces": [
+          {
+            "x": 5,
+            "y": 1,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 6,
+            "y": 2,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "0"
+          },
+          {
+            "x": 7,
+            "y": 3,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "180"
+          }
+        ]
+      }
+    ],
+    "var.max.diagnosis_2": [
+      {
+        "sealId": "seal_a",
+        "pieces": [
+          {
+            "x": 1,
+            "y": 3,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "180"
+          },
+          {
+            "x": 3,
+            "y": 5,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 5,
+            "y": 4,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "270"
+          }
+        ]
+      },
+      {
+        "sealId": "seal_b",
+        "pieces": [
+          {
+            "x": 1,
+            "y": 5,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "0"
+          },
+          {
+            "x": 3,
+            "y": 4,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 5,
+            "y": 5,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "270"
+          }
+        ]
+      },
+      {
+        "sealId": "seal_c",
+        "pieces": [
+          {
+            "x": 1,
+            "y": 4,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "180"
+          },
+          {
+            "x": 3,
+            "y": 5,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 5,
+            "y": 4,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "270"
+          }
+        ]
+      }
+    ],
+    "var.max.diagnosis_3": [
+      {
+        "sealId": "seal_a",
+        "pieces": [
+          {
+            "x": 6,
+            "y": 4,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 5,
+            "y": 3,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "0"
+          },
+          {
+            "x": 7,
+            "y": 5,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "270"
+          }
+        ]
+      },
+      {
+        "sealId": "seal_b",
+        "pieces": [
+          {
+            "x": 4,
+            "y": 1,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "180"
+          },
+          {
+            "x": 3,
+            "y": 0,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "270"
+          },
+          {
+            "x": 5,
+            "y": 2,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "0"
+          }
+        ]
+      },
+      {
+        "sealId": "seal_c",
+        "pieces": [
+          {
+            "x": 3,
+            "y": 2,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "180"
+          },
+          {
+            "x": 3,
+            "y": 0,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "270"
+          },
+          {
+            "x": 5,
+            "y": 2,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "0"
+          }
+        ]
+      }
+    ],
+    "var.max.diagnosis_4": [
+      {
+        "sealId": "seal_a",
+        "pieces": [
+          {
+            "x": 6,
+            "y": 7,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "0"
+          },
+          {
+            "x": 4,
+            "y": 6,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "270"
+          },
+          {
+            "x": 5,
+            "y": 5,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "90"
+          }
+        ]
+      },
+      {
+        "sealId": "seal_b",
+        "pieces": [
+          {
+            "x": 5,
+            "y": 6,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "0"
+          },
+          {
+            "x": 4,
+            "y": 6,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "270"
+          },
+          {
+            "x": 5,
+            "y": 5,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "90"
+          }
+        ]
+      },
+      {
+        "sealId": "seal_c",
+        "pieces": [
+          {
+            "x": 4,
+            "y": 4,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 5,
+            "y": 6,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "180"
+          },
+          {
+            "x": 6,
+            "y": 5,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "0"
+          }
+        ]
+      }
+    ],
+    "var.max.diagnosis_5": [
+      {
+        "sealId": "seal_a",
+        "pieces": [
+          {
+            "x": 5,
+            "y": 0,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 5,
+            "y": 2,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "180"
+          },
+          {
+            "x": 7,
+            "y": 4,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "270"
+          }
+        ]
+      },
+      {
+        "sealId": "seal_b",
+        "pieces": [
+          {
+            "x": 6,
+            "y": 0,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "270"
+          },
+          {
+            "x": 7,
+            "y": 2,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "180"
+          },
+          {
+            "x": 5,
+            "y": 4,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "90"
+          }
+        ]
+      },
+      {
+        "sealId": "seal_c",
+        "pieces": [
+          {
+            "x": 6,
+            "y": 0,
+            "kind": "CRYSTAL_CYAN",
+            "orientationDeg": "90"
+          },
+          {
+            "x": 5,
+            "y": 2,
+            "kind": "FILAMENT_GOLD",
+            "orientationDeg": "180"
+          },
+          {
+            "x": 7,
+            "y": 4,
+            "kind": "ANCHOR_NODE",
+            "orientationDeg": "270"
+          }
+        ]
+      }
+    ]
+  },
+  "solutions": {
+    "var.max.construction_1": [
+      {
+        "x": 6,
+        "y": 1,
+        "kind": "CRYSTAL_CYAN",
+        "orientationDeg": "270"
+      },
+      {
+        "x": 5,
+        "y": 2,
+        "kind": "FILAMENT_GOLD",
+        "orientationDeg": "0"
+      },
+      {
+        "x": 6,
+        "y": 3,
+        "kind": "ANCHOR_NODE",
+        "orientationDeg": "180"
+      }
+    ],
+    "var.max.construction_2": [
+      {
+        "x": 1,
+        "y": 5,
+        "kind": "CRYSTAL_CYAN",
+        "orientationDeg": "180"
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "kind": "FILAMENT_GOLD",
+        "orientationDeg": "90"
+      },
+      {
+        "x": 4,
+        "y": 5,
+        "kind": "ANCHOR_NODE",
+        "orientationDeg": "270"
+      }
+    ],
+    "var.max.construction_3": [
+      {
+        "x": 3,
+        "y": 1,
+        "kind": "CRYSTAL_CYAN",
+        "orientationDeg": "180"
+      },
+      {
+        "x": 4,
+        "y": 2,
+        "kind": "FILAMENT_GOLD",
+        "orientationDeg": "270"
+      },
+      {
+        "x": 5,
+        "y": 1,
+        "kind": "ANCHOR_NODE",
+        "orientationDeg": "0"
+      }
+    ],
+    "var.max.construction_4": [
+      {
+        "x": 5,
+        "y": 6,
+        "kind": "CRYSTAL_CYAN",
+        "orientationDeg": "0"
+      },
+      {
+        "x": 5,
+        "y": 5,
+        "kind": "FILAMENT_GOLD",
+        "orientationDeg": "270"
+      },
+      {
+        "x": 6,
+        "y": 4,
+        "kind": "ANCHOR_NODE",
+        "orientationDeg": "90"
+      }
+    ],
+    "var.max.construction_5": [
+      {
+        "x": 7,
+        "y": 0,
+        "kind": "CRYSTAL_CYAN",
+        "orientationDeg": "270"
+      },
+      {
+        "x": 6,
+        "y": 2,
+        "kind": "FILAMENT_GOLD",
+        "orientationDeg": "90"
+      },
+      {
+        "x": 5,
+        "y": 4,
+        "kind": "ANCHOR_NODE",
+        "orientationDeg": "0"
+      }
+    ],
+    "var.max.repair_1": [
+      {
+        "x": 7,
+        "y": 1,
+        "kind": "CRYSTAL_CYAN",
+        "orientationDeg": "270"
+      },
+      {
+        "x": 5,
+        "y": 2,
+        "kind": "FILAMENT_GOLD",
+        "orientationDeg": "180"
+      },
+      {
+        "x": 6,
+        "y": 4,
+        "kind": "ANCHOR_NODE",
+        "orientationDeg": "0"
+      }
+    ],
+    "var.max.repair_2": [
+      {
+        "x": 0,
+        "y": 5,
+        "kind": "CRYSTAL_CYAN",
+        "orientationDeg": "180"
+      },
+      {
+        "x": 2,
+        "y": 4,
+        "kind": "FILAMENT_GOLD",
+        "orientationDeg": "270"
+      },
+      {
+        "x": 5,
+        "y": 5,
+        "kind": "ANCHOR_NODE",
+        "orientationDeg": "90"
+      }
+    ],
+    "var.max.repair_3": [
+      {
+        "x": 2,
+        "y": 0,
+        "kind": "CRYSTAL_CYAN",
+        "orientationDeg": "180"
+      },
+      {
+        "x": 5,
+        "y": 2,
+        "kind": "FILAMENT_GOLD",
+        "orientationDeg": "90"
+      },
+      {
+        "x": 4,
+        "y": 1,
+        "kind": "ANCHOR_NODE",
+        "orientationDeg": "270"
+      }
+    ],
+    "var.max.repair_4": [
+      {
+        "x": 5,
+        "y": 7,
+        "kind": "CRYSTAL_CYAN",
+        "orientationDeg": "180"
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "kind": "FILAMENT_GOLD",
+        "orientationDeg": "0"
+      },
+      {
+        "x": 4,
+        "y": 5,
+        "kind": "ANCHOR_NODE",
+        "orientationDeg": "270"
+      }
+    ],
+    "var.max.repair_5": [
+      {
+        "x": 7,
+        "y": 2,
+        "kind": "CRYSTAL_CYAN",
+        "orientationDeg": "90"
+      },
+      {
+        "x": 6,
+        "y": 1,
+        "kind": "FILAMENT_GOLD",
+        "orientationDeg": "0"
+      },
+      {
+        "x": 5,
+        "y": 4,
+        "kind": "ANCHOR_NODE",
+        "orientationDeg": "270"
+      }
+    ]
+  }
+}
