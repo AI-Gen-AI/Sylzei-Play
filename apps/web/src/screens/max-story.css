@@ -57,3 +57,27 @@ button.story-cell { cursor:pointer; }
 .story-audio { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:4px 0; }
 .story-audio small,.story-companion-control small { color:#cbd5e1; line-height:1.45; }
 .story-audio p { margin:0; }
+
+/* DP-01: actual repair grid inside the Campo de los Ensayos scene. */
+.story-board--world { background:#0b1c2be8; gap:9px; }
+.core-objective {background:#143932;border-left:3px solid #80e6c9;border-radius:8px;padding:8px 12px;}
+.core-objective p {margin:4px 0;font-size:.9rem;line-height:1.35;}
+.core-world {border:1px solid #84b3a5;border-radius:14px;background:#0b2327;overflow:auto;}
+.core-world .story-grid {background-size:cover;background-position:center;overflow:hidden;}
+.core-world .story-cell {background:#142d3b65;border-color:#96bdc038;}
+.core-world .story-cell--locked {background:#48516b70;border-color:#b6c4df70;}
+.core-world .story-cell:focus-visible {outline:3px solid white;outline-offset:-3px;z-index:3;}
+.core-world .story-cell--guide {border:2px dashed #ffe29a;}
+.core-piece-art {display:block;width:94%;height:94%;max-width:62px;max-height:62px;filter:drop-shadow(0 3px 4px #071a25);}
+.core-world-companion {position:absolute;width:9%;min-width:28px;max-width:52px;transform:translate(-50%,-50%);pointer-events:none;z-index:4;transition:left .25s ease,top .25s ease;}
+.core-world-companion img {display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;border:1.5px solid #ffd985;box-shadow:0 4px 10px #081c21;}
+.core-world[data-max-world-restored="true"] {border-color:#9ef3c7;box-shadow:0 0 18px #76e4c04d;}
+.core-world[data-max-world-restored="true"] .core-piece-art {filter:drop-shadow(0 0 6px #77f2cd);}
+.core-restoration {display:grid;gap:8px;padding:10px;border:1px solid #619d8b;border-radius:16px;background:#12332dc9;}
+.core-restoration h3,.core-restoration p {margin:0;}
+.core-piece-actions {display:flex;flex-wrap:wrap;gap:8px;}
+.core-piece-actions .button {min-height:44px;}
+@media(max-width:600px){.story-board--world{padding:7px}.story-board--world .story-companion-control{padding:8px;gap:7px}.story-board--world .story-companion-control__info small{display:none}.core-objective p{font-size:.84rem}}
+@media(prefers-reduced-motion:reduce){.core-world-companion{transition:none!important}}
+
+.core-extra-controls summary {cursor:pointer;color:#d4ede7;padding:10px 0;font-size:.88rem;min-height:44px;}

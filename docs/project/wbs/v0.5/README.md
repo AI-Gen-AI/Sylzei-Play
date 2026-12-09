@@ -4,6 +4,8 @@ Fecha: 09/12/2026. Decisión de Presidencia en [#22](https://github.com/AI-Gen-A
 
 ## Lectura y estado
 
+[Registro operativo DP-01](execution-status.md): estados y evidencias observadas, separados del delta inicial.
+
 La versión operativa propuesta es v0.4 + [delta de 15 actividades](activities-delta.csv). Los 144 IDs, estados históricos, fuentes y hashes de v0.4 permanecen intactos. Se añaden paquetes 1.2.4, 2.2.5, 3.1.5, 3.3.6, 4.1.4, 5.1.6, bajo sus entregables existentes; no renumerar. Las precedencias nuevas son propuestas hasta que el integrador confirme recursos, revisión SDD y capacidad. No es un cronograma ratificado: no inferir fecha del corte ampliado ni esfuerzo. Todas las actividades nuevas quedan BACKLOG hasta completar revisión SDD (SPEC_READY) y dependencias/recursos (READY). El contrato de dirección está redactado, no es una tarea despachada ni implementación verificada.
 
 ## Ajustes explícitos a v0.4
