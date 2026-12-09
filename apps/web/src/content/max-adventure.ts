@@ -11,6 +11,7 @@ const BundleSchema = z.object({
   policyStatus: z.literal("PROVISIONAL_INTERNAL"),
   adventure: AdventureSchema,
   nodeActivityFamilies: z.record(z.array(ActivityFamilySchema)),
+  storyRoute: z.object({ N2: z.array(PermanentIdSchema).length(1), N3: z.array(PermanentIdSchema).length(2), N4: z.array(PermanentIdSchema).length(1) }),
   competency: CompetencySchema,
   masteryPolicy: MasteryPolicySchema,
   evolutionPolicies: z.array(EvolutionPolicySchema).length(1),
@@ -101,6 +102,8 @@ export function parseMaxAdventureBundle(raw: unknown): MaxAdventureBundle {
       node.competencyId === b.competency.id, "enlace de " + rule.id);
     requireContent(sameMembers(b.nodeActivityFamilies[rule.id] ?? [], [...rule.families]), "familia de " + rule.id);
     requireContent(node.variantPoolIds.length >= 5 && node.variantPoolIds.length <= 6, "tamaño del banco " + rule.id);
+    const required = b.storyRoute[rule.id];
+    requireContent(new Set(required).size === required.length && required.every(id => node.variantPoolIds.includes(id)), "recorrido " + rule.id);
     for (const id of node.variantPoolIds) {
       const v = byId.get(id);
       requireContent(v && !seen.has(id) && !groups.has(v.semanticGroup) &&
@@ -133,6 +136,13 @@ export function parseMaxAdventureBundle(raw: unknown): MaxAdventureBundle {
           if (label.defectReason !== "NONE") {
             requireContent(matchesDiagnosticDefect(m, m.lockedReferencePieces, exactSeal.pieces,
               seal.pieces, label.defectReason), "motivo geométrico " + id);
+          }
+          if (label.defectReason === "DISTANCE_ERROR") {
+            const moved = seal.pieces.find(p => !exactSeal.pieces.some(q =>
+              p.x === q.x && p.y === q.y && p.kind === q.kind && p.orientationDeg === q.orientationDeg));
+            const target = m.requiredDiscordantPiece;
+            requireContent(moved && target && target.sealId === seal.sealId &&
+              target.x === moved.x && target.y === moved.y, "pieza discordante " + id);
           }
         }
       } else {

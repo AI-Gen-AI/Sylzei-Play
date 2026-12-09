@@ -17,6 +17,7 @@ export type PlayerMechanicResponse =
       mechanicType: "R1_AXIAL_SYMMETRY";
       placedMutablePieces: GridPiece[];
       selectedValidSealIds?: string[];
+      selectedDiscordantPiece?: { sealId: string; x: number; y: number };
     }
   | {
       mechanicType: "R2_CAUSAL_DAG";

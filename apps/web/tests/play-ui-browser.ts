@@ -89,22 +89,91 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(doc().querySelector(".play-stage--hub"))throw Error("Entered the hub after failed save");
   if(await db.saveSlots.get("slot_1"))throw Error("Failed save left a slot");
  }));
- await test("UX intermediate: actual Max board accepts the reflected puzzle",()=>withPlay(async(_,doc)=>{
+ async function startMax(doc:()=>Document,existing=false){
   click(doc(),/Entrar al Nexo/);
-  await waitFor(()=>doc().querySelector(".choice-card"),"No slot choices");
-  (doc().querySelector(".choice-card") as HTMLButtonElement).click();
+  const choice=existing?/Continuar.*Espiral/i:/Nueva travesía.*Espiral/i;
+  await waitFor(()=>button(doc(),choice),"Slot missing");
+  click(doc(),choice);
   await waitFor(()=>button(doc(),/Aventuras: Max/),"No Max adventure");
   click(doc(),/Aventuras: Max/);
-  const svg=await waitFor(()=>doc().querySelector('svg[aria-label="Tablero del Núcleo Latente de Simetría"]'),"No geometry board");
-  function place(x:number,y:number){
-   const rect=svg.querySelector('rect[x="'+(58*x+3)+'"][y="'+(58*y+3)+'"]');
-   if(!rect)throw Error("Missing board cell");
-   rect.dispatchEvent(new (frameMouse(doc()))("click",{bubbles:true}));
-  }
-  click(doc(),/Cristal Turquesa/);await delay(80);place(6,1);await delay(80);place(5,4);await delay(80);
-  click(doc(),/Filamento Dorado/);await delay(80);place(5,2);await delay(80);
+ }
+ const waitNode=(doc:()=>Document,node:string)=>waitFor(()=>doc().querySelector('[data-story-node="'+node+'"]'),"Missing narrative node "+node);
+ function exactButton(doc:Document,label:string){
+  const b=[...doc.querySelectorAll("button")].find(b=>!b.disabled&&b.getAttribute("aria-label")===label);
+  if(!b)throw Error("Missing control "+label);
+  b.click();
+ }
+ async function place(doc:()=>Document,kind:string,orientation:string,x:number,y:number){
+  exactButton(doc(),"Pieza "+kind);await delay(60);
+  exactButton(doc(),"Orientación "+orientation);await delay(60);
+  exactButton(doc(),"Colocar o retirar pieza "+x+","+y);await delay(60);
+ }
+ async function help(doc:()=>Document,variant:string){
+  click(doc(),/Mostrar guía de Max/);
+  await waitFor(()=>doc().querySelector('[data-guided="true"]'),"No guided state");
+  if(!(await db.variantLedger.get(["slot_1",variant]))?.everRevealedA2)throw Error("Revealed without committed A2");
+ }
+ async function story(frame:HTMLIFrameElement,doc:()=>Document,guided:boolean){
+  await startMax(doc);
+  await waitNode(doc,"N1");
+  click(doc(),/Activar Visión de Patrones/);
+  await waitNode(doc,"N2");
+  if(guided)await help(doc,"var.max.diagnosis_1");
+  exactButton(doc(),"Seleccionar sello A");await delay(60);
+  exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
   click(doc(),/Comprobar equilibrio/);
-  await waitFor(()=>[...doc().querySelectorAll('[role="status"]')].some(el=>el.textContent?.includes("Equilibrio axial verificado")),"Exact reflected answer rejected");
+  await waitNode(doc,"N3");
+  if(guided)await help(doc,"var.max.construction_1");
+  await place(doc,"Cristal","izquierda",6,1);
+  await place(doc,"Filamento","arriba",5,2);
+  await place(doc,"Anclaje","abajo",6,3);
+  click(doc(),/Comprobar equilibrio/);
+  await waitFor(()=>doc().querySelector('[data-story-variant="var.max.construction_2"]'),"Second board missing");
+  if(!guided){
+   frame.contentWindow!.location.reload();
+   await waitFor(()=>button(doc(),/Entrar al Nexo/),"Reload missing entry");
+   await startMax(doc,true);
+   await waitFor(()=>doc().querySelector('[data-story-variant="var.max.construction_2"]'),"Lost second board");
+  }
+  if(guided)await help(doc,"var.max.construction_2");
+  await place(doc,"Cristal","abajo",1,5);
+  await place(doc,"Filamento","derecha",3,4);
+  await place(doc,"Anclaje","izquierda",4,5);
+  click(doc(),/Comprobar equilibrio/);
+  await waitNode(doc,"N4");
+  if(guided)await help(doc,"var.max.repair_3");
+  exactButton(doc(),"Colocar o retirar pieza 5,2");await delay(60);
+  await place(doc,"Filamento","derecha",5,2);
+  await place(doc,"Anclaje","izquierda",4,1);
+  click(doc(),/Comprobar equilibrio/);
+  await waitNode(doc,"N5");
+  click(doc(),/Finalizar aventura/);
+  await waitFor(()=>doc().querySelector('[data-story-completed="true"]'),"Closure missing");
+  const saved=await db.narrativeProgress.get(["slot_1","adv.max.symmetry_core"]);
+  if(saved?.status!=="COMPLETED")throw Error("Closure not persisted");
+  const max=await db.characterProgress.get(["slot_1","char.max"]);
+  if(max?.currentFormTier!==(guided?1:2))throw Error("Wrong form");
+  const evidence=await db.evidenceRecords.toArray();
+  if(evidence.length!==4)throw Error("Wrong evidence count: "+evidence.length);
+  if(guided&&evidence.some(e=>e.evidenceRole!=="PRACTICE"))throw Error("Guided credited as mastery");
+  if(!guided){
+   await waitFor(()=>button(doc(),/Continuar con Max Aprendiz/),"Missing evolution presentation");
+   click(doc(),/Continuar con Max Aprendiz/);
+   await waitFor(()=>doc().body.textContent?.includes("Max · Aprendiz"),"New form not visible");
+   const p=await db.pendingPresentations.toArray();
+   if(p.length!==1||p[0]!.status!=="PRESENTED")throw Error("Evolution not acknowledged");
+  }
+ }
+ await test("UX N1-N5: autonomous complete journey, reload at second construction and acknowledge evolution",()=>withPlay((frame,doc)=>story(frame,doc,false)));
+ await test("UX N1-N5: guided complete journey keeps Max Explorer",()=>withPlay((frame,doc)=>story(frame,doc,true)));
+ await test("UX N2: failed assistance write must never reveal the guide",()=>withPlay(async(frame,doc)=>{
+  await startMax(doc);
+  await waitNode(doc,"N1");click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
+  const frameDb=await (frame.contentWindow as Window & typeof globalThis).eval('import("/src/storage/db.ts").then(m=>m.db)');
+  frameDb.variantLedger.hook("creating",()=>{throw Error("Injected A2 write failure");});
+  click(doc(),/Mostrar guía de Max/);
+  await waitFor(()=>doc().querySelector('[role="alert"]'),"No write failure shown");
+  if(doc().querySelector('[data-guided="true"]'))throw Error("Guide shown despite failed save");
+  if(await db.variantLedger.count())throw Error("Unexpected ledger");
  }));
 }
-function frameMouse(doc:Document){return (doc.defaultView as Window & typeof globalThis).MouseEvent;}

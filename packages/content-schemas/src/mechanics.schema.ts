@@ -50,6 +50,7 @@ export const AxialSymmetryParamsSchema = z.object({
   lockedReferencePieces: z.array(GridPieceSchema),
   preplacedMutablePieces: z.array(GridPieceSchema).default([]),
   diagnosticSeals: z.array(DiagnosticSealOptionSchema).default([]),
+  requiredDiscordantPiece: z.object({ sealId: z.string().min(2), x: z.number().int(), y: z.number().int() }).optional(),
   conceptualHintText: z.string().min(5),
 });
 export type AxialSymmetryParams = z.infer<typeof AxialSymmetryParamsSchema>;

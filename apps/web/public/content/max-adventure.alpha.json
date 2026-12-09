@@ -2,7 +2,7 @@
   "policyStatus": "PROVISIONAL_INTERNAL",
   "adventure": {
     "id": "adv.max.symmetry_core",
-    "contentVersion": "1.0.0",
+    "contentVersion": "1.1.0",
     "title": "Max y el misterio de la simetría",
     "protagonistCharacterId": "char.max",
     "regionId": "region.llanuras_practica",
@@ -150,10 +150,10 @@
       "id": "var.max.diagnosis_1",
       "challengeId": "chal.max.diagnosis",
       "competencyId": "comp.logizei.axial_reflection",
-      "contentVersion": "1.0.0",
-      "rubricVersion": "1.0.0",
+      "contentVersion": "1.1.0",
+      "rubricVersion": "1.1.0",
       "title": "Los sellos del puente",
-      "promptText": "Observa los tres sellos. Selecciona el que conserva el reflejo exacto.",
+      "promptText": "Encuentra el sello equilibrado y la pieza desplazada en el sello con un error de distancia.",
       "activityFamily": "F2",
       "intendedRole": "COMPREHENSION",
       "semanticGroup": "max_diagnosis_1",
@@ -208,17 +208,22 @@
             "defectReason": "TRANSLATED_NOT_MIRRORED"
           }
         ],
-        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada.",
+        "requiredDiscordantPiece": {
+          "sealId": "seal_b",
+          "x": 6,
+          "y": 1
+        }
       }
     },
     {
       "id": "var.max.diagnosis_2",
       "challengeId": "chal.max.diagnosis",
       "competencyId": "comp.logizei.axial_reflection",
-      "contentVersion": "1.0.0",
-      "rubricVersion": "1.0.0",
+      "contentVersion": "1.1.0",
+      "rubricVersion": "1.1.0",
       "title": "Los sellos del puente",
-      "promptText": "Observa los tres sellos. Selecciona el que conserva el reflejo exacto.",
+      "promptText": "Encuentra el sello equilibrado y la pieza desplazada en el sello con un error de distancia.",
       "activityFamily": "F2",
       "intendedRole": "COMPREHENSION",
       "semanticGroup": "max_diagnosis_2",
@@ -273,17 +278,22 @@
             "defectReason": "NONE"
           }
         ],
-        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada.",
+        "requiredDiscordantPiece": {
+          "sealId": "seal_a",
+          "x": 1,
+          "y": 3
+        }
       }
     },
     {
       "id": "var.max.diagnosis_3",
       "challengeId": "chal.max.diagnosis",
       "competencyId": "comp.logizei.axial_reflection",
-      "contentVersion": "1.0.0",
-      "rubricVersion": "1.0.0",
+      "contentVersion": "1.1.0",
+      "rubricVersion": "1.1.0",
       "title": "Los sellos del puente",
-      "promptText": "Observa los tres sellos. Selecciona el que conserva el reflejo exacto.",
+      "promptText": "Encuentra el sello equilibrado y la pieza desplazada en el sello con un error de distancia.",
       "activityFamily": "F2",
       "intendedRole": "COMPREHENSION",
       "semanticGroup": "max_diagnosis_3",
@@ -339,17 +349,22 @@
             "defectReason": "DISTANCE_ERROR"
           }
         ],
-        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada.",
+        "requiredDiscordantPiece": {
+          "sealId": "seal_c",
+          "x": 3,
+          "y": 2
+        }
       }
     },
     {
       "id": "var.max.diagnosis_4",
       "challengeId": "chal.max.diagnosis",
       "competencyId": "comp.logizei.axial_reflection",
-      "contentVersion": "1.0.0",
-      "rubricVersion": "1.0.0",
+      "contentVersion": "1.1.0",
+      "rubricVersion": "1.1.0",
       "title": "Los sellos del puente",
-      "promptText": "Observa los tres sellos. Selecciona el que conserva el reflejo exacto.",
+      "promptText": "Encuentra el sello equilibrado y la pieza desplazada en el sello con un error de distancia.",
       "activityFamily": "F2",
       "intendedRole": "COMPREHENSION",
       "semanticGroup": "max_diagnosis_4",
@@ -405,17 +420,22 @@
             "defectReason": "TRANSLATED_NOT_MIRRORED"
           }
         ],
-        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada.",
+        "requiredDiscordantPiece": {
+          "sealId": "seal_b",
+          "x": 5,
+          "y": 6
+        }
       }
     },
     {
       "id": "var.max.diagnosis_5",
       "challengeId": "chal.max.diagnosis",
       "competencyId": "comp.logizei.axial_reflection",
-      "contentVersion": "1.0.0",
-      "rubricVersion": "1.0.0",
+      "contentVersion": "1.1.0",
+      "rubricVersion": "1.1.0",
       "title": "Los sellos del puente",
-      "promptText": "Observa los tres sellos. Selecciona el que conserva el reflejo exacto.",
+      "promptText": "Encuentra el sello equilibrado y la pieza desplazada en el sello con un error de distancia.",
       "activityFamily": "F2",
       "intendedRole": "COMPREHENSION",
       "semanticGroup": "max_diagnosis_5",
@@ -470,7 +490,12 @@
             "defectReason": "NONE"
           }
         ],
-        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada."
+        "conceptualHintText": "Observa el eje: cada pieza debe tener su pareja a la misma distancia y con orientación reflejada.",
+        "requiredDiscordantPiece": {
+          "sealId": "seal_a",
+          "x": 5,
+          "y": 0
+        }
       }
     },
     {
@@ -1560,6 +1585,18 @@
         "kind": "ANCHOR_NODE",
         "orientationDeg": "270"
       }
+    ]
+  },
+  "storyRoute": {
+    "N2": [
+      "var.max.diagnosis_1"
+    ],
+    "N3": [
+      "var.max.construction_1",
+      "var.max.construction_2"
+    ],
+    "N4": [
+      "var.max.repair_3"
     ]
   }
 }

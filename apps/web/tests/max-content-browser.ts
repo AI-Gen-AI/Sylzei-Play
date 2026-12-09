@@ -57,7 +57,7 @@ export async function maxContentCases(test:Test){
      const label=v.mechanic.diagnosticSeals.find((d:any)=>d.sealId===s.sealId);
      equal(result.outcomeBand==="SATISFIED",label.isSymmetricValid,"label mismatch "+v.id);
     }
-    equal(evaluateAxialSymmetryR1(v.mechanic,{placedMutablePieces:[],selectedValidSealIds:[valid[0].sealId]}).outcomeBand,"SATISFIED","diagnostic");
+    equal(evaluateAxialSymmetryR1(v.mechanic,{placedMutablePieces:[],selectedValidSealIds:[valid[0].sealId],selectedDiscordantPiece:v.mechanic.requiredDiscordantPiece}).outcomeBand,"SATISFIED","diagnostic");
    }else{
     const solution=b.solutions[v.id];
     equal(evaluateAxialSymmetryR1(v.mechanic,{placedMutablePieces:solution}).outcomeBand,"SATISFIED","authored solution "+v.id);

@@ -90,7 +90,7 @@ export function computeExpectedMirroredPieces(params: AxialSymmetryParams): Grid
 
 export function evaluateAxialSymmetryR1(
   params: AxialSymmetryParams,
-  response: { placedMutablePieces: GridPiece[]; selectedValidSealIds?: string[] }
+  response: { placedMutablePieces: GridPiece[]; selectedValidSealIds?: string[]; selectedDiscordantPiece?: { sealId: string; x: number; y: number } }
 ): RubricEvaluationResult {
   if (params.subMode === "DIAGNOSTIC_MULTI_SEAL") {
     const expectedIds = new Set(
@@ -116,9 +116,19 @@ export function evaluateAxialSymmetryR1(
     }
 
     if (missingValid === 0 && falsePositives === 0) {
+      const target = params.requiredDiscordantPiece;
+      const chosen = response.selectedDiscordantPiece;
+      if (target && (!chosen || chosen.sealId !== target.sealId || chosen.x !== target.x || chosen.y !== target.y)) {
+        return {
+          outcomeBand: "PARTIAL",
+          criteriaSatisfied: ["MULTI_SEAL_RECOGNITION_EXACT", "REJECTED_NON_MIRROR_DEFECTS"],
+          diagnosticCodes: ["DISCORDANT_PIECE_NOT_IDENTIFIED"],
+        };
+      }
       return {
         outcomeBand: "SATISFIED",
-        criteriaSatisfied: ["MULTI_SEAL_RECOGNITION_EXACT", "REJECTED_NON_MIRROR_DEFECTS"],
+        criteriaSatisfied: ["MULTI_SEAL_RECOGNITION_EXACT", "REJECTED_NON_MIRROR_DEFECTS",
+          ...(target ? ["DISCORDANT_PIECE_IDENTIFIED"] : [])],
         diagnosticCodes: [],
       };
     }
