@@ -1,6 +1,5 @@
 import React, { useRef, useState } from "react";
 import type { CausalDagParams, SaveSlot, SlotId } from "@sylzei/content-schemas";
-import { evaluateCausalDagR2 } from "@sylzei/core";
 import { MaxStoryScreen } from "./MaxStoryScreen.js";
 import { ExplorationScreen } from "./ExplorationScreen.js";
 import { CausalRelayCanvas } from "../mechanics/CausalRelayCanvas.js";
@@ -68,7 +67,6 @@ export const SylzeiPlayApp: React.FC = () => {
   const busyRef = useRef(false);
   const [storageError, setStorageError] = useState("");
   const [storageNotice, setStorageNotice] = useState("");
-  const [feedbackBanner, setFeedbackBanner] = useState<string>("");
 
   async function openSlots(askPermission = false) {
     if (busyRef.current) return;
@@ -77,7 +75,7 @@ export const SylzeiPlayApp: React.FC = () => {
     setActiveSave(null);
     setSlotsLoaded(false);
     setStorageError("");
-    setFeedbackBanner("");
+
     setScreen("UX_02_SLOTS");
     if (askPermission) {
       void requestPersistentStorage().then(result => {
@@ -223,7 +221,7 @@ export const SylzeiPlayApp: React.FC = () => {
             <h1 id="hub-title" className="play-heading">
               Nexo del Saber
             </h1>
-            <p className="feedback">Vista previa interna: las partidas y preferencias se guardan localmente. La aventura de Max guarda el aprendizaje y el progreso. El relé de Nova continúa como demostración.</p>
+            <p className="feedback">Vista previa interna: las partidas y preferencias se guardan localmente. La aventura de Max guarda el aprendizaje y el progreso. El relé de Nova es un juego de prueba sin acreditación todavía.</p>
             {storageNotice && <p className="feedback" role="status">{storageNotice}</p>}
             {storageError && <p className="feedback" role="alert">{storageError}</p>}
             {activeSave && (
@@ -242,7 +240,7 @@ export const SylzeiPlayApp: React.FC = () => {
                 title="Aventuras: Max y el Núcleo Latente de Simetría"
                 description="Completa la simetría del núcleo en el Campo de los Ensayos."
                 onSelect={() => {
-                  setFeedbackBanner("");
+
                                 setScreen("UX_06_MAX_ADVENTURE");
                 }}
               />
@@ -260,10 +258,10 @@ export const SylzeiPlayApp: React.FC = () => {
               />
               <StationButton
                 label="Estación III · Relé de Nova"
-                title="Validación Técnica R2: Relé de Nova (Techzei)"
-                description="Ordena las dependencias del relé causal de Nova."
+                title="Relé de Nova: conecta la Ciudadela"
+                description="Recorre los módulos con Nova y descubre el orden de conexión."
                 onSelect={() => {
-                  setFeedbackBanner("");
+
                   setScreen("UX_10_NOVA_FIXTURE");
                 }}
               />
@@ -285,8 +283,8 @@ export const SylzeiPlayApp: React.FC = () => {
       {screen === "UX_EXPLORATION" && activeSave && (
         <ExplorationScreen key={activeSave.slotId} slotId={activeSave.slotId}
           onBack={()=>setScreen("UX_03_NEXO_HUB")}
-          onOpenMax={()=>{setFeedbackBanner("");setScreen("UX_06_MAX_ADVENTURE");}}
-          onOpenNova={()=>{setFeedbackBanner("");setScreen("UX_10_NOVA_FIXTURE");}} />
+          onOpenMax={()=>{setScreen("UX_06_MAX_ADVENTURE");}}
+          onOpenNova={()=>{setScreen("UX_10_NOVA_FIXTURE");}} />
       )}
 
       {screen === "UX_10_NOVA_FIXTURE" && (
@@ -295,25 +293,10 @@ export const SylzeiPlayApp: React.FC = () => {
           <div className="immersive-content play-stage__content">
             <p className="eyebrow">Nova · Techzei</p>
             <h1 id="nova-title" className="play-heading">
-              Validación Técnica R2: Relé de Nova (Techzei)
+              Relé de Nova: conecta la Ciudadela
             </h1>
-            {feedbackBanner && (
-              <div className="feedback feedback--accent" role="status">
-                {feedbackBanner}
-              </div>
-            )}
             <div className="challenge-board">
-              <CausalRelayCanvas
-                params={SAMPLE_NOVA_DAG}
-                onSubmitSequence={(steps) => {
-                  const res = evaluateCausalDagR2(SAMPLE_NOVA_DAG, steps);
-                  setFeedbackBanner(
-                    res.outcomeBand === "SATISFIED"
-                      ? "Secuencia causal válida (R2): el relé del Nexo ha quedado conectado."
-                      : "Revisa qué pasos deben ocurrir antes de otros y vuelve a intentarlo."
-                  );
-                }}
-              />
+              <CausalRelayCanvas params={SAMPLE_NOVA_DAG} />
             </div>
           </div>
         </section>

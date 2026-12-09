@@ -1,0 +1,28 @@
+.nova-relay { display:grid; gap:16px; max-width:860px; margin-inline:auto; padding:16px; background:#0b182ff0; color:#f8fafc; border:1px solid #536a84; border-radius:20px; }
+.nova-companion { display:flex; gap:16px; align-items:center; background:#132b41; padding:14px; border-radius:15px; border:1px solid #6192ac; }
+.nova-companion img { width:clamp(82px,18vw,146px); height:auto; max-height:156px; object-fit:contain; border-radius:12px; }
+.nova-companion h2 { margin:0 0 8px; color:#a5f3fc; }
+.nova-companion p,.nova-mission p { margin:5px 0; line-height:1.55; }
+.nova-mission { border-left:3px solid #67e8f9; padding:8px 14px; background:#14263b; border-radius:8px; }
+.nova-network { position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; padding:14px; border-radius:15px; border:1px solid #649ba9; background:radial-gradient(ellipse at center,#1d4b52,#0e2035 72%); }
+.nova-module { position:relative; display:grid; align-content:start; justify-items:center; gap:8px; padding:12px 8px; min-width:0; border-radius:14px; border:1px solid #74879d; background:#152a42; text-align:center; }
+.nova-module[data-here="true"] { outline:3px solid #facc15; outline-offset:0; }
+.nova-module[data-selected="true"] { background:#173942; border-color:#81e6d9; }
+.nova-module-symbol { display:grid; place-items:center; width:clamp(40px,10vw,64px); aspect-ratio:1; border-radius:16px; border:2px solid #78cbd0; font-size:clamp(1.35rem,4vw,2rem); font-weight:700; color:#a5f3fc; background:#102a40; }
+.nova-module strong { line-height:1.35; overflow-wrap:anywhere; }
+.nova-module-state,.nova-here { font-size:.86rem; padding:4px 9px; border-radius:8px; background:#0f2034; }
+.nova-here { color:#fde68a; }
+.nova-module button { width:100%; min-height:44px; margin-top:auto; }
+.nova-relay[data-relay-powered="true"] .nova-module[data-selected="true"] .nova-module-symbol { box-shadow:0 0 20px #68e4ce88; background:#215b59; }
+.nova-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.nova-directions { display:grid; grid-template-columns:repeat(4,44px); gap:6px; }
+.nova-directions button { min-height:44px; color:#f8fafc; background:#1b334d; border:1px solid #94a3b8; border-radius:9px; font-size:1.35rem; }
+.nova-sequence,.nova-scan,.nova-feedback { background:#13283d; border:1px solid #64869a; border-radius:12px; padding:14px; }
+.nova-sequence h3,.nova-sequence p,.nova-feedback p { margin:0 0 10px; }
+.nova-sequence ol { display:flex; flex-wrap:wrap; gap:8px 28px; padding-left:24px; }
+.nova-sequence li { padding:8px 10px; background:#203f50; border-radius:9px; }
+.nova-feedback[data-relay-outcome="SATISFIED"] { background:#15423e; border-color:#82e6d9; }
+.nova-relay button:disabled { opacity:.58; cursor:default; }
+.nova-relay button:focus-visible,.nova-network:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+.nova-relay small { line-height:1.5; color:#cbd5e1; }
+@media(max-width:520px){.nova-relay{padding:10px;gap:12px}.nova-network{padding:8px;gap:9px}.nova-module{padding:8px 5px}.nova-module button{font-size:.82rem}.nova-companion{gap:10px;padding:10px}}
