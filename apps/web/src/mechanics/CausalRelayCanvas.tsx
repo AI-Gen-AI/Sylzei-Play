@@ -47,39 +47,56 @@ export function CausalRelayCanvas({params}:CausalRelayCanvasProps){
    <strong>¡Enciende la Ciudadela!</strong>
    <p>Toca los módulos en orden. Nova los activará.</p>
    <div className="nova-progress" role="status" aria-live="polite">
-    <span>{prepared}/{params.requiredTargetSteps.length} módulos</span>
-    <span>{powered?"Conectado":"Por conectar"}</span>
+    <span>{prepared}/{params.requiredTargetSteps.length} elegidos</span>
+    <span>{powered?"Conectado":outcome?"Revisa el orden":"Por comprobar"}</span>
    </div>
   </header>
   <div className="nova-network" role="group" aria-label="Módulos del relé">
+   <svg className="nova-wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    {params.edges.map(edge=>{
+     const from=params.nodes.findIndex(n=>n.id===edge.fromPrecondition);
+     const to=params.nodes.findIndex(n=>n.id===edge.toStep);
+     if(from<0||to<0)return null;
+     const center=(i:number)=>({x:25+(i%2)*50,y:(Math.floor(i/2)+.5)*100/Math.ceil(params.nodes.length/2)});
+     const a=center(from),b=center(to);
+     return <line key={edge.fromPrecondition+"-"+edge.toStep} data-relay-wire={edge.fromPrecondition+"-"+edge.toStep}
+       data-powered={powered} x1={a.x} y1={a.y} x2={b.x} y2={b.y}/>;
+    })}
+   </svg>
    {params.nodes.map((node,i)=>{
     const order=selected.indexOf(node.id),here=position===i;
+    const rejected=!!outcome&&!powered;
+    const state=powered&&order>=0?"connected":rejected&&violated?.toStep===node.id?"needs-review":
+     rejected&&violated?.fromPrecondition===node.id?"prerequisite":order>=0?"queued":"idle";
+    const status=state==="connected"?"Conectado":state==="needs-review"?"Revisa este paso":
+     state==="prerequisite"?"Debe ir antes":order>=0?"Elegido · "+(order+1):"Toca para elegir";
     return <button type="button" className="nova-module" key={node.id} data-nova-module={node.id}
       data-nova-position={here?node.id:undefined} data-nova-selected={order>=0?node.id:undefined}
-      data-selected={order>=0} data-here={here} aria-label={node.label}
-      aria-pressed={order>=0} aria-description={(here?"Nova está aquí. ":"")+(order>=0?"Paso "+(order+1):"Toca para activar.")}
+      data-selected={order>=0} data-here={here} data-connection-state={state} aria-label={node.label}
+      aria-pressed={order>=0} aria-description={(here?"Nova está aquí. ":"")+status}
       onClick={()=>activate(i)}>
       <span className="nova-module-top">
        <span className="nova-module-symbol" aria-hidden="true">{icons[node.id]??"◇"}</span>
        {here&&<img className="nova-board-avatar" src={nova.forms[0].assetPath} alt="Nova aquí"/>}
       </span>
       <strong>{node.label}</strong>
-      <span className="nova-module-state">{order<0?"Toca para activar":powered?"Conectado":"Paso "+(order+1)}</span>
+      <span className="nova-module-state">{status}</span>
     </button>;
    })}
   </div>
   <div className="nova-order" aria-label="Tu orden">
    <span>Tu orden</span>
-   {selected.length?<ol>{selected.map(id=><li key={id}>{shortLabels[id]??label(id)}</li>)}</ol>:<span>Elige el primer módulo.</span>}
+   {selected.length?<ol>{selected.map((id,i)=><li key={id}><span className="nova-order-number">{i+1}</span> {shortLabels[id]??label(id)}</li>)}</ol>:<span>Elige el primer módulo.</span>}
   </div>
   <button type="button" className="button button--primary nova-check" disabled={!ready}
    onClick={()=>setOutcome(evaluateCausalDagR2(params,selected))}>Comprobar conexión</button>
   {outcome&&<div className="nova-feedback" data-relay-outcome={outcome.outcomeBand} role="status">
    <strong>{powered?"¡Relé conectado!":"Todavía no está conectado"}</strong>
-   <p>{powered?"La energía llega al emisor. ¡Buen trabajo!":
+   <p>{powered?"La energía sale del núcleo, atraviesa los dos canales y llega al emisor. ¡Buen trabajo!":
     outcome.diagnosticCodes.includes("CAUSAL_PRECONDITION_VIOLATED")&&violated?
      label(violated.fromPrecondition)+" debe ir antes de "+label(violated.toStep)+". Prueba otro orden.":
     "Comprueba los módulos necesarios y vuelve a intentarlo."}</p>
+   {!powered&&<button type="button" className="button button--primary" onClick={reset}>Probar otro orden</button>}
   </div>}
   <div className="nova-actions">
     <button type="button" className="button button--ghost" disabled={!selected.length} onClick={undo}>Deshacer</button>
