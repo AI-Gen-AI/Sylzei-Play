@@ -5,6 +5,7 @@ import {ENVIRONMENT_ART} from "../content/media.js";
 import {CHARACTERS} from "../content/characters.js";
 import {NOVA_ADVENTURE_CANDIDATE} from "../content/nova-adventure.js";
 import {CausalRelayCanvas} from "../mechanics/CausalRelayCanvas.js";
+import {SceneCompanion,SCENE_COMPANIONS} from "../mechanics/SceneCompanion.js";
 import {applyNovaAction,novaVariant,openNovaStory,type NovaAction} from "../storage/nova-story.js";
 
 type Snapshot=Awaited<ReturnType<typeof openNovaStory>>;
@@ -54,7 +55,7 @@ export function NovaStoryScreen({save,onBack,onSavingChange}:{save:SaveSlot;onBa
     selected={story.narrative.novaRelay?.activatedStepIds??[]} revealed={story.revealed} transfer={step==="N3"} busy={busy}
     onAction={act} onAdvance={()=>void act({kind:"advance"})}/>}
    {node?.nodeKind==="CLOSURE_STAGE"&&<article className="nova-story-panel nova-closure">
-    <div className="nova-closure-world" aria-label="Ciudadela restaurada" style={{backgroundImage:"url("+ENVIRONMENT_ART.ciudadela+")"}}><img src={nova.forms[0].assetPath} alt="Nova · referencia provisional"/><strong>¡Conexiones restauradas!</strong></div>
+    <div className="nova-closure-world" aria-label="Ciudadela restaurada" style={{backgroundImage:"url("+ENVIRONMENT_ART.ciudadela+")"}}><SceneCompanion name="Nova" art={SCENE_COMPANIONS.novaExplorer} state="result"/><strong>¡Conexiones restauradas!</strong></div>
     <h2>{node.title}</h2><p>Has investigado dos redes diferentes y restaurado la conexión con Nova.</p>
     {complete?<><p role="status">Aventura guardada. Puedes volver al Nexo.</p><button className="button button--primary" onClick={onBack}>Volver al Nexo</button></>:
     <button className="button button--primary" disabled={busy} onClick={()=>void act({kind:"finish"})}>Finalizar aventura de Nova</button>}

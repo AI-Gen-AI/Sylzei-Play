@@ -15,7 +15,7 @@ Common baseline #23 merged at 5f9556fbcdce589e19cc33d74239e1177632b9f4. Preserve
 | 3.3.6.02 | G2/G3-N | CANDIDATE_AUTHOR_VERIFIED | Nova story N1-N4, atomic assistance, stale write guard and backup; no mastery credit. |
 | 3.3.6.03 | G3 | BACKLOG | Keep provisional Max keepsake; no new inventory. |
 | 3.3.6.04 | G3 | BACKLOG | Collaboration and subsequent unlock remain out of first demo. |
-| 4.1.4.01 | G4 / deterministic asset verification + technical direction | PARTIAL | 9/9 asset hashes; DP-02 source and full-body crop inspection, baked backgrounds; clean sprites, S04 transfer and review pending. No new approved visual assets. |
+| 4.1.4.01 | G4 / deterministic asset verification + technical direction | PARTIAL | 9/9 original asset hashes; three transparent PREVIEW_ONLY source-derived body sprites integrated in Max/Nova scenes, 3/3 delivery hashes, 9 real captures. Independent art/rights review, physical devices, final poses and S04 transfer pending. No new canon. |
 | 4.1.4.02 | G4 | BACKLOG | Advanced motion and media nonblocking P1. |
 | 5.1.6.01 | G5 | BLOCKED | Independent free review failed 429; local review timed out; author tests do not substitute. |
 | 5.1.6.02 | G5 + Product | BACKLOG | Physical iPhone/iPad and experience acceptance. |
@@ -25,3 +25,5 @@ G3-M/N are functional workstreams, not separate newly created agents. This cycle
 Second DP-01 increment: [persistent Nova journey evidence](../../../quality/evidence/2026-12-09-dp01-nova-journey.md). Dependent candidate on #24, not merged.
 
 DP-02 functional correction: [evidence](../../../quality/evidence/2026-12-09-dp02-controls.md). 59/59 browser and 128/128 unit/schema. CANDIDATE_AUTHOR_VERIFIED for functional delta only; P0 visual and independent acceptance remain open. No new IDs.
+
+DP-02 visual candidate: [body companion evidence](../../../quality/evidence/2026-12-09-dp02-companions.md). 59/59 browser + 128/128 unit/schema. Max scroll separation and form, Nova positions and both networks verified. Art remains PARTIAL until Product/G5 review; 4.1.4.01 not DONE. No new WBS IDs.

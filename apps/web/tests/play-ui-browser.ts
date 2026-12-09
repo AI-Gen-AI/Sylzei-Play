@@ -249,6 +249,27 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/Investigar la conexión/);
   await waitFor(()=>doc().querySelector('[data-nova-position="stabilize_core"]'),"Nova not at the core");
  }
+ function overlaps(a:DOMRect,b:DOMRect){
+  return Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
+ }
+ async function assertBody(doc:()=>Document,scope:string,name:"max"|"nova",state:string,asset:string){
+  const body=await waitFor(()=>doc().querySelector<HTMLElement>(scope+' [data-companion-body="'+name+'"][data-companion-state="'+state+'"]'),"Missing "+name+" body state "+state);
+  const img=await waitFor(()=>{const i=body.querySelector("img");return i?.complete&&i.naturalWidth>0?i:null;},"Body sprite failed to load");
+  if(!img.getAttribute("src")?.endsWith(asset))throw Error("Wrong body form "+img.getAttribute("src"));
+  const css=doc().defaultView!.getComputedStyle(img);
+  if(css.borderRadius!=="0px"||css.objectFit!=="contain")throw Error("Sprite still clipped into portrait");
+  return body;
+ }
+ async function assertNovaClear(doc:()=>Document){
+  await delay(310);
+  const d=doc(),board=d.querySelector<HTMLElement>(".nova-network")!,body=board.querySelector<HTMLElement>(".nova-scene-companion")!;
+  const b=board.getBoundingClientRect(),r=body.getBoundingClientRect();
+  if(r.left<b.left||r.right>b.right||r.top<b.top||r.bottom>b.bottom)throw Error("Nova clipped at scene edge");
+  for(const module of board.querySelectorAll("button[data-nova-module]")){
+   if(overlaps(r,module.getBoundingClientRect()))throw Error("Nova overlaps "+module.getAttribute("data-nova-module"));
+  }
+  if(d.defaultView!.getComputedStyle(body).pointerEvents!=="none")throw Error("Nova can intercept device input");
+ }
  async function inspectNova(doc:()=>Document,label:string,id:string){
   exactButton(doc(),label);
   await waitFor(()=>doc().querySelector('[data-nova-position="'+id+'"] img'),"Nova did not approach "+label);
@@ -260,19 +281,26 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  }
  await test("DP01 Nova: inspecting moves companion without activation, valid prefixes light only verified links, both orders accepted",()=>withPlay(async(_,doc)=>{
   await startNova(doc);
+  await assertBody(doc,".nova-network","nova","idle","nova-explorer.png");
   await inspectNova(doc,"Abrir canal B","channel_b");
+  await assertBody(doc,".nova-network","nova","approach","nova-explorer.png");
+  await assertNovaClear(doc);
   if(doc().querySelector('[data-nova-selected]')||doc().querySelector('[data-relay-wire][data-powered="true"]'))throw Error("Inspection activated a device");
   if(!doc().querySelector('[data-nova-world]')||doc().querySelectorAll('[data-nova-module] svg').length!==4)throw Error("Missing scene and device objects");
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
   if(doc().querySelector('[data-relay-wire][data-powered="true"]'))throw Error("Core falsely connected inactive channels");
   await activateNova(doc,"Abrir canal B","channel_b");
   if(doc().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==1)throw Error("Exactly one channel should receive energy");
+  await assertBody(doc,".nova-network","nova","interacting","nova-explorer.png");
+  await assertNovaClear(doc);
   await captureScene(doc(),".nova-network","nova-partial");
   await activateNova(doc,"Abrir canal A","channel_a");
   if(doc().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==2)throw Error("Both channels should receive energy but emitter is still off");
   await activateNova(doc,"Calibrar emisor","calibrate_emitter");
   await waitFor(()=>doc().querySelector('[data-relay-outcome="SATISFIED"]'),"Valid B-A order rejected");
   if(doc().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==4||!doc().querySelector('[data-relay-powered="true"]'))throw Error("Validated full flow absent");
+  await assertBody(doc,".nova-network","nova","result","nova-explorer.png");
+  await assertNovaClear(doc);
   await captureScene(doc(),".nova-network","nova-restored");
   click(doc(),/Reiniciar relé/);
   await waitFor(()=>!doc().querySelector('[data-nova-selected]'),"Reset retained activations");
@@ -288,6 +316,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await inspectNova(doc,"Calibrar emisor","calibrate_emitter");
   click(doc(),/Activar dispositivo/);
   const result=await waitFor(()=>doc().querySelector('[data-relay-outcome="INSUFFICIENT"]'),"Premature emitter did not report failure");
+  await assertBody(doc,".nova-network","nova","blocked","nova-explorer.png");
+  await assertNovaClear(doc);
   if(!result.textContent?.includes("Abrir canal A")||!result.textContent?.includes("Abrir canal B"))throw Error("Missing dependencies not explained");
   if(doc().querySelector('[data-nova-selected]')||doc().querySelector('[data-relay-wire][data-powered="true"]'))throw Error("Invalid emitter activated");
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
@@ -324,6 +354,12 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    for(const module of modules){
     const r=module.getBoundingClientRect();
     if(r.width<44||r.height<44||r.left<0||r.right>width+1)throw Error("Module touch target too small or clipped");
+   }
+   for(const module of modules){
+    const id=module.getAttribute("data-nova-module")!;
+    await inspectNova(doc,module.getAttribute("aria-label")!,id);
+    await assertBody(doc,".nova-network","nova","approach","nova-explorer.png");
+    await assertNovaClear(doc);
    }
    if(width===390)await captureScene(doc(),".nova-relay","nova-mobile");
   }
@@ -368,11 +404,22 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await activateNova(doc,"Verificar sensor","sensor");
   await activateNova(doc,"Activar terminal","terminal");
   await waitFor(()=>button(doc(),/Volver a la Ciudadela/),"Closure unavailable");
+  await assertBody(doc,".nova-network","nova","result","nova-explorer.png");
+  await assertNovaClear(doc);
+  for(const width of [390,320]){
+   frame.width=String(width);await delay(120);
+   for(const module of doc().querySelectorAll<HTMLButtonElement>("[data-nova-module]")){
+    await inspectNova(doc,module.getAttribute("aria-label")!,module.getAttribute("data-nova-module")!);
+    await assertNovaClear(doc);
+   }
+  }
+  frame.width="1024";await delay(120);
   await captureScene(doc(),".nova-network","nova-transfer");
   click(doc(),/Volver a la Ciudadela/);
   await waitFor(()=>button(doc(),/Finalizar aventura de Nova/),"Closure not entered");
   click(doc(),/Finalizar aventura de Nova/);
   await waitFor(()=>doc().querySelector('[data-nova-completed="true"]'),"Completion missing");
+  await assertBody(doc,".nova-closure","nova","result","nova-explorer.png");
   await captureScene(doc(),".nova-closure","nova-closure");
   if((await novaSaved())?.status!=="COMPLETED")throw Error("Closure shown before persistence");
   if(JSON.stringify(await db.narrativeProgress.get(["slot_1","adv.max.symmetry_core"]))!==JSON.stringify(maxBefore))throw Error("Nova modified Max");
@@ -437,16 +484,27 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(guided)await help(doc,"var.max.repair_3");
   const world=doc().querySelector('[data-max-world="repair"]');
   if(!world?.querySelector('[data-max-world-position] img')||!world.querySelector('svg[data-piece-kind="CORRUPTED_SHARD"]'))throw Error("N4 has no world objects or integrated companion");
+  const maxBody=await assertBody(doc,'[data-max-world="repair"]',"max","idle","max-explorer.png");
+  if(overlaps(maxBody.getBoundingClientRect(),world.querySelector(".story-grid")!.getBoundingClientRect()))throw Error("Max covers the puzzle");
   if(!guided){
    for(const width of [390,320]){
     frame.width=String(width);await delay(120);
     const grid=world.querySelector<HTMLElement>(".story-grid")!;
-    const scroller=world as HTMLElement;
+    const scroller=world.querySelector<HTMLElement>(".core-world-grid-scroll")!;
     const touch=world.querySelector<HTMLElement>("button.story-cell")!;
     const rotate=doc().querySelector<HTMLElement>('button[aria-label="Girar pieza 90 grados"]')!;
     if(touch.getBoundingClientRect().width<43.5||rotate.getBoundingClientRect().height<43.5)throw Error("Max touch targets too small at "+width);
     if(grid.scrollWidth>scroller.clientWidth+1&&getComputedStyle(scroller).overflowX==="visible")throw Error("No internal grid scroll");
     if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+2)throw Error("Page overflow at "+width);
+    if(overlaps(maxBody.getBoundingClientRect(),grid.getBoundingClientRect()))throw Error("Max covers mobile puzzle");
+    const path=world.querySelector<HTMLElement>(".core-world-path")!;
+    const before=maxBody.getBoundingClientRect();
+    scroller.scrollLeft=scroller.scrollWidth;await delay(60);
+    const after=maxBody.getBoundingClientRect();
+    const bounds=path.getBoundingClientRect();
+    if(Math.abs(before.left-after.left)>1||after.left<bounds.left||after.right>bounds.right)throw Error("Max moves with grid scroll or is clipped");
+    scroller.scrollLeft=0;await delay(60);
+    if(width===390)await captureScene(doc(),'[data-max-world="repair"]',"max-mobile");
    }
    frame.width="1024";await delay(120);
    await captureScene(doc(),'[data-max-world="repair"]',"max-repair");
@@ -456,8 +514,10 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   const broken=cell(5,2);
   exactButton(doc(),"Casilla 5,2");await delay(60);
   if(!world.querySelector('svg[data-piece-kind="CORRUPTED_SHARD"]')||broken?.getAttribute("aria-pressed")!=="true")throw Error("Inspecting deleted discordant piece");
+  await assertBody(doc,'[data-max-world="repair"]',"max","approach","max-explorer.png");
   click(doc(),/^Retirar pieza$/);await delay(60);
   if(world.querySelector('svg[data-piece-kind="CORRUPTED_SHARD"]')||broken?.getAttribute("aria-description")!=="Casilla libre")throw Error("Explicit removal did not remove discordant crystal");
+  await assertBody(doc,'[data-max-world="repair"]',"max","interacting","max-explorer.png");
   click(doc(),/Deshacer pieza/);
   await waitFor(()=>world.querySelector('svg[data-piece-kind="CORRUPTED_SHARD"]'),"Undo did not restore discordant crystal");
   exactButton(doc(),"Casilla 5,2");await delay(60);
@@ -485,6 +545,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/Comprobar equilibrio/);
   await waitNode(doc,"N5");
   if(!doc().querySelector('[data-max-world-restored="true"]'))throw Error("No visible restored world after verified turn");
+  await assertBody(doc,'[data-max-world-restored="true"]',"max","result","max-explorer.png");
   if(!guided)await captureScene(doc(),'[data-max-world-restored="true"]',"max-restored");
   if(doc().querySelector("video"))throw Error("Closing video loaded without request");
   if(guided){
@@ -505,6 +566,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(saved?.status!=="COMPLETED")throw Error("Closure not persisted");
   const max=await db.characterProgress.get(["slot_1","char.max"]);
   if(max?.currentFormTier!==(guided?1:2))throw Error("Wrong form");
+  await assertBody(doc,'[data-max-world-restored="true"]',"max","result",guided?"max-explorer.png":"max-apprentice.png");
+  if(!guided)await captureScene(doc(),'[data-max-world-restored="true"]',"max-apprentice");
   const evidence=await db.evidenceRecords.toArray();
   if(evidence.length!==4)throw Error("Wrong evidence count: "+evidence.length);
   if(guided&&evidence.some(e=>e.evidenceRole!=="PRACTICE"))throw Error("Guided credited as mastery");

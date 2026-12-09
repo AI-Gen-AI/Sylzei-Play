@@ -12,7 +12,7 @@
 .nova-wire-flow[data-ready="true"] {stroke:#e6d6a4;}
 .nova-wire-flow[data-powered="true"] {stroke:#8affdf;stroke-width:1.9;stroke-dasharray:5 1;filter:drop-shadow(0 0 2px #8affdf);animation:nova-flow 1.4s linear infinite;}
 @keyframes nova-flow {to{stroke-dashoffset:-6;}}
-.nova-module {position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:1px;width:30%;max-width:134px;min-height:64px;color:#f8fafc;background:#0b1c2b9c;border:1px solid transparent;border-radius:12px;padding:2px;font:inherit;cursor:pointer;text-align:center;}
+.nova-module {position:absolute;z-index:3;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:1px;width:30%;max-width:134px;min-height:64px;color:#f8fafc;background:#0b1c2b9c;border:1px solid transparent;border-radius:12px;padding:2px;font:inherit;cursor:pointer;text-align:center;}
 .nova-module[data-here="true"]{border:2px solid #facc15;background:#142b40cb;}
 .nova-module[data-connection-state="connected"]{background:#123d3ba8;border-color:#84e7cf;}
 .nova-module[data-connection-state="needs-review"]{background:#492b30c7;border-color:#ffb595;}
@@ -20,8 +20,10 @@
 .nova-module strong {font-size:clamp(.78rem,2.4vw,1.05rem);line-height:1.12;}
 .nova-module-state {font-size:clamp(.65rem,1.8vw,.8rem);line-height:1.2;color:#deeff6;}
 .nova-module[data-connection-state="connected"] .relay-device-art {filter:drop-shadow(0 0 6px #87ffe4);}
-.nova-scene-companion {position:absolute;width:clamp(38px,9vw,66px);transform:translate(-50%,-50%);pointer-events:none;transition:left .26s ease,top .26s ease;z-index:2;}
-.nova-scene-companion img {display:block;width:100%;border-radius:50%;border:1.5px solid #f8dca0;box-shadow:0 6px 12px #040e1a;object-fit:cover;aspect-ratio:1;}
+.nova-scene-companion {position:absolute;width:min(17%,72px);transform:translate(-50%,-50%);pointer-events:none;transition:left .26s ease,top .26s ease;z-index:2;}
+.nova-scene-companion .scene-companion img {object-fit:contain;}
+/* Keep the transfer pose away from the top/bottom horizontal connection. */
+.nova-relay[data-nova-transfer="true"] .nova-scene-companion {width:min(15%,64px);}
 .nova-world-restored {position:absolute;bottom:2px;left:8px;right:8px;text-align:center;font-size:.76rem;color:#bdffdb;background:#123d39e0;border-radius:8px;}
 .nova-inspect {display:grid;gap:6px;min-width:0;}
 .nova-inspect p {margin:2px 0;font-size:.86rem;line-height:1.3;}
@@ -63,7 +65,7 @@
 .nova-story-dialogue h2 {font-size:1.15rem;color:#c5f8ee;}
 .nova-story-dialogue p {line-height:1.45;}
 .nova-closure-world {min-height:240px;background-size:cover;background-position:center;border:2px solid #85f3dd;box-shadow:inset 0 0 40px #79efd080;border-radius:12px;display:grid;align-content:end;justify-items:center;gap:10px;padding:15px;}
-.nova-closure-world img {width:86px;aspect-ratio:1;border:2px solid #fff1b1;border-radius:50%;box-shadow:0 0 18px #8dfcde;}
+.nova-closure-world .scene-companion {width:110px;}
 .nova-closure-world strong {background:#123d39e0;padding:8px 12px;border-radius:10px;}
 .nova-story-note {font-size:.77rem;line-height:1.4;color:#dbe9f3;max-width:660px;}
 @media(max-width:600px){.nova-story-trail{gap:4px;font-size:.69rem}.nova-story-trail span{padding:4px 6px}.nova-story-panel{padding:9px}.nova-story-dialogue{gap:8px}.nova-closure-world{min-height:180px}}

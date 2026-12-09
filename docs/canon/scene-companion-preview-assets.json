@@ -1,0 +1,83 @@
+{
+  "scope": "Internal candidate only; art/rights approval pending; no new canon",
+  "assets": [
+    {
+      "id": "max-explorer",
+      "referenceId": "SYL-MAX-05",
+      "sourceName": "SYL-MAX-05 - Forma I Explorador APROBADA.png",
+      "sourceSha256": "a479a5a4104820e5330712d3f42f6904bf330b44967873cf41bb450193216cbf",
+      "sourceCrop": [
+        235,
+        979,
+        183,
+        196
+      ],
+      "previewMatteCoordinates": [
+        366,
+        392
+      ],
+      "deliveryPath": "/assets/companions/max-explorer.png",
+      "deliverySha256": "2ea79bc6b6c78d83f9a3b76cf32edb1985f4f5c9199aa836ce393d5c32819412",
+      "dimensions": [
+        183,
+        196
+      ],
+      "bytes": 67263,
+      "status": "PREVIEW_ONLY",
+      "derivation": "Exact approved source crop; manually traced soft alpha matte; no synthesized anatomy or pose. Contact shadow supplied by CSS.",
+      "alphaOpaqueFraction": 0.5495
+    },
+    {
+      "id": "max-apprentice",
+      "referenceId": "SYL-MAX-06",
+      "sourceName": "SYL-MAX-06 - Forma II Aprendiz APROBADA.png",
+      "sourceSha256": "cce8bd8538ba20aae3c589048f4614ff227af2661e176839f4b7cf5ded531ef3",
+      "sourceCrop": [
+        309,
+        868,
+        263,
+        290
+      ],
+      "previewMatteCoordinates": [
+        366,
+        404
+      ],
+      "deliveryPath": "/assets/companions/max-apprentice.png",
+      "deliverySha256": "05646e196fa98a802eb5c1284cb22d57e7414a81742563a82eef73a84622f320",
+      "dimensions": [
+        263,
+        290
+      ],
+      "bytes": 129266,
+      "status": "PREVIEW_ONLY",
+      "derivation": "Exact approved source crop; manually traced soft alpha matte; no synthesized anatomy or pose. Contact shadow supplied by CSS.",
+      "alphaOpaqueFraction": 0.4731
+    },
+    {
+      "id": "nova-explorer",
+      "referenceId": "SYL-NOVA-CONCEPT-V1",
+      "sourceName": "SYL-NOVA - Evolucion de Nova V1 - Diseno visual APROBADO.png",
+      "sourceSha256": "3077e9dd06e62611b586768b8837c3432ead9c6912d64e6fa96716a4430610aa",
+      "sourceCrop": [
+        60,
+        170,
+        184,
+        169
+      ],
+      "previewMatteCoordinates": [
+        368,
+        338
+      ],
+      "deliveryPath": "/assets/companions/nova-explorer.png",
+      "deliverySha256": "aea41c068d2e0a1759c28eb4dfb66567149d70591a065fe9c4f746c1a49dc537",
+      "dimensions": [
+        184,
+        169
+      ],
+      "bytes": 38336,
+      "status": "PREVIEW_ONLY",
+      "derivation": "Exact approved source crop; manually traced soft alpha matte; no synthesized anatomy or pose. Contact shadow supplied by CSS.",
+      "alphaOpaqueFraction": 0.3467
+    }
+  ]
+}
