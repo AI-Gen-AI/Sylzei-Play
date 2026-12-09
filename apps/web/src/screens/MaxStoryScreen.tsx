@@ -13,7 +13,7 @@ import "./max-story.css";
 
 const clock=()=>new Date().toISOString();
 type Journey={content:MaxStoryContent;snapshot:MaxStorySnapshot};
-export function MaxStoryScreen({save,onBack}:{save:SaveSlot;onBack:()=>void}){
+export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange}:{save:SaveSlot;onBack:()=>void;onDraftChange:(dirty:boolean)=>void;onSavingChange:(saving:boolean)=>void}){
  const [journey,setJourney]=useState<Journey|null>(null);
  const [error,setError]=useState("");
  const [feedback,setFeedback]=useState("");
@@ -23,6 +23,8 @@ export function MaxStoryScreen({save,onBack}:{save:SaveSlot;onBack:()=>void}){
  const [revision,setRevision]=useState(0);
  const session=useRef<string>(crypto.randomUUID());
  const running=useRef(false);
+ useEffect(()=>{onSavingChange(busy);},[busy,onSavingChange]);
+ useEffect(()=>()=>onSavingChange(false),[onSavingChange]);
  useEffect(()=>{
   let active=true;
   setError("");setJourney(null);setBusy(true);
@@ -102,7 +104,7 @@ export function MaxStoryScreen({save,onBack}:{save:SaveSlot;onBack:()=>void}){
  <ChallengeAudio muted={save.audioMuted} successCount={successCount}/>
  <p>{v.promptText}</p>
  {step==="N3"&&<p>Configuración {c.bundle.storyRoute.N3.indexOf(v.id)+1} de 2</p>}
- <MaxStoryBoard key={v.id} params={v.mechanic} boards={c.bundle.diagnosticBoards[v.id]??[]} solution={c.bundle.solutions[v.id]??[]} guided={guided} busy={busy} companionArt={form.assetPath} onSubmit={submit}/>
+ <MaxStoryBoard key={v.id} params={v.mechanic} boards={c.bundle.diagnosticBoards[v.id]??[]} solution={c.bundle.solutions[v.id]??[]} guided={guided} busy={busy} companionArt={form.assetPath} onSubmit={submit} onDraftChange={onDraftChange}/>
  <div className="story-tools"><button type="button" disabled={busy} onClick={()=>void assistance("A1")}>Pista de Max</button>
  <button type="button" disabled={busy} onClick={()=>void assistance("A2")}>Mostrar guía de Max</button></div>
  {guided&&<p>Práctica guiada: la ayuda se ha guardado. Puedes resolver este reto y continuar la historia.</p>}

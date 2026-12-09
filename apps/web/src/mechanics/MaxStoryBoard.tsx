@@ -1,4 +1,4 @@
-import React, {useState} from "react";
+import React, {useEffect,useState} from "react";
 import type {AxialSymmetryParams,GridPiece,GridPieceKind,PieceOrientation} from "@sylzei/content-schemas";
 import type {PlayerMechanicResponse} from "@sylzei/core";
 import {ENVIRONMENT_ART} from "../content/media.js";
@@ -13,6 +13,7 @@ type Props = {
  busy:boolean;
  companionArt:string;
  onSubmit:(response:PlayerMechanicResponse)=>void;
+ onDraftChange:(dirty:boolean)=>void;
 };
 const kinds: {id:GridPieceKind;label:string;symbol:string}[]=[
  {id:"CRYSTAL_CYAN",label:"Cristal",symbol:"◆"},
@@ -66,7 +67,7 @@ export function MaxRestoredCore({params,solution,companionArt}:{params:AxialSymm
   <p>Las parejas reflejadas vuelven a formar un patrón equilibrado. El núcleo vuelve a brillar.</p>
  </section>;
 }
-export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt,onSubmit}:Props){
+export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt,onSubmit,onDraftChange}:Props){
  const [placed,setPlaced]=useState<GridPiece[]>(()=>m.preplacedMutablePieces);
  const [history,setHistory]=useState<GridPiece[][]>([]);
  const [kind,setKind]=useState<GridPieceKind>("CRYSTAL_CYAN");
@@ -74,8 +75,15 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
  const [seal,setSeal]=useState<string|null>(null);
  const [discordant,setDiscordant]=useState<Discordant|null>(null);
  const [position,setPosition]=useState({x:0,y:0});
+ const [selectedCell,setSelectedCell]=useState<{x:number;y:number}|null>(null);
+ const [moving,setMoving]=useState(false);
  const diag=m.subMode==="DIAGNOSTIC_MULTI_SEAL";
  const world=m.subMode==="RESONATOR_EQUILIBRIUM";
+ const pieceKey=(p:GridPiece)=>[p.x,p.y,p.kind,p.orientationDeg].join(":");
+ const dirty=diag?seal!==null||discordant!==null:
+  placed.map(pieceKey).sort().join("|")!==m.preplacedMutablePieces.map(pieceKey).sort().join("|");
+ useEffect(()=>{onDraftChange(dirty);},[dirty,onDraftChange]);
+ useEffect(()=>()=>onDraftChange(false),[onDraftChange]);
  const pieceArt=(p:GridPiece)=>world?<CorePieceArt piece={p}/>:<Glyph piece={p}/>;
  const fixed=(x:number,y:number)=>m.lockedReferencePieces.some(p=>p.x===x&&p.y===y);
  const directions=[{label:"arriba",icon:"↑",dx:0,dy:-1},{label:"izquierda",icon:"←",dx:-1,dy:0},{label:"abajo",icon:"↓",dx:0,dy:1},{label:"derecha",icon:"→",dx:1,dy:0}];
@@ -85,6 +93,42 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
   setPosition({x,y});
   if(world)setHistory(prev=>[...prev,placed]);
   setPlaced(placed.some(q=>q.x===x&&q.y===y)?placed.filter(q=>q.x!==x||q.y!==y):[...placed,{x,y,kind,orientationDeg:orientation}]);
+ }
+ const selectedPiece=selectedCell?placed.find(p=>p.x===selectedCell.x&&p.y===selectedCell.y):undefined;
+ const previewPiece=selectedPiece??{x:0,y:0,kind,orientationDeg:orientation};
+ const rotated=(o:PieceOrientation):PieceOrientation=>orientations[(orientations.findIndex(a=>a.id===o)+1)%orientations.length]!.id;
+ function changeWorld(next:GridPiece[]){
+  setHistory(h=>[...h,placed]);setPlaced(next);
+ }
+ function chooseKind(id:GridPieceKind){setKind(id);setSelectedCell(null);setMoving(false);}
+ function cancelSelection(){setSelectedCell(null);setMoving(false);}
+ function rotateWorld(){
+  if(busy)return;
+  if(selectedPiece){
+   if(selectedPiece.kind==="CORRUPTED_SHARD")return;
+   changeWorld(placed.map(p=>p===selectedPiece?{...p,orientationDeg:rotated(p.orientationDeg)}:p));
+  }else setOrientation(rotated(orientation));
+ }
+ function clickWorldCell(x:number,y:number){
+  if(busy||!inBoard(x,y)||fixed(x,y))return;
+  const target=placed.find(p=>p.x===x&&p.y===y);
+  if(moving&&selectedPiece){
+   if(target)return;
+   changeWorld(placed.map(p=>p===selectedPiece?{...p,x,y}:p));
+   setSelectedCell({x,y});setPosition({x,y});setMoving(false);return;
+  }
+  setPosition({x,y});
+  if(target){setSelectedCell({x,y});return;}
+  if(selectedPiece)return;
+  changeWorld([...placed,{x,y,kind,orientationDeg:orientation}]);
+ }
+ function removeWorld(){
+  if(!selectedPiece||busy)return;
+  changeWorld(placed.filter(p=>p!==selectedPiece));cancelSelection();
+ }
+ function undoWorld(){
+  if(!history.length||busy)return;
+  setPlaced(history.at(-1)!);setHistory(h=>h.slice(0,-1));cancelSelection();
  }
  function marker(x:number,y:number){return position.x===x&&position.y===y?" story-cell--max":"";}
  function token(x:number,y:number){return !world&&position.x===x&&position.y===y?<span className="story-max-token" aria-hidden="true">M</span>:null;}
@@ -123,22 +167,34 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
  }}</Grid></article>;
  })}</div>:<>
  {world&&<div className="core-objective"><strong>Restaura el núcleo</strong><p>Retira el cristal discordante y reconstruye las parejas al otro lado del eje.</p></div>}
- <div className="story-tools" role="group" aria-label="Tipo de pieza">{kinds.filter(k=>k.id!=="CORRUPTED_SHARD").map(k=><button type="button" key={k.id} aria-label={"Pieza "+k.label} aria-pressed={kind===k.id} disabled={busy} onClick={()=>setKind(k.id)}>{k.symbol} {k.label}</button>)}</div>
- <div className="story-tools" role="group" aria-label="Orientación">{orientations.map(o=><button type="button" key={o.id} aria-label={"Orientación "+o.label} aria-pressed={orientation===o.id} disabled={busy} onClick={()=>setOrientation(o.id)}>{o.arrow} {o.label}</button>)}</div>
+ <div className="story-tools" role="group" aria-label="Tipo de pieza">{kinds.filter(k=>k.id!=="CORRUPTED_SHARD").map(k=><button type="button" key={k.id} aria-label={"Pieza "+k.label} aria-pressed={kind===k.id} disabled={busy} onClick={()=>chooseKind(k.id)}>{k.symbol} {k.label}</button>)}</div>
+ {world?<div className="core-context-tools" role="group" aria-label="Herramientas de la pieza">
+  <div className="core-selected-preview" data-core-preview={previewPiece.orientationDeg} aria-label={description(previewPiece)}>
+   <CorePieceArt piece={previewPiece}/><span>{selectedPiece?"Pieza del núcleo":"Fragmento para colocar"}</span>
+  </div>
+  <button type="button" className="button button--ghost" aria-label="Girar pieza 90 grados" disabled={busy||moving||selectedPiece?.kind==="CORRUPTED_SHARD"} onClick={rotateWorld}>↻ Girar 90°</button>
+  {selectedPiece&&<>
+   <button type="button" className="button button--ghost" disabled={busy||moving||selectedPiece.kind==="CORRUPTED_SHARD"} onClick={()=>setMoving(true)}>Mover pieza</button>
+   <button type="button" className="button button--ghost" disabled={busy||moving} onClick={removeWorld}>Retirar pieza</button>
+   <button type="button" className="button button--ghost" disabled={busy} onClick={cancelSelection}>Cancelar selección</button>
+  </>}
+ </div>:<div className="story-tools" role="group" aria-label="Orientación">{orientations.map(o=><button type="button" key={o.id} aria-label={"Orientación "+o.label} aria-pressed={orientation===o.id} disabled={busy} onClick={()=>setOrientation(o.id)}>{o.arrow} {o.label}</button>)}</div>}
  {!world&&companionControls}
- <p className="story-instruction">Elige una pieza y su dirección. Toca una casilla para colocarla o retirar la pieza existente.</p>
+ <p className="story-instruction" aria-live="polite">{!world?"Elige una pieza y su dirección. Toca una casilla para colocarla o retirar la pieza existente.":moving?"Toca una casilla libre para mover la pieza, o cancela.":selectedPiece?"Pieza seleccionada. Puedes girarla, moverla o retirarla.": "Elige un fragmento, gíralo y toca una casilla libre. Toca una pieza del núcleo para seleccionarla."}</p>
  <Grid m={m} placed={placed} guide={guided?solution:[]} world={world?"repair":undefined} marker={world?{art:companionArt,...position}:undefined}>{(x,y,locked,p,g)=>
  locked?<span key={x+":"+y} className={"story-cell story-cell--locked"+marker(x,y)} aria-label={description(locked)+", fija, "+x+","+y}>{pieceArt(locked)}{token(x,y)}</span>:
- <button key={x+":"+y} type="button" className={"story-cell"+(g?" story-cell--guide":"")+marker(x,y)}
- aria-label={"Colocar o retirar pieza "+x+","+y} aria-description={p?description(p):"Casilla libre"} disabled={busy}
- onClick={()=>togglePiece(x,y)}>
+ <button key={x+":"+y} type="button" className={"story-cell"+(g?" story-cell--guide":"")+marker(x,y)+(world&&selectedCell?.x===x&&selectedCell?.y===y?" story-cell--selected":"")}
+ aria-label={(world?"Casilla ":"Colocar o retirar pieza ")+x+","+y} aria-description={p?description(p):"Casilla libre"}
+ aria-pressed={world&&p?selectedCell?.x===x&&selectedCell?.y===y:undefined}
+ disabled={busy||(world&&moving&&!!p)}
+ onClick={()=>world?clickWorldCell(x,y):togglePiece(x,y)}>
  {p?pieceArt(p):g?<span className="story-guide-ghost">{pieceArt(g)}</span>:null}{token(x,y)}</button>
  }</Grid>
- {world&&<details className="core-extra-controls"><summary>Control directo de Max (opcional)</summary>{companionControls}</details>}
- <div className="core-piece-actions">{world&&<button type="button" className="button button--ghost" disabled={busy||!history.length} onClick={()=>{setPlaced(history.at(-1)!);setHistory(h=>h.slice(0,-1));}}>Deshacer pieza</button>}
- <button type="button" className="button button--ghost" disabled={busy} onClick={()=>{setPlaced(m.preplacedMutablePieces);setHistory([]);}}>Reiniciar piezas</button></div>
+ <div className="core-piece-actions">{world&&<button type="button" className="button button--ghost" disabled={busy||!history.length} onClick={undoWorld}>Deshacer pieza</button>}
+ <button type="button" className="button button--ghost" disabled={busy} onClick={()=>{if(world){changeWorld(m.preplacedMutablePieces);cancelSelection();}else{setPlaced(m.preplacedMutablePieces);setHistory([]);}}}>Reiniciar piezas</button></div>
  </>}
- <button type="button" className="button button--primary" disabled={busy} onClick={()=>onSubmit(diag?
+ <p className="story-internal-note" data-max-draft={dirty}>El progreso se guarda al comprobar el reto. Las piezas y selecciones sin comprobar son temporales.</p>
+ <button type="button" className="button button--primary" disabled={busy||moving} onClick={()=>onSubmit(diag?
  {mechanicType:"R1_AXIAL_SYMMETRY",placedMutablePieces:[],selectedValidSealIds:seal?[seal]:[],...(discordant?{selectedDiscordantPiece:discordant}:{})}:
  {mechanicType:"R1_AXIAL_SYMMETRY",placedMutablePieces:placed})}>Comprobar equilibrio</button>
  </div>;

@@ -118,6 +118,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(await db.saveSlots.get("slot_1"))throw Error("Failed save left a slot");
  }));
  async function openCollection(doc:()=>Document){
+  await waitFor(()=>button(doc(),/^Nexo del Saber$/),"Navigation must become available after saving");
   click(doc(),/^Nexo del Saber$/);
   await waitFor(()=>button(doc(),/Mis Sylzei.*Formas/i),"Collection station missing");
   click(doc(),/Mis Sylzei.*Formas/i);
@@ -165,8 +166,17 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  }
  async function place(doc:()=>Document,kind:string,orientation:string,x:number,y:number){
   exactButton(doc(),"Pieza "+kind);await delay(60);
-  exactButton(doc(),"Orientación "+orientation);await delay(60);
-  exactButton(doc(),"Colocar o retirar pieza "+x+","+y);await delay(60);
+  if(doc().querySelector('[data-max-world="repair"]')){
+   const desired=({"arriba":"0","derecha":"90","abajo":"180","izquierda":"270"} as Record<string,string>)[orientation];
+   for(let i=0;i<4&&doc().querySelector("[data-core-preview]")?.getAttribute("data-core-preview")!==desired;i++){
+    exactButton(doc(),"Girar pieza 90 grados");await delay(60);
+   }
+   if(doc().querySelector("[data-core-preview]")?.getAttribute("data-core-preview")!==desired)throw Error("Wrong preview orientation");
+   exactButton(doc(),"Casilla "+x+","+y);await delay(60);
+  }else{
+   exactButton(doc(),"Orientación "+orientation);await delay(60);
+   exactButton(doc(),"Colocar o retirar pieza "+x+","+y);await delay(60);
+  }
  }
  async function help(doc:()=>Document,variant:string){
   click(doc(),/Mostrar guía de Max/);
@@ -174,6 +184,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(!(await db.variantLedger.get(["slot_1",variant]))?.everRevealedA2)throw Error("Revealed without committed A2");
  }
  async function openExploration(doc:()=>Document){
+  await waitFor(()=>button(doc(),/^Nexo del Saber$/),"Navigation must become available after saving");
   click(doc(),/^Nexo del Saber$/);
   await waitFor(()=>button(doc(),/Explorar con Max o Nova/),"Exploration station missing");
   click(doc(),/Explorar con Max o Nova/);
@@ -320,6 +331,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  const novaId="adv.nova.ciudadela_relay";
  const novaSaved=()=>db.narrativeProgress.get(["slot_1",novaId]);
  async function returnNova(doc:()=>Document){
+  await waitFor(()=>button(doc(),/^Nexo del Saber$/),"Navigation must become available after saving");
   click(doc(),/^Nexo del Saber$/);
   await waitFor(()=>button(doc(),/Relé de Nova/i),"Nova station missing");
   click(doc(),/Relé de Nova/i);
@@ -425,14 +437,50 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(guided)await help(doc,"var.max.repair_3");
   const world=doc().querySelector('[data-max-world="repair"]');
   if(!world?.querySelector('[data-max-world-position] img')||!world.querySelector('svg[data-piece-kind="CORRUPTED_SHARD"]'))throw Error("N4 has no world objects or integrated companion");
-  if(!guided)await captureScene(doc(),'[data-max-world="repair"]',"max-repair");
-  const broken=doc().querySelector('button[aria-label="Colocar o retirar pieza 5,2"]');
-  exactButton(doc(),"Colocar o retirar pieza 5,2");await delay(60);
-  if(world.querySelector('svg[data-piece-kind="CORRUPTED_SHARD"]')||broken?.getAttribute("aria-description")!=="Casilla libre")throw Error("Discordant crystal did not disappear");
+  if(!guided){
+   for(const width of [390,320]){
+    frame.width=String(width);await delay(120);
+    const grid=world.querySelector<HTMLElement>(".story-grid")!;
+    const scroller=world as HTMLElement;
+    const touch=world.querySelector<HTMLElement>("button.story-cell")!;
+    const rotate=doc().querySelector<HTMLElement>('button[aria-label="Girar pieza 90 grados"]')!;
+    if(touch.getBoundingClientRect().width<43.5||rotate.getBoundingClientRect().height<43.5)throw Error("Max touch targets too small at "+width);
+    if(grid.scrollWidth>scroller.clientWidth+1&&getComputedStyle(scroller).overflowX==="visible")throw Error("No internal grid scroll");
+    if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+2)throw Error("Page overflow at "+width);
+   }
+   frame.width="1024";await delay(120);
+   await captureScene(doc(),'[data-max-world="repair"]',"max-repair");
+  }
+  const cell=(x:number,y:number)=>doc().querySelector('button[aria-label="Casilla '+x+','+y+'"]');
+  if(doc().querySelector('button[aria-label^="Orientación "]'))throw Error("Legacy orientation bank still in N4");
+  const broken=cell(5,2);
+  exactButton(doc(),"Casilla 5,2");await delay(60);
+  if(!world.querySelector('svg[data-piece-kind="CORRUPTED_SHARD"]')||broken?.getAttribute("aria-pressed")!=="true")throw Error("Inspecting deleted discordant piece");
+  click(doc(),/^Retirar pieza$/);await delay(60);
+  if(world.querySelector('svg[data-piece-kind="CORRUPTED_SHARD"]')||broken?.getAttribute("aria-description")!=="Casilla libre")throw Error("Explicit removal did not remove discordant crystal");
   click(doc(),/Deshacer pieza/);
   await waitFor(()=>world.querySelector('svg[data-piece-kind="CORRUPTED_SHARD"]'),"Undo did not restore discordant crystal");
-  exactButton(doc(),"Colocar o retirar pieza 5,2");await delay(60);
+  exactButton(doc(),"Casilla 5,2");await delay(60);
+  click(doc(),/^Retirar pieza$/);await delay(60);
   await place(doc,"Filamento","derecha",5,2);
+  exactButton(doc(),"Casilla 5,2");await delay(60);
+  exactButton(doc(),"Girar pieza 90 grados");await delay(60);
+  if(!cell(5,2)?.getAttribute("aria-description")?.includes("abajo"))throw Error("Placed piece did not rotate");
+  click(doc(),/Deshacer pieza/);await delay(60);
+  if(!cell(5,2)?.getAttribute("aria-description")?.includes("derecha"))throw Error("Undo did not restore orientation");
+  exactButton(doc(),"Casilla 5,2");await delay(60);
+  click(doc(),/^Mover pieza$/);await delay(60);
+  click(doc(),/Cancelar selección/);await delay(60);
+  if(!cell(5,2)?.getAttribute("aria-description")?.includes("derecha"))throw Error("Cancel moved piece");
+  exactButton(doc(),"Casilla 5,2");await delay(60);
+  click(doc(),/^Mover pieza$/);await delay(60);
+  const target=Array.from(world.querySelectorAll('button[aria-label^="Casilla "]')).find(b=>b.getAttribute("aria-description")==="Casilla libre"&&b.getAttribute("aria-label")!=="Casilla 4,1");
+  if(!target)throw Error("No free target");
+  exactButton(doc(),target.getAttribute("aria-label")!);await delay(60);
+  if(cell(5,2)?.getAttribute("aria-description")!=="Casilla libre"||!target.getAttribute("aria-description")?.includes("derecha"))throw Error("Move lost orientation or copied piece");
+  click(doc(),/Deshacer pieza/);await delay(60);
+  if(!cell(5,2)?.getAttribute("aria-description")?.includes("derecha"))throw Error("Undo did not restore position");
+  if(await db.evidenceRecords.count()!==3)throw Error("Draft manipulation granted evidence");
   await place(doc,"Anclaje","izquierda",4,1);
   click(doc(),/Comprobar equilibrio/);
   await waitNode(doc,"N5");
@@ -513,6 +561,53 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(button(doc(),/Usar Amuleto del Equilibrio/)||doc().querySelector('[data-amulet-active="true"]'))throw Error("Other slot inherited amulet");
   if((await db.evidenceRecords.count())!==4)throw Error("Collection modified evidence");
  }
+ await test("DP02 separate adventures: warn before losing an unconfirmed Max draft; preserve saved story and Nova",()=>withPlay(async(_,doc)=>{
+  await startMax(doc);await waitNode(doc,"N1");
+  click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
+  exactButton(doc(),"Seleccionar sello A");await delay(60);
+  await waitFor(()=>doc().querySelector('[data-max-draft="true"]'),"Draft not detected");
+  await waitFor(()=>button(doc(),/^Nexo del Saber$/),"Navigation must become available after saving");
+  click(doc(),/^Nexo del Saber$/);
+  await waitFor(()=>doc().querySelector('[role="alertdialog"]'),"No draft departure warning");
+  click(doc(),/^Seguir con Max$/);await delay(60);
+  if(!doc().querySelector('[data-story-node="N2"]')||doc().querySelector('[aria-label="Seleccionar sello A"]')?.getAttribute("aria-pressed")!=="true")throw Error("Cancel discarded selection");
+  await waitFor(()=>button(doc(),/^Nexo del Saber$/),"Navigation must become available after saving");
+  click(doc(),/^Nexo del Saber$/);
+  await waitFor(()=>button(doc(),/^Salir sin comprobar$/),"Confirmation missing");
+  click(doc(),/^Salir sin comprobar$/);
+  await waitFor(()=>doc().querySelector(".play-stage--hub"),"Confirmed exit failed");
+  click(doc(),/Relé de Nova/i);
+  await waitFor(()=>button(doc(),/Investigar la conexión/),"Nova did not open independently");
+  if(doc().querySelector("[data-story-node]"))throw Error("Both adventures active");
+  click(doc(),/Investigar la conexión/);
+  await waitFor(()=>doc().querySelector('[data-nova-node="N2"]'),"Nova did not progress");
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+  await waitFor(()=>button(doc(),/^Nexo del Saber$/),"Navigation must become available after saving");
+  click(doc(),/^Nexo del Saber$/);
+  await waitFor(()=>button(doc(),/Aventuras: Max/),"No return to hub");
+  click(doc(),/Aventuras: Max/);await waitNode(doc,"N2");
+  if(doc().querySelector('[aria-label="Seleccionar sello A"]')?.getAttribute("aria-pressed")!=="false")throw Error("Discarded draft unexpectedly restored");
+  if(doc().querySelector("[data-nova-node]"))throw Error("Nova active inside Max mission");
+  exactButton(doc(),"Seleccionar sello A");await delay(60);
+  exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
+  click(doc(),/Comprobar equilibrio/);await waitNode(doc,"N3");
+  await place(doc,"Cristal","izquierda",6,1);
+  click(doc(),/^Cambiar partida$/);
+  await waitFor(()=>button(doc(),/^Salir sin comprobar$/),"No warning before slot change");
+  click(doc(),/^Seguir con Max$/);await delay(60);
+  if(!doc().querySelector('[data-max-draft="true"]'))throw Error("Slot cancellation lost draft");
+  click(doc(),/^Cambiar partida$/);
+  await waitFor(()=>button(doc(),/^Salir sin comprobar$/),"No second slot warning");
+  click(doc(),/^Salir sin comprobar$/);
+  await waitFor(()=>button(doc(),/Continuar.*Espiral/i),"Slot selector missing");
+  click(doc(),/Continuar.*Espiral/i);
+  await waitFor(()=>button(doc(),/Aventuras: Max/),"Saved slot lost");
+  click(doc(),/Aventuras: Max/);await waitNode(doc,"N3");
+  if(doc().querySelector('[data-max-draft="true"]'))throw Error("Discarded N3 draft restored");
+  if(await db.evidenceRecords.count()!==1)throw Error("Unsubmitted draft granted evidence");
+  const nova=await db.narrativeProgress.get(["slot_1","adv.nova.ciudadela_relay"]);
+  if(nova?.novaRelay?.activatedStepIds.join(",")!=="stabilize_core")throw Error("Max navigation altered Nova");
+ }));
  await test("UX N1-N5: autonomous complete journey, reload at second construction and acknowledge evolution",()=>withPlay((frame,doc)=>story(frame,doc,false)));
  await test("UX N1-N5: guided complete journey keeps Max Explorer",()=>withPlay((frame,doc)=>story(frame,doc,true)));
  await test("UX Max control: move, protect fixed pieces, act on the board and preserve learning boundaries",()=>withPlay(async(_,doc)=>{
@@ -569,6 +664,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await gestureClick(doc(),/Activar ambiente y efectos/);
   const next=await waitFor(()=>doc().querySelector<HTMLAudioElement>('audio[data-sound="ambience"]'),"Cannot reenable sound");
   await waitFor(()=>next.currentTime>0.1&&!next.paused,"Sound did not resume");
+  await waitFor(()=>button(doc(),/^Nexo del Saber$/),"Navigation must become available after saving");
   click(doc(),/^Nexo del Saber$/);await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
   if(!next.paused||doc().querySelector("audio"))throw Error("Audio survived navigation");
  }));

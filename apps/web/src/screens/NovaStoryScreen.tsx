@@ -8,13 +8,15 @@ import {CausalRelayCanvas} from "../mechanics/CausalRelayCanvas.js";
 import {applyNovaAction,novaVariant,openNovaStory,type NovaAction} from "../storage/nova-story.js";
 
 type Snapshot=Awaited<ReturnType<typeof openNovaStory>>;
-export function NovaStoryScreen({save,onBack}:{save:SaveSlot;onBack:()=>void}){
+export function NovaStoryScreen({save,onBack,onSavingChange}:{save:SaveSlot;onBack:()=>void;onSavingChange:(saving:boolean)=>void}){
  const [story,setStory]=useState<Snapshot|null>(null);
  const [error,setError]=useState(false);
  const [busy,setBusy]=useState(false);
  const [reload,setReload]=useState(0);
  const running=useRef(false);
  const session=useRef(crypto.randomUUID());
+ useEffect(()=>{onSavingChange(busy);},[busy,onSavingChange]);
+ useEffect(()=>()=>onSavingChange(false),[onSavingChange]);
  useEffect(()=>{
   let alive=true;
   setStory(null);setError(false);setBusy(true);

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { SaveSlot, SlotId } from "@sylzei/content-schemas";
 import { MaxStoryScreen } from "./MaxStoryScreen.js";
 import { ExplorationScreen } from "./ExplorationScreen.js";
@@ -48,6 +48,27 @@ export const SylzeiPlayApp: React.FC = () => {
   const busyRef = useRef(false);
   const [storageError, setStorageError] = useState("");
   const [storageNotice, setStorageNotice] = useState("");
+  const [maxDraftDirty,setMaxDraftDirty]=useState(false);
+  const [adventureSaving,setAdventureSaving]=useState(false);
+  const [pendingLeave,setPendingLeave]=useState<"hub"|"slots"|null>(null);
+  useEffect(()=>{
+    if(screen!=="UX_06_MAX_ADVENTURE"||!maxDraftDirty)return;
+    const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};
+    window.addEventListener("beforeunload",warn);
+    return()=>window.removeEventListener("beforeunload",warn);
+  },[screen,maxDraftDirty]);
+
+  function leave(target:"hub"|"slots"){
+    if(busy||adventureSaving)return;
+    setPendingLeave(null);setMaxDraftDirty(false);
+    if(target==="slots")void openSlots();
+    else setScreen("UX_03_NEXO_HUB");
+  }
+  function requestLeave(target:"hub"|"slots"){
+    if(busy||adventureSaving)return;
+    if(screen==="UX_06_MAX_ADVENTURE"&&maxDraftDirty)setPendingLeave(target);
+    else leave(target);
+  }
 
   async function openSlots(askPermission = false) {
     if (busyRef.current) return;
@@ -125,16 +146,24 @@ export const SylzeiPlayApp: React.FC = () => {
           </p>
           {activeSave && (
             <div className="play-actions">
-              <button type="button" disabled={busy} className="button button--ghost button--compact" onClick={() => setScreen("UX_03_NEXO_HUB")}>
+              <button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" onClick={() => requestLeave("hub")}>
                 Nexo del Saber
               </button>
-              <button type="button" disabled={busy} className="button button--ghost button--compact" onClick={() => void openSlots()}>
+              <button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" onClick={() => requestLeave("slots")}>
                 Cambiar partida
               </button>
             </div>
           )}
         </header>
       )}
+      {pendingLeave&&<section className="feedback play-leave-confirm" role="alertdialog" aria-labelledby="leave-title" aria-describedby="leave-detail">
+        <h2 id="leave-title">¿Salir del reto sin comprobar?</h2>
+        <p id="leave-detail">Tu avance guardado se conserva. Si sales, perderás el montaje o la selección temporal de este reto y volverás al último punto guardado.</p>
+        <div className="play-actions">
+          <button type="button" autoFocus className="button button--primary" onClick={()=>setPendingLeave(null)}>Seguir con Max</button>
+          <button type="button" disabled={adventureSaving} className="button button--ghost" onClick={()=>leave(pendingLeave)}>Salir sin comprobar</button>
+        </div>
+      </section>}
 
       {screen === "UX_01_ENTRY" && (
         <section className="play-entry" aria-labelledby="play-entry-title">
@@ -234,7 +263,7 @@ export const SylzeiPlayApp: React.FC = () => {
               <StationButton
                 label="Estación de exploración"
                 title="Explorar con Max o Nova"
-                description="Recorre los escenarios, descubre accesos a los retos y utiliza tus recuerdos."
+                description="Exploración libre, fuera de las aventuras individuales. Descubre accesos a los retos y utiliza tus recuerdos."
                 onSelect={() => setScreen("UX_EXPLORATION")}
               />
               <StationButton
@@ -258,7 +287,7 @@ export const SylzeiPlayApp: React.FC = () => {
       )}
 
       {screen === "UX_06_MAX_ADVENTURE" && activeSave && (
-        <MaxStoryScreen key={activeSave.slotId} save={activeSave} onBack={()=>setScreen("UX_03_NEXO_HUB")} />
+        <MaxStoryScreen key={activeSave.slotId} save={activeSave} onBack={()=>requestLeave("hub")} onDraftChange={setMaxDraftDirty} onSavingChange={setAdventureSaving} />
       )}
 
       {screen === "UX_EXPLORATION" && activeSave && (
@@ -269,7 +298,7 @@ export const SylzeiPlayApp: React.FC = () => {
       )}
 
       {screen === "UX_10_NOVA_FIXTURE" && activeSave && (
-        <NovaStoryScreen key={activeSave.slotId} save={activeSave} onBack={()=>setScreen("UX_03_NEXO_HUB")} />
+        <NovaStoryScreen key={activeSave.slotId} save={activeSave} onBack={()=>requestLeave("hub")} onSavingChange={setAdventureSaving} />
       )}
     </main>
   );
