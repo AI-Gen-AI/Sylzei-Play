@@ -81,3 +81,11 @@ button.story-cell { cursor:pointer; }
 @media(prefers-reduced-motion:reduce){.core-world-companion{transition:none!important}}
 
 .core-extra-controls summary {cursor:pointer;color:#d4ede7;padding:10px 0;font-size:.88rem;min-height:44px;}
+
+/* DP-02: contextual manipulation, with the exact piece orientation drawn in SVG. */
+.core-context-tools {display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.core-context-tools .button {min-height:44px;}
+.core-selected-preview {display:flex;align-items:center;gap:8px;padding:4px 8px;min-height:48px;background:#172b3b;border:1px solid #769aa4;border-radius:10px;}
+.core-selected-preview .core-piece-art {width:40px;height:40px;flex-shrink:0;}
+.core-selected-preview span {font-size:.875rem;}
+.core-world .story-cell--selected {outline:3px solid #ffe29a;outline-offset:-3px;z-index:3;}
