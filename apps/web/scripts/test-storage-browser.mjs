@@ -60,6 +60,12 @@ try {
   for(let i=0;i<600;i++){
     // The test page requests a real pointer gesture for audible playback.
     // No browser autoplay policy overrides or production-side test hooks.
+    const media=await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.getAttribute("data-test-motion-pref")??null',returnByValue:true});
+    const preference=media.result?.value;
+    if(preference==="reduce"||preference==="no-preference"){
+      await call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:preference}]});
+      await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.removeAttribute("data-test-motion-pref")'});
+    }
     const gesture=await call("Runtime.evaluate",{expression:`(() => {
       const frame=document.querySelector("iframe");
       const button=frame?.contentDocument?.querySelector("[data-test-user-gesture]");

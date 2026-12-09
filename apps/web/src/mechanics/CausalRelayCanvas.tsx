@@ -1,7 +1,8 @@
-import React,{useRef,useState} from "react";
+import React,{useCallback,useRef,useState} from "react";
 import type {CausalDagParams} from "@sylzei/content-schemas";
 import {evaluateCausalDagR2,type RubricEvaluationResult} from "@sylzei/core";
-import {SceneCompanion,SCENE_COMPANIONS,type CompanionState} from "./SceneCompanion.js";
+import type {CompanionState} from "./SceneCompanion.js";
+import {NovaAnimatedCompanion,NOVA_WALK_MS,type NovaMotion} from "./NovaAnimatedCompanion.js";
 import {ENVIRONMENT_ART} from "../content/media.js";
 import {evaluateRelayActivation,NOVA_CONTENT_VERSION} from "../content/nova-adventure.js";
 import {RelayDeviceArt} from "./SceneObjects.js";
@@ -31,13 +32,24 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,onActi
  const [scan,setScan]=useState(false);
  const [outcome,setOutcome]=useState<RubricEvaluationResult|null>(null);
  const [blockedId,setBlockedId]=useState<string|null>(null);
- const [hasInspected,setHasInspected]=useState(false);
+ const [motion,setMotion]=useState<NovaMotion>({kind:"idle",id:0});
+ const seq=useRef(0);
+ function animate(kind:NovaMotion["kind"]){setMotion({kind,id:++seq.current});}
+ const onMotionDone=useCallback((id:number)=>setMotion(current=>current.id===id&&current.kind!=="idle"?{kind:"idle",id}:current),[]);
+
  const active=params.nodes[position];
  const label=(id:string)=>params.nodes.find(n=>n.id===id)?.label??"Dispositivo";
  const powered=selected.length>0&&evaluateCausalDagR2(params,selected).outcomeBand==="SATISFIED";
  const missing=blockedId?params.edges.filter(e=>e.toStep===blockedId&&!selected.includes(e.fromPrecondition)).map(e=>e.fromPrecondition):[];
  const at=(id:string)=>scenePositions[id]??{x:50,y:50};
- function inspect(i:number){setPosition(i);setBlockedId(null);setOutcome(null);setHasInspected(true);}
+ function inspect(i:number){
+  const a=companionPositions[params.nodes[position]?.id??""],b=companionPositions[params.nodes[i]?.id??""];
+  if(inFlight.current||busy)return;
+  const same=a&&b&&a.x===b.x&&a.y===b.y;
+  if(!same)animate("walk");
+  else if(motion.kind!=="walk")animate("idle");
+  setPosition(i);setBlockedId(null);setOutcome(null);
+ }
  async function run(action:NovaAction){
   if(inFlight.current||busy)return;
   inFlight.current=true;
@@ -47,9 +59,10 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,onActi
    if(action.kind==="activate"){
     const evaluation=evaluateRelayActivation(params,selected,action.id).evaluation;
     setOutcome(evaluation);setBlockedId(result?action.id:null);
+    animate(result?"idle":"activate");
    }else if(action.kind==="help"){setScan(true);}
    else{
-    setOutcome(null);setBlockedId(null);
+    animate("idle");setOutcome(null);setBlockedId(null);
     const previous=action.kind==="undo"?params.nodes.findIndex(n=>n.id===selected.at(-2)):0;
     setPosition(previous>=0?previous:0);
     if(action.kind==="reset")setScan(false);
@@ -59,7 +72,7 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,onActi
  function activate(){if(active&&!selected.includes(active.id))void run({kind:"activate",id:active.id});}
  if(!active)return <p role="alert">El relé no está disponible.</p>;
  const p=companionPositions[active.id]??{x:50,y:50};
- const bodyState:CompanionState=powered?"result":blockedId?"blocked":busy?"working":outcome?"interacting":hasInspected?"approach":"idle";
+ const bodyState:CompanionState=powered?"result":blockedId?"blocked":busy?"working":motion.kind==="activate"?"interacting":motion.kind==="walk"?"approach":"idle";
  return <section className="nova-relay" aria-label="Laboratorio de Nova" data-relay-powered={powered} data-nova-transfer={transfer} data-nova-content-version={NOVA_CONTENT_VERSION}>
   <header className="nova-intro">
    <strong>{transfer?"¡Una red diferente!":"¡Devuelve la luz a la Ciudadela!"}</strong>
@@ -93,8 +106,8 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,onActi
       <span className="nova-module-state">{on?"✓ Conectado":blocked?"Falta conexión":here?"Investigar":"Inactivo"}</span>
     </button>;
    })}
-   <div className="nova-scene-companion" data-nova-position={active.id} style={{left:p.x+"%",top:p.y+"%"}} aria-label={"Nova junto a "+label(active.id)}>
-    <SceneCompanion name="Nova" art={SCENE_COMPANIONS.novaExplorer} state={bodyState}/>
+   <div className="nova-scene-companion" data-nova-position={active.id} style={{left:p.x+"%",top:p.y+"%",transitionDuration:(motion.kind==="walk"?NOVA_WALK_MS:0)+"ms"}} aria-label={"Nova junto a "+label(active.id)}>
+    <NovaAnimatedCompanion state={bodyState} motion={motion} onDone={onMotionDone}/>
    </div>
    {powered&&<span className="nova-world-restored">{transfer?"Nueva red conectada":"Ciudadela iluminada"}</span>}
   </div>

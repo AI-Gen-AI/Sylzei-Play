@@ -261,7 +261,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   return body;
  }
  async function assertNovaClear(doc:()=>Document){
-  await delay(310);
+  await delay(700); // wait for actual 620 ms scene translation before stationary geometry checks
   const d=doc(),board=d.querySelector<HTMLElement>(".nova-network")!,body=board.querySelector<HTMLElement>(".nova-scene-companion")!;
   const b=board.getBoundingClientRect(),r=body.getBoundingClientRect();
   if(r.left<b.left||r.right>b.right||r.top<b.top||r.bottom>b.bottom)throw Error("Nova clipped at scene edge");
@@ -279,11 +279,97 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/Activar dispositivo/);
   await waitFor(()=>doc().querySelector('[data-nova-selected="'+id+'"]'),"Device did not activate: "+id);
  }
+ await test("DP03 Nova: actual sprite frames, walking ends, accepted action animates once",()=>withPlay(async(_,doc)=>{
+  await startNova(doc);
+  const sprite=()=>doc().querySelector<HTMLCanvasElement>("[data-nova-sprite]");
+  const mode=(m:string)=>sprite()?.dataset.novaAnimation===m;
+  const frame=()=>Number(sprite()?.dataset.novaFrame);
+  await waitFor(()=>sprite()?.dataset.novaReady==="true"&&mode("idle"),"Nova idle sprite not rendered");
+  const ctx=sprite()!.getContext("2d")!, rgba=ctx.getImageData(0,0,192,154).data;
+  if(!rgba.some((v,i)=>i%4===3&&v===255)||!rgba.some((v,i)=>i%4===3&&v===0))throw Error("No alpha sprite pixels");
+  const before=frame();
+  await waitFor(()=>frame()!==before,"Idle frame did not advance");
+  await inspectNova(doc,"Abrir canal B","channel_b");
+  await waitFor(()=>mode("walk")&&sprite()?.dataset.novaReady==="true","Walk sprite did not render");
+  await waitFor(()=>mode("idle"),"Walk failed to stop at waypoint");
+  await assertBody(doc,".nova-network","nova","idle","nova-runtime-v02/fallback.png");
+  if(doc().querySelector("[data-nova-selected]"))throw Error("Walk activated device");
+  await inspectNova(doc,"Estabilizar núcleo","stabilize_core");
+  await waitFor(()=>mode("idle"),"Return movement failed");
+  click(doc(),/Activar dispositivo/);
+  await waitFor(()=>doc().querySelector('[data-nova-selected="stabilize_core"]'),"Core did not persist");
+  await waitFor(()=>mode("activate")&&sprite()?.dataset.novaReady==="true","Committed activation sprite did not render");
+  await waitFor(()=>mode("idle"),"Activation did not return to idle");
+  await delay(350);
+  if(!mode("idle"))throw Error("Activation replayed on unchanged state");
+  await inspectNova(doc,"Calibrar emisor","calibrate_emitter");
+  click(doc(),/Activar dispositivo/);
+  await waitFor(()=>doc().querySelector('[data-relay-outcome="INSUFFICIENT"]'),"Invalid emitter did not report failure");
+  if(mode("activate")||doc().querySelector('[data-nova-selected="calibrate_emitter"]'))throw Error("Failed device animated as successful");
+  click(doc(),/Reiniciar relé/);
+  await waitFor(()=>!doc().querySelector("[data-nova-selected]"),"Reset did not persist");
+  await waitFor(()=>mode("idle"),"Reset did not settle");
+ }));
+ async function mediaPreference(frame:HTMLIFrameElement,reduce:boolean){
+  frame.setAttribute("data-test-motion-pref",reduce?"reduce":"no-preference");
+  await waitFor(()=>!frame.hasAttribute("data-test-motion-pref"),"CDP media preference acknowledgement missing");
+  await waitFor(()=>frame.contentWindow!.matchMedia("(prefers-reduced-motion: reduce)").matches===reduce,"Reduced-motion media did not change");
+ }
+ await test("DP03 Nova: actual reduced-motion preference preserves static fallback and saved flow",()=>withPlay(async(frame,doc)=>{
+  try{
+   await mediaPreference(frame,true);
+   await startNova(doc);
+   const sprite=()=>doc().querySelector<HTMLCanvasElement>("[data-nova-sprite]");
+   const fallback=()=>doc().querySelector<HTMLImageElement>('.nova-network [data-companion-body="nova"] img')!;
+   await waitFor(()=>fallback()?.complete&&fallback()?.naturalWidth>0,"Reduced-motion fallback did not load");
+   if(sprite()?.dataset.novaReady!=="false"||doc().defaultView!.getComputedStyle(fallback()).visibility!=="visible")throw Error("Reduced-motion fallback not visible");
+   await inspectNova(doc,"Abrir canal B","channel_b");
+   await waitFor(()=>sprite()?.dataset.novaAnimation==="idle","Reduced motion did not settle");
+   const actor=doc().querySelector<HTMLElement>(".nova-scene-companion")!;
+   if(doc().defaultView!.getComputedStyle(actor).transitionDuration!=="0s")throw Error("Reduced motion still translates");
+   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+   await activateNova(doc,"Abrir canal B","channel_b");
+   await waitFor(()=>sprite()?.dataset.novaAnimation==="idle","Reduced motion blocked activation");
+   if(sprite()?.dataset.novaReady!=="false"||doc().querySelectorAll('[data-nova-selected]').length!==2)throw Error("Motion setting changed learning flow");
+   await captureScene(doc(),".nova-network","nova-reduced");
+   await mediaPreference(frame,false);
+   await waitFor(()=>sprite()?.dataset.novaReady==="true","Animation did not recover when preference changed");
+  }finally{await mediaPreference(frame,false);}
+ }));
+ await test("DP03 Nova: failed atlas uses visible fallback and retries on next idle; rapid actions settle",()=>withPlay(async(frame,doc)=>{
+  const w=frame.contentWindow as Window & typeof globalThis;
+  const desc=Object.getOwnPropertyDescriptor(w.HTMLImageElement.prototype,"src")!;
+  let failures=0;
+  Object.defineProperty(w.HTMLImageElement.prototype,"src",{...desc,set:function(this:HTMLImageElement,value:string){
+   if(value.endsWith("/idle-mobile.webp")&&failures++===0)desc.set!.call(this,"/assets/companions/nova-runtime-v02/not-present.webp");
+   else desc.set!.call(this,value);
+  }});
+  try{
+   await startNova(doc);
+   const sprite=()=>doc().querySelector<HTMLCanvasElement>("[data-nova-sprite]");
+   const fallback=()=>doc().querySelector<HTMLImageElement>('.nova-network [data-companion-body="nova"] img')!;
+   await waitFor(()=>failures>0&&fallback()?.complete&&fallback()?.naturalWidth>0,"Failure or fallback not exercised");
+   await delay(350);
+   if(sprite()?.dataset.novaReady!=="false"||doc().defaultView!.getComputedStyle(fallback()).visibility!=="visible")throw Error("Failed atlas hides fallback");
+   await captureScene(doc(),".nova-network","nova-fallback");
+   await inspectNova(doc,"Abrir canal B","channel_b");
+   await inspectNova(doc,"Abrir canal A","channel_a");
+   await inspectNova(doc,"Estabilizar núcleo","stabilize_core");
+   click(doc(),/Activar dispositivo/);
+   await waitFor(()=>doc().querySelector('[data-nova-selected="stabilize_core"]'),"Rapid action did not persist");
+   await inspectNova(doc,"Abrir canal B","channel_b");
+   await waitFor(()=>sprite()?.dataset.novaAnimation==="idle"&&sprite()?.dataset.novaReady==="true","Old animation timer interfered or failed asset not retried");
+   if(failures<2||doc().querySelectorAll('[data-nova-selected]').length!==1)throw Error("Recovery or rapid-action isolation failed");
+   await activateNova(doc,"Abrir canal B","channel_b");
+   click(doc(),/Reiniciar relé/);
+   await waitFor(()=>sprite()?.dataset.novaAnimation==="idle"&&!doc().querySelector('[data-nova-selected]'),"Reset left stale activation");
+  }finally{Object.defineProperty(w.HTMLImageElement.prototype,"src",desc);}
+ }));
  await test("DP01 Nova: inspecting moves companion without activation, valid prefixes light only verified links, both orders accepted",()=>withPlay(async(_,doc)=>{
   await startNova(doc);
-  await assertBody(doc,".nova-network","nova","idle","nova-explorer.png");
+  await assertBody(doc,".nova-network","nova","idle","nova-runtime-v02/fallback.png");
   await inspectNova(doc,"Abrir canal B","channel_b");
-  await assertBody(doc,".nova-network","nova","approach","nova-explorer.png");
+  await assertBody(doc,".nova-network","nova","approach","nova-runtime-v02/fallback.png");
   await assertNovaClear(doc);
   if(doc().querySelector('[data-nova-selected]')||doc().querySelector('[data-relay-wire][data-powered="true"]'))throw Error("Inspection activated a device");
   if(!doc().querySelector('[data-nova-world]')||doc().querySelectorAll('[data-nova-module] svg').length!==4)throw Error("Missing scene and device objects");
@@ -291,7 +377,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(doc().querySelector('[data-relay-wire][data-powered="true"]'))throw Error("Core falsely connected inactive channels");
   await activateNova(doc,"Abrir canal B","channel_b");
   if(doc().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==1)throw Error("Exactly one channel should receive energy");
-  await assertBody(doc,".nova-network","nova","interacting","nova-explorer.png");
+  await assertBody(doc,".nova-network","nova","interacting","nova-runtime-v02/fallback.png");
   await assertNovaClear(doc);
   await captureScene(doc(),".nova-network","nova-partial");
   await activateNova(doc,"Abrir canal A","channel_a");
@@ -299,7 +385,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await activateNova(doc,"Calibrar emisor","calibrate_emitter");
   await waitFor(()=>doc().querySelector('[data-relay-outcome="SATISFIED"]'),"Valid B-A order rejected");
   if(doc().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==4||!doc().querySelector('[data-relay-powered="true"]'))throw Error("Validated full flow absent");
-  await assertBody(doc,".nova-network","nova","result","nova-explorer.png");
+  await assertBody(doc,".nova-network","nova","result","nova-runtime-v02/fallback.png");
   await assertNovaClear(doc);
   await captureScene(doc(),".nova-network","nova-restored");
   click(doc(),/Reiniciar relé/);
@@ -316,7 +402,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await inspectNova(doc,"Calibrar emisor","calibrate_emitter");
   click(doc(),/Activar dispositivo/);
   const result=await waitFor(()=>doc().querySelector('[data-relay-outcome="INSUFFICIENT"]'),"Premature emitter did not report failure");
-  await assertBody(doc,".nova-network","nova","blocked","nova-explorer.png");
+  await assertBody(doc,".nova-network","nova","blocked","nova-runtime-v02/fallback.png");
   await assertNovaClear(doc);
   if(!result.textContent?.includes("Abrir canal A")||!result.textContent?.includes("Abrir canal B"))throw Error("Missing dependencies not explained");
   if(doc().querySelector('[data-nova-selected]')||doc().querySelector('[data-relay-wire][data-powered="true"]'))throw Error("Invalid emitter activated");
@@ -358,8 +444,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    for(const module of modules){
     const id=module.getAttribute("data-nova-module")!;
     await inspectNova(doc,module.getAttribute("aria-label")!,id);
-    await assertBody(doc,".nova-network","nova","approach","nova-explorer.png");
     await assertNovaClear(doc);
+    await assertBody(doc,".nova-network","nova","idle","nova-runtime-v02/fallback.png");
    }
    if(width===390)await captureScene(doc(),".nova-relay","nova-mobile");
   }
@@ -404,7 +490,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await activateNova(doc,"Verificar sensor","sensor");
   await activateNova(doc,"Activar terminal","terminal");
   await waitFor(()=>button(doc(),/Volver a la Ciudadela/),"Closure unavailable");
-  await assertBody(doc,".nova-network","nova","result","nova-explorer.png");
+  await assertBody(doc,".nova-network","nova","result","nova-runtime-v02/fallback.png");
   await assertNovaClear(doc);
   for(const width of [390,320]){
    frame.width=String(width);await delay(120);

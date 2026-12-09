@@ -29,3 +29,5 @@ DP-02 functional correction: [evidence](../../../quality/evidence/2026-12-09-dp0
 DP-02 visual candidate: [body companion evidence](../../../quality/evidence/2026-12-09-dp02-companions.md). 59/59 browser + 128/128 unit/schema. Max scroll separation and form, Nova positions and both networks verified. Art remains PARTIAL until Product/G5 review; 4.1.4.01 not DONE. No new WBS IDs.
 
 DP-02 consolidation: native modal and focus restoration, label/body spacing corrected; 59/59 browser + 128/128 unit/schema. Local independent Qwen review timed out; G5 remains BLOCKED, no acceptance claimed. See companion evidence.
+
+DP-03 Nova runtime candidate: 3 mobile atlases + fallback, 62/62 Chrome/IndexedDB and 128/128 unit/schema. [Evidence](../../../quality/evidence/2026-12-09-dp03-nova-runtime.md). Gemini static persistence excerpt review: no demonstrated blocker; G5 remains partial, artwork and physical-device acceptance pending. DP-04 approved next, no new WBS IDs.
