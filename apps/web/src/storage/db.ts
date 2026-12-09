@@ -3,6 +3,11 @@ import {
   SlotBackupPackageSchema,
   SaveSlotSchema,
   SlotIdSchema,
+  CompetencyProgressStateSchema,
+  CharacterProgressStateSchema,
+  ChallengeVariantSchema,
+  type ChallengeVariant,
+  type AssistanceLevel,
   type CharacterProgressState,
   type CompetencyProgressState,
   type EvidenceRecord,
@@ -13,7 +18,10 @@ import {
   type SlotId,
   type VariantAttemptLedger,
 } from "@sylzei/content-schemas";
-import type { CoreTurnResolution } from "@sylzei/core";
+import {
+  createInitialVariantLedger, recordAssistanceOnLedger, resolveChallengeTurn,
+  type CoreTurnResolution, type EvaluationSubmissionInput,
+} from "@sylzei/core";
 
 export class SylzeiPlayDatabase extends Dexie {
   saveSlots!: Table<SaveSlot, SlotId>;
@@ -77,37 +85,104 @@ export async function requestPersistentStorage(
 }
 
 
-// INV-11 & ADR-004: Guardar antes de animar en una única transacción atómica
-export async function commitTurnResolutionAtomic(
-  resolution: CoreTurnResolution
-): Promise<void> {
-  await db.transaction(
-    "rw",
-    [
-      db.variantLedger,
-      db.evidenceRecords,
-      db.competencyProgress,
-      db.characterProgress,
-      db.pendingPresentations,
-    ],
-    async () => {
-      const existing = await db.evidenceRecords.get(resolution.evidenceRecord.eventId);
-      if (existing) {
-        return;
-      }
-      await db.variantLedger.put(resolution.updatedLedger);
-      await db.evidenceRecords.add(resolution.evidenceRecord);
-      await db.competencyProgress.put(resolution.updatedCompetency);
-      await db.characterProgress.put(resolution.updatedCharacter);
-      if (resolution.pendingPresentationToEnqueue) {
-        await db.pendingPresentations.put(resolution.pendingPresentationToEnqueue);
-      }
-    }
-  );
+// Save assistance before the caller can reveal a hint or solution.
+export async function saveMaxAssistance(input: {
+  slotId: SlotId;
+  variant: ChallengeVariant;
+  sessionId: string;
+  level: Exclude<AssistanceLevel, "A0">;
+}): Promise<VariantAttemptLedger> {
+  const slotId = SlotIdSchema.parse(input.slotId);
+  const variant = ChallengeVariantSchema.parse(input.variant);
+  if (input.level !== "A1" && input.level !== "A2") throw new Error("Invalid assistance");
+  return db.transaction("rw", [db.saveSlots, db.variantLedger], async () => {
+    if (!await db.saveSlots.get(slotId)) throw new Error("No existe la partida");
+    const previous = await db.variantLedger.get([slotId, variant.id]);
+    if (previous && previous.semanticGroup !== variant.semanticGroup) throw new Error("Conflicting variant identity");
+    const ledger = recordAssistanceOnLedger(
+      previous ?? createInitialVariantLedger(slotId, variant, input.sessionId),
+      input.level, "USER_HINT", input.sessionId
+    );
+    await db.variantLedger.put(ledger);
+    return ledger;
+  });
 }
 
-export async function markPresentationShown(presentationId: string): Promise<void> {
-  await db.pendingPresentations.update(presentationId, { status: "PRESENTED" });
+// Persisted state is never accepted from a stale UI snapshot.
+export type MaxTurnInput = Omit<EvaluationSubmissionInput,
+  "protagonistCharacterId" | "existingLedger" | "existingCompetencyState" |
+  "allCompetenciesInSlot" | "existingCharacterState" |
+  "priorEvidenceRecordsInSlot" | "allLedgersForPool">;
+
+export type MaxTurnResult =
+  | { kind: "COMMITTED"; resolution: CoreTurnResolution }
+  | { kind: "ALREADY_COMMITTED"; evidence: EvidenceRecord };
+
+export async function submitMaxTurn(input: MaxTurnInput): Promise<MaxTurnResult> {
+  const slotId = SlotIdSchema.parse(input.slotId);
+  const variant = ChallengeVariantSchema.parse(input.variant);
+  const characterId = "char.max";
+  return db.transaction("rw", [
+    db.saveSlots, db.variantLedger, db.evidenceRecords, db.competencyProgress,
+    db.characterProgress, db.pendingPresentations
+  ], async () => {
+    if (!await db.saveSlots.get(slotId)) throw new Error("No existe la partida");
+    const existing = await db.evidenceRecords.get(input.eventId);
+    if (existing) {
+      if (existing.slotId !== slotId || existing.variantId !== variant.id ||
+          existing.protagonistCharacterId !== characterId ||
+          existing.adventureId !== input.adventureId || existing.sessionId !== input.sessionId) {
+        throw new Error("El identificador del evento ya pertenece a otro turno");
+      }
+      return { kind: "ALREADY_COMMITTED", evidence: existing };
+    }
+    const ledgers = await db.variantLedger.where("[slotId+semanticGroup]")
+      .between([slotId, Dexie.minKey], [slotId, Dexie.maxKey], true, true).toArray();
+    const existingLedger = ledgers.find(l => l.variantId === variant.id) ?? null;
+    if (existingLedger && existingLedger.semanticGroup !== variant.semanticGroup) throw new Error("Conflicting variant identity");
+    const competencies = await db.competencyProgress.where("slotId").equals(slotId).toArray();
+    const allCompetenciesInSlot = Object.fromEntries(competencies.map(c => [c.competencyId, c]));
+    const existingCompetencyState = allCompetenciesInSlot[variant.competencyId] ??
+      CompetencyProgressStateSchema.parse({ slotId, competencyId: variant.competencyId });
+    const existingCharacterState = await db.characterProgress.get([slotId, characterId]) ??
+      CharacterProgressStateSchema.parse({
+        slotId, characterId, currentFormTier: 1, unlockedCapabilityIds: ["cap.max.axis_sight_basic"]
+      });
+    const priorEvidenceRecordsInSlot = await db.evidenceRecords.where("[slotId+competencyId]")
+      .between([slotId, Dexie.minKey], [slotId, Dexie.maxKey], true, true).toArray();
+    const resolution = resolveChallengeTurn({
+      ...input, slotId, variant, protagonistCharacterId: characterId,
+      existingLedger, existingCompetencyState, allCompetenciesInSlot, existingCharacterState,
+      priorEvidenceRecordsInSlot, allLedgersForPool: Object.fromEntries(ledgers.map(l => [l.variantId, l]))
+    });
+    await db.variantLedger.put(resolution.updatedLedger);
+    await db.evidenceRecords.add(resolution.evidenceRecord);
+    await db.competencyProgress.put(resolution.updatedCompetency);
+    await db.characterProgress.put(resolution.updatedCharacter);
+    if (resolution.pendingPresentationToEnqueue) {
+      // add, not put: a collision must roll back rather than replace an existing presentation.
+      await db.pendingPresentations.add(resolution.pendingPresentationToEnqueue);
+    }
+    return { kind: "COMMITTED", resolution };
+  });
+}
+
+export async function getPendingMaxPresentations(slotId: SlotId): Promise<PendingPresentation[]> {
+  return db.pendingPresentations.where("[slotId+status]")
+    .equals([SlotIdSchema.parse(slotId), "PENDING"]).filter(p => p.characterId === "char.max").toArray();
+}
+
+export async function confirmMaxPresentation(slotId: SlotId, presentationId: string): Promise<void> {
+  SlotIdSchema.parse(slotId);
+  await db.transaction("rw", db.pendingPresentations, async () => {
+    const current = await db.pendingPresentations.get(presentationId);
+    if (!current || current.slotId !== slotId || current.characterId !== "char.max") {
+      throw new Error("Presentación no encontrada en esta partida");
+    }
+    if (current.status === "PENDING") {
+      await db.pendingPresentations.update(presentationId, { status: "PRESENTED" });
+    }
+  });
 }
 
 function computeSimpleChecksum(rawJson: string): string {
