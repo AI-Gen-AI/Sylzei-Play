@@ -1,7 +1,9 @@
-import React,{useEffect,useState} from "react";
+import React,{useCallback,useEffect,useState} from "react";
 import type {SlotId} from "@sylzei/content-schemas";
 import {ENVIRONMENT_ART} from "../content/media.js";
 import {CHARACTERS} from "../content/characters.js";
+import {SceneCompanion,maxSceneBody} from "../mechanics/SceneCompanion.js";
+import {NovaAnimatedCompanion,NOVA_WALK_MS} from "../mechanics/NovaAnimatedCompanion.js";
 import {db} from "../storage/db.js";
 import {loadMaxStoryContent} from "../storage/max-story.js";
 import "./exploration-preview.css";
@@ -35,7 +37,7 @@ async function readExploration(slotId:SlotId){
   if(!form)throw Error("Forma no disponible");
   const earned=narrative?.status==="COMPLETED"&&narrative.currentNodeId===bundle.adventure.closureNodeId&&
    narrative.visitedNodeIds.includes(bundle.adventure.closureNodeId);
-  return {maxArt:form.assetPath,earned:!!earned,formLabel:form.canonicalDisplayName};
+  return {maxArt:form.assetPath,maxBody:maxSceneBody(tier),earned:!!earned,formLabel:form.canonicalDisplayName};
  });
 }
 type Profile=Awaited<ReturnType<typeof readExploration>>;
@@ -50,7 +52,7 @@ export function ExplorationScreen({slotId,onBack,onOpenMax,onOpenNova}:Props){
   return()=>{live=false;};
  },[slotId,retry]);
  return <section className="exploration-preview" aria-labelledby="exploration-title">
-  <button type="button" className="button button--ghost" onClick={onBack}>Volver al Nexo</button>
+  <button type="button" className="button button--ghost" onClick={onBack}>Volver al mundo</button>
   <p className="exploration-kicker">Exploración 2D · Alpha interna</p>
   <h1 id="exploration-title">Explora con tu Sylzei</h1>
   {failed?<><p role="alert">No se pudo leer tu partida. No mostraremos objetos o formas sin verificar.</p>
@@ -58,29 +60,64 @@ export function ExplorationScreen({slotId,onBack,onOpenMax,onOpenNova}:Props){
    profile?<WalkableScene profile={profile} onOpenMax={onOpenMax} onOpenNova={onOpenNova}/>:<p role="status">Abriendo tu escenario…</p>}
  </section>;
 }
+type TravelPhase="AT_REST"|"TRAVELLING"|"ARRIVED"|"CANCELLED";
+type WalkState={companion:Companion;point:Point;destination:Point|null;phase:TravelPhase;sequence:number;investigated:boolean;amulet:boolean};
+const equalPoint=(a:Point,b:Point)=>a.x===b.x&&a.y===b.y;
+const initialWalk=(companion:Companion,sequence=0):WalkState=>({companion,point:start,destination:null,phase:"AT_REST",sequence,investigated:false,amulet:false});
+function arrive(s:WalkState):WalkState{
+ return s.destination?{...s,point:s.destination,destination:null,phase:"ARRIVED",investigated:false,amulet:false}:s;
+}
+
 function WalkableScene({profile,onOpenMax,onOpenNova}:{profile:Profile;onOpenMax:()=>void;onOpenNova:()=>void}){
- const [companion,setCompanion]=useState<Companion>("Max");
- const [point,setPoint]=useState<Point>(start);
- const [investigated,setInvestigated]=useState(false);
- const [amulet,setAmulet]=useState(false);
+ const [walk,setWalk]=useState<WalkState>(()=>initialWalk("Max"));
+ const [reduced,setReduced]=useState(()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+ const {companion,point,destination,investigated,amulet}=walk;
+ const moving=destination!==null;
+ const visualPoint=destination??point;
+ // Local, transient travel. Arrival is controlled by our finite timer, never by image loading.
+ useEffect(()=>{
+  const media=window.matchMedia("(prefers-reduced-motion: reduce)");
+  const change=()=>setReduced(media.matches);
+  media.addEventListener("change",change);change();
+  return()=>media.removeEventListener("change",change);
+ },[]);
+ useEffect(()=>{
+  if(!destination)return;
+  const id=walk.sequence;
+  const complete=()=>setWalk(s=>s.sequence===id?arrive(s):s);
+  if(reduced){complete();return;}
+  const timer=window.setTimeout(complete,NOVA_WALK_MS);
+  return()=>clearTimeout(timer);
+ },[destination,walk.sequence,reduced]);
+ const ignoreSpriteDone=useCallback((_id:number)=>{/* presentation cannot grant arrival */},[]);
  const map=locations[companion],place=map[point.y]![point.x]!;
  const max=companion==="Max";
  const target=max?"Núcleo":"Relé";
  const sceneName=max?"Campo de los Ensayos":"Ciudadela Central";
- const atTarget=place===target;
- const canUseAmulet=max&&profile.earned&&place==="Mirador";
+ const atTarget=!moving&&place===target;
+ const canUseAmulet=!moving&&max&&profile.earned&&place==="Mirador";
+ const destinationName=destination?map[destination.y]![destination.x]!:null;
  const portraits:Record<Companion,string>={Max:profile.maxArt,Nova:CHARACTERS.find(c=>c.id==="nova")!.forms[0].assetPath};
 
  function choose(name:Companion){
-  if(name===companion)return;
-  setCompanion(name);setPoint(start);setInvestigated(false);setAmulet(false);
+  setWalk(s=>name===s.companion?s:initialWalk(name,s.sequence+1));
  }
  function moveTo(p:Point){
-  if(!inside(p)||!near(point,p))return;
-  setPoint(p);setInvestigated(false);setAmulet(false);
+  setWalk(s=>{
+   if(s.destination||!inside(p)||!near(s.point,p))return s;
+   const next:WalkState={...s,destination:p,phase:"TRAVELLING",sequence:s.sequence+1};
+   return reduced?arrive(next):next;
+  });
  }
  function move(dx:number,dy:number){moveTo({x:point.x+dx,y:point.y+dy});}
- return <div data-exploration-companion={companion}>
+ function cancel(){setWalk(s=>s.destination?{...s,destination:null,phase:"CANCELLED",sequence:s.sequence+1}:s);}
+ function investigate(){setWalk(s=>!s.destination&&equalPoint(s.point,{x:2,y:0})?{...s,investigated:true}:s);}
+ function openAdventure(){
+  if(!atTarget||!investigated||moving)return;
+  if(max)onOpenMax();else onOpenNova();
+ }
+ return <div data-exploration-companion={companion} data-exploration-travel={walk.phase}
+  data-exploration-origin={point.x+","+point.y} data-exploration-destination={destination?destination.x+","+destination.y:undefined}>
   <p>Elige a Max o Nova. Visita los puntos conectados y encuentra el acceso a su reto.</p>
   <div className="exploration-choices" role="group" aria-label="Elige tu personaje">
    {(["Max","Nova"] as const).map(name=><button key={name} type="button" className="exploration-choice" aria-label={"Elegir a "+name}
@@ -90,20 +127,26 @@ function WalkableScene({profile,onOpenMax,onOpenNova}:{profile:Profile;onOpenMax
   </div>
   <section className="exploration-scene" aria-label={sceneName} tabIndex={0} onKeyDown={event=>{
    if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
-   const d=directions.find(d=>d.key===event.key);if(!d)return;
-   event.preventDefault();move(d.dx,d.dy);
+   if(event.key==="Escape"&&moving){event.preventDefault();cancel();return;}
+   // Direction keys are scoped to this scene; never override text entry or native button activation.
+   if(event.target instanceof HTMLInputElement||event.target instanceof HTMLTextAreaElement)return;
+   const alias:Record<string,string>={w:"ArrowUp",a:"ArrowLeft",s:"ArrowDown",d:"ArrowRight"};
+   const d=directions.find(d=>d.key===(alias[event.key.toLowerCase()]??event.key));if(!d)return;
+   event.preventDefault();if(!event.repeat)move(d.dx,d.dy);
   }}>
    <div className="exploration-map" style={{backgroundImage:"linear-gradient(0deg,#091323b3,#09132333), url("+(max?ENVIRONMENT_ART.campoEnsayos:ENVIRONMENT_ART.ciudadela)+")"}}>
     {map.flatMap((row,y)=>row.map((name,x)=>{
      const here=point.x===x&&point.y===y;
-     return <div key={name} className={"exploration-cell"+(here?" exploration-cell--here":"")}>
+     const goal=destination?.x===x&&destination?.y===y;
+     return <div key={name} className={"exploration-cell"+(here?" exploration-cell--here":"")+(goal?" exploration-cell--destination":"")}>
       <button type="button" className="exploration-waypoint" aria-label={name} aria-current={here?"location":undefined}
-       disabled={!near(point,{x,y})} onClick={()=>moveTo({x,y})}>{name}</button>
+       disabled={moving||!near(point,{x,y})} onClick={()=>moveTo({x,y})}>{name}{goal&&<span className="exploration-destination-mark"> · destino</span>}</button>
      </div>;
     }))}
-    <div className="exploration-avatar" role="img" aria-label={companion+" en "+place}
-     style={{left:((point.x+.5)/3*100)+"%",top:((point.y+.5)/2*100)+"%"}}>
-     <img src={portraits[companion]} alt=""/><span>{companion}</span>
+    <div key={companion} className="exploration-avatar" role="img" aria-label={companion+" en "+place} data-walking={moving}
+     style={{left:((visualPoint.x+.5)/3*100)+"%",top:((visualPoint.y+.30)/2*100)+"%",transitionDuration:(moving?NOVA_WALK_MS:0)+"ms"}}>
+     {max?<SceneCompanion name="Max" art={profile.maxBody} state={moving?"approach":"idle"}/>:
+      <NovaAnimatedCompanion state={moving?"approach":"idle"} motion={{kind:moving?"walk":"idle",id:walk.sequence}} onDone={ignoreSpriteDone}/>}
     </div>
     {amulet&&canUseAmulet&&<div className="exploration-amulet-glow" data-amulet-active="true" aria-hidden="true">
      <svg viewBox="0 0 100 100"><path d="M50 10 86 43 75 78 50 92 25 78 14 43Z" fill="#164b49" stroke="#f8dfa2" strokeWidth="4"/>
@@ -112,24 +155,25 @@ function WalkableScene({profile,onOpenMax,onOpenNova}:{profile:Profile;onOpenMax
    </div>
    <div className="exploration-controls">
     <div role="group" aria-label="Dirección" className="exploration-direction">
-     {directions.map(d=><button key={d.key} type="button" aria-label={d.label} disabled={!inside({x:point.x+d.dx,y:point.y+d.dy})}
+     {directions.map(d=><button key={d.key} type="button" aria-label={d.label} disabled={moving||!inside({x:point.x+d.dx,y:point.y+d.dy})}
       onClick={()=>move(d.dx,d.dy)}>{d.symbol}</button>)}
     </div>
-    <button type="button" className="button button--primary" disabled={!atTarget} onClick={()=>setInvestigated(true)}>
+    {moving&&<button type="button" className="button button--ghost" onClick={cancel}>Cancelar desplazamiento</button>}
+    <button type="button" className="button button--primary" disabled={!atTarget} onClick={investigate}>
      {max?"Investigar núcleo":"Investigar relé"}
     </button>
-    {investigated&&atTarget&&<button type="button" className="button button--primary" onClick={max?onOpenMax:onOpenNova}>
+    {investigated&&atTarget&&<button type="button" className="button button--primary" onClick={openAdventure}>
      {max?"Entrar en aventura de Max":"Abrir relé de Nova"}
     </button>}
     {canUseAmulet&&<button type="button" className="button button--ghost" aria-pressed={amulet}
-     onClick={()=>setAmulet(v=>!v)}>{amulet?"Desactivar Amuleto del Equilibrio":"Usar Amuleto del Equilibrio"}</button>}
+     onClick={()=>setWalk(s=>!s.destination?{...s,amulet:!s.amulet}:s)}>{amulet?"Desactivar Amuleto del Equilibrio":"Usar Amuleto del Equilibrio"}</button>}
    </div>
    <p className="exploration-status" role="status" aria-live="polite">
-    {amulet&&canUseAmulet?"El amuleto ilumina el mirador y recuerda la pasarela restaurada.":investigated&&atTarget?
+    {moving?companion+" va hacia "+destinationName+".":walk.phase==="CANCELLED"?companion+" sigue en "+place+". Puedes elegir otro camino.":amulet&&canUseAmulet?"El amuleto ilumina el mirador y recuerda la pasarela restaurada.":investigated&&atTarget?
      companion+" ha encontrado el acceso al "+(max?"misterio de la simetría.":"relé técnico."):
      companion+" está en "+place+(atTarget?". Ya puedes investigar.":".")}
    </p>
   </section>
-  <p className="exploration-note">Los retratos y el efecto del amuleto son provisionales. Explorar no concede conocimientos ni cambia tu forma. La aventura de Max conserva su progreso; el relé de Nova sigue siendo una demostración.</p>
+  <p className="exploration-note">Los personajes y el efecto del amuleto son provisionales. Explorar no concede conocimientos ni cambia tu forma. Las aventuras de Max y Nova conservan su propio progreso.</p>
  </div>;
 }

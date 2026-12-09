@@ -18,19 +18,25 @@
   aspect-ratio: 16/9; min-height: 320px; background-size: cover; background-position: center;
   border: 1px solid #91a7bb; border-radius: 12px; overflow: hidden;
 }
-.exploration-cell { display: flex; align-items: center; justify-content: center; border: 1px dashed #e2e8f066; }
+.exploration-cell { display:flex;align-items:flex-end;justify-content:center;padding:0 2px 8px;border:1px dashed #e2e8f055;min-width:0; }
 .exploration-waypoint {
-  min-height: 56px; padding: 8px 12px; margin-top: 68px; max-width: 100%; font-size: 1rem;
+  min-height: 56px; padding: 8px 12px; margin:0; max-width: 100%; font-size: 1rem;
   color: #fff; background: #15263e; border: 2px solid #67e8f9; border-radius: 12px; cursor: pointer;
 }
 .exploration-waypoint:disabled { border-color: #a4afbf; background: #25364b; cursor: default; }
 .exploration-cell--here .exploration-waypoint { border-color: #facc15; font-weight: 700; }
+/* Presentation moves toward a single adjacent waypoint; confirmed location remains separate. */
 .exploration-avatar {
-  position: absolute; transform: translate(-50%,calc(-100% + 13px)); pointer-events: none;
-  display: flex; align-items: center; flex-direction: column; transition: left 160ms ease-out, top 160ms ease-out;
+  position:absolute; width:clamp(72px,12vw,108px);max-width:29%;
+  transform:translate(-50%,-50%);pointer-events:none;z-index:2;
+  transition-property:left,top;transition-timing-function:linear;
 }
-.exploration-avatar img { width: clamp(52px,8vw,82px); height: clamp(52px,8vw,82px); object-fit: cover; border: 3px solid #facc15; border-radius: 50%; background: #13223a; }
-.exploration-avatar span { padding: 2px 8px; border-radius: 8px; background: #0b132b; color: #fff; font-weight: 700; }
+.exploration-avatar .scene-companion img {max-height:106px;object-fit:contain;}
+.exploration-avatar .scene-companion:has(.nova-sprite) {aspect-ratio:192/154;}
+.exploration-avatar .scene-companion:has(.nova-sprite)>img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
+.exploration-cell--destination {outline:2px solid #ffe19a;outline-offset:-3px;background:#ffe19a18;}
+.exploration-destination-mark {font-size:.7rem;display:block;}
+.exploration-waypoint {position:relative;z-index:3;overflow-wrap:anywhere;line-height:1.15;}
 .exploration-direction { display: grid; grid-template-columns: repeat(4, minmax(56px,1fr)); gap: 8px; }
 .exploration-direction button {
   min-width: 56px; min-height: 56px; border: 1px solid #67e8f9; border-radius: 12px;
@@ -47,8 +53,23 @@
   .exploration-waypoint { padding: 6px; font-size: .86rem; }
   .exploration-controls { align-items: stretch; }
 }
-@media (prefers-reduced-motion: reduce) { .exploration-avatar { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .exploration-avatar { transition: none !important; } }
 .exploration-choice small { display:block; font-size:.78rem; color:#d5e0ed; font-weight:400; }
 .exploration-amulet-glow { position:absolute; pointer-events:none; left:16.666%; top:25%; transform:translate(-50%,-50%); width:clamp(72px,16vw,144px); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle,#e8d29499,transparent 70%); display:grid; place-items:center; }
 .exploration-amulet-glow svg { width:64%; height:64%; }
 @media (max-width:350px) { .exploration-direction {grid-template-columns:repeat(4,minmax(44px,1fr));gap:5px}.exploration-direction button{min-width:44px}.exploration-waypoint{font-size:.77rem} }
+
+@media(max-width:520px){
+ .exploration-avatar {width:70px;}
+ .exploration-avatar .scene-companion img {max-height:80px;}
+ .exploration-map {min-height:320px;}
+}
+
+/* Let the game grid shrink to the available viewport, not its children's intrinsic width. */
+.play-main:has(.exploration-preview) {grid-template-columns:minmax(0,1fr);}
+.exploration-preview,.exploration-scene,.exploration-map,.exploration-controls,.exploration-choices {min-width:0;max-width:100%;}
+.exploration-controls > .button,.exploration-choice {min-width:0;max-width:100%;overflow-wrap:anywhere;}
+.exploration-direction {grid-template-columns:repeat(4,minmax(44px,1fr));width:min(100%,248px);min-width:0;}
+.exploration-direction button {min-width:44px;min-height:44px;}
+.exploration-waypoint {min-width:44px;}
+@media(max-width:520px){.exploration-preview{width:100%;margin-top:12px}.exploration-controls,.exploration-choices{gap:8px}.exploration-choice{padding:8px 12px}.exploration-controls>.button{padding:10px 12px}.exploration-direction{gap:5px}}

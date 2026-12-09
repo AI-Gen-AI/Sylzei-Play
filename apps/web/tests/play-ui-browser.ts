@@ -202,11 +202,14 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/Explorar con Max o Nova/);
   await waitFor(()=>doc().querySelector('[data-exploration-companion="Max"]'),"Exploration did not load");
  }
+ async function reach(doc:()=>Document,name:string,target:string){
+  exactButton(doc(),target);
+  await waitFor(()=>doc().querySelector('[data-exploration-travel="ARRIVED"] [aria-label="'+name+' en '+target+'"]'),"Arrival not confirmed "+target);
+ }
  async function goToTarget(doc:()=>Document,name:string){
-  exactButton(doc(),"Sendero");await delay(60);
-  exactButton(doc(),name==="Max"?"Raíces":"Conductos");await delay(60);
-  exactButton(doc(),name==="Max"?"Núcleo":"Relé");await delay(60);
-  await waitFor(()=>doc().querySelector('[aria-label="'+name+' en '+(name==="Max"?"Núcleo":"Relé")+'"]'),"Target not reached");
+  await reach(doc,name,"Sendero");
+  await reach(doc,name,name==="Max"?"Raíces":"Conductos");
+  await reach(doc,name,name==="Max"?"Núcleo":"Relé");
  }
  await test("UX exploration: choose either companion, move only between connected points and enter the actual Max adventure",()=>withPlay(async(_,doc)=>{
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
@@ -248,6 +251,59 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().querySelector('[data-nova-node="N1"]'),"Nova story entrance missing");
   if(await db.evidenceRecords.count()||await db.characterProgress.count()||await db.competencyProgress.count())throw Error("Nova exploration granted learning");
   if((await db.narrativeProgress.get(["slot_1","adv.nova.ciudadela_relay"]))?.currentNodeId!=="N1")throw Error("Nova entrance not saved");
+ }));
+ await test("P1 caminos vivos: finite confirmed travel, cancellation, companion switch, reduced motion and no learning writes",()=>withPlay(async(frame,doc)=>{
+  await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
+  click(doc(),/Nueva travesía.*Espiral/i);
+  await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
+  await openExploration(doc);
+  const scene=()=>doc().querySelector<HTMLElement>(".exploration-scene")!;
+  const state=()=>doc().querySelector<HTMLElement>("[data-exploration-travel]")!;
+  const avatar=()=>doc().querySelector<HTMLElement>(".exploration-avatar")!;
+  const arrived=(name:string,place:string)=>doc().querySelector('[aria-label="'+name+' en '+place+'"]');
+  const snapshot=async()=>JSON.stringify([await db.characterProgress.toArray(),await db.narrativeProgress.toArray(),await db.evidenceRecords.toArray(),await db.variantLedger.toArray(),await db.pendingPresentations.toArray()]);
+  const before=await snapshot();
+  const maxImg=await waitFor(()=>{const img=avatar()?.querySelector("img");return img?.complete&&img.naturalWidth>0?img:null;},"Max body not loaded");
+  if(!maxImg.src.endsWith("max-explorer.png")||doc().defaultView!.getComputedStyle(maxImg).borderRadius!=="0px")throw Error("Max still portrait");
+  exactButton(doc(),"Sendero");
+  await waitFor(()=>state().dataset.explorationTravel==="TRAVELLING","No finite movement");
+  if(!arrived("Max","Entrada")||state().dataset.explorationDestination!=="1,1"||button(doc(),/Investigar núcleo/))throw Error("Movement granted arrival or interaction early");
+  click(doc(),/Cancelar desplazamiento/);
+  await waitFor(()=>state().dataset.explorationTravel==="CANCELLED","Cancel unavailable");
+  await delay(700);
+  if(!arrived("Max","Entrada")||state().dataset.explorationDestination)throw Error("Stale timer granted cancelled arrival");
+  exactButton(doc(),"Elegir a Nova");
+  await waitFor(()=>state().dataset.explorationCompanion==="Nova","Nova not selected");
+  await waitFor(()=>doc().querySelector('[data-nova-animation="idle"][data-nova-ready="true"]'),"Nova idle atlas not loaded");
+  exactButton(doc(),"Sendero");
+  await waitFor(()=>doc().querySelector('[data-nova-animation="walk"]'),"Nova did not walk");
+  await waitFor(()=>state().dataset.explorationTravel==="ARRIVED"&&arrived("Nova","Sendero"),"Nova did not arrive");
+  await waitFor(()=>doc().querySelector('[data-nova-animation="idle"]'),"Nova did not return to idle");
+  exactButton(doc(),"Conductos");
+  await waitFor(()=>state().dataset.explorationTravel==="TRAVELLING","No second movement");
+  exactButton(doc(),"Elegir a Max");
+  await delay(700);
+  if(!arrived("Max","Entrada")||state().dataset.explorationTravel!=="AT_REST")throw Error("Switch retained previous arrival");
+  scene().focus();scene().dispatchEvent(new (doc().defaultView as Window & typeof globalThis).KeyboardEvent("keydown",{key:"d",bubbles:true,cancelable:true}));
+  await waitFor(()=>state().dataset.explorationTravel==="ARRIVED"&&arrived("Max","Sendero"),"WASD did not move");
+  for(const width of [390,320]){
+   frame.width=String(width);await delay(120);
+   const area=doc().querySelector(".exploration-map")!.getBoundingClientRect();
+   const rect=avatar().getBoundingClientRect();
+   if(rect.left<area.left||rect.right>area.right||rect.top<area.top||rect.bottom>area.bottom)throw Error("Body clipped at "+width);
+   for(const b of doc().querySelectorAll<HTMLButtonElement>(".exploration-waypoint")){const r=b.getBoundingClientRect();if(r.height<43.5||r.width<43.5)throw Error("Waypoint too small");}
+   if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+2){const viewport=doc().documentElement.clientWidth;const offenders=Array.from(doc().querySelectorAll<HTMLElement>("body *")).filter(e=>e.getBoundingClientRect().right>viewport+2).slice(0,8).map(e=>[e.tagName,e.className,e.getBoundingClientRect().right]);throw Error("Exploration overflow "+width+": "+JSON.stringify(offenders));}
+   if(width===390)await captureScene(doc(),".exploration-scene","paths-max-mobile");
+  }
+  exactButton(doc(),"Elegir a Nova");
+  await mediaPreference(frame,true);
+  try{
+   await reach(doc,"Nova","Sendero");
+   const sprite=doc().querySelector<HTMLCanvasElement>("[data-nova-sprite]");
+   if(sprite?.dataset.novaReady!=="false"||doc().defaultView!.getComputedStyle(avatar()).transitionDuration!=="0s")throw Error("Reduced movement not static");
+   await captureScene(doc(),".exploration-scene","paths-nova-reduced");
+  }finally{await mediaPreference(frame,false);}
+  if(await snapshot()!==before)throw Error("Exploration mutated learning or narrative state");
  }));
  async function startNova(doc:()=>Document){
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
@@ -740,10 +796,10 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   assertCollection(doc(),guided?1:2,true);
   await openExploration(doc);
   const explorer=doc().querySelector('[data-exploration-companion="Max"]');
-  const expectedArt=guided?"/assets/characters/SYL-MAX-05.webp":"/assets/characters/SYL-MAX-06.webp";
+  const expectedArt=guided?"/assets/companions/max-explorer.png":"/assets/companions/max-apprentice.png";
   if(!explorer?.querySelector('.exploration-avatar img[src="'+expectedArt+'"]'))throw Error("Exploration ignored saved form");
   const before=JSON.stringify(await db.characterProgress.toArray());
-  exactButton(doc(),"Mirador");await delay(60);
+  await reach(doc,"Max","Mirador");
   click(doc(),/Usar Amuleto del Equilibrio/);
   await waitFor(()=>doc().querySelector('[data-amulet-active="true"]'),"Earned amulet did not activate");
   if(await db.evidenceRecords.count()!==4||JSON.stringify(await db.characterProgress.toArray())!==before)throw Error("Amulet granted learning");
@@ -761,7 +817,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await openCollection(doc);
   assertCollection(doc(),1,false);
   await openExploration(doc);
-  exactButton(doc(),"Mirador");await delay(60);
+  await reach(doc,"Max","Mirador");
   if(button(doc(),/Usar Amuleto del Equilibrio/)||doc().querySelector('[data-amulet-active="true"]'))throw Error("Other slot inherited amulet");
   if((await db.evidenceRecords.count())!==4)throw Error("Collection modified evidence");
  }
