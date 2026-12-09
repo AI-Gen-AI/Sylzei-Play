@@ -1,0 +1,21 @@
+.living-collection { display:grid; gap:22px; }
+.living-profile { display:grid; grid-template-columns:minmax(0, .85fr) minmax(0, 1.15fr); gap:22px; align-items:start; }
+.living-form { min-width:0; }
+.living-form h3 { margin:.75rem 0 .4rem; }
+.living-discoveries { min-width:0; display:grid; gap:10px; }
+.living-discoveries h3 { margin:8px 0 0; color:#f8e6ae; }
+.living-skill-status { padding:12px; background:#142c39; border:1px solid #6baca9; border-radius:12px; margin:0; }
+.living-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:8px; }
+.living-item { display:grid; gap:5px; background:#17263d; border:1px solid #66758a; border-radius:12px; padding:12px; }
+.living-item[data-unlocked="true"] { border-color:#79d6c6; background:#16343b; }
+.living-item span { font-size:.86rem; color:#e0e8f4; }
+.living-item p { font-size:.9rem; margin:0; }
+.living-rewards { display:grid; gap:12px; }
+.living-reward { display:flex; gap:18px; align-items:center; background:#14263c; padding:16px; border:1px solid #687c90; border-radius:16px; }
+.living-reward[data-earned="true"] { border-color:#ead49a; background:#183941; }
+.living-reward h3 { margin:0 0 8px; }
+.living-reward p { margin:10px 0; }
+.living-amulet { flex:0 0 clamp(80px,17vw,136px); aspect-ratio:1; }
+.living-reward[data-earned="false"] .living-amulet { opacity:.5; }
+.living-nova { display:grid; grid-template-columns:minmax(0,180px) minmax(0,1fr); align-items:center; gap:18px; }
+@media(max-width:680px) { .living-profile{grid-template-columns:1fr}.living-nova{grid-template-columns:minmax(0,120px) 1fr}.living-reward{gap:10px;padding:12px} }
