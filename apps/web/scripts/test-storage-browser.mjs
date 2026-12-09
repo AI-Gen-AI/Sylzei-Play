@@ -1,6 +1,6 @@
 import {createServer} from "vite";
 import {spawn} from "node:child_process";
-import {mkdtemp,readFile,rm} from "node:fs/promises";
+import {mkdtemp,readFile,rm,mkdir,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -54,6 +54,8 @@ try {
     setTimeout(()=>{if(pending.delete(id))reject(Error("CDP timeout: "+method));},4000).unref();
   });
   await call("Runtime.enable");
+  const evidenceDir=process.env.SYLZEI_EVIDENCE_DIR;
+  if(evidenceDir){await mkdir(evidenceDir,{recursive:true});await call("Emulation.setDeviceMetricsOverride",{width:1400,height:1100,deviceScaleFactor:1,mobile:false});}
   let result;
   for(let i=0;i<600;i++){
     // The test page requests a real pointer gesture for audible playback.
@@ -72,6 +74,25 @@ try {
       await call("Input.dispatchMouseEvent",{type:"mousePressed",button:"left",clickCount:1,...point});
       await call("Input.dispatchMouseEvent",{type:"mouseReleased",button:"left",clickCount:1,...point});
       await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.contentDocument?.querySelector("[data-test-user-gesture]")?.removeAttribute("data-test-user-gesture")'});
+    }
+    const capture=await call("Runtime.evaluate",{expression:`(() => {
+      const frame=document.querySelector("iframe"),target=frame?.contentDocument?.querySelector("[data-test-capture]");
+      if(!target)return null;
+      frame.setAttribute("data-test-frame-height",frame.height);
+      frame.height="1000";
+      frame.scrollIntoView({block:"center",inline:"start"});
+      target.scrollIntoView({block:"center",inline:"center"});
+      const f=frame.getBoundingClientRect(),r=target.getBoundingClientRect();
+      return {name:target.getAttribute("data-test-capture"),clip:{x:f.left+frame.clientLeft+r.left+window.scrollX,y:f.top+frame.clientTop+r.top+window.scrollY,width:r.width,height:r.height,scale:1}};
+    })()`,returnByValue:true});
+    const scene=capture.result?.value;
+    if(scene){
+      if(evidenceDir&&/^[a-z-]+$/.test(scene.name)){
+        const shot=await call("Page.captureScreenshot",{format:"webp",quality:82,clip:scene.clip,captureBeyondViewport:true});
+        await writeFile(join(evidenceDir,scene.name+".webp"),Buffer.from(shot.data,"base64"));
+        console.log("CAPTURE "+scene.name);
+      }
+      await call("Runtime.evaluate",{expression:`(() => {const f=document.querySelector("iframe");if(!f)return;f.height=f.getAttribute("data-test-frame-height")??"768";f.removeAttribute("data-test-frame-height");f.contentDocument?.querySelector("[data-test-capture]")?.removeAttribute("data-test-capture");})()`});
     }
     const reply=await call("Runtime.evaluate",{expression:"JSON.stringify(window.__sylzeiStorageTests ?? null)",returnByValue:true});
     result=JSON.parse(reply.result?.value??"null");

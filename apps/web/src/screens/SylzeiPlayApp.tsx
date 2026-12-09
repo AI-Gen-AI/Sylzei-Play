@@ -1,8 +1,9 @@
 import React, { useRef, useState } from "react";
-import type { CausalDagParams, SaveSlot, SlotId } from "@sylzei/content-schemas";
+import type { SaveSlot, SlotId } from "@sylzei/content-schemas";
 import { MaxStoryScreen } from "./MaxStoryScreen.js";
 import { ExplorationScreen } from "./ExplorationScreen.js";
 import { CausalRelayCanvas } from "../mechanics/CausalRelayCanvas.js";
+import { NOVA_RELAY_PARAMS } from "../content/nova-adventure.js";
 import { ImmersiveBackdrop } from "../components/ImmersiveBackdrop.js";
 import { MisSylzeiCollection } from "../components/MisSylzeiCollection.js";
 import { ENVIRONMENT_ART } from "../content/media.js";
@@ -16,25 +17,6 @@ type ScreenId =
   | "UX_06_MAX_ADVENTURE"
   | "UX_10_NOVA_FIXTURE"
   | "UX_EXPLORATION";
-
-const SAMPLE_NOVA_DAG: CausalDagParams = {
-  mechanicType: "R2_CAUSAL_DAG",
-  nodes: [
-    { id: "stabilize_core", label: "Estabilizar núcleo" },
-    { id: "channel_a", label: "Abrir canal A" },
-    { id: "channel_b", label: "Abrir canal B" },
-    { id: "calibrate_emitter", label: "Calibrar emisor" },
-  ],
-  edges: [
-    { fromPrecondition: "stabilize_core", toStep: "channel_a" },
-    { fromPrecondition: "stabilize_core", toStep: "channel_b" },
-    { fromPrecondition: "channel_a", toStep: "calibrate_emitter" },
-    { fromPrecondition: "channel_b", toStep: "calibrate_emitter" },
-  ],
-  requiredTargetSteps: ["stabilize_core", "channel_a", "channel_b", "calibrate_emitter"],
-  forbiddenSteps: [],
-  conceptualHintText: "Nova: Ningún canal puede abrirse antes de estabilizar el núcleo.",
-};
 
 const SLOT_IDS = ["slot_1", "slot_2", "slot_3"] as const;
 const SLOT_EMBLEMS = ["SPIRAL", "COMET", "CRYSTAL"] as const;
@@ -292,7 +274,7 @@ export const SylzeiPlayApp: React.FC = () => {
           <ImmersiveBackdrop src={ENVIRONMENT_ART.ciudadela} />
           <div className="immersive-content play-stage__content">
             <h1 id="nova-title" className="play-heading">Relé de Nova</h1>
-            <CausalRelayCanvas params={SAMPLE_NOVA_DAG} />
+            <CausalRelayCanvas params={NOVA_RELAY_PARAMS} />
           </div>
         </section>
       )}

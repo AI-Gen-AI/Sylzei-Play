@@ -3,7 +3,7 @@ import type {SaveSlot} from "@sylzei/content-schemas";
 import type {PlayerMechanicResponse} from "@sylzei/core";
 import {ImmersiveBackdrop} from "../components/ImmersiveBackdrop.js";
 import {ENVIRONMENT_ART} from "../content/media.js";
-import {MaxStoryBoard} from "../mechanics/MaxStoryBoard.js";
+import {MaxStoryBoard,MaxRestoredCore} from "../mechanics/MaxStoryBoard.js";
 import {IllustratedStoryScene} from "../media/IllustratedStoryScene.js";
 import {ChallengeAudio} from "../media/ChallengeAudio.js";
 import {confirmMaxPresentation} from "../storage/db.js";
@@ -51,6 +51,7 @@ export function MaxStoryScreen({save,onBack}:{save:SaveSlot;onBack:()=>void}){
  const formLabel=displayTier===2?"Aprendiz":"Explorador";
  const step=s.narrative.currentNodeId;
  const title=node?.nodeKind==="CHALLENGE_STAGE"?v?.title:node?.title;
+ const repaired=c.bundle.variants.find(x=>x.id===c.bundle.storyRoute.N4[0]);
  function update(snapshot:MaxStorySnapshot){setJourney({content:c,snapshot});}
  async function assistance(level:"A1"|"A2"){
   if(!v)return;
@@ -81,10 +82,10 @@ export function MaxStoryScreen({save,onBack}:{save:SaveSlot;onBack:()=>void}){
  <p className="eyebrow">Aventura de Max · Logizei · Alpha interna</p>
  <h1 id="max-story-title" className="play-heading">{c.bundle.adventure.title}</h1>
  <div className="story-trail" aria-label="Etapas de la aventura">{["N1","N2","N3","N4","N5"].map((id,i)=><span key={id} aria-current={id===step?"step":undefined}>{i+1}. {["Descubrir","Investigar","Construir","Reparar","Restaurar"][i]}</span>)}</div>
- <div className="story-character">
+ {step!=="N4"&&<div className="story-character">
   <img src={form.assetPath} alt={"Max, "+formLabel}/>
   <div><h2>Max · {formLabel}</h2><p>{step==="N1"?"Hay una parte del puente que no se ilumina. ¿Me ayudas a investigar?":step==="N2"?"Examinemos los sellos: un reflejo conserva la distancia al eje.":step==="N3"?"Construyamos las parejas que faltan.":step==="N4"?"El resonador necesita que retiremos una pieza discordante y reparemos el circuito.":"¡La pasarela vuelve a brillar!"}</p></div>
- </div>
+ </div>}
  {error&&<p className="feedback" role="alert">{error}</p>}
  {feedback&&<p className="feedback feedback--primary" role="status">{feedback}</p>}
  {busy&&<p role="status">Guardando…</p>}
@@ -107,6 +108,7 @@ export function MaxStoryScreen({save,onBack}:{save:SaveSlot;onBack:()=>void}){
  {guided&&<p>Práctica guiada: la ayuda se ha guardado. Puedes resolver este reto y continuar la historia.</p>}
  </div>}
  {node?.nodeKind==="CLOSURE_STAGE"&&<>
+ {repaired?.mechanic.mechanicType==="R1_AXIAL_SYMMETRY"&&<MaxRestoredCore params={repaired.mechanic} solution={c.bundle.solutions[repaired.id]??[]} companionArt={form.assetPath}/>}
  <IllustratedStoryScene key="closure" videoSrc="/assets/media/max-closure-v1.mp4"
     captionsSrc="/assets/media/max-closure-v1.es.vtt" posterSrc={ENVIRONMENT_ART.llanuras}
     description="Llanuras de la Práctica" dialogue="¡Lo conseguimos! ¡Qué increíble!"
