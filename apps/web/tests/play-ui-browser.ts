@@ -89,6 +89,38 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(doc().querySelector(".play-stage--hub"))throw Error("Entered the hub after failed save");
   if(await db.saveSlots.get("slot_1"))throw Error("Failed save left a slot");
  }));
+ async function openCollection(doc:()=>Document){
+  click(doc(),/^Nexo del Saber$/);
+  await waitFor(()=>button(doc(),/Mis Sylzei.*Formas/i),"Collection station missing");
+  click(doc(),/Mis Sylzei.*Formas/i);
+  await waitFor(()=>doc().querySelector('[data-current-form-tier]'),"No live character form");
+ }
+ function assertCollection(doc:Document,tier:number,earned:boolean,pending=false){
+  const max=doc.querySelector('[data-current-form-tier="'+tier+'"]');
+  if(!max)throw Error("Wrong current form");
+  const path=tier===2?"/assets/characters/SYL-MAX-06.webp":"/assets/characters/SYL-MAX-05.webp";
+  if(!max.querySelector('img[src="'+path+'"]'))throw Error("Wrong form art");
+  const check=(id:string,kind:string,unlocked:boolean)=>{
+   const el=max.querySelector('[data-'+kind+'-id="'+id+'"]');
+   if(!el||el.getAttribute("data-unlocked")!==String(unlocked))throw Error("Wrong state "+id);
+  };
+  check("cap.max.axis_sight_basic","capability",true);
+  check("cap.max.composite_pattern_reveal","capability",tier===2);
+  check("manif.max.axial_balance","manifestation",tier===2);
+  for(const id of ["op_add","op_sub","op_mul","op_div"])check("manif.max."+id,"manifestation",false);
+  if(Boolean(doc.querySelector('[data-reward-id="reward.max.equilibrium"][data-earned="true"]'))!==earned)throw Error("Wrong amulet ownership");
+  if(doc.querySelectorAll('[data-reward-id="reward.max.equilibrium"][data-earned="true"]').length>1)throw Error("Duplicate amulet");
+  if(Boolean(doc.querySelector('[data-evolution-pending="true"]'))!==pending)throw Error("Wrong pending evolution display");
+ }
+ await test("UX 3.3.4: fresh slot shows only Explorer, innate capability, latent symbols and no reward; read-only",()=>withPlay(async(_,doc)=>{
+  click(doc(),/Entrar al Nexo/);
+  await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
+  click(doc(),/Nueva travesía.*Espiral/i);
+  await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
+  await openCollection(doc);
+  assertCollection(doc(),1,false);
+  if(await db.characterProgress.count()||await db.competencyProgress.count()||await db.narrativeProgress.count()||await db.evidenceRecords.count())throw Error("Collection reading granted progress");
+ }));
  async function startMax(doc:()=>Document,existing=false){
   click(doc(),/Entrar al Nexo/);
   const choice=existing?/Continuar.*Espiral/i:/Nueva travesía.*Espiral/i;
@@ -147,6 +179,10 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await place(doc,"Anclaje","izquierda",4,1);
   click(doc(),/Comprobar equilibrio/);
   await waitNode(doc,"N5");
+  await openCollection(doc);
+  assertCollection(doc(),guided?1:2,false,!guided);
+  click(doc(),/Continuar aventura de Max/);
+  await waitNode(doc,"N5");
   click(doc(),/Finalizar aventura/);
   await waitFor(()=>doc().querySelector('[data-story-completed="true"]'),"Closure missing");
   const saved=await db.narrativeProgress.get(["slot_1","adv.max.symmetry_core"]);
@@ -157,12 +193,43 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(evidence.length!==4)throw Error("Wrong evidence count: "+evidence.length);
   if(guided&&evidence.some(e=>e.evidenceRole!=="PRACTICE"))throw Error("Guided credited as mastery");
   if(!guided){
+   await openCollection(doc);
+   assertCollection(doc(),2,true,true);
+   const beforePresentation=await db.pendingPresentations.toArray();
+   if(beforePresentation.length!==1||beforePresentation[0]!.status!=="PENDING")throw Error("Collection prematurely acknowledged evolution");
+   frame.contentWindow!.location.reload();
+   await waitFor(()=>button(doc(),/Entrar al Nexo/),"Reload missing entry");
+   click(doc(),/Entrar al Nexo/);
+   await waitFor(()=>button(doc(),/Continuar.*Espiral/i),"Saved slot missing");
+   click(doc(),/Continuar.*Espiral/i);
+   await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
+   await openCollection(doc);
+   assertCollection(doc(),2,true,true);
+   click(doc(),/Continuar aventura de Max/);
+   await waitNode(doc,"N5");
    await waitFor(()=>button(doc(),/Continuar con Max Aprendiz/),"Missing evolution presentation");
    click(doc(),/Continuar con Max Aprendiz/);
    await waitFor(()=>doc().body.textContent?.includes("Max · Aprendiz"),"New form not visible");
    const p=await db.pendingPresentations.toArray();
    if(p.length!==1||p[0]!.status!=="PRESENTED")throw Error("Evolution not acknowledged");
   }
+  await openCollection(doc);
+  assertCollection(doc(),guided?1:2,true);
+  frame.contentWindow!.location.reload();
+  await waitFor(()=>button(doc(),/Entrar al Nexo/),"Reload missing entry");
+  click(doc(),/Entrar al Nexo/);
+  await waitFor(()=>button(doc(),/Continuar.*Espiral/i),"Saved slot missing");
+  click(doc(),/Continuar.*Espiral/i);
+  await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
+  await openCollection(doc);
+  assertCollection(doc(),guided?1:2,true);
+  click(doc(),/Cambiar partida/);
+  await waitFor(()=>button(doc(),/Nueva travesía.*Cometa/i),"Other slot missing");
+  click(doc(),/Nueva travesía.*Cometa/i);
+  await waitFor(()=>doc().querySelector(".play-stage--hub"),"Other hub missing");
+  await openCollection(doc);
+  assertCollection(doc(),1,false);
+  if((await db.evidenceRecords.count())!==4)throw Error("Collection modified evidence");
  }
  await test("UX N1-N5: autonomous complete journey, reload at second construction and acknowledge evolution",()=>withPlay((frame,doc)=>story(frame,doc,false)));
  await test("UX N1-N5: guided complete journey keeps Max Explorer",()=>withPlay((frame,doc)=>story(frame,doc,true)));

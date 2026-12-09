@@ -69,5 +69,5 @@ try {
   ws?.close();
   if(chrome&&chrome.exitCode===null){chrome.kill("SIGTERM");await Promise.race([once(chrome,"exit"),sleep(3000)]);}
   await server?.close();
-  await rm(profile,{recursive:true,force:true});
+  await rm(profile,{recursive:true,force:true,maxRetries:8,retryDelay:200});
 }

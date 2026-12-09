@@ -247,7 +247,7 @@ export const SylzeiPlayApp: React.FC = () => {
               <StationButton
                 label="Estación II · Mis Sylzei"
                 title="Mis Sylzei (Formas, Capacidades y Manifestaciones)"
-                description="Revisa las formas de Max y Nova. Ver una forma no concede progreso."
+                description="Descubre las capacidades, la forma actual y los recuerdos de tu partida."
                 onSelect={() => setScreen("UX_04_MIS_SYLZEI")}
               />
               <StationButton
@@ -264,8 +264,10 @@ export const SylzeiPlayApp: React.FC = () => {
         </section>
       )}
 
-      {screen === "UX_04_MIS_SYLZEI" && (
-        <MisSylzeiCollection onBackToHub={() => setScreen("UX_03_NEXO_HUB")} />
+      {screen === "UX_04_MIS_SYLZEI" && activeSave && (
+        <MisSylzeiCollection key={activeSave.slotId} slotId={activeSave.slotId}
+          onBackToHub={() => setScreen("UX_03_NEXO_HUB")}
+          onOpenMax={() => setScreen("UX_06_MAX_ADVENTURE")} />
       )}
 
       {screen === "UX_06_MAX_ADVENTURE" && activeSave && (
