@@ -3,6 +3,7 @@ import type {AxialSymmetryParams,GridPiece,GridPieceKind,PieceOrientation} from 
 import type {PlayerMechanicResponse} from "@sylzei/core";
 import {ENVIRONMENT_ART} from "../content/media.js";
 import {CorePieceArt} from "./SceneObjects.js";
+import {SceneCompanion,type CompanionState} from "./SceneCompanion.js";
 
 type Discordant = {sealId:string;x:number;y:number};
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
  guided:boolean;
  busy:boolean;
  companionArt:string;
+ companionBody:string;
  onSubmit:(response:PlayerMechanicResponse)=>void;
  onDraftChange:(dirty:boolean)=>void;
 };
@@ -43,31 +45,39 @@ function Axis({m}:{m:AxialSymmetryParams}){
  <line {...line} stroke="#fde68a" strokeWidth=".055" strokeDasharray=".17 .10"/>
  </svg>;
 }
-type WorldMarker={art:string;x:number;y:number};
+type WorldMarker={art:string;x:number;y:number;state:CompanionState};
 function Grid({m,placed,guide,children,world,marker}:{m:AxialSymmetryParams;placed:GridPiece[];guide:GridPiece[];children:(x:number,y:number,locked:GridPiece|undefined,p:GridPiece|undefined,g:GridPiece|undefined)=>React.ReactNode;world?:"repair"|"restored";marker?:WorldMarker}){
- return <div className={"story-grid-wrap"+(world?" core-world":"")} data-max-world={world} data-max-world-restored={world==="restored"?true:undefined}>
- <div className="story-grid" style={{gridTemplateColumns:`repeat(${m.gridWidth},minmax(0,1fr))`,
- ...(world?{backgroundImage:"linear-gradient(180deg,#0b203746,#09202ab5),url("+ENVIRONMENT_ART.campoEnsayos+")"}:{})}}>
+ return <div className={"story-grid-wrap"+(world?" core-world":"")} data-max-world={world} data-max-world-restored={world==="restored"?true:undefined}
+ style={world?{backgroundImage:"linear-gradient(180deg,#0b203746,#09202ab5),url("+ENVIRONMENT_ART.campoEnsayos+")"}:undefined}>
+ <div className={world?"core-world-grid-scroll":"story-grid-static"}>
+ <div className="story-grid" style={{gridTemplateColumns:`repeat(${m.gridWidth},minmax(0,1fr))`}}>
  {Array.from({length:m.gridHeight*m.gridWidth},(_,i)=>{
  const x=i%m.gridWidth,y=Math.floor(i/m.gridWidth);
  return children(x,y,m.lockedReferencePieces.find(p=>p.x===x&&p.y===y),placed.find(p=>p.x===x&&p.y===y),guide.find(p=>p.x===x&&p.y===y));
  })}
  <Axis m={m}/>
- {marker&&<div className="core-world-companion" data-max-world-position={marker.x+","+marker.y}
-  style={{left:(marker.x+.5)*100/m.gridWidth+"%",top:(marker.y+.5)*100/m.gridHeight+"%"}}
-  aria-label={"Max junto a la casilla "+(marker.x+1)+","+(marker.y+1)}><img src={marker.art} alt="Max · referencia provisional"/></div>}
- </div></div>;
+ </div>
+ </div>
+ {marker&&<div className="core-world-path" aria-label="Sendero de Max junto al núcleo">
+  <span className="core-world-location">Max · {world==="restored"?"núcleo restaurado":"columna "+(marker.x+1)+", fila "+(marker.y+1)}</span>
+  <div className="core-world-companion" data-max-world-position={marker.x+","+marker.y}
+   style={{left:`clamp(54px,${(marker.x+.5)*100/m.gridWidth}%,calc(100% - 54px))`}}
+   aria-label={"Max junto a la casilla "+(marker.x+1)+","+(marker.y+1)}>
+   <SceneCompanion name="Max" art={marker.art} state={marker.state}/>
+  </div>
+ </div>}
+ </div>;
 }
 export function MaxRestoredCore({params,solution,companionArt}:{params:AxialSymmetryParams;solution:GridPiece[];companionArt:string}){
  return <section className="core-restoration" aria-label="Núcleo restaurado">
   <h3>¡El núcleo recupera el equilibrio!</h3>
-  <Grid m={params} placed={solution} guide={[]} world="restored" marker={{art:companionArt,x:params.gridWidth-1,y:params.gridHeight-1}}>
+  <Grid m={params} placed={solution} guide={[]} world="restored" marker={{art:companionArt,x:params.gridWidth-1,y:params.gridHeight-1,state:"result"}}>
   {(x,y,locked,p)=>{const piece=locked??p;return <span key={x+":"+y} className={"story-cell"+(locked?" story-cell--locked":"")} aria-label={piece?description(piece):undefined}>{piece&&<CorePieceArt piece={piece}/>}</span>;}}
   </Grid>
   <p>Las parejas reflejadas vuelven a formar un patrón equilibrado. El núcleo vuelve a brillar.</p>
  </section>;
 }
-export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt,onSubmit,onDraftChange}:Props){
+export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt,companionBody,onSubmit,onDraftChange}:Props){
  const [placed,setPlaced]=useState<GridPiece[]>(()=>m.preplacedMutablePieces);
  const [history,setHistory]=useState<GridPiece[][]>([]);
  const [kind,setKind]=useState<GridPieceKind>("CRYSTAL_CYAN");
@@ -77,6 +87,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
  const [position,setPosition]=useState({x:0,y:0});
  const [selectedCell,setSelectedCell]=useState<{x:number;y:number}|null>(null);
  const [moving,setMoving]=useState(false);
+ const [bodyState,setBodyState]=useState<CompanionState>("idle");
  const diag=m.subMode==="DIAGNOSTIC_MULTI_SEAL";
  const world=m.subMode==="RESONATOR_EQUILIBRIUM";
  const pieceKey=(p:GridPiece)=>[p.x,p.y,p.kind,p.orientationDeg].join(":");
@@ -98,7 +109,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
  const previewPiece=selectedPiece??{x:0,y:0,kind,orientationDeg:orientation};
  const rotated=(o:PieceOrientation):PieceOrientation=>orientations[(orientations.findIndex(a=>a.id===o)+1)%orientations.length]!.id;
  function changeWorld(next:GridPiece[]){
-  setHistory(h=>[...h,placed]);setPlaced(next);
+  setHistory(h=>[...h,placed]);setPlaced(next);setBodyState("interacting");
  }
  function chooseKind(id:GridPieceKind){setKind(id);setSelectedCell(null);setMoving(false);}
  function cancelSelection(){setSelectedCell(null);setMoving(false);}
@@ -118,7 +129,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
    setSelectedCell({x,y});setPosition({x,y});setMoving(false);return;
   }
   setPosition({x,y});
-  if(target){setSelectedCell({x,y});return;}
+  if(target){setSelectedCell({x,y});setBodyState("approach");return;}
   if(selectedPiece)return;
   changeWorld([...placed,{x,y,kind,orientationDeg:orientation}]);
  }
@@ -128,7 +139,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
  }
  function undoWorld(){
   if(!history.length||busy)return;
-  setPlaced(history.at(-1)!);setHistory(h=>h.slice(0,-1));cancelSelection();
+  setPlaced(history.at(-1)!);setHistory(h=>h.slice(0,-1));cancelSelection();setBodyState("interacting");
  }
  function marker(x:number,y:number){return position.x===x&&position.y===y?" story-cell--max":"";}
  function token(x:number,y:number){return !world&&position.x===x&&position.y===y?<span className="story-max-token" aria-hidden="true">M</span>:null;}
@@ -181,7 +192,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
  </div>:<div className="story-tools" role="group" aria-label="Orientación">{orientations.map(o=><button type="button" key={o.id} aria-label={"Orientación "+o.label} aria-pressed={orientation===o.id} disabled={busy} onClick={()=>setOrientation(o.id)}>{o.arrow} {o.label}</button>)}</div>}
  {!world&&companionControls}
  <p className="story-instruction" aria-live="polite">{!world?"Elige una pieza y su dirección. Toca una casilla para colocarla o retirar la pieza existente.":moving?"Toca una casilla libre para mover la pieza, o cancela.":selectedPiece?"Pieza seleccionada. Puedes girarla, moverla o retirarla.": "Elige un fragmento, gíralo y toca una casilla libre. Toca una pieza del núcleo para seleccionarla."}</p>
- <Grid m={m} placed={placed} guide={guided?solution:[]} world={world?"repair":undefined} marker={world?{art:companionArt,...position}:undefined}>{(x,y,locked,p,g)=>
+ <Grid m={m} placed={placed} guide={guided?solution:[]} world={world?"repair":undefined} marker={world?{art:companionBody,...position,state:busy?"working":bodyState}:undefined}>{(x,y,locked,p,g)=>
  locked?<span key={x+":"+y} className={"story-cell story-cell--locked"+marker(x,y)} aria-label={description(locked)+", fija, "+x+","+y}>{pieceArt(locked)}{token(x,y)}</span>:
  <button key={x+":"+y} type="button" className={"story-cell"+(g?" story-cell--guide":"")+marker(x,y)+(world&&selectedCell?.x===x&&selectedCell?.y===y?" story-cell--selected":"")}
  aria-label={(world?"Casilla ":"Colocar o retirar pieza ")+x+","+y} aria-description={p?description(p):"Casilla libre"}

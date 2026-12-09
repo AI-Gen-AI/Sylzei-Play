@@ -4,6 +4,7 @@ import type {PlayerMechanicResponse} from "@sylzei/core";
 import {ImmersiveBackdrop} from "../components/ImmersiveBackdrop.js";
 import {ENVIRONMENT_ART} from "../content/media.js";
 import {MaxStoryBoard,MaxRestoredCore} from "../mechanics/MaxStoryBoard.js";
+import {maxSceneBody} from "../mechanics/SceneCompanion.js";
 import {IllustratedStoryScene} from "../media/IllustratedStoryScene.js";
 import {ChallengeAudio} from "../media/ChallengeAudio.js";
 import {confirmMaxPresentation} from "../storage/db.js";
@@ -104,13 +105,13 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange}:{save:
  <ChallengeAudio muted={save.audioMuted} successCount={successCount}/>
  <p>{v.promptText}</p>
  {step==="N3"&&<p>Configuración {c.bundle.storyRoute.N3.indexOf(v.id)+1} de 2</p>}
- <MaxStoryBoard key={v.id} params={v.mechanic} boards={c.bundle.diagnosticBoards[v.id]??[]} solution={c.bundle.solutions[v.id]??[]} guided={guided} busy={busy} companionArt={form.assetPath} onSubmit={submit} onDraftChange={onDraftChange}/>
+ <MaxStoryBoard key={v.id} params={v.mechanic} boards={c.bundle.diagnosticBoards[v.id]??[]} solution={c.bundle.solutions[v.id]??[]} guided={guided} busy={busy} companionArt={form.assetPath} companionBody={maxSceneBody(displayTier)} onSubmit={submit} onDraftChange={onDraftChange}/>
  <div className="story-tools"><button type="button" disabled={busy} onClick={()=>void assistance("A1")}>Pista de Max</button>
  <button type="button" disabled={busy} onClick={()=>void assistance("A2")}>Mostrar guía de Max</button></div>
  {guided&&<p>Práctica guiada: la ayuda se ha guardado. Puedes resolver este reto y continuar la historia.</p>}
  </div>}
  {node?.nodeKind==="CLOSURE_STAGE"&&<>
- {repaired?.mechanic.mechanicType==="R1_AXIAL_SYMMETRY"&&<MaxRestoredCore params={repaired.mechanic} solution={c.bundle.solutions[repaired.id]??[]} companionArt={form.assetPath}/>}
+ {repaired?.mechanic.mechanicType==="R1_AXIAL_SYMMETRY"&&<MaxRestoredCore params={repaired.mechanic} solution={c.bundle.solutions[repaired.id]??[]} companionArt={maxSceneBody(displayTier)}/>}
  <IllustratedStoryScene key="closure" videoSrc="/assets/media/max-closure-v1.mp4"
     captionsSrc="/assets/media/max-closure-v1.es.vtt" posterSrc={ENVIRONMENT_ART.llanuras}
     description="Llanuras de la Práctica" dialogue="¡Lo conseguimos! ¡Qué increíble!"

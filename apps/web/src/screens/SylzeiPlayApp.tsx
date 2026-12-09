@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import type { SaveSlot, SlotId } from "@sylzei/content-schemas";
+import { SaveSlotSchema, type SaveSlot, type SlotId } from "@sylzei/content-schemas";
+import { WorldMapScreen } from "./WorldMapScreen.js";
 import { MaxStoryScreen } from "./MaxStoryScreen.js";
 import { ExplorationScreen } from "./ExplorationScreen.js";
 import { NovaStoryScreen } from "./NovaStoryScreen.js";
@@ -9,7 +10,6 @@ import { ENVIRONMENT_ART } from "../content/media.js";
 import { activateSlot, db, requestPersistentStorage } from "../storage/db.js";
 
 type ScreenId =
-  | "UX_01_ENTRY"
   | "UX_02_SLOTS"
   | "UX_03_NEXO_HUB"
   | "UX_04_MIS_SYLZEI"
@@ -24,33 +24,36 @@ const EMBLEM_NAMES: Record<SaveSlot["emblemId"], string> = {
   STAR: "Estrella", LEAF: "Hoja", FEATHER: "Pluma",
 };
 
-interface StationButtonProps {
-  label: string;
-  title: string;
-  description: string;
-  onSelect: () => void;
-}
-
-const StationButton: React.FC<StationButtonProps> = ({ label, title, description, onSelect }) => (
-  <button type="button" className="station-card" onClick={onSelect}>
-    <span className="station-card__label">{label}</span>
-    <span className="station-card__title">{title}</span>
-    <span className="station-card__text">{description}</span>
-  </button>
-);
+const LAST_SLOT_KEY="sylzei.play.lastSlot.v1";
+function readLastSlot():string|null {try{return localStorage.getItem(LAST_SLOT_KEY);}catch{return null;}}
+function rememberSlot(slotId:SlotId){try{localStorage.setItem(LAST_SLOT_KEY,slotId);}catch{/* explicit picker remains available */}}
 
 export const SylzeiPlayApp: React.FC = () => {
-  const [screen, setScreen] = useState<ScreenId>("UX_01_ENTRY");
+  const [screen, setScreen] = useState<ScreenId>("UX_02_SLOTS");
   const [activeSave, setActiveSave] = useState<SaveSlot | null>(null);
   const [savedSlots, setSavedSlots] = useState<SaveSlot[]>([]);
   const [slotsLoaded, setSlotsLoaded] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const busyRef = useRef(false);
+  const initialRead = useRef(true);
   const [storageError, setStorageError] = useState("");
   const [storageNotice, setStorageNotice] = useState("");
+  const [settingsOpen,setSettingsOpen]=useState(false);
   const [maxDraftDirty,setMaxDraftDirty]=useState(false);
   const [adventureSaving,setAdventureSaving]=useState(false);
   const [pendingLeave,setPendingLeave]=useState<"hub"|"slots"|null>(null);
+  const leaveDialog=useRef<HTMLDialogElement>(null);
+  const leaveTrigger=useRef<HTMLButtonElement|null>(null);
+  useEffect(()=>{
+    const dialog=leaveDialog.current;
+    if(pendingLeave&&dialog){
+      if(!dialog.open)dialog.showModal();
+      return()=>{if(dialog.open)dialog.close();};
+    }
+    const trigger=leaveTrigger.current;
+    leaveTrigger.current=null;
+    if(trigger?.isConnected&&!trigger.disabled)trigger.focus();
+  },[pendingLeave]);
   useEffect(()=>{
     if(screen!=="UX_06_MAX_ADVENTURE"||!maxDraftDirty)return;
     const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};
@@ -58,37 +61,51 @@ export const SylzeiPlayApp: React.FC = () => {
     return()=>window.removeEventListener("beforeunload",warn);
   },[screen,maxDraftDirty]);
 
+  useEffect(()=>{
+    // /jugar is already an explicit entry route. Do not ask to enter twice.
+    void openSlots(true);
+  },[]);
+
   function leave(target:"hub"|"slots"){
     if(busy||adventureSaving)return;
-    setPendingLeave(null);setMaxDraftDirty(false);
+    leaveTrigger.current=null;setPendingLeave(null);setMaxDraftDirty(false);setSettingsOpen(false);
     if(target==="slots")void openSlots();
     else setScreen("UX_03_NEXO_HUB");
   }
-  function requestLeave(target:"hub"|"slots"){
-    if(busy||adventureSaving)return;
-    if(screen==="UX_06_MAX_ADVENTURE"&&maxDraftDirty)setPendingLeave(target);
+  function requestLeave(target:"hub"|"slots",trigger?:HTMLButtonElement){
+    if(busy||adventureSaving||pendingLeave)return;
+    if(screen==="UX_06_MAX_ADVENTURE"&&maxDraftDirty){leaveTrigger.current=trigger??null;setPendingLeave(target);}
     else leave(target);
   }
 
-  async function openSlots(askPermission = false) {
+  async function openSlots(resumeLast = false) {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
-    setActiveSave(null);
+    setSettingsOpen(false);
     setSlotsLoaded(false);
     setStorageError("");
 
     setScreen("UX_02_SLOTS");
-    if (askPermission) {
-      void requestPersistentStorage().then(result => {
-        setStorageNotice(result === "GRANTED" ? "" :
-          "Las partidas se guardan en este navegador. El navegador podría borrar los datos si necesita espacio.");
-      });
-    }
+    initialRead.current=resumeLast;
     try {
-      setSavedSlots(await db.saveSlots.toArray());
+      const slots=(await db.saveSlots.toArray()).map(slot=>SaveSlotSchema.parse(slot));
+      setSavedSlots(slots);
       setSlotsLoaded(true);
+      const last=resumeLast?slots.find(slot=>slot.slotId===readLastSlot()):undefined;
+      if(last){
+        const resumed=await db.transaction("rw",db.saveSlots,async()=>{
+          const current=await db.saveSlots.get(last.slotId);
+          if(!current)return null;
+          const saved=SaveSlotSchema.parse({...current,lastActiveAtIso:new Date().toISOString()});
+          await db.saveSlots.put(saved);
+          return saved;
+        });
+        if(resumed){setActiveSave(resumed);setScreen("UX_03_NEXO_HUB");}
+        else setSavedSlots((await db.saveSlots.toArray()).map(slot=>SaveSlotSchema.parse(slot)));
+      }
     } catch {
+      setSlotsLoaded(false);
       setStorageError("No se pueden leer las partidas locales. Revisa el almacenamiento del navegador y vuelve a intentarlo.");
     } finally {
       busyRef.current = false;
@@ -101,9 +118,13 @@ export const SylzeiPlayApp: React.FC = () => {
     busyRef.current = true;
     setBusy(true);
     setStorageError("");
+    // Persistence permission is advisory, requested only on explicit selection.
+    void requestPersistentStorage().then(result=>setStorageNotice(result==="GRANTED"?"":"Las partidas se guardan en este navegador. El navegador podría borrar los datos si necesita espacio."));
     try {
       const saved = await activateSlot(slotId, emblemId, new Date().toISOString());
+      rememberSlot(saved.slotId);
       setActiveSave(saved);
+      setSettingsOpen(false);
       setScreen("UX_03_NEXO_HUB");
     } catch {
       setStorageError("No se ha podido guardar la partida. No se ha iniciado ninguna travesía. Inténtalo de nuevo.");
@@ -138,67 +159,57 @@ export const SylzeiPlayApp: React.FC = () => {
 
 
   return (
-    <main className={"play-main"+(screen==="UX_10_NOVA_FIXTURE"?" play-main--nova":"")}>
-      {screen !== "UX_01_ENTRY" && (
+    <main className={"play-main"+(screen==="UX_10_NOVA_FIXTURE"?" play-main--nova":screen==="UX_03_NEXO_HUB"?" play-main--world":"")}>
+      {
         <header className="play-bar">
           <p>
             <strong>Sylzei Play</strong> · Mi Universo Sylzei{activeSave ? " · " + EMBLEM_NAMES[activeSave.emblemId] : ""}
           </p>
           {activeSave && (
             <div className="play-actions">
-              <button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" onClick={() => requestLeave("hub")}>
-                Nexo del Saber
+              <button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" onClick={e => requestLeave("hub",e.currentTarget)}>
+                Mundo
               </button>
-              <button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" onClick={() => requestLeave("slots")}>
-                Cambiar partida
-              </button>
+              {screen!=="UX_02_SLOTS"&&<button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" aria-expanded={settingsOpen} aria-controls="world-settings" onClick={()=>setSettingsOpen(v=>!v)}>
+                Configuración
+              </button>}
             </div>
           )}
         </header>
-      )}
-      {pendingLeave&&<section className="feedback play-leave-confirm" role="alertdialog" aria-labelledby="leave-title" aria-describedby="leave-detail">
+      }
+      {settingsOpen&&activeSave&&screen!=="UX_02_SLOTS"&&<section className="world-settings" id="world-settings" data-settings-panel="" aria-label="Configuración de partida">
+        <p>Tu partida se guarda en este navegador. Cambiar de navegador o borrar sus datos puede eliminar el progreso local.</p>
+        <div className="play-actions">
+          <button type="button" className="button button--ghost" disabled={busy||adventureSaving} aria-pressed={activeSave.audioMuted} onClick={()=>void togglePreference("audioMuted")}>{activeSave.audioMuted?"Audio silenciado":"Audio activado"}</button>
+          <button type="button" className="button button--ghost" disabled={busy||adventureSaving} aria-pressed={activeSave.subtitlesEnabled} onClick={()=>void togglePreference("subtitlesEnabled")}>{activeSave.subtitlesEnabled?"Subtítulos activados":"Subtítulos desactivados"}</button>
+          <button type="button" className="button button--ghost" disabled={busy||adventureSaving} onClick={e=>requestLeave("slots",e.currentTarget)}>Cambiar partida</button>
+        </div>
+      </section>}
+      {storageNotice&&screen==="UX_03_NEXO_HUB"&&<p className="feedback" role="status">{storageNotice}</p>}
+      {storageError&&screen!=="UX_02_SLOTS"&&<p className="feedback" role="alert">{storageError}</p>}
+      {pendingLeave&&<dialog ref={leaveDialog} className="feedback play-leave-confirm" role="alertdialog" aria-modal="true" aria-labelledby="leave-title" aria-describedby="leave-detail"
+        onCancel={e=>{e.preventDefault();setPendingLeave(null);}}>
         <h2 id="leave-title">¿Salir del reto sin comprobar?</h2>
         <p id="leave-detail">Tu avance guardado se conserva. Si sales, perderás el montaje o la selección temporal de este reto y volverás al último punto guardado.</p>
         <div className="play-actions">
           <button type="button" autoFocus className="button button--primary" onClick={()=>setPendingLeave(null)}>Seguir con Max</button>
           <button type="button" disabled={adventureSaving} className="button button--ghost" onClick={()=>leave(pendingLeave)}>Salir sin comprobar</button>
         </div>
-      </section>}
-
-      {screen === "UX_01_ENTRY" && (
-        <section className="play-entry" aria-labelledby="play-entry-title">
-          <ImmersiveBackdrop src={ENVIRONMENT_ART.granArbol} variant="hero" priority />
-          <div className="immersive-content play-entry__content">
-            <p className="eyebrow">Sylzei Play</p>
-            <h1 id="play-entry-title" className="play-heading">
-              El Nexo del Saber
-            </h1>
-            <p className="play-entry__lede">
-              Aprender activa la energía; consolidar y demostrar conocimiento transforma al Sylzei.
-            </p>
-            <button
-              type="button"
-              className="button button--primary button--large"
-              onClick={() => void openSlots(true)}
-            >
-              Entrar al Nexo del Saber
-            </button>
-          </div>
-        </section>
-      )}
+      </dialog>}
 
       {screen === "UX_02_SLOTS" && (
         <section className="play-stage" aria-labelledby="slots-title">
           <ImmersiveBackdrop src={ENVIRONMENT_ART.llanuras} />
           <div className="immersive-content play-stage__content">
             <h1 id="slots-title" className="play-heading">
-              Elige tu emblema de travesía (3 partidas locales sin datos personales)
+              Elige tu partida
             </h1>
-            {storageNotice && <p className="feedback" role="status">{storageNotice}</p>}
+            <p>Tres partidas locales, sin datos personales. Elige una para comenzar o continuar.</p>
+            <p className="feedback" role="status">{storageNotice||"El progreso se guarda en este navegador. Conserva tus datos locales."}</p>
             {storageError && <p className="feedback" role="alert">{storageError}</p>}
             {busy && <p role="status">Abriendo las partidas locales…</p>}
             {!slotsLoaded && !busy && (
-              <button type="button" className="button button--primary" onClick={() => void openSlots()}>Reintentar</button>
+              <button type="button" className="button button--primary" onClick={() => void openSlots(initialRead.current)}>Reintentar</button>
             )}
             {slotsLoaded && (
               <div className="choice-grid">
@@ -223,61 +234,11 @@ export const SylzeiPlayApp: React.FC = () => {
         </section>
       )}
 
-      {screen === "UX_03_NEXO_HUB" && (
-        <section className="play-stage play-stage--hub" aria-labelledby="hub-title">
-          <ImmersiveBackdrop src={ENVIRONMENT_ART.nexo} />
-          <div className="immersive-content play-stage__content">
-            <p className="eyebrow">Mi Universo Sylzei</p>
-            <h1 id="hub-title" className="play-heading">
-              Nexo del Saber
-            </h1>
-            <p className="feedback">Vista previa interna: las partidas y preferencias se guardan localmente. La aventura de Max guarda el aprendizaje y el progreso. La aventura de Nova guarda el recorrido y las conexiones, sin acreditar aprendizaje todavía.</p>
-            {storageNotice && <p className="feedback" role="status">{storageNotice}</p>}
-            {storageError && <p className="feedback" role="alert">{storageError}</p>}
-            {activeSave && (
-              <div className="play-actions" aria-label="Preferencias de esta partida">
-                <button type="button" className="button button--ghost" disabled={busy} aria-pressed={activeSave.audioMuted} onClick={() => void togglePreference("audioMuted")}>
-                  {activeSave.audioMuted ? "Audio silenciado" : "Audio activado"}
-                </button>
-                <button type="button" className="button button--ghost" disabled={busy} aria-pressed={activeSave.subtitlesEnabled} onClick={() => void togglePreference("subtitlesEnabled")}>
-                  {activeSave.subtitlesEnabled ? "Subtítulos activados" : "Subtítulos desactivados"}
-                </button>
-              </div>
-            )}
-            <div className="station-grid">
-              <StationButton
-                label="Estación I · Aventuras"
-                title="Aventuras: Max y el Núcleo Latente de Simetría"
-                description="Completa la simetría del núcleo en el Campo de los Ensayos."
-                onSelect={() => {
-
-                                setScreen("UX_06_MAX_ADVENTURE");
-                }}
-              />
-              <StationButton
-                label="Estación II · Mis Sylzei"
-                title="Mis Sylzei (Formas, Capacidades y Manifestaciones)"
-                description="Descubre las capacidades, la forma actual y los recuerdos de tu partida."
-                onSelect={() => setScreen("UX_04_MIS_SYLZEI")}
-              />
-              <StationButton
-                label="Estación de exploración"
-                title="Explorar con Max o Nova"
-                description="Exploración libre, fuera de las aventuras individuales. Descubre accesos a los retos y utiliza tus recuerdos."
-                onSelect={() => setScreen("UX_EXPLORATION")}
-              />
-              <StationButton
-                label="Estación III · Relé de Nova"
-                title="Relé de Nova: conecta la Ciudadela"
-                description="Recorre los módulos con Nova y descubre el orden de conexión."
-                onSelect={() => {
-
-                  setScreen("UX_10_NOVA_FIXTURE");
-                }}
-              />
-            </div>
-          </div>
-        </section>
+      {screen === "UX_03_NEXO_HUB" && activeSave && (
+        <WorldMapScreen key={activeSave.slotId} slotId={activeSave.slotId}
+          onOpen={id=>{setSettingsOpen(false);setScreen(id==="max"?"UX_06_MAX_ADVENTURE":"UX_10_NOVA_FIXTURE");}}
+          onCollection={()=>{setSettingsOpen(false);setScreen("UX_04_MIS_SYLZEI");}}
+          onExplore={()=>{setSettingsOpen(false);setScreen("UX_EXPLORATION");}} />
       )}
 
       {screen === "UX_04_MIS_SYLZEI" && activeSave && (

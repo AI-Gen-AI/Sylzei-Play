@@ -910,3 +910,15 @@ button {
     transform: none;
   }
 }
+
+/* Native modal: the unfinished game remains mounted, but cannot receive pointer
+   or keyboard input while the player decides whether to discard the draft. */
+dialog.play-leave-confirm {
+  width:min(440px,calc(100% - 32px)); max-height:calc(100% - 32px);
+  margin:auto; padding:20px; border:1px solid #8daea7; border-radius:16px;
+  color:#f8fafc; background:#14283a; box-shadow:0 12px 40px #030b18a8;
+  overflow:auto;
+}
+dialog.play-leave-confirm::backdrop {background:#061020b8;}
+dialog.play-leave-confirm h2 {margin-top:0;font-size:1.2rem;}
+dialog.play-leave-confirm .button {min-height:44px;}
