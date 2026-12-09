@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import type { CausalDagParams, SaveSlot, SlotId } from "@sylzei/content-schemas";
 import { evaluateCausalDagR2 } from "@sylzei/core";
 import { MaxStoryScreen } from "./MaxStoryScreen.js";
+import { ExplorationScreen } from "./ExplorationScreen.js";
 import { CausalRelayCanvas } from "../mechanics/CausalRelayCanvas.js";
 import { ImmersiveBackdrop } from "../components/ImmersiveBackdrop.js";
 import { MisSylzeiCollection } from "../components/MisSylzeiCollection.js";
@@ -14,7 +15,8 @@ type ScreenId =
   | "UX_03_NEXO_HUB"
   | "UX_04_MIS_SYLZEI"
   | "UX_06_MAX_ADVENTURE"
-  | "UX_10_NOVA_FIXTURE";
+  | "UX_10_NOVA_FIXTURE"
+  | "UX_EXPLORATION";
 
 const SAMPLE_NOVA_DAG: CausalDagParams = {
   mechanicType: "R2_CAUSAL_DAG",
@@ -251,6 +253,12 @@ export const SylzeiPlayApp: React.FC = () => {
                 onSelect={() => setScreen("UX_04_MIS_SYLZEI")}
               />
               <StationButton
+                label="Estación de exploración"
+                title="Explorar con Max o Nova"
+                description="Recorre los escenarios, descubre accesos a los retos y utiliza tus recuerdos."
+                onSelect={() => setScreen("UX_EXPLORATION")}
+              />
+              <StationButton
                 label="Estación III · Relé de Nova"
                 title="Validación Técnica R2: Relé de Nova (Techzei)"
                 description="Ordena las dependencias del relé causal de Nova."
@@ -272,6 +280,13 @@ export const SylzeiPlayApp: React.FC = () => {
 
       {screen === "UX_06_MAX_ADVENTURE" && activeSave && (
         <MaxStoryScreen key={activeSave.slotId} save={activeSave} onBack={()=>setScreen("UX_03_NEXO_HUB")} />
+      )}
+
+      {screen === "UX_EXPLORATION" && activeSave && (
+        <ExplorationScreen key={activeSave.slotId} slotId={activeSave.slotId}
+          onBack={()=>setScreen("UX_03_NEXO_HUB")}
+          onOpenMax={()=>{setFeedbackBanner("");setScreen("UX_06_MAX_ADVENTURE");}}
+          onOpenNova={()=>{setFeedbackBanner("");setScreen("UX_10_NOVA_FIXTURE");}} />
       )}
 
       {screen === "UX_10_NOVA_FIXTURE" && (
