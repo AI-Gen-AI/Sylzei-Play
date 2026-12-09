@@ -36,3 +36,8 @@ button.story-cell { cursor:pointer; }
 .max-story button:focus-visible { outline:3px solid #fff; outline-offset:2px; z-index:3; }
 .max-story button:disabled { cursor:default; opacity:.65; }
 @media(max-width:600px){.max-story{gap:12px}.story-character{padding:10px;gap:12px}.story-board{padding:8px}.story-seals{grid-template-columns:1fr}}
+
+.story-media { display:grid; gap:10px; }
+.story-media__video { width:100%; max-height:420px; border-radius:16px; background:#0b132b; display:block; object-fit:contain; }
+.story-media__dialogue { margin:0; color:#e2e8f0; line-height:1.55; }
+.story-media small { color:#cbd5e1; }

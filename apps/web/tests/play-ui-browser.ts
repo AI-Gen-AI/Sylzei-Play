@@ -179,6 +179,15 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await place(doc,"Anclaje","izquierda",4,1);
   click(doc(),/Comprobar equilibrio/);
   await waitNode(doc,"N5");
+  if(doc().querySelector("video"))throw Error("Closing video loaded without request");
+  if(guided){
+   click(doc(),/Ver escena ilustrada/);
+   const closing=await waitFor(()=>doc().querySelector("video"),"Closing video missing");
+   await waitFor(()=>closing.readyState>=1,"Closing metadata unavailable");
+   if(closing.duration<3||closing.duration>5)throw Error("Wrong closing duration");
+   if((await db.narrativeProgress.get(["slot_1","adv.max.symmetry_core"]))?.status!=="IN_PROGRESS")throw Error("Media closed story");
+   if(await db.evidenceRecords.count()!==4)throw Error("Media granted credit");
+  }
   await openCollection(doc);
   assertCollection(doc(),guided?1:2,false,!guided);
   click(doc(),/Continuar aventura de Max/);
@@ -233,6 +242,48 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  }
  await test("UX N1-N5: autonomous complete journey, reload at second construction and acknowledge evolution",()=>withPlay((frame,doc)=>story(frame,doc,false)));
  await test("UX N1-N5: guided complete journey keeps Max Explorer",()=>withPlay((frame,doc)=>story(frame,doc,true)));
+ await test("UX media: optional illustrated opening plays on demand with saved audio/subtitle preferences",()=>withPlay(async(frame,doc)=>{
+  click(doc(),/Entrar al Nexo/);
+  await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
+  click(doc(),/Nueva travesía.*Espiral/i);
+  await waitFor(()=>button(doc(),/Audio activado/i),"No audio preference");
+  click(doc(),/Audio activado/i);
+  await waitFor(()=>button(doc(),/Audio silenciado/i),"Mute not saved");
+  click(doc(),/Aventuras: Max/);
+  await waitNode(doc,"N1");
+  if(doc().querySelector("video"))throw Error("Video loaded without request");
+  const before=await db.evidenceRecords.count();
+  click(doc(),/Ver escena ilustrada/);
+  const el=await waitFor(()=>doc().querySelector("video"),"Opening video missing");
+  await waitFor(()=>el.readyState>=1,"Opening metadata not loaded");
+  if(!el.muted||!el.controls||!el.playsInline)throw Error("Media preferences or controls missing");
+  if(el.duration<6||el.duration>9)throw Error("Wrong opening duration "+el.duration);
+  const track=el.querySelector("track");
+  if(!track||!track.default||track.srclang!=="es")throw Error("Missing captions");
+  const vtt=await (await frame.contentWindow!.fetch(track.src)).text();
+  if(!vtt.startsWith("WEBVTT")||!vtt.includes("Parece que le falta algo"))throw Error("Invalid caption resource");
+  await el.play();await waitFor(()=>el.currentTime>0.1,"No actual playback");
+  if(await db.evidenceRecords.count()!==before)throw Error("Media awarded learning");
+  click(doc(),/Activar Visión de Patrones/);
+  await waitNode(doc,"N2");
+  if(doc().querySelector("video"))throw Error("Video remains in next node");
+ }));
+ await test("UX media: captions disabled and media failure never blocks the story",()=>withPlay(async(frame,doc)=>{
+  click(doc(),/Entrar al Nexo/);
+  await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
+  click(doc(),/Nueva travesía.*Espiral/i);
+  await waitFor(()=>button(doc(),/Subtítulos activados/i),"No subtitle preference");
+  click(doc(),/Subtítulos activados/i);
+  await waitFor(()=>button(doc(),/Subtítulos desactivados/i),"Preference not saved");
+  click(doc(),/Aventuras: Max/);await waitNode(doc,"N1");
+  click(doc(),/Ver escena ilustrada/);
+  const el=await waitFor(()=>doc().querySelector("video"),"Video missing");
+  if(el.querySelector("track"))throw Error("Disabled captions still loaded");
+  el.dispatchEvent(new (frame.contentWindow as Window & typeof globalThis).Event("error"));
+  await waitFor(()=>doc().body.textContent?.includes("La escena no se ha podido reproducir"),"Missing fallback");
+  click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
+  if(await db.evidenceRecords.count())throw Error("Fallback granted evidence");
+ }));
  await test("UX N2: failed assistance write must never reveal the guide",()=>withPlay(async(frame,doc)=>{
   await startMax(doc);
   await waitNode(doc,"N1");click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");

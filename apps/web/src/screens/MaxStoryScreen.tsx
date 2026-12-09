@@ -4,6 +4,7 @@ import type {PlayerMechanicResponse} from "@sylzei/core";
 import {ImmersiveBackdrop} from "../components/ImmersiveBackdrop.js";
 import {ENVIRONMENT_ART} from "../content/media.js";
 import {MaxStoryBoard} from "../mechanics/MaxStoryBoard.js";
+import {IllustratedStoryScene} from "../media/IllustratedStoryScene.js";
 import {confirmMaxPresentation} from "../storage/db.js";
 import {loadMaxStoryContent,openMaxStory,advanceMaxIntro,recordStoryAssistance,submitStoryTurn,finishMaxStory,
  type MaxStoryContent,type MaxStorySnapshot} from "../storage/max-story.js";
@@ -87,7 +88,10 @@ export function MaxStoryScreen({save,onBack}:{save:SaveSlot;onBack:()=>void}){
  {busy&&<p role="status">Guardando…</p>}
  <h2>{title}</h2>
  {node?.nodeKind==="VIDEO_STAGE"&&<>
-  <img className="story-scene" src={node.posterSrc} alt="Campo de los Ensayos"/>
+  <IllustratedStoryScene key="opening" videoSrc="/assets/media/max-opening-v1.mp4"
+    captionsSrc="/assets/media/max-opening-v1.es.vtt" posterSrc={node.posterSrc}
+    description="Campo de los Ensayos" dialogue="¡Qué extraño! Parece que le falta algo…"
+    muted={save.audioMuted} subtitles={save.subtitlesEnabled}/>
   <p>{node.fallbackNarrativeText}</p>
   <button className="button button--primary" disabled={busy} onClick={()=>void perform(async()=>{update(await advanceMaxIntro(c,save.slotId,clock()));setFeedback("");})}>Activar Visión de Patrones</button>
  </>}
@@ -100,7 +104,10 @@ export function MaxStoryScreen({save,onBack}:{save:SaveSlot;onBack:()=>void}){
  {guided&&<p>Práctica guiada: la ayuda se ha guardado. Puedes resolver este reto y continuar la historia.</p>}
  </div>}
  {node?.nodeKind==="CLOSURE_STAGE"&&<>
- <img className="story-scene" src={ENVIRONMENT_ART.llanuras} alt="Llanuras de la Práctica"/>
+ <IllustratedStoryScene key="closure" videoSrc="/assets/media/max-closure-v1.mp4"
+    captionsSrc="/assets/media/max-closure-v1.es.vtt" posterSrc={ENVIRONMENT_ART.llanuras}
+    description="Llanuras de la Práctica" dialogue="¡Lo conseguimos! ¡Qué increíble!"
+    muted={save.audioMuted} subtitles={save.subtitlesEnabled}/>
  <p>{node.summaryText}</p>
  {!complete?<button className="button button--primary" disabled={busy} onClick={()=>void perform(async()=>{update(await finishMaxStory(c,save.slotId,clock()));setFeedback("");})}>Finalizar aventura</button>:
  <div className="story-finish"><h3>¡Misterio resuelto!</h3><p>Tu aventura está guardada. {displayTier===2?"Max ha adquirido una nueva forma.":"Max conserva su forma y podéis seguir aprendiendo juntos."}</p>
