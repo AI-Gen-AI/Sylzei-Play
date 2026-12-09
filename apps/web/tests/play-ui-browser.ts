@@ -226,8 +226,11 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(doc().querySelectorAll('[data-nova-selected]').length!==2)throw Error("Repeated tap duplicated module");
   await touchNova(doc,"Abrir canal A","channel_a");
   await touchNova(doc,"Calibrar emisor","calibrate_emitter");
+  if(doc().querySelectorAll('[data-connection-state="queued"]').length!==4||doc().querySelector('[data-connection-state="connected"]'))throw Error("Unverified selections look connected");
+  if(doc().querySelectorAll('[data-relay-wire]').length!==4||doc().querySelector('[data-relay-wire][data-powered="true"]'))throw Error("Unverified circuit shows energy or missing dependencies");
   click(doc(),/Comprobar conexión/);
   await waitFor(()=>doc().querySelector('[data-relay-outcome="SATISFIED"]'),"Valid B-A order rejected");
+  if(doc().querySelectorAll('[data-connection-state="connected"]').length!==4||doc().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==4)throw Error("Correct causal order did not light actual dependencies");
   if(!doc().querySelector('[data-relay-powered="true"]'))throw Error("Valid relay not illuminated");
   click(doc(),/Reiniciar relé/);
   await waitFor(()=>doc().querySelector('[data-nova-position="stabilize_core"] img'),"Reset position missing");
@@ -243,20 +246,32 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  await test("UX Nova: incorrect order explains a specific unmet dependency, help is optional and undo invalidates result",()=>withPlay(async(_,doc)=>{
   await startNova(doc);
   await touchNova(doc,"Abrir canal A","channel_a");
-  await touchNova(doc,"Estabilizar núcleo","stabilize_core");
   await touchNova(doc,"Abrir canal B","channel_b");
   await touchNova(doc,"Calibrar emisor","calibrate_emitter");
+  await touchNova(doc,"Estabilizar núcleo","stabilize_core");
+  if(doc().querySelectorAll('[data-connection-state="queued"]').length!==4)throw Error("Queued modules lack distinct state");
+  const order=[...doc().querySelectorAll('.nova-order li')].map(e=>e.textContent?.trim());
+  if(order.join("|")!=="1 Canal A|2 Canal B|3 Emisor|4 Núcleo")throw Error("Sequence is not explicitly numbered: "+order.join("|"));
   click(doc(),/Comprobar conexión/);
   const result=await waitFor(()=>doc().querySelector('[data-relay-outcome="INSUFFICIENT"]'),"Wrong causal order accepted");
   if(!result.textContent?.includes("Estabilizar núcleo")||!result.textContent?.includes("Abrir canal A"))throw Error("Feedback does not explain the actual error");
-  if(doc().querySelector('[data-relay-powered="true"]'))throw Error("Invalid relay powered");
+  if(doc().querySelector('[data-relay-powered="true"]')||doc().querySelector('[data-relay-wire][data-powered="true"]')||doc().querySelector('[data-connection-state="connected"]'))throw Error("Invalid relay powered");
+  if(!doc().querySelector('[data-nova-module="channel_a"][data-connection-state="needs-review"]')||!doc().querySelector('[data-nova-module="stabilize_core"][data-connection-state="prerequisite"]'))throw Error("Wrong module and prerequisite not identified on board");
+  const retry=result.querySelector<HTMLButtonElement>("button");
+  if(!retry||retry.disabled)throw Error("Missing direct retry within feedback");
   click(doc(),/Pista de Nova/);
   await waitFor(()=>doc().querySelector('[data-tech-scan="true"]'),"Scan missing");
   const hint=doc().querySelector('[data-tech-scan="true"]')?.textContent??"";
   if(!hint.includes("Estabilizar núcleo")||!hint.includes("Abrir canal A")||hint.includes("stabilize_core"))throw Error("Scan not human readable");
   click(doc(),/Deshacer/);
-  await waitFor(()=>!doc().querySelector('[data-nova-selected="calibrate_emitter"]'),"Undo did not remove last");
-  if(doc().querySelector('[data-relay-outcome="INSUFFICIENT"]')||doc().querySelector('[data-relay-powered="true"]'))throw Error("Stale result after edit");
+  await waitFor(()=>!doc().querySelector('[data-nova-selected="stabilize_core"]'),"Undo did not remove last");
+  if(doc().querySelector('[data-relay-outcome="INSUFFICIENT"]')||doc().querySelector('[data-relay-powered="true"]')||doc().querySelector('[data-connection-state="needs-review"]'))throw Error("Stale result after edit");
+  await touchNova(doc,"Estabilizar núcleo","stabilize_core");
+  click(doc(),/Comprobar conexión/);
+  const retryFeedback=await waitFor(()=>doc().querySelector('[data-relay-outcome="INSUFFICIENT"]'),"Retry feedback missing");
+  retryFeedback.querySelector<HTMLButtonElement>("button")!.click();
+  await waitFor(()=>!doc().querySelector('[data-nova-selected]'),"Retry did not reset");
+  if(doc().querySelector('[data-relay-outcome]')||doc().querySelector('[data-relay-wire][data-powered="true"]'))throw Error("Retry retained stale connection");
   if(await db.evidenceRecords.count()||await db.characterProgress.count())throw Error("Guidance awarded mastery");
  }));
  await test("UX Nova mobile: at 390 and 320 CSS px all four actions are visible, large enough and check close to board",()=>withPlay(async(frame,doc)=>{
