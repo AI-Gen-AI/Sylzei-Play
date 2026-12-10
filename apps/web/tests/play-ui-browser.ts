@@ -364,9 +364,10 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   }
   if(d.defaultView!.getComputedStyle(body).pointerEvents!=="none")throw Error("Nova can intercept device input");
  }
- async function inspectNova(doc:()=>Document,label:string,id:string){
+ async function inspectNova(doc:()=>Document,label:string,id:string,waitForArrival=true){
   exactButton(doc(),label);
-  await waitFor(()=>doc().querySelector('[data-nova-position="'+id+'"] img'),"Nova did not approach "+label);
+  await waitFor(()=>doc().querySelector('[data-nova-target="'+id+'"] img,[data-nova-position="'+id+'"] img'),"Nova did not approach "+label);
+  if(waitForArrival)await waitFor(()=>doc().querySelector('[data-nova-travel="ARRIVED"] [data-nova-position="'+id+'"] img'),"Nova did not arrive "+label);
  }
  async function activateNova(doc:()=>Document,label:string,id:string){
   await inspectNova(doc,label,id);
@@ -428,7 +429,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(!rgba.some((v,i)=>i%4===3&&v===255)||!rgba.some((v,i)=>i%4===3&&v===0))throw Error("No alpha sprite pixels");
   const before=frame();
   await waitFor(()=>frame()!==before,"Idle frame did not advance");
-  await inspectNova(doc,"Abrir canal B","channel_b");
+  await inspectNova(doc,"Abrir canal B","channel_b",false);
   await waitFor(()=>mode("walk")&&sprite()?.dataset.novaReady==="true","Walk sprite did not render");
   await waitFor(()=>mode("idle"),"Walk failed to stop at waypoint");
   await assertBody(doc,".nova-network","nova","idle","nova-runtime-v02/fallback.png");
@@ -491,8 +492,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    await delay(350);
    if(sprite()?.dataset.novaReady!=="false"||doc().defaultView!.getComputedStyle(fallback()).visibility!=="visible")throw Error("Failed atlas hides fallback");
    await captureScene(doc(),".nova-network","nova-fallback");
-   await inspectNova(doc,"Abrir canal B","channel_b");
-   await inspectNova(doc,"Abrir canal A","channel_a");
+   await inspectNova(doc,"Abrir canal B","channel_b",false);
+   await inspectNova(doc,"Abrir canal A","channel_a",false);
    await inspectNova(doc,"Estabilizar núcleo","stabilize_core");
    click(doc(),/Activar dispositivo/);
    await waitFor(()=>doc().querySelector('[data-nova-selected="stabilize_core"]'),"Rapid action did not persist");
@@ -507,7 +508,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  await test("DP01 Nova: inspecting moves companion without activation, valid prefixes light only verified links, both orders accepted",()=>withPlay(async(_,doc)=>{
   await startNova(doc);
   await assertBody(doc,".nova-network","nova","idle","nova-runtime-v02/fallback.png");
-  await inspectNova(doc,"Abrir canal B","channel_b");
+  await inspectNova(doc,"Abrir canal B","channel_b",false);
   await assertBody(doc,".nova-network","nova","approach","nova-runtime-v02/fallback.png");
   await assertNovaClear(doc);
   if(doc().querySelector('[data-nova-selected]')||doc().querySelector('[data-relay-wire][data-powered="true"]'))throw Error("Inspection activated a device");
@@ -1043,6 +1044,14 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    }
    await captureScene(doc(),"[data-max-seal-world]",w===1280?"seals-desktop":"seals-mobile");
   }
+  click(doc(),/^Comparar sellos$/);
+  const comparison=await waitFor(()=>scene().querySelector("[data-seal-comparison]"),"Comparison not opened");
+  if(comparison.querySelectorAll("[data-compare-seal]").length!==3||comparison.querySelector("button")||comparison.textContent?.includes("Guía: correcto"))throw Error("Comparison changes answers or reveals solution");
+  const count=comparison.querySelector('[data-compare-seal="seal_a"]')?.querySelectorAll('svg[data-piece-kind]').length;
+  if(count!==actualCount||await db.evidenceRecords.count()!==before||doc().querySelector('[data-max-draft="true"]'))throw Error("Comparison geometry or draft changed");
+  await captureScene(doc(),"[data-seal-comparison]","seals-comparison");
+  click(doc(),/^Cerrar comparación$/);
+  await waitFor(()=>!scene().querySelector("[data-seal-comparison]"),"Comparison not closed");
   await inspect("B",true);
   await waitFor(()=>scene().querySelector('[data-max-seal-position="seal_b"]'),"Max not near examined seal");
   if(doc().querySelector('[data-max-draft="true"]')||await db.evidenceRecords.count()!==before||scene().textContent?.includes("Guía: correcto"))throw Error("Inspection granted choice, evidence or guidance");
@@ -1062,6 +1071,28 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/^Mundo$/);await worldStatus(doc,"max","EN_CURSO");
   await openWorldAdventure(doc,"max");await waitNode(doc,"N3");
  }));
+ await test("DP05 Nova arrival gate: no premature activation, retarget, cancel and reentry",()=>withPlay(async(_,doc)=>{
+  await startNova(doc);
+  const scene=()=>doc().querySelector<HTMLElement>(".nova-relay")!;
+  const check=()=>doc().querySelector<HTMLButtonElement>(".nova-check")!;
+  const snapshot=async()=>JSON.stringify(await db.narrativeProgress.toArray());
+  const before=await snapshot();
+  await inspectNova(doc,"Abrir canal B","channel_b",false);
+  if(scene().dataset.novaTravel!=="TRAVELLING"||!check().disabled||!scene().querySelector('[data-nova-position="stabilize_core"][data-nova-target="channel_b"]'))throw Error("Arrival gate missing");
+  check().click();
+  check().dispatchEvent(new (doc().defaultView as Window & typeof globalThis).MouseEvent("click",{bubbles:true}));
+  if(await snapshot()!==before||scene().querySelector("[data-nova-selected],[data-relay-outcome]"))throw Error("Premature activation changed state");
+  await inspectNova(doc,"Calibrar emisor","calibrate_emitter",false);
+  await waitFor(()=>scene().querySelector('[data-nova-travel="ARRIVED"] [data-nova-position="calibrate_emitter"]')||scene().dataset.novaTravel==="ARRIVED"&&scene().querySelector('[data-nova-position="calibrate_emitter"]'),"Retarget did not arrive");
+  if(check().disabled||await snapshot()!==before)throw Error("Arrival wrote learning or stale timer");
+  await inspectNova(doc,"Abrir canal A","channel_a",false);
+  click(doc(),/^Mundo$/);
+  await worldStatus(doc,"nova","EN_CURSO");
+  await openWorldAdventure(doc,"nova");
+  await waitFor(()=>doc().querySelector('[data-nova-travel="ARRIVED"] [data-nova-position="stabilize_core"]'),"Reentry retained unconfirmed movement");
+  if(await snapshot()!==before)throw Error("Departure during travel changed saved story");
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+ }));
  await test("DP05 Nova scene: contextual console, visible action, explicit activation and committed restoration",()=>withPlay(async(frame,doc)=>{
   await startNova(doc);
   const scene=()=>doc().querySelector<HTMLElement>("[data-nova-composition]")!;
@@ -1079,6 +1110,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>!emitter.hasAttribute("data-test-user-gesture"),"Native device pointer not delivered");
   await waitFor(()=>scene().querySelector('[data-device-context="calibrate_emitter"]'),"Context did not follow investigated device");
   if(scene().querySelector("[data-nova-selected]"))throw Error("Inspecting activated a device");
+  await waitFor(()=>doc().querySelector('[data-nova-travel="ARRIVED"] [data-nova-position="calibrate_emitter"]'),"Emitter arrival not confirmed");
   click(doc(),/Activar dispositivo/);
   await waitFor(()=>scene().querySelector('[data-relay-outcome="INSUFFICIENT"]'),"Context did not report blocked action");
   if(scene().dataset.worldPowered==="true"||scene().querySelector("[data-nova-selected]"))throw Error("Blocked device powered the world");

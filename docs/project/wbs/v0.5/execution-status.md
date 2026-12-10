@@ -41,3 +41,5 @@ DP-05: closed pending P1 27706e2 author browser regression: 64/64, unchanged ass
 DP-05 G1/G3: interfaz común de juego local, 65/65 navegador + 128/128 unit/schema, typecheck/build/S9 PASS. [Evidencia y contrato siguiente](../../../quality/evidence/2026-12-10-dp05-shared-hud.md). No DONE: rediseño contextual Max N2 y Nova R2, aceptación de Producto/G5 y dispositivos pendientes; P0 congelado.
 
 DP-05 G3-M/N contextual scenes: local candidate with single seal inspection and attached Nova console, 67/67 browser + 128/128 unit/schema, typecheck/build/S9 PASS. [Evidence](../../../quality/evidence/2026-12-10-dp05-context-scenes.md). Product/art and independent G5 pending; N3/N4 composition not yet extended, P0 remains frozen.
+
+DP-05 contract correction: Nova arrival/retarget guard and Max read-only comparison, 68/68 final browser + 128/128 unchanged unit/schema, typecheck/build/S9 PASS. [Evidence, actual 28.5 s replay](../../../quality/evidence/2026-12-10-dp05-interaction-contract.md). P0 frozen; G5 independent capacity blocked; physical/art/Product gates open. N3/N4 deferred until acceptance.

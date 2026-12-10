@@ -103,6 +103,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
  const [orientation,setOrientation]=useState<PieceOrientation>("0");
  const [seal,setSeal]=useState<string|null>(null);
  const [examined,setExamined]=useState<string|null>(()=>boards[0]?.sealId??null);
+ const [comparing,setComparing]=useState(false);
  const [discordant,setDiscordant]=useState<Discordant|null>(null);
  const [position,setPosition]=useState({x:0,y:0});
  const [selectedCell,setSelectedCell]=useState<{x:number;y:number}|null>(null);
@@ -191,7 +192,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
  {diag?<section className="seal-world" data-max-seal-world="" aria-label="Los sellos del puente"
   style={{backgroundImage:"linear-gradient(180deg,#0b203746,#09202ad9),url("+ENVIRONMENT_ART.campoEnsayos+")"}}>
   <div className="seal-world-overview">
-   <p className="seal-world-caption"><strong>Visión de Patrones</strong><span>Examina los tres sellos del puente.</span></p>
+   <p className="seal-world-caption"><strong>Visión de Patrones</strong><span>Descubre qué sello conserva el reflejo y localiza la pieza desplazada.</span></p>
    <div className="seal-pedestals" role="group" aria-label="Examinar sellos">
     {boards.map(board=>{
      const name=sealName(board.sealId),letter=name.replace("Sello ","");
@@ -216,7 +217,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
   {examinedBoard&&examinedOption&&<article className="story-seal seal-detail" data-seal-detail={examinedBoard.sealId}>
    <div className="seal-detail-toolbar">
     <button type="button" className="button button--ghost" disabled={busy} aria-label={"Seleccionar sello "+examinedOption.label.replace("Sello ","")}
-     aria-pressed={seal===examinedBoard.sealId} onClick={()=>setSeal(examinedBoard.sealId)}>{seal===examinedBoard.sealId?"Elegido":"Elegir como equilibrado"}</button>
+     aria-pressed={seal===examinedBoard.sealId} onClick={()=>setSeal(examinedBoard.sealId)}>{seal===examinedBoard.sealId?"Equilibrado marcado":"Marcar sello equilibrado"}</button>
     {confirm}
    </div>
    <div className="seal-detail-heading"><strong>{examinedOption.label} · detalle</strong><span>Toca una pieza para señalarla.</span></div><p className="seal-scroll-note">Desplaza el detalle si no caben todas las columnas.</p>
@@ -231,6 +232,21 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
    }}</Grid>
    {guided&&examinedOption.isSymmetricValid&&<p className="seal-guide-note">Guía: correcto.</p>}
   </article>}
+   <button type="button" className="button button--ghost seal-compare-toggle" aria-expanded={comparing} aria-controls="seal-comparison" onClick={()=>setComparing(v=>!v)}>{comparing?"Cerrar comparación":"Comparar sellos"}</button>
+  {comparing&&<section id="seal-comparison" className="seal-comparison" aria-labelledby="seal-compare-title" data-seal-comparison="">
+   <h3 id="seal-compare-title">Compara los reflejos</h3>
+   <p>Observa las mismas coordenadas y el eje en cada sello. Esta vista no cambia tu respuesta.</p>
+   <div className="seal-comparison-boards">
+    {boards.map(board=><article key={board.sealId} className="seal-comparison-board" data-compare-seal={board.sealId} aria-label={sealName(board.sealId)}>
+     <strong>{sealName(board.sealId)}</strong>
+     <Grid m={m} placed={board.pieces} guide={[]}>{(x,y,locked,p)=>{
+      const piece=locked??p;
+      return <span key={x+":"+y} className={"story-cell"+(locked?" story-cell--locked":"")}
+       aria-label={"Columna "+(x+1)+", fila "+(y+1)+(piece?": "+description(piece):": vacía")}>{piece&&<CorePieceArt piece={piece}/>}</span>;
+     }}</Grid>
+    </article>)}
+   </div>
+  </section>}
  </section>:<>
  {world&&<div className="core-objective"><strong>Restaura el núcleo</strong><p>Retira el cristal discordante y reconstruye las parejas al otro lado del eje.</p></div>}
  <div className="story-tools" role="group" aria-label="Tipo de pieza">{kinds.filter(k=>k.id!=="CORRUPTED_SHARD").map(k=><button type="button" key={k.id} aria-label={"Pieza "+k.label} aria-pressed={kind===k.id} disabled={busy} onClick={()=>chooseKind(k.id)}>{k.symbol} {k.label}</button>)}</div>
