@@ -62,7 +62,8 @@ try {
   const evidenceDir=process.env.SYLZEI_EVIDENCE_DIR;
   if(evidenceDir){await mkdir(evidenceDir,{recursive:true});await call("Emulation.setDeviceMetricsOverride",{width:1400,height:1100,deviceScaleFactor:1,mobile:false});}
   let result;
-  for(let i=0;i<600;i++){
+  const suiteDeadline=Date.now()+240000;
+  while(Date.now()<suiteDeadline){
     // The test page requests a real pointer gesture for audible playback.
     // No browser autoplay policy overrides or production-side test hooks.
     const media=await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.getAttribute("data-test-motion-pref")??null',returnByValue:true});

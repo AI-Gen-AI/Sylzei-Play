@@ -35,3 +35,5 @@ DP-03 Nova runtime candidate: 3 mobile atlases + fallback, 62/62 Chrome/IndexedD
 DP-04: incorporated approved v0.5.1 scope from #28; real world-map candidate with automatic validated-slot resume, two regions, live story states and pending Max presentation respected. [Evidence](../../../quality/evidence/2026-12-09-dp04-world.md): 63/63 browser, 128/128 unit/schema, typecheck/build/S9 PASS. 3.3.6.01 functional author candidate; G5/physical/Product gates remain open. No new IDs, no new game or P1 transport implementation.
 
 P1 AC-WORLD-04 isolated local candidate: [evidence](../../../quality/evidence/2026-12-09-p1-live-paths.md). 3/3 focused Chrome/IndexedDB, 128/128 unit/schema, typecheck/build/S9 PASS. Complete regression not yet accredited after responsive correction; P0 candidate 234eac9 frozen for G5. No new WBS IDs.
+
+DP-05: closed pending P1 27706e2 author browser regression: 64/64, unchanged assertions and application; previous 128/128 retained. G5 and P0 freeze unchanged.
