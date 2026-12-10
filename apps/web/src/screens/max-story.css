@@ -97,3 +97,53 @@ button.story-cell { cursor:pointer; }
 .core-world .story-cell--selected {outline:3px solid #ffe29a;outline-offset:-3px;z-index:3;}
 
 @media(max-width:600px){.core-world-path{height:128px}.core-world-companion{width:84px}.core-world-companion .scene-companion,.core-world-companion .scene-companion img{max-height:92px}}
+
+/* DP-05 N2: one landscape composition with exact, reversible inspection. */
+.story-board--seals {background:#0b1c2b;gap:6px;padding:8px;min-width:0;}
+.seal-world {display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:10px;padding:10px;border:1px solid #769a94;border-radius:14px;background-size:cover;background-position:center;min-width:0;}
+.seal-world-overview {display:grid;align-content:start;gap:6px;min-width:0;}
+.seal-world-caption {display:grid;gap:3px;margin:0;color:#e5fff2;font-size:.88rem;}
+.seal-world-caption span,.seal-detail-heading span {font-size:.77rem;line-height:1.25;color:#d9ece7;}
+.seal-pedestals {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-items:end;}
+.seal-pedestal {display:grid;justify-items:center;gap:2px;min-width:0;min-height:44px;background:transparent;color:#f8fafc;border:1px solid transparent;border-radius:8px;padding:3px;cursor:pointer;font:inherit;}
+.seal-pedestal[aria-pressed="true"] {border-color:#ffe19a;background:#263f3e91;}
+.seal-stone-art {display:block;width:100%;height:auto;max-height:105px;filter:drop-shadow(0 3px 4px #071a25);}
+.seal-pedestal strong {font-size:.85rem;}
+.seal-pedestal span {font-size:.7rem;line-height:1.15;overflow-wrap:anywhere;}
+.seal-world-path {height:76px;position:relative;background:linear-gradient(0deg,#081a2288,transparent);border-bottom:1px solid #c0d8c64d;}
+.seal-world-companion {position:absolute;width:68px;bottom:2px;transform:translateX(-50%);pointer-events:none;transition:left .28s ease;}
+.seal-world-companion .scene-companion img {max-height:70px;}
+.seal-choice-summary {display:flex;flex-wrap:wrap;gap:3px 12px;padding:5px 8px;background:#102b32d9;border-radius:7px;color:#e5f7f1;font-size:.8rem;}
+.seal-detail {background:#0b1d2be8;border:1px solid #8daea7;gap:6px;padding:8px;min-width:0;}
+.seal-detail-toolbar {display:flex;flex-wrap:wrap;gap:6px;}
+.seal-detail-toolbar .button {flex:1 1 125px;min-height:44px;padding:7px 8px;font-size:.86rem;}
+.seal-detail-heading {display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;}
+.seal-detail .story-grid-wrap {overflow-x:auto;max-width:440px;}
+.seal-detail .story-grid {min-width:352px;}
+.seal-detail .story-cell {background:#23424755;border-color:#94b1b94d;}
+.seal-detail .story-cell--guide {border:2px dashed #ffe19a;}
+.seal-detail .core-piece-art {width:90%;height:90%;}
+.seal-guide-note {margin:0;color:#fff4bb;font-size:.82rem;}
+.seal-world .story-cell:focus-visible {outline-offset:-3px;}
+[data-story-node="N2"] .story-internal-note {font-size:.8rem;margin:0;}
+[data-story-node="N2"] .max-story h2 {font-size:1.13rem;margin:0;}
+[data-story-node="N2"] [data-guided] {display:grid;gap:6px;min-width:0;}
+[data-story-node="N2"] [data-guided]>p {margin:0;font-size:.9rem;}
+@media(max-width:760px){
+ .seal-world {grid-template-columns:minmax(0,1fr);padding:6px;gap:6px;}
+ .seal-world-caption {display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;}
+ .seal-stone-art {max-height:65px;}
+ .seal-world-path {height:60px;}
+ .seal-world-companion {width:58px;}
+ .seal-world-companion .scene-companion img {max-height:55px;}
+ .seal-world-overview {gap:3px;}
+ .seal-choice-summary {font-size:.74rem;}
+ .seal-detail {padding:5px;}
+ .seal-detail .story-grid-wrap {scrollbar-width:auto;}
+}
+@media(prefers-reduced-motion:reduce){.seal-world-companion{transition:none!important}}
+
+.seal-world-caption {background:#0b1c2be8;border-radius:7px;padding:5px 8px;}
+.seal-scroll-note {display:none;margin:0;color:#d9ece7;font-size:.73rem;line-height:1.25;}
+.seal-detail .story-grid-wrap:focus-visible {outline:3px solid #fff3b1;outline-offset:2px;}
+@media(max-width:600px){.seal-scroll-note{display:block;}}

@@ -79,6 +79,7 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,onActi
    <p>{transfer?"Investiga esta nueva red. Experimenta antes de pedir ayuda.":"Toca un dispositivo para investigarlo. Después actívalo."}</p>
    <div className="nova-progress" role="status"><span>{selected.length}/{params.requiredTargetSteps.length} conectados</span><span>{powered?"Red restaurada":"Investigando"}</span></div>
   </header>
+  <div className="nova-world-frame" data-nova-composition="" data-world-powered={powered}>
   <div className="nova-network" data-nova-world="lab" role="group" aria-label="Dispositivos del relé"
     style={{backgroundImage:"linear-gradient(180deg,#07192955,#071929b3),url("+ENVIRONMENT_ART.ciudadela+")"}}>
    <svg className="nova-wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -111,15 +112,18 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,onActi
    </div>
    {powered&&<span className="nova-world-restored">{transfer?"Nueva red conectada":"Ciudadela iluminada"}</span>}
   </div>
-  <div className="nova-inspect">
-   <div><strong>{label(active.id)}</strong><p>{selected.includes(active.id)?"Este dispositivo ya está conectado.":deviceDescriptions[active.id]??"Investiga la conexión."}</p></div>
-   <button type="button" className="button button--primary nova-check" disabled={busy||selected.includes(active.id)} onClick={activate}>Activar dispositivo</button>
+  <div className="nova-inspect" data-device-context={active.id} aria-label={"Acciones de "+label(active.id)}>
+   <div className="nova-context-object"><RelayDeviceArt kind={active.id==="source"?"stabilize_core":active.id==="terminal"?"calibrate_emitter":active.id} active={selected.includes(active.id)} blocked={blockedId===active.id}/>
+    <div><strong>{label(active.id)}</strong><p>{selected.includes(active.id)?"Este dispositivo ya está conectado.":deviceDescriptions[active.id]??"Investiga la conexión."}</p></div>
+   </div>
+   <button type="button" className="button button--primary nova-check" disabled={busy||selected.includes(active.id)} aria-description={"Activar "+label(active.id)} onClick={activate}>Activar dispositivo</button>
   </div>
   {powered?<div className="nova-feedback" data-relay-outcome="SATISFIED" role="status"><strong>¡Relé restaurado!</strong><p>{transfer?"La energía recorre la fuente, el filtro, el sensor y el terminal.":"El núcleo alimenta ambos canales y el emisor recibe la energía."}</p></div>:
    blockedId&&outcome?<div className="nova-feedback" data-relay-outcome={outcome.outcomeBand} role="status">
     <strong>{label(blockedId)} aún no funciona.</strong>
     <p>{revealed&&missing.length?"Antes necesitas: "+missing.map(label).join(" y ")+". Las conexiones correctas se conservan.":"Revisa este dispositivo y prueba otra conexión."}</p>
    </div>:outcome&&<div className="nova-feedback" data-relay-outcome={outcome.outcomeBand} role="status">Conexión comprobada. La energía avanza por las rutas activadas.</div>}
+  </div>
   <div className="nova-actions">
    <button type="button" className="button button--ghost" disabled={busy||!selected.length} onClick={()=>void run({kind:"undo"})}>Deshacer</button>
    <button type="button" className="button button--ghost" disabled={busy} onClick={()=>void run({kind:"reset"})}>Reiniciar relé</button>
@@ -127,6 +131,5 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,onActi
   </div>
   {scan&&revealed&&<section className="nova-scan" data-tech-scan="true"><p><strong>Tech-Scan:</strong> observa las conexiones entre dispositivos.</p><ul>{params.edges.map(e=><li key={e.fromPrecondition+"-"+e.toStep}>{label(e.fromPrecondition)} antes de {label(e.toStep)}</li>)}</ul></section>}
   {powered&&<button type="button" className="button button--primary" disabled={busy} onClick={onAdvance}>{transfer?"Volver a la Ciudadela":"Explorar otra red"}</button>}
-  <small>Red ficticia · prueba narrativa interna, sin acreditación ni evolución de Nova. Personaje corporal provisional.</small>
  </section>;
 }

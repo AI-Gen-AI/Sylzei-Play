@@ -35,19 +35,38 @@ function Glyph({piece}:{piece:GridPiece}){
 function description(piece:GridPiece){
  return (kinds.find(k=>k.id===piece.kind)?.label??"Pieza")+" hacia "+(orientations.find(o=>o.id===piece.orientationDeg)?.label??"");
 }
-function Axis({m}:{m:AxialSymmetryParams}){
+function axisLine(m:AxialSymmetryParams){
  const a=m.axis,w=m.gridWidth,h=m.gridHeight;
- const line=a.kind==="VERTICAL"?{x1:a.x+.5,y1:0,x2:a.x+.5,y2:h}:
+ return a.kind==="VERTICAL"?{x1:a.x+.5,y1:0,x2:a.x+.5,y2:h}:
  a.kind==="HORIZONTAL"?{x1:0,y1:a.y+.5,x2:w,y2:a.y+.5}:
  a.kind==="DIAGONAL_MAIN"?{x1:0,y1:a.originY-a.originX,x2:w,y2:w+a.originY-a.originX}:
  {x1:0,y1:a.originX+a.originY+1,x2:w,y2:a.originX+a.originY+1-w};
+}
+function Axis({m}:{m:AxialSymmetryParams}){
+ const w=m.gridWidth,h=m.gridHeight,line=axisLine(m);
  return <svg className="story-axis" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
  <line {...line} stroke="#fde68a" strokeWidth=".055" strokeDasharray=".17 .10"/>
  </svg>;
 }
+/** Exact miniature; inspection keeps the full accessible geometry. */
+function SealStone({m,pieces}:{m:AxialSymmetryParams;pieces:GridPiece[]}){
+ const w=m.gridWidth,h=m.gridHeight;
+ const visiblePieces=[...m.lockedReferencePieces.filter(f=>!pieces.some(p=>p.x===f.x&&p.y===f.y)),...pieces];
+ return <svg className="seal-stone-art" viewBox="0 0 160 112" aria-hidden="true">
+  <ellipse cx="80" cy="100" rx="66" ry="9" fill="#06151d" opacity=".8"/>
+  <path d="M17 81 30 94H130L143 81V25L130 12H30L17 25Z" fill="#253b3a" stroke="#8ba69a" strokeWidth="2"/>
+  <path d="M23 27 35 17H125L137 27V76L125 87H35L23 76Z" fill="#152d30" stroke="#bca87c" strokeWidth="2"/>
+  <svg x="31" y="24" width="98" height="56" viewBox={"0 0 "+w+" "+h}>
+   {Array.from({length:w+1},(_,x)=><line key={"x"+x} x1={x} y1={0} x2={x} y2={h} stroke="#6b9694" strokeOpacity=".35" strokeWidth=".025"/>)}
+   {Array.from({length:h+1},(_,y)=><line key={"y"+y} x1={0} y1={y} x2={w} y2={y} stroke="#6b9694" strokeOpacity=".35" strokeWidth=".025"/>)}
+   <line {...axisLine(m)} stroke="#fde68a" strokeWidth=".055" strokeDasharray=".17 .10"/>
+   {visiblePieces.map(piece=><svg key={piece.x+":"+piece.y} data-seal-preview-cell={piece.x+","+piece.y} x={piece.x} y={piece.y} width="1" height="1" viewBox="0 0 64 64"><CorePieceArt piece={piece}/></svg>)}
+  </svg>
+ </svg>;
+}
 type WorldMarker={art:string;x:number;y:number;state:CompanionState};
 function Grid({m,placed,guide,children,world,marker}:{m:AxialSymmetryParams;placed:GridPiece[];guide:GridPiece[];children:(x:number,y:number,locked:GridPiece|undefined,p:GridPiece|undefined,g:GridPiece|undefined)=>React.ReactNode;world?:"repair"|"restored";marker?:WorldMarker}){
- return <div className={"story-grid-wrap"+(world?" core-world":"")} data-max-world={world} data-max-world-restored={world==="restored"?true:undefined}
+ return <div className={"story-grid-wrap"+(world?" core-world":"")} data-max-world={world} data-max-world-restored={world==="restored"?true:undefined} tabIndex={m.subMode==="DIAGNOSTIC_MULTI_SEAL"?0:undefined} role={m.subMode==="DIAGNOSTIC_MULTI_SEAL"?"region":undefined} aria-label={m.subMode==="DIAGNOSTIC_MULTI_SEAL"?"Detalle del sello; desplaza para ver todas las columnas":undefined}
  style={world?{backgroundImage:"linear-gradient(180deg,#0b203746,#09202ab5),url("+ENVIRONMENT_ART.campoEnsayos+")"}:undefined}>
  <div className={world?"core-world-grid-scroll":"story-grid-static"}>
  <div className="story-grid" style={{gridTemplateColumns:`repeat(${m.gridWidth},minmax(0,1fr))`}}>
@@ -83,6 +102,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
  const [kind,setKind]=useState<GridPieceKind>("CRYSTAL_CYAN");
  const [orientation,setOrientation]=useState<PieceOrientation>("0");
  const [seal,setSeal]=useState<string|null>(null);
+ const [examined,setExamined]=useState<string|null>(()=>boards[0]?.sealId??null);
  const [discordant,setDiscordant]=useState<Discordant|null>(null);
  const [position,setPosition]=useState({x:0,y:0});
  const [selectedCell,setSelectedCell]=useState<{x:number;y:number}|null>(null);
@@ -158,25 +178,60 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
   <button type="button" className="button button--primary" aria-label="Colocar o retirar con Max"
    disabled={busy||fixed(position.x,position.y)} onClick={()=>togglePiece(position.x,position.y)}>Colocar / retirar con Max</button>
  </div>);
- return <div className={"story-board"+(world?" story-board--world":"")}>
- {diag?<div className="story-seals">{boards.map(board=>{
- const option=m.diagnosticSeals.find(o=>o.sealId===board.sealId)!;
- const name=option.label;
- const letter=name.replace("Sello ","");
- return <article className="story-seal" key={board.sealId}>
- <button type="button" className="button button--ghost" disabled={busy} aria-label={"Seleccionar sello "+letter}
- aria-pressed={seal===board.sealId} onClick={()=>setSeal(board.sealId)}>
- {name}{seal===board.sealId?" · Elegido":""}{guided&&option.isSymmetricValid?" · Guía: correcto":""}</button>
- <Grid m={m} placed={board.pieces} guide={[]}>{(x,y,locked,p)=>{
- const selected=discordant?.sealId===board.sealId&&discordant.x===x&&discordant.y===y;
- const target=m.requiredDiscordantPiece;
- const help=guided&&target?.sealId===board.sealId&&target.x===x&&target.y===y;
- return p?<button key={x+":"+y} type="button" className={"story-cell"+(selected?" story-cell--selected":"")+(help?" story-cell--guide":"")}
- aria-label={name+", pieza "+x+","+y} title={description(p)} aria-pressed={selected} disabled={busy}
- onClick={()=>setDiscordant({sealId:board.sealId,x,y})}><Glyph piece={p}/></button>:
- <span key={x+":"+y} className={"story-cell"+(locked?" story-cell--locked":"")}>{locked&&<Glyph piece={locked}/>}</span>;
- }}</Grid></article>;
- })}</div>:<>
+ const examinedBoard=boards.find(b=>b.sealId===examined);
+ const examinedOption=m.diagnosticSeals.find(o=>o.sealId===examined);
+ const sealName=(id:string)=>m.diagnosticSeals.find(o=>o.sealId===id)?.label??"Sello";
+ function submitResponse(){
+  onSubmit(diag?
+   {mechanicType:"R1_AXIAL_SYMMETRY",placedMutablePieces:[],selectedValidSealIds:seal?[seal]:[],...(discordant?{selectedDiscordantPiece:discordant}:{})}:
+   {mechanicType:"R1_AXIAL_SYMMETRY",placedMutablePieces:placed});
+ }
+ const confirm=<button type="button" className="button button--primary seal-confirm" disabled={busy||moving} onClick={submitResponse}>Comprobar equilibrio</button>;
+ return <div className={"story-board"+(world?" story-board--world":diag?" story-board--seals":"")}>
+ {diag?<section className="seal-world" data-max-seal-world="" aria-label="Los sellos del puente"
+  style={{backgroundImage:"linear-gradient(180deg,#0b203746,#09202ad9),url("+ENVIRONMENT_ART.campoEnsayos+")"}}>
+  <div className="seal-world-overview">
+   <p className="seal-world-caption"><strong>Visión de Patrones</strong><span>Examina los tres sellos del puente.</span></p>
+   <div className="seal-pedestals" role="group" aria-label="Examinar sellos">
+    {boards.map(board=>{
+     const name=sealName(board.sealId),letter=name.replace("Sello ","");
+     return <button type="button" key={board.sealId} className="seal-pedestal" data-examine-seal={board.sealId}
+      aria-label={"Examinar sello "+letter} aria-pressed={examined===board.sealId} disabled={busy} onClick={()=>setExamined(board.sealId)}>
+      <SealStone m={m} pieces={board.pieces}/><strong>{name}</strong>
+      <span>{examined===board.sealId?"En examen":seal===board.sealId?"Elegido":"Examinar"}{guided&&m.diagnosticSeals.find(o=>o.sealId===board.sealId)?.isSymmetricValid?" · Guía: correcto":""}</span>
+     </button>;
+    })}
+   </div>
+   <div className="seal-world-path" aria-label={"Max junto a "+(examined?sealName(examined):"los sellos")}>
+    <div className="seal-world-companion" data-max-seal-position={examined??undefined}
+     style={{left:"clamp(34px,"+((Math.max(0,boards.findIndex(b=>b.sealId===examined))+.5)/Math.max(1,boards.length))*100+"%,calc(100% - 34px))"}}>
+     <SceneCompanion name="Max" art={companionBody} state={busy?"working":seal||discordant?"interacting":"idle"}/>
+    </div>
+   </div>
+   <div className="seal-choice-summary" role="status">
+    <span>Equilibrado: <strong>{seal?sealName(seal):"sin elegir"}</strong></span>
+    <span>Pieza: <strong>{discordant?sealName(discordant.sealId)+", "+(discordant.x+1)+","+(discordant.y+1):"sin señalar"}</strong></span>
+   </div>
+  </div>
+  {examinedBoard&&examinedOption&&<article className="story-seal seal-detail" data-seal-detail={examinedBoard.sealId}>
+   <div className="seal-detail-toolbar">
+    <button type="button" className="button button--ghost" disabled={busy} aria-label={"Seleccionar sello "+examinedOption.label.replace("Sello ","")}
+     aria-pressed={seal===examinedBoard.sealId} onClick={()=>setSeal(examinedBoard.sealId)}>{seal===examinedBoard.sealId?"Elegido":"Elegir como equilibrado"}</button>
+    {confirm}
+   </div>
+   <div className="seal-detail-heading"><strong>{examinedOption.label} · detalle</strong><span>Toca una pieza para señalarla.</span></div><p className="seal-scroll-note">Desplaza el detalle si no caben todas las columnas.</p>
+   <Grid m={m} placed={examinedBoard.pieces} guide={[]}>{(x,y,locked,p)=>{
+    const selected=discordant?.sealId===examinedBoard.sealId&&discordant.x===x&&discordant.y===y;
+    const target=m.requiredDiscordantPiece;
+    const help=guided&&target?.sealId===examinedBoard.sealId&&target.x===x&&target.y===y;
+    return p?<button key={x+":"+y} type="button" className={"story-cell"+(selected?" story-cell--selected":"")+(help?" story-cell--guide":"")}
+     aria-label={examinedOption.label+", pieza "+x+","+y} aria-description={description(p)} title={description(p)} aria-pressed={selected} disabled={busy}
+     onClick={()=>setDiscordant({sealId:examinedBoard.sealId,x,y})}><CorePieceArt piece={p}/></button>:
+     <span key={x+":"+y} className={"story-cell"+(locked?" story-cell--locked":"")} aria-label={locked?description(locked):undefined}>{locked&&<CorePieceArt piece={locked}/>}</span>;
+   }}</Grid>
+   {guided&&examinedOption.isSymmetricValid&&<p className="seal-guide-note">Guía: correcto.</p>}
+  </article>}
+ </section>:<>
  {world&&<div className="core-objective"><strong>Restaura el núcleo</strong><p>Retira el cristal discordante y reconstruye las parejas al otro lado del eje.</p></div>}
  <div className="story-tools" role="group" aria-label="Tipo de pieza">{kinds.filter(k=>k.id!=="CORRUPTED_SHARD").map(k=><button type="button" key={k.id} aria-label={"Pieza "+k.label} aria-pressed={kind===k.id} disabled={busy} onClick={()=>chooseKind(k.id)}>{k.symbol} {k.label}</button>)}</div>
  {world?<div className="core-context-tools" role="group" aria-label="Herramientas de la pieza">
@@ -205,8 +260,6 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
  <button type="button" className="button button--ghost" disabled={busy} onClick={()=>{if(world){changeWorld(m.preplacedMutablePieces);cancelSelection();}else{setPlaced(m.preplacedMutablePieces);setHistory([]);}}}>Reiniciar piezas</button></div>
  </>}
  <p className="story-internal-note" data-max-draft={dirty}>El progreso se guarda al comprobar el reto. Las piezas y selecciones sin comprobar son temporales.</p>
- <button type="button" className="button button--primary" disabled={busy||moving} onClick={()=>onSubmit(diag?
- {mechanicType:"R1_AXIAL_SYMMETRY",placedMutablePieces:[],selectedValidSealIds:seal?[seal]:[],...(discordant?{selectedDiscordantPiece:discordant}:{})}:
- {mechanicType:"R1_AXIAL_SYMMETRY",placedMutablePieces:placed})}>Comprobar equilibrio</button>
+ {!diag&&confirm}
  </div>;
 }

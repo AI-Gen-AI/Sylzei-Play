@@ -683,7 +683,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitNode(doc,"N2");
   if(guided)await help(doc,"var.max.diagnosis_1");
   exactButton(doc(),"Seleccionar sello A");await delay(60);
-  exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
+  exactButton(doc(),"Examinar sello B");await delay(60);exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
   click(doc(),/Comprobar equilibrio/);
   await waitNode(doc,"N3");
   if(guided)await help(doc,"var.max.construction_1");
@@ -883,7 +883,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(doc().querySelector('[aria-label="Seleccionar sello A"]')?.getAttribute("aria-pressed")!=="false")throw Error("Discarded draft unexpectedly restored");
   if(doc().querySelector("[data-nova-node]"))throw Error("Nova active inside Max mission");
   exactButton(doc(),"Seleccionar sello A");await delay(60);
-  exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
+  exactButton(doc(),"Examinar sello B");await delay(60);exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
   click(doc(),/Comprobar equilibrio/);await waitNode(doc,"N3");
   await place(doc,"Cristal","izquierda",6,1);
   await openSettings(doc);click(doc(),/^Cambiar partida$/);
@@ -907,7 +907,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await startMax(doc);await waitNode(doc,"N1");
   click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
   exactButton(doc(),"Seleccionar sello A");await delay(60);
-  exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
+  exactButton(doc(),"Examinar sello B");await delay(60);exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
   click(doc(),/Comprobar equilibrio/);await waitNode(doc,"N3");
   const pos=()=>doc().querySelector('[data-max-position]')?.getAttribute("data-max-position");
   await waitFor(()=>pos()==="0,0","Max cursor missing");
@@ -947,7 +947,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>[...doc().querySelectorAll('[role="status"]')].some(el=>el.textContent?.includes("Observa")),"Missing failed turn feedback");
   if(doc().querySelector<HTMLAudioElement>('audio[data-sound="success"]')?.currentTime)throw Error("Incorrect turn played success");
   exactButton(doc(),"Seleccionar sello A");await delay(60);
-  exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
+  exactButton(doc(),"Examinar sello B");await delay(60);exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
   click(doc(),/Comprobar equilibrio/);await waitNode(doc,"N3");
   const cue=await waitFor(()=>doc().querySelector<HTMLAudioElement>('audio[data-sound="success"]'),"Missing success sound");
   await waitFor(()=>cue.currentTime>0.1,"Success sound did not play");
@@ -968,7 +968,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await openWorldAdventure(doc,"max");await waitNode(doc,"N1");click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
   if(!doc().querySelector('[data-challenge-audio="muted"]'))throw Error("Saved mute not respected in challenge");
   if(button(doc(),/Activar ambiente y efectos/)||doc().querySelector("audio"))throw Error("Muted slot loaded audio");
-  exactButton(doc(),"Seleccionar sello A");await delay(60);exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
+  exactButton(doc(),"Seleccionar sello A");await delay(60);exactButton(doc(),"Examinar sello B");await delay(60);exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
   click(doc(),/Comprobar equilibrio/);await waitNode(doc,"N3");
   if(await db.evidenceRecords.count()!==1||doc().querySelector("audio"))throw Error("Mute affected learning or played sound");
  }));
@@ -1011,6 +1011,88 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().body.textContent?.includes("La escena no se ha podido reproducir"),"Missing fallback");
   click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
   if(await db.evidenceRecords.count())throw Error("Fallback granted evidence");
+ }));
+ await test("DP05 Max scene: inspect three physical seals, contextual diagnosis, visible controls and recoverable error",()=>withPlay(async(frame,doc)=>{
+  await startMax(doc);await waitNode(doc,"N1");
+  click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
+  const scene=()=>doc().querySelector<HTMLElement>("[data-max-seal-world]")!;
+  const before=await db.evidenceRecords.count();
+  const inspect=async(letter:string,gesture=false)=>{
+   const target=scene().querySelector<HTMLButtonElement>('[aria-label="Examinar sello '+letter+'"]')!;
+   if(gesture){
+    target.setAttribute("data-test-user-gesture","");
+    await waitFor(()=>!target.hasAttribute("data-test-user-gesture"),"Native seal pointer not delivered");
+   }else target.click();
+   await waitFor(()=>scene().querySelector('[data-seal-detail="seal_'+letter.toLowerCase()+'"]'),"Wrong inspected seal");
+  };
+  if(scene().querySelectorAll("[data-examine-seal]").length!==3||scene().querySelectorAll("[data-seal-detail] .story-grid").length!==1)throw Error("Not one inspection panel");
+  const mini=scene().querySelector('[data-examine-seal="seal_a"]')!;
+  const miniCells=Array.from(mini.querySelectorAll("[data-seal-preview-cell]")).map(c=>c.getAttribute("data-seal-preview-cell")).sort();
+  const actualCount=scene().querySelectorAll("[data-seal-detail] .story-grid svg[data-piece-kind]").length;
+  if(miniCells.length!==actualCount||!miniCells.includes("0,1")||!miniCells.includes("7,1"))throw Error("Seal preview omits fixed or reflected pieces");
+
+  for(const [w,h] of [[1280,720],[390,844]]){
+   frame.width=String(w);frame.height=String(h);await delay(100);
+   frame.contentWindow!.scrollTo(0,0);
+   const confirm=button(doc(),/Comprobar equilibrio/)!;
+   const r=confirm.getBoundingClientRect();
+   if(r.top<0||r.bottom>h||r.width<44||r.height<43.5)throw Error("Max contextual check outside viewport "+w+": "+Math.round(r.bottom));
+   if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+2)throw Error("Max seal world overflow "+w);
+   for(const seal of scene().querySelectorAll<HTMLButtonElement>("[data-examine-seal]")){
+    const r=seal.getBoundingClientRect();if(r.width<44||r.height<43.5)throw Error("Seal touch target too small");
+   }
+   await captureScene(doc(),"[data-max-seal-world]",w===1280?"seals-desktop":"seals-mobile");
+  }
+  await inspect("B",true);
+  await waitFor(()=>scene().querySelector('[data-max-seal-position="seal_b"]'),"Max not near examined seal");
+  if(doc().querySelector('[data-max-draft="true"]')||await db.evidenceRecords.count()!==before||scene().textContent?.includes("Guía: correcto"))throw Error("Inspection granted choice, evidence or guidance");
+  const piece=scene().querySelector<HTMLButtonElement>('[aria-label="Sello B, pieza 6,1"]')!;
+  if(!piece?.querySelector("svg[data-piece-kind]")||piece.getBoundingClientRect().width<43.5)throw Error("Exact geometric detail missing or too small");
+  await inspect("A");
+  exactButton(doc(),"Seleccionar sello A");await delay(60);
+  click(doc(),/Comprobar equilibrio/);
+  await waitFor(()=>doc().body.textContent?.includes("Señala también la pieza desplazada"),"Incomplete diagnosis not explained");
+  if(!doc().querySelector('[data-story-node="N2"]'))throw Error("Incomplete diagnosis advanced");
+  await inspect("B");
+  exactButton(doc(),"Sello B, pieza 6,1");
+  await waitFor(()=>scene().querySelector('[aria-label="Sello B, pieza 6,1"][aria-pressed="true"]'),"Piece choice not shown");
+  if(!scene().querySelector(".seal-choice-summary")?.textContent?.includes("Equilibrado: Sello A"))throw Error("Inspecting B discarded choice A");
+  click(doc(),/Comprobar equilibrio/);await waitNode(doc,"N3");
+  await waitFor(()=>button(doc(),/^Mundo$/),"World unavailable");
+  click(doc(),/^Mundo$/);await worldStatus(doc,"max","EN_CURSO");
+  await openWorldAdventure(doc,"max");await waitNode(doc,"N3");
+ }));
+ await test("DP05 Nova scene: contextual console, visible action, explicit activation and committed restoration",()=>withPlay(async(frame,doc)=>{
+  await startNova(doc);
+  const scene=()=>doc().querySelector<HTMLElement>("[data-nova-composition]")!;
+  const check=()=>doc().querySelector<HTMLButtonElement>(".nova-check")!;
+  for(const [w,h] of [[1280,720],[390,844]]){
+   frame.width=String(w);frame.height=String(h);await delay(100);
+   frame.contentWindow!.scrollTo(0,0);
+   const r=check().getBoundingClientRect();
+   if(r.top<0||r.bottom>h||r.height<43.5||!scene().contains(check()))throw Error("Nova contextual action outside viewport "+w+": "+Math.round(r.bottom));
+   if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+2)throw Error("Nova composition overflow "+w);
+   await captureScene(doc(),"[data-nova-composition]",w===1280?"relay-desktop":"relay-mobile");
+  }
+  const emitter=scene().querySelector<HTMLButtonElement>('[data-nova-module="calibrate_emitter"]')!;
+  emitter.setAttribute("data-test-user-gesture","");
+  await waitFor(()=>!emitter.hasAttribute("data-test-user-gesture"),"Native device pointer not delivered");
+  await waitFor(()=>scene().querySelector('[data-device-context="calibrate_emitter"]'),"Context did not follow investigated device");
+  if(scene().querySelector("[data-nova-selected]"))throw Error("Inspecting activated a device");
+  click(doc(),/Activar dispositivo/);
+  await waitFor(()=>scene().querySelector('[data-relay-outcome="INSUFFICIENT"]'),"Context did not report blocked action");
+  if(scene().dataset.worldPowered==="true"||scene().querySelector("[data-nova-selected]"))throw Error("Blocked device powered the world");
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+  await activateNova(doc,"Abrir canal B","channel_b");
+  await activateNova(doc,"Abrir canal A","channel_a");
+  await activateNova(doc,"Calibrar emisor","calibrate_emitter");
+  await waitFor(()=>scene().dataset.worldPowered==="true","Verified restoration not shown");
+  if(scene().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==4||await db.evidenceRecords.count()||await db.characterProgress.count())throw Error("World restoration does not match verified state");
+  await captureScene(doc(),"[data-nova-composition]","relay-success");
+  await waitFor(()=>button(doc(),/^Mundo$/),"World unavailable");
+  click(doc(),/^Mundo$/);await worldStatus(doc,"nova","EN_CURSO");
+  await openWorldAdventure(doc,"nova");
+  await waitFor(()=>scene()?.dataset.worldPowered==="true","Restored scene did not resume");
  }));
  await test("UX N2: failed assistance write must never reveal the guide",()=>withPlay(async(frame,doc)=>{
   await startMax(doc);

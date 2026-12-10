@@ -39,3 +39,5 @@ P1 AC-WORLD-04 isolated local candidate: [evidence](../../../quality/evidence/20
 DP-05: closed pending P1 27706e2 author browser regression: 64/64, unchanged assertions and application; previous 128/128 retained. G5 and P0 freeze unchanged.
 
 DP-05 G1/G3: interfaz común de juego local, 65/65 navegador + 128/128 unit/schema, typecheck/build/S9 PASS. [Evidencia y contrato siguiente](../../../quality/evidence/2026-12-10-dp05-shared-hud.md). No DONE: rediseño contextual Max N2 y Nova R2, aceptación de Producto/G5 y dispositivos pendientes; P0 congelado.
+
+DP-05 G3-M/N contextual scenes: local candidate with single seal inspection and attached Nova console, 67/67 browser + 128/128 unit/schema, typecheck/build/S9 PASS. [Evidence](../../../quality/evidence/2026-12-10-dp05-context-scenes.md). Product/art and independent G5 pending; N3/N4 composition not yet extended, P0 remains frozen.

@@ -80,12 +80,12 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange}:{save:
   });
  }
  return <section className="play-stage play-stage--challenge" aria-labelledby="max-story-title" data-story-node={step} data-story-variant={v?.id} data-story-completed={complete}>
- {(step==="N2"||step==="N3")&&<ImmersiveBackdrop src={ENVIRONMENT_ART.campoEnsayos}/>}
+ {(step==="N3")&&<ImmersiveBackdrop src={ENVIRONMENT_ART.campoEnsayos}/>}
  <div className="immersive-content play-stage__content max-story">
  <p className="eyebrow">Aventura de Max · Logizei</p>
  <h1 id="max-story-title" className="play-heading">{c.bundle.adventure.title}</h1>
  <div className="story-trail" aria-label="Etapas de la aventura">{["N1","N2","N3","N4","N5"].map((id,i)=><span key={id} aria-current={id===step?"step":undefined}>{i+1}. {["Descubrir","Investigar","Construir","Reparar","Restaurar"][i]}</span>)}</div>
- {step!=="N4"&&<div className="story-character">
+ {step!=="N4"&&step!=="N2"&&<div className="story-character">
   <img src={form.assetPath} alt={"Max, "+formLabel}/>
   <div><h2>Max · {formLabel}</h2><p>{step==="N1"?"Hay una parte del puente que no se ilumina. ¿Me ayudas a investigar?":step==="N2"?"Examinemos los sellos: un reflejo conserva la distancia al eje.":step==="N3"?"Construyamos las parejas que faltan.":step==="N4"?"El resonador necesita que retiremos una pieza discordante y reparemos el circuito.":"¡La pasarela vuelve a brillar!"}</p></div>
  </div>}
