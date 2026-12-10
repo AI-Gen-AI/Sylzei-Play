@@ -80,9 +80,9 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange}:{save:
   });
  }
  return <section className="play-stage play-stage--challenge" aria-labelledby="max-story-title" data-story-node={step} data-story-variant={v?.id} data-story-completed={complete}>
- <ImmersiveBackdrop src={step==="N5"?ENVIRONMENT_ART.llanuras:ENVIRONMENT_ART.campoEnsayos}/>
+ {(step==="N2"||step==="N3")&&<ImmersiveBackdrop src={ENVIRONMENT_ART.campoEnsayos}/>}
  <div className="immersive-content play-stage__content max-story">
- <p className="eyebrow">Aventura de Max · Logizei · Alpha interna</p>
+ <p className="eyebrow">Aventura de Max · Logizei</p>
  <h1 id="max-story-title" className="play-heading">{c.bundle.adventure.title}</h1>
  <div className="story-trail" aria-label="Etapas de la aventura">{["N1","N2","N3","N4","N5"].map((id,i)=><span key={id} aria-current={id===step?"step":undefined}>{i+1}. {["Descubrir","Investigar","Construir","Reparar","Restaurar"][i]}</span>)}</div>
  {step!=="N4"&&<div className="story-character">
@@ -123,6 +123,5 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange}:{save:
  <button className="button button--primary" disabled={busy} onClick={onBack}>Volver al Nexo</button>}
  </div>}
  </>}
- <p className="story-internal-note">Versión interna: ilustraciones y reglas pedagógicas provisionales. La historia y el aprendizaje se guardan en este navegador; no se envían datos personales.</p>
  </div></section>;
 }

@@ -8,6 +8,7 @@ import { ImmersiveBackdrop } from "../components/ImmersiveBackdrop.js";
 import { MisSylzeiCollection } from "../components/MisSylzeiCollection.js";
 import { ENVIRONMENT_ART } from "../content/media.js";
 import { activateSlot, db, requestPersistentStorage } from "../storage/db.js";
+import "./game-shell.css";
 
 type ScreenId =
   | "UX_02_SLOTS"
@@ -39,6 +40,8 @@ export const SylzeiPlayApp: React.FC = () => {
   const [storageError, setStorageError] = useState("");
   const [storageNotice, setStorageNotice] = useState("");
   const [settingsOpen,setSettingsOpen]=useState(false);
+  const [helpOpen,setHelpOpen]=useState(false);
+  useEffect(()=>{setHelpOpen(false);},[screen]);
   const [maxDraftDirty,setMaxDraftDirty]=useState(false);
   const [adventureSaving,setAdventureSaving]=useState(false);
   const [pendingLeave,setPendingLeave]=useState<"hub"|"slots"|null>(null);
@@ -158,25 +161,33 @@ export const SylzeiPlayApp: React.FC = () => {
   }
 
 
+  const adventure=screen==="UX_06_MAX_ADVENTURE"||screen==="UX_10_NOVA_FIXTURE"||screen==="UX_EXPLORATION";
+  const context=screen==="UX_06_MAX_ADVENTURE"?"Max":screen==="UX_10_NOVA_FIXTURE"?"Nova":screen==="UX_EXPLORATION"?"Explorar":screen==="UX_04_MIS_SYLZEI"?"Colección":screen==="UX_03_NEXO_HUB"?"Mundo":"Partidas";
   return (
-    <main className={"play-main"+(screen==="UX_10_NOVA_FIXTURE"?" play-main--nova":screen==="UX_03_NEXO_HUB"?" play-main--world":"")}>
+    <main data-game-context={context} className={"play-main game-shell"+(adventure?" game-shell--adventure":"")+(screen==="UX_10_NOVA_FIXTURE"?" play-main--nova":screen==="UX_03_NEXO_HUB"?" play-main--world":"")}>
       {
-        <header className="play-bar">
-          <p>
-            <strong>Sylzei Play</strong> · Mi Universo Sylzei{activeSave ? " · " + EMBLEM_NAMES[activeSave.emblemId] : ""}
-          </p>
-          {activeSave && (
-            <div className="play-actions">
+        <header className="play-bar game-hud" aria-label="Controles del juego" data-game-hud="">
+          <div className="game-hud__identity"><strong>Sylzei Play</strong><span>{context}{activeSave?" · "+EMBLEM_NAMES[activeSave.emblemId]:""}</span></div>
+          <div className="play-actions game-hud__actions">
+          {activeSave && (<>
               <button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" onClick={e => requestLeave("hub",e.currentTarget)}>
                 Mundo
               </button>
-              {screen!=="UX_02_SLOTS"&&<button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" aria-expanded={settingsOpen} aria-controls="world-settings" onClick={()=>setSettingsOpen(v=>!v)}>
+              {screen!=="UX_02_SLOTS"&&<button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" aria-expanded={settingsOpen} aria-controls="world-settings" onClick={()=>{setHelpOpen(false);setSettingsOpen(v=>!v);}}>
                 Configuración
               </button>}
-            </div>
-          )}
+          </>)}
+          <button type="button" className="button button--ghost button--compact" aria-expanded={helpOpen} aria-controls="game-help" onClick={()=>{setSettingsOpen(false);setHelpOpen(v=>!v);}}>Ayuda</button>
+          {!adventure&&(screen==="UX_02_SLOTS"||screen==="UX_03_NEXO_HUB")&&<a className="game-hud__home" href="/">Web de Sylzei</a>}
+          </div>
         </header>
       }
+      {helpOpen&&<section className="world-settings game-help" id="game-help" data-game-help="" aria-label="Ayuda del juego">
+        <h2>Cómo jugar</h2>
+        <p>{adventure?"Investiga los objetos y sigue el objetivo del reto. Las pistas y guías se solicitan dentro de la aventura. Puedes volver a Mundo conservando el avance guardado.":"Elige una partida y una aventura en el mapa. Puedes explorar, consultar tu colección o retomar un reto guardado."}</p>
+        <p>Versión interna: arte y animaciones provisionales. El progreso se guarda localmente en este navegador; no se solicitan datos personales. No borres sus datos si quieres conservarlo. Nova aún no acredita dominio ni evolución.</p>
+        <button type="button" className="button button--ghost button--compact" onClick={()=>setHelpOpen(false)}>Cerrar ayuda</button>
+      </section>}
       {settingsOpen&&activeSave&&screen!=="UX_02_SLOTS"&&<section className="world-settings" id="world-settings" data-settings-panel="" aria-label="Configuración de partida">
         <p>Tu partida se guarda en este navegador. Cambiar de navegador o borrar sus datos puede eliminar el progreso local.</p>
         <div className="play-actions">

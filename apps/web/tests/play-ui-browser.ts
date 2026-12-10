@@ -72,6 +72,36 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(!evaluateRelayActivation(p,prev,"channel_b").accepted)throw Error("Valid partial prefix rejected");
  });
 
+ await test("DP05 shared HUD: dedicated game route, compact controls, accessible help and no redundant Nova backdrop",()=>withPlay(async(frame,doc)=>{
+  const hud=()=>doc().querySelector<HTMLElement>("[data-game-hud]")!;
+  if(doc().querySelector(".site-header")||!hud())throw Error("Marketing chrome remains in game");
+  await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
+  click(doc(),/Nueva travesía.*Espiral/i);
+  await waitFor(()=>doc().querySelector("[data-world-slot]"),"World missing");
+  await openWorldAdventure(doc,"nova");
+  await waitFor(()=>button(doc(),/Investigar la conexión/),"Nova entrance missing");
+  click(doc(),/Investigar la conexión/);
+  await waitFor(()=>doc().querySelector('[data-nova-node="N2"]'),"Nova relay missing");
+  if(doc().querySelector(".play-stage--nova .immersive-backdrop"))throw Error("Duplicated Nova backdrop");
+  for(const [w,h] of [[1280,720],[390,844]]){
+   frame.width=String(w);frame.height=String(h);await delay(120);
+   const r=hud().getBoundingClientRect();
+   if(r.height>132||r.top<0||r.right>doc().documentElement.clientWidth+1)throw Error("HUD not compact "+w);
+   for(const b of hud().querySelectorAll<HTMLButtonElement>("button")){
+    const br=b.getBoundingClientRect();if(br.width<44||br.height<43.5)throw Error("HUD control too small "+b.textContent);
+   }
+   if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+2)throw Error("Game overflow "+w);
+   await captureScene(doc(),".game-hud",w===1280?"hud-desktop":"hud-mobile");
+  }
+  click(doc(),/^Ayuda$/);await waitFor(()=>doc().querySelector("[data-game-help]"),"Help unavailable");
+  click(doc(),/^Configuración$/);await waitFor(()=>doc().querySelector("[data-settings-panel]"),"Settings unavailable");
+  if(doc().querySelector("[data-game-help]"))throw Error("Overlapping help and settings");
+  click(doc(),/^Configuración$/);
+  await waitFor(()=>!doc().querySelector("[data-settings-panel]"),"Settings failed to close");
+  click(doc(),/^Mundo$/);await waitFor(()=>doc().querySelector("[data-world-slot]"),"Return to world lost");
+  await openWorldAdventure(doc,"max");await waitFor(()=>doc().querySelector('[data-story-node="N1"]'),"Max not accessible from shared HUD");
+  if(!hud().textContent?.includes("Max")||doc().querySelector(".site-header"))throw Error("Max not in shared shell");
+ }));
  await test("UX intermediate: entry cannot bypass saved-slot selection",()=>withPlay(async(_,doc)=>{
   await waitFor(()=>doc().querySelector(".choice-card"),"No slot choices");
   if(button(doc(),/^Mundo$/)||button(doc(),/^Jugar$/)||await db.saveSlots.count())throw Error("Entry bypasses explicit initial save or repeats Play");

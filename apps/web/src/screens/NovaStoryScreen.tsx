@@ -1,6 +1,5 @@
 import React,{useEffect,useRef,useState} from "react";
 import type {SaveSlot} from "@sylzei/content-schemas";
-import {ImmersiveBackdrop} from "../components/ImmersiveBackdrop.js";
 import {ENVIRONMENT_ART} from "../content/media.js";
 import {CHARACTERS} from "../content/characters.js";
 import {NOVA_ADVENTURE_CANDIDATE} from "../content/nova-adventure.js";
@@ -40,7 +39,6 @@ export function NovaStoryScreen({save,onBack,onSavingChange}:{save:SaveSlot;onBa
  const variant=step?novaVariant(step):undefined;
  const nova=CHARACTERS.find(c=>c.id==="nova")!;
  return <section className="play-stage play-stage--nova" aria-labelledby="nova-title" data-nova-node={step} data-nova-completed={complete}>
-  <ImmersiveBackdrop src={ENVIRONMENT_ART.ciudadela}/>
   <div className="immersive-content play-stage__content">
    <h1 id="nova-title" className="play-heading">El relé de la Ciudadela</h1>
    <div className="nova-story-trail" aria-label="Etapas de la aventura">{["Descubrir","Conectar","Experimentar","Restaurar"].map((label,i)=><span key={label} aria-current={step==="N"+(i+1)?"step":undefined}>{i+1}. {label}</span>)}</div>
@@ -60,7 +58,6 @@ export function NovaStoryScreen({save,onBack,onSavingChange}:{save:SaveSlot;onBa
     {complete?<><p role="status">Aventura guardada. Puedes volver al Nexo.</p><button className="button button--primary" onClick={onBack}>Volver al Nexo</button></>:
     <button className="button button--primary" disabled={busy} onClick={()=>void act({kind:"finish"})}>Finalizar aventura de Nova</button>}
    </article>}
-   <small className="nova-story-note">Prueba narrativa interna · guardado local · no otorga dominio ni evolución de Nova. Personaje provisional.</small>
   </div>
  </section>;
 }

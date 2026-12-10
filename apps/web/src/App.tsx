@@ -8,11 +8,12 @@ const PLAY_PATH = "/jugar";
 export const App: React.FC = () => {
   const isPlayRoute = window.location.pathname.startsWith(PLAY_PATH);
 
+  if(isPlayRoute)return <SylzeiPlayApp />;
   return (
     <>
       <div className="starfield" aria-hidden="true" />
-      <SiteHeader isHome={!isPlayRoute} />
-      {isPlayRoute ? <SylzeiPlayApp /> : <HomePage />}
+      <SiteHeader isHome={true} />
+      <HomePage />
     </>
   );
 };

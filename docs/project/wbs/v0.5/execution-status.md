@@ -37,3 +37,5 @@ DP-04: incorporated approved v0.5.1 scope from #28; real world-map candidate wit
 P1 AC-WORLD-04 isolated local candidate: [evidence](../../../quality/evidence/2026-12-09-p1-live-paths.md). 3/3 focused Chrome/IndexedDB, 128/128 unit/schema, typecheck/build/S9 PASS. Complete regression not yet accredited after responsive correction; P0 candidate 234eac9 frozen for G5. No new WBS IDs.
 
 DP-05: closed pending P1 27706e2 author browser regression: 64/64, unchanged assertions and application; previous 128/128 retained. G5 and P0 freeze unchanged.
+
+DP-05 G1/G3: interfaz común de juego local, 65/65 navegador + 128/128 unit/schema, typecheck/build/S9 PASS. [Evidencia y contrato siguiente](../../../quality/evidence/2026-12-10-dp05-shared-hud.md). No DONE: rediseño contextual Max N2 y Nova R2, aceptación de Producto/G5 y dispositivos pendientes; P0 congelado.
