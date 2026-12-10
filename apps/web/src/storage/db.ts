@@ -198,23 +198,31 @@ export async function exportSlotBackup(
   slotId: SlotId,
   exportedAtIso: string
 ): Promise<SlotBackupPackage> {
-  const slot = await db.saveSlots.get(slotId);
-  if (!slot) {
-    throw new Error(`No existe partida activa en ${slotId}`);
-  }
-  const payload = {
-    slot,
-    narrativeProgress: await db.narrativeProgress.where("slotId").equals(slotId).toArray(),
-    characterProgress: await db.characterProgress.where("slotId").equals(slotId).toArray(),
-    competencyProgress: await db.competencyProgress.where("slotId").equals(slotId).toArray(),
-    variantLedger: await db.variantLedger.where("slotId").equals(slotId).toArray(),
-    evidenceRecords: await db.evidenceRecords
-      .filter((ev) => ev.slotId === slotId)
-      .toArray(),
-    pendingPresentations: await db.pendingPresentations
-      .filter((p) => p.slotId === slotId)
-      .toArray(),
-  };
+  // A concurrent learning turn may update several tables atomically. Export
+  // must see one committed state, not an interleaving of independent reads.
+  const payload = await db.transaction("r", [
+    db.saveSlots, db.narrativeProgress, db.characterProgress,
+    db.competencyProgress, db.variantLedger, db.evidenceRecords,
+    db.pendingPresentations,
+  ], async () => {
+    const slot = await db.saveSlots.get(slotId);
+    if (!slot) {
+      throw new Error(`No existe partida activa en ${slotId}`);
+    }
+    return {
+      slot,
+      narrativeProgress: await db.narrativeProgress.where("slotId").equals(slotId).toArray(),
+      characterProgress: await db.characterProgress.where("slotId").equals(slotId).toArray(),
+      competencyProgress: await db.competencyProgress.where("slotId").equals(slotId).toArray(),
+      variantLedger: await db.variantLedger.where("slotId").equals(slotId).toArray(),
+      evidenceRecords: await db.evidenceRecords
+        .filter((ev) => ev.slotId === slotId)
+        .toArray(),
+      pendingPresentations: await db.pendingPresentations
+        .filter((p) => p.slotId === slotId)
+        .toArray(),
+    };
+  });
 
   const checksumHex = computeSimpleChecksum(JSON.stringify(payload));
   return SlotBackupPackageSchema.parse({
