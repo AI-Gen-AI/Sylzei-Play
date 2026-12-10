@@ -1,0 +1,168 @@
+import {preview} from "vite";
+import {spawn} from "node:child_process";
+import {mkdtemp,readFile,rm,mkdir,writeFile} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+import {once} from "node:events";
+import {createServer as createPortProbe} from "node:net";
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const root=resolve(fileURLToPath(new URL("..",import.meta.url)));
+const profile=await mkdtemp(join(tmpdir(),"sylzei-browser-test-"));
+let server,chrome,ws;
+try {
+  const probe=createPortProbe();
+  await new Promise((ok,fail)=>{probe.once("error",fail);probe.listen(0,"127.0.0.1",ok);});
+  const testPort=probe.address().port;
+  await new Promise((ok,fail)=>probe.close(error=>error?fail(error):ok()));
+  server=await preview({root,preview:{host:"127.0.0.1",port:testPort,strictPort:true},clearScreen:false});
+  const address=server.httpServer.address();
+  if(!address||typeof address==="string")throw Error("No local Vite port");
+  const url="http://127.0.0.1:"+address.port+"/jugar";
+  let chromeError="";
+  chrome=spawn(process.env.CHROME_BIN||"google-chrome",[
+    "--headless=new","--no-first-run","--no-default-browser-check",
+    "--disable-background-networking","--disable-sync","--disable-extensions",
+    "--remote-debugging-address=127.0.0.1","--remote-debugging-port=0",
+    "--user-data-dir="+profile,"about:blank",
+  ],{stdio:["ignore","ignore","pipe"]});
+  chrome.stderr.on("data",b=>{chromeError=(chromeError+b.toString()).slice(-4000);});
+  chrome.on("error",e=>{chromeError+=String(e);});
+  let port;
+  for(let i=0;i<100;i++){
+    try {port=(await readFile(join(profile,"DevToolsActivePort"),"utf8")).split("\n")[0];break;}catch{}
+    if(chrome.exitCode!==null)break;
+    await sleep(100);
+  }
+  if(!port)throw Error("Chrome did not start: "+chromeError);
+  let page;
+  for(let i=0;i<100;i++){
+    const tabs=await fetch("http://127.0.0.1:"+port+"/json/list").then(r=>r.json()).catch(()=>[]);
+    page=tabs.find(t=>t.type==="page"&&t.url==="about:blank");
+    if(page)break;
+    await sleep(100);
+  }
+  if(!page)throw Error("No isolated test tab");
+  ws=new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((ok,fail)=>{ws.addEventListener("open",ok,{once:true});ws.addEventListener("error",fail,{once:true});});
+  let seq=0;
+  const pending=new Map(),errors=[];
+  ws.addEventListener("message",ev=>{
+    const msg=JSON.parse(ev.data);
+    if(msg.method==="Runtime.exceptionThrown")errors.push(msg.params.exceptionDetails.exception?.description??msg.params.exceptionDetails.text);
+    const p=pending.get(msg.id);
+    if(p){pending.delete(msg.id);msg.error?p.reject(Error(msg.error.message)):p.resolve(msg.result);}
+  });
+  const call=(method,params={})=>new Promise((resolve,reject)=>{
+    const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));
+    setTimeout(()=>{if(pending.delete(id))reject(Error("CDP timeout: "+method));},4000).unref();
+  });
+  await call("Runtime.enable");
+
+  const origin=new URL(url).origin,requests=[],violations=[],intercepts=[];
+  const classify=(request)=>{
+    const u=new URL(request.url);
+    if(u.protocol==="data:"||u.protocol==="blob:")return;
+    if(u.origin!==origin)violations.push("External request: "+u.origin);
+    if(!["GET","HEAD"].includes(request.method))violations.push("Unexpected method "+request.method);
+    if(u.search||request.hasPostData||request.postData)violations.push("Query or body on request "+u.pathname);
+    requests.push({method:request.method,path:u.pathname,origin:u.origin===origin?"local":"external"});
+  };
+  ws.addEventListener("message",ev=>{
+    const msg=JSON.parse(ev.data);
+    if(msg.method==="Network.requestWillBeSent")classify(msg.params.request);
+    if(msg.method==="Network.webSocketCreated")violations.push("WebSocket created");
+    if(msg.method==="Fetch.requestPaused"){
+      const {request,requestId}=msg.params;
+      const u=new URL(request.url);
+      const allow=u.origin===origin||u.protocol==="data:"||u.protocol==="blob:";
+      if(!allow)violations.push("External request prevented: "+u.origin);
+      intercepts.push(call(allow?"Fetch.continueRequest":"Fetch.failRequest",allow?{requestId}:{requestId,errorReason:"BlockedByClient"}).catch(e=>{violations.push(String(e));}));
+    }
+  });
+  await call("Network.enable");
+  await call("Fetch.enable",{patterns:[{urlPattern:"*",requestStage:"Request"}]});
+  await call("Page.enable");
+  await call("Emulation.setDeviceMetricsOverride",{width:1280,height:720,deviceScaleFactor:1,mobile:false});
+  await call("Page.navigate",{url});
+  const evaluate=async(expression)=>{const r=await call("Runtime.evaluate",{expression,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result?.value;};
+  const until=async(expression,description)=>{const end=Date.now()+10000;while(Date.now()<end){if(await evaluate(expression))return;await sleep(100);}throw Error("Recording step failed: "+description);};
+  const bySel=s=> "document.querySelector("+JSON.stringify(s)+")";
+  const byText=t=> "Array.from(document.querySelectorAll('button')).find(b=>!b.disabled&&b.textContent.includes("+JSON.stringify(t)+"))";
+  async function click(expr,label,pause=650){
+    await until("!!("+expr+")&&!("+expr+").disabled",label);
+    const pt=await evaluate("(()=>{const e="+expr+";e.scrollIntoView({block:'nearest',inline:'nearest'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()");
+    await call("Input.dispatchMouseEvent",{type:"mouseMoved",...pt});
+    await call("Input.dispatchMouseEvent",{type:"mousePressed",button:"left",clickCount:1,...pt});
+    await call("Input.dispatchMouseEvent",{type:"mouseReleased",button:"left",clickCount:1,...pt});
+    console.log("STEP "+label);
+    await sleep(pause);
+  }
+  async function selectAdventure(id){
+    await click(bySel('[data-world-alternative="'+id+'"]'),"Select "+id);
+    await click(bySel('[data-world-launch="'+id+'"]'),"Enter "+id);
+  }
+  async function nova(id){
+    await click(bySel('[data-nova-module="'+id+'"]'),"Inspect "+id,800);
+    await until("!!"+bySel('[data-nova-travel="ARRIVED"] [data-nova-position="'+id+'"]'),"Arrival "+id);
+    await click(bySel(".nova-check"),"Activate "+id,900);
+  }
+  await click(byText("Nueva travesía"),"Fresh local slot");
+  await until("!!"+bySel("[data-world-slot]"),"World");
+  await selectAdventure("max");
+  await until("!!"+bySel('[data-story-node="N1"]'),"Max N1");
+  await click(byText("Activar Visión de Patrones"),"Max N2");
+  await until("!!"+bySel("[data-max-seal-world]"),"Seals");
+  await click(byText("Comparar sellos"),"Open comparison",800);
+  await evaluate("document.querySelector('[data-seal-comparison]').scrollIntoView({block:'start'});true");
+  await sleep(900);
+  await click(byText("Cerrar comparación"),"Close comparison");
+  await click(bySel('[aria-label="Seleccionar sello A"]'),"Mark A balanced");
+  await click(byText("Comprobar equilibrio"),"Incomplete diagnosis",900);
+  await until("document.body.textContent.includes('Señala también la pieza desplazada')","Incomplete feedback");
+  const sealB=bySel('[aria-label="Examinar sello B"]');
+  await until("!!"+sealB,"Seal B keyboard target");
+  await evaluate(sealB+".focus();true");
+  await call("Input.dispatchKeyEvent",{type:"keyDown",key:"Enter",code:"Enter",text:"\r",windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+  await call("Input.dispatchKeyEvent",{type:"keyUp",key:"Enter",code:"Enter",windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+  await until("!!"+bySel('[data-seal-detail="seal_b"]'),"Keyboard inspection B");
+  console.log("STEP Keyboard Enter inspects B");await sleep(650);
+  await click(bySel('[aria-label="Sello B, pieza 6,1"]'),"Mark discordant piece");
+  await click(byText("Comprobar equilibrio"),"Complete diagnosis",850);
+  await until("!!"+bySel('[data-story-node="N3"]'),"Max persisted N3");
+  await click(byText("Mundo"),"Return to world");
+  await until("!!"+bySel('[data-world-alternative="max"][data-world-status="EN_CURSO"]'),"Max resumed state");
+  await selectAdventure("nova");
+  await click(byText("Investigar la conexión"),"Enter Nova laboratory");
+  await until("!!"+bySel('[data-nova-module="calibrate_emitter"]'),"Nova N2");
+  await nova("calibrate_emitter");
+  await until("!!"+bySel('[data-relay-outcome="INSUFFICIENT"]'),"Blocked emitter");
+  await nova("stabilize_core");
+  await nova("channel_b");
+  await nova("channel_a");
+  await nova("calibrate_emitter");
+  await until("!!"+bySel('[data-world-powered="true"]'),"Committed restoration");
+  await sleep(1300);
+  await click(byText("Mundo"),"Return to world");
+  await selectAdventure("nova");
+  await until("!!"+bySel('[data-world-powered="true"]'),"Reentered restored relay");
+  await sleep(900);
+
+  await call("Page.reload");
+  await until("!!"+bySel("[data-world-slot]"),"Direct world resume after reload");
+  await selectAdventure("nova");
+  await until("!!"+bySel('[data-world-powered="true"]'),"Reload restores committed relay");
+  await sleep(500);
+  await Promise.all(intercepts);
+  const local=requests.filter(r=>r.origin==="local");
+  if(!local.some(r=>r.path.includes("/assets/")&&r.path.endsWith(".js"))||!local.some(r=>r.path==="/content/max-adventure.alpha.json"))throw Error("Expected production bundle and Max content not observed");
+  const report={scenario:"fresh slot, Max diagnosis error/recovery, Nova relay blocked/success, reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
+  console.log("NETWORK "+JSON.stringify(report));
+  if(violations.length||errors.length)throw Error("Production network or runtime gate failed");
+  console.log("PRODUCTION_NETWORK PASS");
+} finally {
+  ws?.close();
+  if(chrome&&chrome.exitCode===null){chrome.kill("SIGTERM");await Promise.race([once(chrome,"exit"),sleep(3000)]);}
+  await new Promise(resolve=>server?.httpServer?server.httpServer.close(()=>resolve()):resolve());
+  await rm(profile,{recursive:true,force:true,maxRetries:8,retryDelay:200});
+}
