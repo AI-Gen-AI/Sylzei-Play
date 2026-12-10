@@ -43,6 +43,7 @@ export const SylzeiPlayApp: React.FC = () => {
   const [helpOpen,setHelpOpen]=useState(false);
   useEffect(()=>{setHelpOpen(false);},[screen]);
   const [maxDraftDirty,setMaxDraftDirty]=useState(false);
+  const [maxPracticeRequested,setMaxPracticeRequested]=useState(false);
   const [adventureSaving,setAdventureSaving]=useState(false);
   const [pendingLeave,setPendingLeave]=useState<"hub"|"slots"|null>(null);
   const leaveDialog=useRef<HTMLDialogElement>(null);
@@ -87,14 +88,15 @@ export const SylzeiPlayApp: React.FC = () => {
     setBusy(true);
     setSettingsOpen(false);
     setSlotsLoaded(false);
+    setSavedSlots([]);
+    setActiveSave(null);
     setStorageError("");
 
     setScreen("UX_02_SLOTS");
     initialRead.current=resumeLast;
     try {
       const slots=(await db.saveSlots.toArray()).map(slot=>SaveSlotSchema.parse(slot));
-      setSavedSlots(slots);
-      setSlotsLoaded(true);
+      let available=slots;
       const last=resumeLast?slots.find(slot=>slot.slotId===readLastSlot()):undefined;
       if(last){
         const resumed=await db.transaction("rw",db.saveSlots,async()=>{
@@ -105,9 +107,13 @@ export const SylzeiPlayApp: React.FC = () => {
           return saved;
         });
         if(resumed){setActiveSave(resumed);setScreen("UX_03_NEXO_HUB");}
-        else setSavedSlots((await db.saveSlots.toArray()).map(slot=>SaveSlotSchema.parse(slot)));
+        else available=(await db.saveSlots.toArray()).map(slot=>SaveSlotSchema.parse(slot));
       }
+      setSavedSlots(available);
+      setSlotsLoaded(true);
     } catch {
+      setActiveSave(null);
+      setSavedSlots([]);
       setSlotsLoaded(false);
       setStorageError("No se pueden leer las partidas locales. Revisa el almacenamiento del navegador y vuelve a intentarlo.");
     } finally {
@@ -169,11 +175,11 @@ export const SylzeiPlayApp: React.FC = () => {
         <header className="play-bar game-hud" aria-label="Controles del juego" data-game-hud="">
           <div className="game-hud__identity"><strong>Sylzei Play</strong><span>{context}{activeSave?" · "+EMBLEM_NAMES[activeSave.emblemId]:""}</span></div>
           <div className="play-actions game-hud__actions">
-          {activeSave && (<>
+          {activeSave && screen!=="UX_02_SLOTS" && (<>
               <button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" onClick={e => requestLeave("hub",e.currentTarget)}>
                 Mundo
               </button>
-              {screen!=="UX_02_SLOTS"&&<button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" aria-expanded={settingsOpen} aria-controls="world-settings" onClick={()=>{setHelpOpen(false);setSettingsOpen(v=>!v);}}>
+              {<button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" aria-expanded={settingsOpen} aria-controls="world-settings" onClick={()=>{setHelpOpen(false);setSettingsOpen(v=>!v);}}>
                 Configuración
               </button>}
           </>)}
@@ -247,7 +253,7 @@ export const SylzeiPlayApp: React.FC = () => {
 
       {screen === "UX_03_NEXO_HUB" && activeSave && (
         <WorldMapScreen key={activeSave.slotId} slotId={activeSave.slotId}
-          onOpen={id=>{setSettingsOpen(false);setScreen(id==="max"?"UX_06_MAX_ADVENTURE":"UX_10_NOVA_FIXTURE");}}
+          onOpen={id=>{setSettingsOpen(false);setMaxPracticeRequested(false);setScreen(id==="max"?"UX_06_MAX_ADVENTURE":"UX_10_NOVA_FIXTURE");}}
           onCollection={()=>{setSettingsOpen(false);setScreen("UX_04_MIS_SYLZEI");}}
           onExplore={()=>{setSettingsOpen(false);setScreen("UX_EXPLORATION");}} />
       )}
@@ -255,17 +261,18 @@ export const SylzeiPlayApp: React.FC = () => {
       {screen === "UX_04_MIS_SYLZEI" && activeSave && (
         <MisSylzeiCollection key={activeSave.slotId} slotId={activeSave.slotId}
           onBackToHub={() => setScreen("UX_03_NEXO_HUB")}
-          onOpenMax={() => setScreen("UX_06_MAX_ADVENTURE")} />
+          onOpenMax={() => {setMaxPracticeRequested(false);setScreen("UX_06_MAX_ADVENTURE");}}
+          onPracticeMax={() => {setMaxPracticeRequested(true);setScreen("UX_06_MAX_ADVENTURE");}} />
       )}
 
       {screen === "UX_06_MAX_ADVENTURE" && activeSave && (
-        <MaxStoryScreen key={activeSave.slotId} save={activeSave} onBack={()=>requestLeave("hub")} onDraftChange={setMaxDraftDirty} onSavingChange={setAdventureSaving} />
+        <MaxStoryScreen key={activeSave.slotId} save={activeSave} initialPractice={maxPracticeRequested} onBack={()=>requestLeave("hub")} onDraftChange={setMaxDraftDirty} onSavingChange={setAdventureSaving} />
       )}
 
       {screen === "UX_EXPLORATION" && activeSave && (
         <ExplorationScreen key={activeSave.slotId} slotId={activeSave.slotId}
           onBack={()=>setScreen("UX_03_NEXO_HUB")}
-          onOpenMax={()=>{setScreen("UX_06_MAX_ADVENTURE");}}
+          onOpenMax={()=>{setMaxPracticeRequested(false);setScreen("UX_06_MAX_ADVENTURE");}}
           onOpenNova={()=>{setScreen("UX_10_NOVA_FIXTURE");}} />
       )}
 

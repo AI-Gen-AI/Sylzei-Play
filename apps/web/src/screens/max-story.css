@@ -155,6 +155,17 @@ button.story-cell { cursor:pointer; }
 .seal-comparison-boards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,352px),1fr));gap:10px;min-width:0;}
 .seal-comparison-board {min-width:0;display:grid;gap:5px;padding:6px;border:1px solid #536a84;border-radius:8px;}
 .seal-comparison-board .story-grid-wrap{max-width:440px;overflow-x:auto;}
-.seal-comparison-board .story-grid{min-width:352px;}
+/* Read-only global comparison scales the entire exact grid, not the touch targets
+   of the separate interactive inspection. */
+.seal-comparison-board .story-grid{min-width:0;width:100%;}
+.seal-comparison-board .story-grid-wrap{min-width:0;overflow-x:visible;}
+.seal-comparison-board .story-cell{min-width:0;min-height:0;}
+.seal-comparison-board .core-piece-art{width:90%;height:90%;max-width:100%;}
 .seal-comparison-board .story-grid-wrap:focus-visible {outline:3px solid #fff3b1;}
 @media(max-width:760px){.seal-compare-toggle{padding:5px 8px;min-height:44px;}}
+
+.practice-choices {display:grid;gap:8px;min-width:0;}
+.practice-choice-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:8px;}
+.practice-choice {display:grid;gap:4px;justify-items:start;text-align:left;min-height:64px;white-space:normal;}
+.practice-choice span,.practice-choice small {font-size:.78rem;color:#d9ece7;}
+[data-max-practice] .max-story {width:100%;max-width:920px;margin-inline:auto;}

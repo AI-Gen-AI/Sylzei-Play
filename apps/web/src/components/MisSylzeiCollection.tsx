@@ -10,6 +10,7 @@ export interface MisSylzeiCollectionProps {
   slotId: SlotId;
   onBackToHub: () => void;
   onOpenMax: () => void;
+  onPracticeMax: () => void;
 }
 
 async function readCollection(slotId: SlotId) {
@@ -50,7 +51,7 @@ const stages:Record<string,string> = {
   APPLIED:"Aplicado", CONSOLIDATED:"Consolidado",
 };
 
-export function MisSylzeiCollection({slotId,onBackToHub,onOpenMax}:MisSylzeiCollectionProps) {
+export function MisSylzeiCollection({slotId,onBackToHub,onOpenMax,onPracticeMax}:MisSylzeiCollectionProps) {
   const [data,setData] = useState<Collection|null>(null);
   const [error,setError] = useState(false);
   const [retry,setRetry] = useState(0);
@@ -106,6 +107,7 @@ export function MisSylzeiCollection({slotId,onBackToHub,onOpenMax}:MisSylzeiColl
         <button type="button" className="button button--primary" onClick={onOpenMax}>
           {data.storyStatus==="NOT_STARTED"?"Comenzar aventura de Max":"Continuar aventura de Max"}
         </button>
+        {data.storyStatus==="COMPLETED"&&!data.pending&&<button type="button" className="button button--ghost" onClick={onPracticeMax}>Seguir practicando con Max</button>}
       </article>
       <section className="collection-card living-rewards" aria-labelledby="living-rewards-title">
         <h2 id="living-rewards-title">Recuerdos y objetos</h2>
@@ -129,7 +131,7 @@ export function MisSylzeiCollection({slotId,onBackToHub,onOpenMax}:MisSylzeiColl
     <article className="collection-card collection-card--accent" aria-labelledby="collection-nova">
       <header className="collection-card__header"><p className="eyebrow">Techzei · Próximas aventuras</p><h2 id="collection-nova">Nova</h2></header>
       <div className="living-nova"><ArtworkFrame src={nova.forms[0].assetPath} sheetCode={nova.forms[0].sheetCode} alt="Nova, referencia visual provisional"/>
-        <p>Nova está disponible en una demostración técnica del relé. Su aventura y su progreso todavía no están conectados.</p></div>
+        <p>Nova tiene una aventura con progreso narrativo guardado. Su dominio y evolución todavía no están acreditados.</p></div>
     </article>
   </section>;
 }

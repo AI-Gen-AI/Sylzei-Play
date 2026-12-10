@@ -24,7 +24,7 @@
 .nova-scene-companion .scene-companion img {object-fit:contain;}
 /* Keep the transfer pose away from the top/bottom horizontal connection. */
 .nova-relay[data-nova-transfer="true"] .nova-scene-companion {width:min(15%,64px);}
-.nova-world-restored {position:absolute;bottom:2px;left:8px;right:8px;text-align:center;font-size:.76rem;color:#bdffdb;background:#123d39e0;border-radius:8px;}
+.nova-world-restored {grid-area:restored;position:static;text-align:center;font-size:.78rem;color:#bdffdb;background:#123d39e0;border-radius:8px;padding:4px 8px;line-height:1.3;}
 .nova-inspect {display:grid;gap:6px;min-width:0;}
 .nova-inspect p {margin:2px 0;font-size:.86rem;line-height:1.3;}
 .nova-actions {display:flex;flex-wrap:wrap;gap:6px;}
@@ -72,7 +72,7 @@
 
 /* DP-05: physical machine silhouettes and attached, device-specific console. */
 .nova-relay {max-width:920px;gap:8px;}
-.nova-world-frame {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,230px);grid-template-areas:"world context" "world feedback";gap:8px;align-items:start;min-width:0;border:1px solid #729ba9;border-radius:16px;padding:6px;background:linear-gradient(145deg,#102a37,#122136);}
+.nova-world-frame {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,230px);grid-template-areas:"world context" "world feedback" "restored restored";gap:8px;align-items:start;min-width:0;border:1px solid #729ba9;border-radius:16px;padding:6px;background:linear-gradient(145deg,#102a37,#122136);}
 .nova-network {grid-area:world;height:clamp(280px,38vw,365px);}
 .nova-inspect {grid-area:context;align-self:start;padding:9px;border-radius:10px;background:#122e3f;border:1px solid #83aeb5;gap:7px;}
 .nova-context-object {display:flex;align-items:center;gap:8px;min-width:0;}
@@ -92,7 +92,7 @@
 .nova-scene-companion {width:min(18%,82px);}
 .nova-world-frame[data-world-powered="true"] .nova-network {box-shadow:inset 0 0 28px #79efd04d;}
 @media(max-width:760px){
- .nova-world-frame {grid-template-columns:minmax(0,1fr);grid-template-areas:"world" "context" "feedback";gap:5px;padding:4px;}
+ .nova-world-frame {grid-template-columns:minmax(0,1fr);grid-template-areas:"world" "context" "feedback" "restored";gap:5px;padding:4px;}
  .nova-network {height:270px;}
  .nova-inspect {grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:6px;gap:5px;}
  .nova-context-object {gap:4px;}
@@ -102,3 +102,6 @@
  .nova-inspect .nova-check {width:auto;max-width:118px;padding:6px;font-size:.8rem;white-space:normal;}
 }
 @media(max-width:350px){.nova-context-object .relay-device-art{width:26px}.nova-inspect .nova-check{max-width:100px}}
+
+.nova-world-frame[data-world-powered="false"] {grid-template-areas:"world context" "world feedback";}
+@media(max-width:760px){.nova-world-frame[data-world-powered="false"]{grid-template-areas:"world" "context" "feedback";}}

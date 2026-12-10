@@ -9,12 +9,13 @@ import {IllustratedStoryScene} from "../media/IllustratedStoryScene.js";
 import {ChallengeAudio} from "../media/ChallengeAudio.js";
 import {confirmMaxPresentation} from "../storage/db.js";
 import {loadMaxStoryContent,openMaxStory,advanceMaxIntro,recordStoryAssistance,submitStoryTurn,finishMaxStory,
+ readMaxPractice,recordPracticeAssistance,submitPracticeTurn,type MaxPracticeSnapshot,
  type MaxStoryContent,type MaxStorySnapshot} from "../storage/max-story.js";
 import "./max-story.css";
 
 const clock=()=>new Date().toISOString();
 type Journey={content:MaxStoryContent;snapshot:MaxStorySnapshot};
-export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange}:{save:SaveSlot;onBack:()=>void;onDraftChange:(dirty:boolean)=>void;onSavingChange:(saving:boolean)=>void}){
+export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange,initialPractice=false}:{save:SaveSlot;onBack:()=>void;onDraftChange:(dirty:boolean)=>void;onSavingChange:(saving:boolean)=>void;initialPractice?:boolean}){
  const [journey,setJourney]=useState<Journey|null>(null);
  const [error,setError]=useState("");
  const [feedback,setFeedback]=useState("");
@@ -24,13 +25,22 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange}:{save:
  const [revision,setRevision]=useState(0);
  const session=useRef<string>(crypto.randomUUID());
  const running=useRef(false);
+ const [practiceMode,setPracticeMode]=useState(initialPractice);
+ const [practice,setPractice]=useState<MaxPracticeSnapshot|null>(null);
+ const [practiceId,setPracticeId]=useState<string|null>(null);
+ const practiceSession=useRef("practice_"+crypto.randomUUID());
+
  useEffect(()=>{onSavingChange(busy);},[busy,onSavingChange]);
  useEffect(()=>()=>onSavingChange(false),[onSavingChange]);
  useEffect(()=>{
   let active=true;
   setError("");setJourney(null);setBusy(true);
   void (async()=>{
-   try{const content=await loadMaxStoryContent();const snapshot=await openMaxStory(content,save.slotId,clock());if(active)setJourney({content,snapshot});}
+   try{
+    const content=await loadMaxStoryContent();const snapshot=await openMaxStory(content,save.slotId,clock());
+    const prepared=initialPractice&&snapshot.narrative.status==="COMPLETED"?await readMaxPractice(content,{slotId:save.slotId,sessionId:practiceSession.current}):null;
+    if(active){setJourney({content,snapshot});setPractice(prepared);setPracticeMode(!!prepared);}
+   }
    catch{if(active)setError("No hemos podido abrir la aventura guardada. Puedes volver a intentarlo.");}
    finally{if(active)setBusy(false);}
   })();
@@ -55,6 +65,47 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange}:{save:
  const step=s.narrative.currentNodeId;
  const title=node?.nodeKind==="CHALLENGE_STAGE"?v?.title:node?.title;
  const repaired=c.bundle.variants.find(x=>x.id===c.bundle.storyRoute.N4[0]);
+ const practiceVariant=practice?.options.find(o=>o.variant.id===practiceId)?.variant;
+ const practiceContext=()=>({slotId:save.slotId,sessionId:practiceSession.current});
+ function applyPractice(next:MaxPracticeSnapshot){setPractice(next);update(next.story);}
+ function enterPractice(){
+  void perform(async()=>{applyPractice(await readMaxPractice(c,practiceContext()));setPracticeMode(true);setPracticeId(null);setGuided(false);setFeedback("");});
+ }
+ function choosePractice(id:string){
+  void perform(async()=>{
+   const next=await readMaxPractice(c,practiceContext());
+   const option=next.options.find(o=>o.variant.id===id);
+   if(!option||next.story.pendingPresentations.length||next.used>=next.cap)throw Error("No disponible");
+   applyPractice(next);setPracticeId(id);setGuided(false);setFeedback("");
+  });
+ }
+ function practiceHelp(level:"A1"|"A2"){
+  if(!practiceVariant)return;
+  void perform(async()=>{
+   await recordPracticeAssistance(c,{...practiceContext(),variantId:practiceVariant.id,level});
+   if(level==="A2"){setGuided(true);setFeedback("La guía se ha guardado. Puedes continuar practicando.");}
+   else setFeedback(practiceVariant.mechanic.conceptualHintText);
+  });
+ }
+ function practiceSubmit(playerResponse:PlayerMechanicResponse){
+  if(!practiceVariant)return;
+  void perform(async()=>{
+   const out=await submitPracticeTurn(c,{...practiceContext(),variantId:practiceVariant.id,eventId:crypto.randomUUID(),timestampIso:clock(),playerResponse});
+   applyPractice(out.practice);
+   if(out.result.kind!=="COMMITTED")return;
+   const rubric=out.result.resolution.rubricOutcome;
+   if(rubric.outcomeBand==="SATISFIED"){
+    setSuccessCount(n=>n+1);setPracticeId(null);setGuided(false);
+    setFeedback(out.result.resolution.evidenceRecord.evidenceRole==="PRACTICE"||out.result.resolution.evidenceRecord.evidenceRole==="RETENTION_CHECK"?"Reto resuelto. Has practicado sin repetir el mérito anterior.":"Reto resuelto. Tu aprendizaje se ha guardado.");
+   }else if(rubric.autoTriggeredRevealA2){setGuided(true);setFeedback("Max te acompaña con una guía. Puedes probar de nuevo.");}
+   else setFeedback("Revisa las parejas de piezas y sus direcciones. Puedes volver a intentarlo.");
+  });
+ }
+ function acknowledgePractice(){
+  if(!pending)return;
+  void perform(async()=>{await confirmMaxPresentation(save.slotId,pending.presentationId);applyPractice(await readMaxPractice(c,practiceContext()));});
+ }
+
  function update(snapshot:MaxStorySnapshot){setJourney({content:c,snapshot});}
  async function assistance(level:"A1"|"A2"){
   if(!v)return;
@@ -78,6 +129,37 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange}:{save:
     else setFeedback(rubric.diagnosticCodes.includes("DISCORDANT_PIECE_NOT_IDENTIFIED")?"Has encontrado el sello equilibrado. Señala también la pieza desplazada.":"Observa las parejas de piezas y sus direcciones. Puedes intentarlo otra vez.");
    }
   });
+ }
+ if(practiceMode&&practice){
+  const active=practiceVariant;
+  const fresh=practice.options.filter(o=>o.fresh);
+  const choices=[...practice.options].sort((a,b)=>Number(b.fresh)-Number(a.fresh));
+  const tier=pending?pending.fromFormTier:s.character.currentFormTier;
+  const practiceForm=c.max.forms.find(f=>f.formTier===tier)??c.max.forms[0]!;
+  return <section className="play-stage play-stage--challenge" aria-label="Práctica voluntaria de Max" data-max-practice="" data-practice-used={practice.used} data-practice-cap={practice.cap} data-story-completed={complete}>
+   <div className="play-stage__content max-story">
+    <p className="eyebrow">Logizei · Práctica voluntaria</p>
+    <h1 className="play-heading">Seguir practicando con Max</h1>
+    <p>Tu aventura ya está completada. Puedes elegir otro reto o volver al Mundo cuando quieras.</p>
+    {error&&<p role="alert" className="feedback">{error}</p>}
+    {feedback&&<p role="status" className="feedback">{feedback}</p>}
+    <p role="status">{practice.used} de {practice.cap} retos de práctica comprobados en esta sesión.</p>
+    {pending?<div className="story-finish" data-practice-evolution=""><h2>Max ha aprendido algo nuevo</h2><p>Tu nueva forma está guardada. Puedes ver la evolución antes de continuar.</p>
+     <button className="button button--primary" disabled={busy} onClick={acknowledgePractice}>Continuar con Max Aprendiz</button></div>:
+     active&&active.mechanic.mechanicType==="R1_AXIAL_SYMMETRY"?<div data-practice-variant={active.id} data-guided={guided}>
+      <h2>{active.title}</h2><p>{active.promptText}</p>
+      <ChallengeAudio muted={save.audioMuted} successCount={successCount}/>
+      <MaxStoryBoard key={active.id} params={active.mechanic} boards={c.bundle.diagnosticBoards[active.id]??[]} solution={c.bundle.solutions[active.id]??[]} guided={guided} busy={busy} companionArt={practiceForm.assetPath} companionBody={maxSceneBody(tier)} onSubmit={practiceSubmit} onDraftChange={onDraftChange}/>
+      <div className="story-tools"><button type="button" disabled={busy} onClick={()=>practiceHelp("A1")}>Pista de Max</button><button type="button" disabled={busy} onClick={()=>practiceHelp("A2")}>Mostrar guía de Max</button></div>
+     </div>:practice.used>=practice.cap?<div className="story-finish" data-practice-break=""><h2>Una pausa para Max</h2><p>Has comprobado los retos disponibles de esta sesión. Puedes volver otro día o continuar más adelante, sin perder nada.</p></div>:
+     <div className="practice-choices">
+      {fresh.length===0&&<p data-practice-bank-exhausted="">No quedan retos nuevos de este banco. Puedes descansar o revisar un reto sin repetir su mérito.</p>}
+      <h2>Elige un reto</h2>
+      <div className="practice-choice-grid">{choices.map(({variant,fresh})=><button type="button" className="button button--ghost practice-choice" key={variant.id} data-practice-choice={variant.id} data-practice-fresh={fresh} disabled={busy} onClick={()=>choosePractice(variant.id)}><strong>{variant.title}</strong><span>{fresh?"Reto disponible":"Revisita · sin nuevo mérito del mismo grupo"}</span><small>{variant.id.split("_").at(-1)}</small></button>)}</div>
+     </div>}
+    <button className="button button--ghost" disabled={busy} onClick={onBack}>Volver al Mundo</button>
+   </div>
+  </section>;
  }
  return <section className="play-stage play-stage--challenge" aria-labelledby="max-story-title" data-story-node={step} data-story-variant={v?.id} data-story-completed={complete}>
  {(step==="N3")&&<ImmersiveBackdrop src={ENVIRONMENT_ART.campoEnsayos}/>}
@@ -120,7 +202,8 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange}:{save:
  {!complete?<button className="button button--primary" disabled={busy} onClick={()=>void perform(async()=>{update(await finishMaxStory(c,save.slotId,clock()));setFeedback("");})}>Finalizar aventura</button>:
  <div className="story-finish"><h3>¡Misterio resuelto!</h3><p>Tu aventura está guardada. {displayTier===2?"Max ha adquirido una nueva forma.":"Max conserva su forma y podéis seguir aprendiendo juntos."}</p>
  {pending?<button className="button button--primary" disabled={busy} onClick={()=>void perform(async()=>{await confirmMaxPresentation(save.slotId,pending.presentationId);update(await openMaxStory(c,save.slotId,clock()));})}>Continuar con Max Aprendiz</button>:
- <button className="button button--primary" disabled={busy} onClick={onBack}>Volver al Nexo</button>}
+ <><button className="button button--primary" disabled={busy} onClick={onBack}>Volver al Nexo</button>
+ <button className="button button--ghost" disabled={busy} onClick={enterPractice}>Seguir practicando con Max</button></>}
  </div>}
  </>}
  </div></section>;

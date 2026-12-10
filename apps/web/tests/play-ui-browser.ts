@@ -419,6 +419,34 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(await db.saveSlots.count()!==1)throw Error("Missing pointer created another slot");
   click(doc(),/Continuar.*Espiral/i);await worldStatus(doc,"nova","EN_CURSO");
  }));
+ await test("G5 AC-WORLD-01: read error cannot reopen stale slot or create a save; retry preserves progress",()=>withPlay(async(frame,doc)=>{
+  click(doc(),/Nueva travesía.*Espiral/i);
+  await worldStatus(doc,"max","DISPONIBLE");
+  await openWorldAdventure(doc,"max");await waitNode(doc,"N1");
+  click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
+  await waitFor(()=>button(doc(),/^Mundo$/),"World return unavailable after save");
+  click(doc(),/^Mundo$/);await worldStatus(doc,"max","EN_CURSO");
+  const remote=await (frame.contentWindow as Window & typeof globalThis).eval('import("/src/storage/db.ts").then(m=>m.db)') as typeof db;
+  const before=JSON.stringify(await db.saveSlots.toArray()),story=JSON.stringify(await db.narrativeProgress.toArray());
+  let failures=0;
+  const reject=()=>{failures++;throw Error("Injected save slot read failure");};
+  remote.saveSlots.hook("reading",reject);
+  try{
+   await openSettings(doc);click(doc(),/^Cambiar partida$/);
+   await waitFor(()=>doc().querySelector('[role="alert"]')?.textContent?.includes("No se pueden leer las partidas locales"),"Read failure not shown");
+   await waitFor(()=>button(doc(),/^Reintentar$/),"Read retry unavailable");
+   if(!failures||doc().querySelector(".choice-card")||button(doc(),/^Mundo$/)||doc().querySelector("[data-world-slot]"))throw Error("Failed reading exposes stale world or creation");
+   click(doc(),/^Reintentar$/);
+   await waitFor(()=>failures>=2&&button(doc(),/^Reintentar$/),"Repeated failure not recoverable");
+   if(JSON.stringify(await db.saveSlots.toArray())!==before||JSON.stringify(await db.narrativeProgress.toArray())!==story)throw Error("Read error mutated data");
+  }finally{remote.saveSlots.hook("reading").unsubscribe(reject);}
+  click(doc(),/^Reintentar$/);
+  await waitFor(()=>button(doc(),/Continuar.*Espiral/i),"Retry lost previous save");
+  if(doc().querySelectorAll(".choice-card").length!==3||JSON.stringify(await db.saveSlots.toArray())!==before)throw Error("Retry created or modified a save");
+  click(doc(),/Continuar.*Espiral/i);
+  await worldStatus(doc,"max","EN_CURSO");
+  if(JSON.stringify(await db.narrativeProgress.toArray())!==story||await db.saveSlots.count()!==1)throw Error("Retry lost progress");
+ }));
  await test("G5 Qwen arrival: immediate destination activation must not commit during WALK",()=>withPlay(async(_,doc)=>{
   await startNova(doc);
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
@@ -931,6 +959,93 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  }));
  await test("UX N1-N5: autonomous complete journey, reload at second construction and acknowledge evolution",()=>withPlay((frame,doc)=>story(frame,doc,false)));
  await test("UX N1-N5: guided complete journey keeps Max Explorer",()=>withPlay((frame,doc)=>story(frame,doc,true)));
+ await test("G5 P07/P12/P13 UI: voluntary practice from collection and closure, real cap, reload and slot isolation",()=>withPlay(async(frame,doc)=>{
+  const a=await import("../src/storage/max-story");
+  const c=await a.loadMaxStoryContent(),slotId="slot_1",ts="2026-12-10T12:00:00Z";
+  const {activateSlot}=await import("../src/storage/db");
+  await activateSlot(slotId,"SPIRAL",ts);
+  await a.openMaxStory(c,slotId,ts);await a.advanceMaxIntro(c,slotId,ts);
+  function response(id:string){
+   const v=c.bundle.variants.find(v=>v.id===id)!;
+   if(v.mechanic.mechanicType!=="R1_AXIAL_SYMMETRY")throw Error("Fixture invalid");
+   const m=v.mechanic;
+   return m.subMode==="DIAGNOSTIC_MULTI_SEAL"?{mechanicType:"R1_AXIAL_SYMMETRY" as const,placedMutablePieces:[],selectedValidSealIds:m.diagnosticSeals.filter(o=>o.isSymmetricValid).map(o=>o.sealId),selectedDiscordantPiece:m.requiredDiscordantPiece!}:{mechanicType:"R1_AXIAL_SYMMETRY" as const,placedMutablePieces:c.bundle.solutions[id]!};
+  }
+  for(const [i,id] of [...c.bundle.storyRoute.N2,...c.bundle.storyRoute.N3,...c.bundle.storyRoute.N4].entries()){
+   await a.recordStoryAssistance(c,{slotId,variantId:id,sessionId:"guided_fixture",level:"A2"});
+   await a.submitStoryTurn(c,{slotId,variantId:id,sessionId:"guided_fixture",eventId:"guided_fixture_"+i,timestampIso:ts,playerResponse:response(id)});
+  }
+  await a.finishMaxStory(c,slotId,ts);
+  const closed=JSON.stringify(await db.narrativeProgress.get([slotId,c.bundle.adventure.id]));
+  frame.contentWindow!.localStorage.setItem("sylzei.play.lastSlot.v1",slotId);
+  const reload=async()=>{const previous=doc();frame.contentWindow!.location.reload();await waitFor(()=>doc()&&doc()!==previous,"Reload did not replace document");await resumeWorld(doc);await worldStatus(doc,"max","COMPLETADA");};
+  await reload();await openCollection(doc);
+  await waitFor(()=>button(doc(),/^Seguir practicando con Max$/),"Collection practice entry missing");
+  click(doc(),/^Seguir practicando con Max$/);
+  await waitFor(()=>doc().querySelector("[data-max-practice]"),"No practice scene");
+  const solve=async(id:string)=>{
+   const choice=await waitFor(()=>doc().querySelector<HTMLButtonElement>('[data-practice-choice="'+id+'"]'),"Practice choice missing "+id);
+   if(choice.disabled)throw Error("Practice choice disabled");
+   choice.click();await waitFor(()=>doc().querySelector('[data-practice-variant="'+id+'"]'),"Practice board absent");
+   const r=response(id);
+   const v=c.bundle.variants.find(v=>v.id===id)!;
+   if(v.mechanic.mechanicType!=="R1_AXIAL_SYMMETRY")throw Error("Expected R1");
+   if(r.selectedValidSealIds&&r.selectedDiscordantPiece){
+    const valid=v.mechanic.diagnosticSeals.find(o=>o.sealId===r.selectedValidSealIds![0])!.label;
+    const bad=v.mechanic.diagnosticSeals.find(o=>o.sealId===r.selectedDiscordantPiece!.sealId)!.label;
+    exactButton(doc(),"Examinar sello "+valid.replace("Sello ",""));await delay(60);
+    exactButton(doc(),"Seleccionar sello "+valid.replace("Sello ",""));await delay(60);
+    exactButton(doc(),"Examinar sello "+bad.replace("Sello ",""));await delay(60);
+    exactButton(doc(),bad+", pieza "+r.selectedDiscordantPiece.x+","+r.selectedDiscordantPiece.y);await delay(60);
+   }else{
+    if(v.mechanic.subMode==="RESONATOR_EQUILIBRIUM")for(const piece of v.mechanic.preplacedMutablePieces){
+     exactButton(doc(),"Casilla "+piece.x+","+piece.y);await delay(60);click(doc(),/^Retirar pieza$/);await delay(60);
+    }
+    const kinds={CRYSTAL_CYAN:"Cristal",FILAMENT_GOLD:"Filamento",ANCHOR_NODE:"Anclaje",CORRUPTED_SHARD:"Cristal discordante"} as const;
+    const directions={"0":"arriba","90":"derecha","180":"abajo","270":"izquierda"} as const;
+    for(const piece of r.placedMutablePieces)await place(doc,kinds[piece.kind],directions[piece.orientationDeg],piece.x,piece.y);
+   }
+   click(doc(),/Comprobar equilibrio/);
+   await waitFor(()=>!doc().querySelector("[data-practice-variant]"),"Practice success did not return");
+  };
+  if(doc().querySelector('[data-practice-choice="var.max.diagnosis_1"]')?.getAttribute("data-practice-fresh")!=="false")throw Error("Old A2 presented as fresh");
+  await captureScene(doc(),"[data-max-practice]","max-practice-choices");
+  await solve("var.max.diagnosis_2");await solve("var.max.construction_3");
+  await waitFor(()=>doc().querySelector("[data-practice-break]"),"Real practice cap did not offer pause");
+  if(doc().querySelector("[data-practice-choice]")||doc().querySelector("[data-practice-used]")?.getAttribute("data-practice-used")!=="2")throw Error("Cap not applied");
+  if(JSON.stringify(await db.narrativeProgress.get([slotId,c.bundle.adventure.id]))!==closed)throw Error("Practice changed completed story");
+  await waitFor(()=>button(doc(),/^Volver al Mundo$/),"Practice return unavailable");
+  click(doc(),/^Volver al Mundo$/);await worldStatus(doc,"max","COMPLETADA");
+  await reload();await openWorldAdventure(doc,"max");await waitNode(doc,"N5");
+  await waitFor(()=>button(doc(),/^Seguir practicando con Max$/),"Closure practice entry missing");
+  click(doc(),/^Seguir practicando con Max$/);
+  await waitFor(()=>doc().querySelector("[data-max-practice]"),"Closure practice scene missing");
+  await solve("var.max.construction_4");await solve("var.max.repair_1");
+  await waitFor(()=>doc().querySelector("[data-practice-evolution]"),"Practice evolution presentation missing");
+  if((await db.characterProgress.get([slotId,"char.max"]))?.currentFormTier!==2)throw Error("Practice did not evolve Max");
+  await captureScene(doc(),"[data-max-practice]","max-practice-evolution");
+  await waitFor(()=>button(doc(),/^Volver al Mundo$/),"Pending return unavailable");
+  click(doc(),/^Volver al Mundo$/);await worldStatus(doc,"max","COMPLETADA");
+  await reload();await openWorldAdventure(doc,"max");await waitNode(doc,"N5");
+  await waitFor(()=>button(doc(),/Continuar con Max Aprendiz/),"Pending evolution not resumed");
+  click(doc(),/Continuar con Max Aprendiz/);
+  await waitFor(()=>button(doc(),/^Seguir practicando con Max$/),"Practice unavailable after presentation");
+  click(doc(),/^Seguir practicando con Max$/);
+  await waitFor(()=>doc().querySelector("[data-max-practice]"),"Practice not restored after presentation");
+  if(doc().querySelector('[data-practice-choice="var.max.diagnosis_2"]')?.getAttribute("data-practice-fresh")!=="false")throw Error("Reopen recycled credited group");
+  const old=await db.competencyProgress.get([slotId,c.bundle.competency.id]);
+  await solve("var.max.diagnosis_2");
+  if((await db.competencyProgress.get([slotId,c.bundle.competency.id]))?.comprehensionChecksPassed!==old?.comprehensionChecksPassed)throw Error("New replay event repeated merit");
+  await waitFor(()=>button(doc(),/^Volver al Mundo$/),"Return unavailable");
+  click(doc(),/^Volver al Mundo$/);await worldStatus(doc,"max","COMPLETADA");
+  await openSettings(doc);click(doc(),/^Cambiar partida$/);
+  await waitFor(()=>button(doc(),/Nueva travesía.*Cometa/i),"Slot 2 missing");
+  click(doc(),/Nueva travesía.*Cometa/i);await worldStatus(doc,"max","DISPONIBLE");
+  await openCollection(doc);
+  if(button(doc(),/^Seguir practicando con Max$/))throw Error("Other slot inherited completed practice");
+  if(JSON.stringify(await db.narrativeProgress.get([slotId,c.bundle.adventure.id]))!==closed)throw Error("Slot switch modified closed story");
+  if(await db.pendingPresentations.count()!==1)throw Error("Duplicate presentation");
+ }));
  await test("UX Max control: move, protect fixed pieces, act on the board and preserve learning boundaries",()=>withPlay(async(_,doc)=>{
   await startMax(doc);await waitNode(doc,"N1");
   click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
@@ -1076,6 +1191,18 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(comparison.querySelectorAll("[data-compare-seal]").length!==3||comparison.querySelector("button")||comparison.textContent?.includes("Guía: correcto"))throw Error("Comparison changes answers or reveals solution");
   const count=comparison.querySelector('[data-compare-seal="seal_a"]')?.querySelectorAll('svg[data-piece-kind]').length;
   if(count!==actualCount||await db.evidenceRecords.count()!==before||doc().querySelector('[data-max-draft="true"]'))throw Error("Comparison geometry or draft changed");
+  for(const w of [390,320]){
+   frame.width=String(w);await delay(100);
+   for(const board of comparison.querySelectorAll<HTMLElement>("[data-compare-seal]")){
+    const wrap=board.querySelector<HTMLElement>(".story-grid-wrap")!,grid=board.querySelector<HTMLElement>(".story-grid")!;
+    const cells=Array.from(grid.querySelectorAll<HTMLElement>(".story-cell"));
+    if(cells.length!==scene().querySelectorAll(".seal-detail .story-cell").length||wrap.scrollWidth>wrap.clientWidth+1||grid.getBoundingClientRect().right>wrap.getBoundingClientRect().right+1)throw Error("Comparison clips complete geometry at "+w);
+    const cell=cells[0].getBoundingClientRect();
+    if(Math.abs(cell.width-cell.height)>1||cell.width<16)throw Error("Comparison distorted or unreadable at "+w);
+    if(grid.querySelector("svg.story-axis")?.getAttribute("viewBox")!==scene().querySelector(".seal-detail svg.story-axis")?.getAttribute("viewBox"))throw Error("Comparison axis lost");
+   }
+  }
+  frame.width="390";await delay(100);
   await captureScene(doc(),"[data-seal-comparison]","seals-comparison");
   click(doc(),/^Cerrar comparación$/);
   await waitFor(()=>!scene().querySelector("[data-seal-comparison]"),"Comparison not closed");
@@ -1147,6 +1274,17 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await activateNova(doc,"Calibrar emisor","calibrate_emitter");
   await waitFor(()=>scene().dataset.worldPowered==="true","Verified restoration not shown");
   if(scene().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==4||await db.evidenceRecords.count()||await db.characterProgress.count())throw Error("World restoration does not match verified state");
+  for(const [w,h] of [[1280,720],[390,844],[320,844]]){
+   frame.width=String(w);frame.height=String(h);await delay(100);
+   const banner=scene().querySelector<HTMLElement>(".nova-world-restored")!;
+   if(!banner||scene().querySelector(".nova-network")?.contains(banner))throw Error("Restored label remains inside device area");
+   const br=banner.getBoundingClientRect();
+   for(const node of scene().querySelectorAll(".nova-module")){
+    const r=node.getBoundingClientRect();
+    if(r.left<br.right&&r.right>br.left&&r.top<br.bottom&&r.bottom>br.top)throw Error("Restoration label overlaps device at "+w);
+   }
+  }
+  frame.width="390";await delay(100);
   await captureScene(doc(),"[data-nova-composition]","relay-success");
   await waitFor(()=>button(doc(),/^Mundo$/),"World unavailable");
   click(doc(),/^Mundo$/);await worldStatus(doc,"nova","EN_CURSO");

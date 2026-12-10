@@ -235,7 +235,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
    <button type="button" className="button button--ghost seal-compare-toggle" aria-expanded={comparing} aria-controls="seal-comparison" onClick={()=>setComparing(v=>!v)}>{comparing?"Cerrar comparación":"Comparar sellos"}</button>
   {comparing&&<section id="seal-comparison" className="seal-comparison" aria-labelledby="seal-compare-title" data-seal-comparison="">
    <h3 id="seal-compare-title">Compara los reflejos</h3>
-   <p>Observa las mismas coordenadas y el eje en cada sello. Esta vista no cambia tu respuesta.</p>
+   <p>Observa los sellos completos con las mismas coordenadas y el eje. Esta vista no cambia tu respuesta; usa el detalle ampliado para señalar piezas.</p>
    <div className="seal-comparison-boards">
     {boards.map(board=><article key={board.sealId} className="seal-comparison-board" data-compare-seal={board.sealId} aria-label={sealName(board.sealId)}>
      <strong>{sealName(board.sealId)}</strong>

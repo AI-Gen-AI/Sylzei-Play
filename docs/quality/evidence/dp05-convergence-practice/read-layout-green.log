@@ -1,0 +1,10 @@
+CAPTURE seals-desktop
+CAPTURE seals-mobile
+CAPTURE seals-comparison
+CAPTURE relay-desktop
+CAPTURE relay-mobile
+CAPTURE relay-success
+PASS G5 AC-WORLD-01: read error cannot reopen stale slot or create a save; retry preserves progress
+PASS DP05 Max scene: inspect three physical seals, contextual diagnosis, visible controls and recoverable error
+PASS DP05 Nova scene: contextual console, visible action, explicit activation and committed restoration
+STORAGE_BROWSER 3/3

@@ -81,7 +81,7 @@ export function resolveChallengeTurn(input: EvaluationSubmissionInput): CoreTurn
   const comprehensionAllowsA1 =
     input.masteryPolicy.comprehension.allowedAssistance.includes("A1");
 
-  const evidenceRole = classifyEvidenceRole({
+  let evidenceRole = classifyEvidenceRole({
     variant: input.variant,
     satisfied,
     effectiveAssistance,
@@ -90,6 +90,17 @@ export function resolveChallengeTurn(input: EvaluationSubmissionInput): CoreTurn
     competencyState: input.existingCompetencyState,
     comprehensionAllowsA1,
   });
+
+  // A new event ID in a replay is not a new autonomous semantic achievement.
+  // Keep the existing eligibility and thresholds; repeated credited groups are
+  // practice or later-session retention, also for comprehension and transfer.
+  if (["COMPREHENSION","INDEPENDENT_APPLICATION","TRUE_TRANSFER"].includes(evidenceRole)) {
+    const credited=input.priorEvidenceRecordsInSlot.find(ev=>
+      ev.slotId===input.slotId && ev.protagonistCharacterId===input.protagonistCharacterId &&
+      ev.competencyId===input.variant.competencyId && ev.semanticGroup===input.variant.semanticGroup &&
+      ["COMPREHENSION","INDEPENDENT_APPLICATION","TRUE_TRANSFER"].includes(ev.evidenceRole));
+    if(credited)evidenceRole=effectiveAssistance==="A0"&&credited.sessionId!==input.sessionId?"RETENTION_CHECK":"PRACTICE";
+  }
 
   if (satisfied && effectiveAssistance === "A0" && !workingLedger.everRevealedA2) {
     workingLedger = {

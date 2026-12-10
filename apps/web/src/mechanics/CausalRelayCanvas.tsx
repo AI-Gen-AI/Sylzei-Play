@@ -152,8 +152,8 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,onActi
    <div className="nova-scene-companion" data-nova-position={params.nodes[journey.position]?.id} data-nova-target={moving?active.id:undefined} style={{left:p.x+"%",top:p.y+"%",transitionDuration:(moving&&!reduced?NOVA_WALK_MS:0)+"ms"}} aria-label={moving?"Nova se dirige a "+label(active.id):"Nova junto a "+label(active.id)}>
     <NovaAnimatedCompanion state={bodyState} motion={motion} onDone={onMotionDone}/>
    </div>
-   {powered&&<span className="nova-world-restored">{transfer?"Nueva red conectada":"Ciudadela iluminada"}</span>}
   </div>
+   {powered&&<div className="nova-world-restored" role="status">{transfer?"Nueva red conectada":"Ciudadela iluminada"}</div>}
   <div className="nova-inspect" data-device-context={active.id} aria-label={"Acciones de "+label(active.id)}>
    <div className="nova-context-object"><RelayDeviceArt kind={active.id==="source"?"stabilize_core":active.id==="terminal"?"calibrate_emitter":active.id} active={selected.includes(active.id)} blocked={blockedId===active.id}/>
     <div><strong>{label(active.id)}</strong><p role="status">{moving?"Nova se acerca al dispositivo.":selected.includes(active.id)?"Este dispositivo ya está conectado.":deviceDescriptions[active.id]??"Investiga la conexión."}</p></div>

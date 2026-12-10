@@ -122,9 +122,8 @@ export async function submitStoryTurn(c:MaxStoryContent,input:StoryTurnInput):Pr
       masteryPolicy:c.bundle.masteryPolicy,evolutionPoliciesForCharacter:c.bundle.evolutionPolicies,
       characterManifestations:c.max.manifestations,
       availablePoolVariants:c.bundle.variants.filter(v=>v.challengeId===variant.challengeId),
-      // Mandatory routing is independent from optional practice; the optional
-      // recommendations are deferred in this internal slice.
-      sessionExtraChecksUsed:c.bundle.masteryPolicy.maxExtraChecksPerSession,
+      // Mandatory story checks do not consume the separate voluntary practice session.
+      sessionExtraChecksUsed:0,
     });
     if(result.kind==="COMMITTED"&&result.resolution.rubricOutcome.outcomeBand==="SATISFIED"){
       const after=await currentSnapshot(c,input.slotId);
@@ -145,5 +144,62 @@ export async function finishMaxStory(c:MaxStoryContent,slotId:SlotId,timestampIs
     await db.narrativeProgress.put({...visit(s.narrative,s.narrative.currentNodeId,timestampIso),
       status:"COMPLETED",unlockedRegionIds:[...new Set([...s.narrative.unlockedRegionIds,c.bundle.adventure.regionId])]});
     return currentSnapshot(c,slotId);
+  });
+}
+
+export interface MaxPracticeSnapshot {
+  story:MaxStorySnapshot;
+  options:{variant:ChallengeVariant;fresh:boolean;usedThisSession:boolean}[];
+  used:number;
+  cap:number;
+}
+type PracticeContext = {slotId:SlotId;sessionId:string};
+async function practiceSnapshot(c:MaxStoryContent,input:PracticeContext):Promise<MaxPracticeSnapshot>{
+  const story=await currentSnapshot(c,input.slotId);
+  if(story.narrative.status!=="COMPLETED")throw Error("La práctica voluntaria requiere completar la aventura");
+  const pool=new Set(story.narrative.visitedNodeIds.flatMap(nodeId=>{
+    const node=c.bundle.adventure.nodes.find(n=>n.id===nodeId);
+    return node?.nodeKind==="CHALLENGE_STAGE"?node.variantPoolIds:[];
+  }));
+  const evidence=await db.evidenceRecords.where("[slotId+competencyId]").equals([input.slotId,c.bundle.competency.id]).toArray();
+  const maxEvidence=evidence.filter(e=>e.protagonistCharacterId===c.max.id&&e.adventureId===c.bundle.adventure.id);
+  const ledgers=await db.variantLedger.where("[slotId+semanticGroup]").between([input.slotId,Dexie.minKey],[input.slotId,Dexie.maxKey],true,true).toArray();
+  const used=new Set(maxEvidence.filter(e=>e.sessionId===input.sessionId).map(e=>e.variantId));
+  const creditedGroups=new Set(maxEvidence.filter(e=>["COMPREHENSION","INDEPENDENT_APPLICATION","TRUE_TRANSFER"].includes(e.evidenceRole)).map(e=>e.semanticGroup));
+  const revealedGroups=new Set(ledgers.filter(l=>l.everRevealedA2).map(l=>l.semanticGroup));
+  return {story,used:used.size,cap:c.bundle.masteryPolicy.maxExtraChecksPerSession,
+    options:c.bundle.variants.filter(v=>pool.has(v.id)).map(variant=>({variant,
+      fresh:!creditedGroups.has(variant.semanticGroup)&&!revealedGroups.has(variant.semanticGroup),usedThisSession:used.has(variant.id)}))};
+}
+export function readMaxPractice(c:MaxStoryContent,input:PracticeContext){
+  return db.transaction("r",tables,()=>practiceSnapshot(c,input));
+}
+function requirePracticeOption(state:MaxPracticeSnapshot,id:string){
+  const option=state.options.find(o=>o.variant.id===id);
+  if(!option||state.story.pendingPresentations.length||(!option.usedThisSession&&state.used>=state.cap))throw Error("Reto no disponible en esta sesión de práctica");
+  return option.variant;
+}
+export async function recordPracticeAssistance(c:MaxStoryContent,input:PracticeContext&{variantId:string;level:"A1"|"A2"}){
+  return db.transaction("rw",tables,async()=>{
+    const variant=requirePracticeOption(await practiceSnapshot(c,input),input.variantId);
+    return saveMaxAssistance({...input,variant});
+  });
+}
+export async function submitPracticeTurn(c:MaxStoryContent,input:StoryTurnInput){
+  return db.transaction("rw",tables,async()=>{
+    const state=await practiceSnapshot(c,input);
+    const replay=await db.evidenceRecords.get(input.eventId);
+    const variant=replay?state.options.find(o=>o.variant.id===input.variantId)?.variant:requirePracticeOption(state,input.variantId);
+    if(!variant)throw Error("Reto no disponible");
+    const result=await submitMaxTurn({
+      slotId:input.slotId,variant,eventId:input.eventId,sessionId:input.sessionId,
+      timestampIso:input.timestampIso,playerResponse:input.playerResponse,adventureId:c.bundle.adventure.id,
+      masteryPolicy:c.bundle.masteryPolicy,evolutionPoliciesForCharacter:c.bundle.evolutionPolicies,
+      characterManifestations:c.max.manifestations,
+      availablePoolVariants:state.options.map(o=>o.variant).filter(v=>v.challengeId===variant.challengeId),
+      sessionExtraChecksUsed:state.used+(state.options.find(o=>o.variant.id===variant.id)?.usedThisSession?0:1),
+    });
+    // Never call the narrative transition or finish functions from voluntary practice.
+    return {result,practice:await practiceSnapshot(c,input)};
   });
 }

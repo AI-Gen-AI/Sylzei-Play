@@ -15,6 +15,12 @@ describe("WBS 2.2.2 — assistance and rescue",()=>{
   expect(result.evidenceRecord.evidenceRole).toBe(expected);
   expect(result.evidenceRecord.assistanceLevel).toBe(level);
  });
+ it.each([recognize,transfer])("new replay event cannot repeat a credited semantic achievement: $id",v=>{
+  const first=resolveChallengeTurn(input(v));
+  const replay=resolveChallengeTurn(input(v,{eventId:"new_replay_event",sessionId:"later_session",existingLedger:first.updatedLedger,existingCompetencyState:first.updatedCompetency,priorEvidenceRecordsInSlot:[first.evidenceRecord]}));
+  expect(replay.evidenceRecord.evidenceRole).toBe("RETENTION_CHECK");
+  expect(replay.updatedCompetency.comprehensionChecksPassed).toBe(first.updatedCompetency.comprehensionChecksPassed);
+ });
  it("does not grant comprehension when policy excludes A1",()=>{
   const result=resolveChallengeTurn(input(recognize,{masteryPolicy:{...policy,comprehension:{...policy.comprehension,allowedAssistance:["A0"]}},existingLedger:withHelp(recognize,"A1")}));
   expect(result.evidenceRecord.evidenceRole).toBe("PRACTICE");
