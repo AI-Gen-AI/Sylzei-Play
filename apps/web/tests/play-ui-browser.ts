@@ -1379,6 +1379,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    await activateNova(doc,"Verificar sensor","sensor");
    await activateNova(doc,"Activar terminal","terminal");
    await waitFor(()=>scene().dataset.relayPowered==="true","N3 completion missing");
+   await waitFor(()=>scene().querySelector(".nova-inspect")?.textContent?.includes("Puedes volver a la Ciudadela."),"N3 completion context contradicts confirmed state");
+   if(scene().querySelector(".nova-inspect")?.textContent?.includes("Elige otro dispositivo"))throw Error("N3 final prompt asks for another device");
    if(scene().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==3||await db.evidenceRecords.count()||await db.characterProgress.count()||await db.competencyProgress.count())throw Error("N3 completion false merit or light");
    frame.width="1280";await delay(150);await captureScene(doc(),".n2-art-shell","dp06-nova-n3-confirmed");
   }finally{await mediaPreference(frame,false);}
@@ -1410,6 +1412,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await activateNova(doc,"Abrir canal A","channel_a");
   await activateNova(doc,"Calibrar emisor","calibrate_emitter");
   await waitFor(()=>scene().dataset.worldPowered==="true","Verified restoration not shown");
+  await waitFor(()=>scene().querySelector(".nova-inspect")?.textContent?.includes("Explora otra red cuando quieras."),"N2 final context contradicts confirmed state");
+  if(scene().querySelector(".nova-inspect")?.textContent?.includes("Elige otro dispositivo"))throw Error("N2 final prompt asks for another device");
   if(scene().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==4||await db.evidenceRecords.count()||await db.characterProgress.count())throw Error("World restoration does not match verified state");
   for(const [w,h] of [[1280,720],[390,844],[320,844]]){
    frame.width=String(w);frame.height=String(h);await delay(100);
@@ -1427,6 +1431,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/^Mundo$/);await worldStatus(doc,"nova","EN_CURSO");
   await openWorldAdventure(doc,"nova");
   await waitFor(()=>scene()?.dataset.worldPowered==="true","Restored scene did not resume");
+  await waitFor(()=>scene().querySelector(".nova-inspect")?.textContent?.includes("Explora otra red cuando quieras."),"N2 final context missing after reentry");
  }));
  await test("UX N2: failed assistance write must never reveal the guide",()=>withPlay(async(frame,doc)=>{
   await startMax(doc);
