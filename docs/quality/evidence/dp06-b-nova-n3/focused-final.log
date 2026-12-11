@@ -1,0 +1,11 @@
+CAPTURE nova-transfer
+CAPTURE nova-closure
+CAPTURE dp06-nova-1280
+CAPTURE dp06-nova-390
+CAPTURE dp06-nova-n3-mobile
+CAPTURE dp06-nova-n3-confirmed
+PASS DP01 Nova journey: resume verified partial flow, transfer, close and retain Max independently
+PASS DP01 Nova journey: failed activation write stays dark; A2 survives reset and reentry
+PASS DP06 B Nova: physical route retarget and cancel, no jump or save, actual light and retoma
+PASS DP06 B N3: distinct supports, safe travel, hidden dependencies, A2 and failed commits
+STORAGE_BROWSER 4/4

@@ -1,6 +1,6 @@
-.nova-relay[data-nova-n2-art="true"] {max-width:980px;}
-.nova-world-frame[data-n2-art="true"]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:none;padding:0;gap:6px;border:0;background:transparent;}
-.nova-world-frame[data-n2-art="true"]>.nova-feedback,.nova-world-frame[data-n2-art="true"]>.nova-world-restored{grid-area:auto;}
+.nova-relay[data-nova-scene-art="true"] {max-width:980px;}
+.nova-world-frame[data-nova-scene-art="true"]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:none;padding:0;gap:6px;border:0;background:transparent;}
+.nova-world-frame[data-nova-scene-art="true"]>.nova-feedback,.nova-world-frame[data-nova-scene-art="true"]>.nova-world-restored{grid-area:auto;}
 .n2-art-shell {position:relative;min-width:0;display:grid;gap:8px;}
 .n2-art-view.nova-network{height:auto;min-height:0;grid-area:auto;isolation:isolate;border-radius:12px;border:0;background:#142b2a;}
 .n2-art-world{position:absolute;width:1280px;height:720px;transform-origin:top left;pointer-events:none;}
@@ -38,4 +38,4 @@
 .n2-art-options .button{min-height:44px;white-space:normal;padding:5px;font-size:.81rem;}
 .n2-art-options [aria-pressed="true"]{border-color:#ffe09a;}
 @media(max-width:760px){.n2-art-context{position:relative;top:auto;left:auto!important;width:100%;max-width:none;}.n2-art-options{grid-template-columns:repeat(2,minmax(0,1fr));}}
-@media(max-width:600px){.game-shell--adventure:has([data-nova-n2-art="true"]) {width:calc(100% - 8px);}.game-shell--adventure>.play-stage:has([data-nova-n2-art="true"]){padding:4px 2px;}.nova-relay[data-nova-n2-art="true"]{padding:5px 2px;gap:5px;}.n2-art-label{font-size:11px;}}
+@media(max-width:600px){.game-shell--adventure:has([data-nova-scene-art="true"]) {width:calc(100% - 8px);}.game-shell--adventure>.play-stage:has([data-nova-scene-art="true"]){padding:4px 2px;}.nova-relay[data-nova-scene-art="true"]{padding:5px 2px;gap:5px;}.n2-art-label{font-size:11px;}}

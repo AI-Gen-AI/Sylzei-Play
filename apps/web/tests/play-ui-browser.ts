@@ -362,8 +362,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   const d=doc(),board=d.querySelector<HTMLElement>(".nova-network")!,body=board.querySelector<HTMLElement>(".nova-scene-companion")!;
   const b=board.getBoundingClientRect(),r=body.getBoundingClientRect();
   if(r.left<b.left||r.right>b.right||r.top<b.top||r.bottom>b.bottom)throw Error("Nova clipped at scene edge");
-  if(board.dataset.n2Art==="true"){
-   const art=(await import("../src/mechanics/scene-contract/scene-nova-art-v01.json")).default;
+  if(board.dataset.n2Art==="true"||board.dataset.n3Art==="true"){
+   const art=board.dataset.n3Art==="true"?(await import("../src/mechanics/scene-contract/scene-nova-n3-v01.json")).default:(await import("../src/mechanics/scene-contract/scene-nova-art-v01.json")).default;
    const x=Number(body.dataset.groundX),y=Number(body.dataset.groundY);
    const polygon=art.walkable_polygon;
    const inside=(px:number,py:number)=>{let hit=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){const [xi,yi]=polygon[i]!,[xj,yj]=polygon[j]!;if((yi!>py)!==(yj!>py)&&px<(xj!-xi!)*(py-yi!)/(yj!-yi!)+xi!)hit=!hit;}return hit;};
@@ -1303,6 +1303,85 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    if(width===1280||width===390)await captureScene(doc(),".n2-art-shell","dp06-nova-"+width);
   }
   if(await db.evidenceRecords.count()||await db.characterProgress.count()||await db.competencyProgress.count())throw Error("Unapproved Nova evidence");
+ }));
+ await test("DP06 B N3: distinct supports, safe travel, hidden dependencies, A2 and failed commits",()=>withPlay(async(frame,doc)=>{
+  // Use the actual journey and persistence, not a synthetic screen.
+  try{
+   await mediaPreference(frame,true);
+   await startNova(doc);
+   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+   await activateNova(doc,"Abrir canal A","channel_a");
+   await activateNova(doc,"Abrir canal B","channel_b");
+   await activateNova(doc,"Calibrar emisor","calibrate_emitter");
+   await waitFor(()=>button(doc(),/Explorar otra red/),"Transfer unavailable");
+   click(doc(),/Explorar otra red/);
+   await waitFor(()=>doc().querySelector('[data-nova-node="N3"] [data-n3-art="true"] [data-nova-position="spawn"]'),"N3 dedicated scene not entered");
+   await mediaPreference(frame,false);
+   const scene=()=>doc().querySelector<HTMLElement>(".nova-relay")!;
+   const actor=()=>scene().querySelector<HTMLElement>(".n2-art-actor")!;
+   const check=()=>scene().querySelector<HTMLButtonElement>(".nova-check")!;
+   const point=()=>[Number(actor().dataset.groundX),Number(actor().dataset.groundY)];
+   const dist=(a:number[],b:number[])=>Math.hypot(a[0]!-b[0]!,a[1]!-b[1]!);
+   const snapshot=async()=>JSON.stringify([await db.narrativeProgress.toArray(),await db.variantLedger.toArray(),await db.evidenceRecords.toArray(),await db.competencyProgress.toArray(),await db.characterProgress.toArray(),await db.pendingPresentations.toArray()]);
+   const initial=await snapshot(),spawn=point();
+   if(dist(spawn,[590,548])>.02||scene().querySelector("[data-relay-wire]")||!check().hidden||!check().disabled)throw Error("N3 exposes graph or permits activation at spawn");
+   await inspectNova(doc,"Preparar fuente","source",false);
+   await waitFor(()=>dist(point(),spawn)>25,"No continuous N3 movement");
+   if(!check().disabled||scene().dataset.novaTravel!=="TRAVELLING")throw Error("N3 action available during travel");
+   check().dispatchEvent(new (doc().defaultView as Window & typeof globalThis).MouseEvent("click",{bubbles:true}));
+   const at=point();await inspectNova(doc,"Ajustar filtro","filter",false);
+   if(dist(point(),at)>100)throw Error("N3 retarget teleported");
+   await waitFor(()=>button(doc(),/Cancelar desplazamiento/),"N3 cancel missing");
+   click(doc(),/Cancelar desplazamiento/);
+   await waitFor(()=>scene().dataset.novaTravel==="ARRIVED"&&actor().dataset.novaPosition==="spawn","N3 cancel failed");
+   if(dist(point(),spawn)>.02||await snapshot()!==initial)throw Error("N3 movement mutated persistent state");
+   const supports=new Set<string>();
+   for(const width of [1280,390,320]){
+    frame.width=String(width);frame.height="850";await delay(140);
+    for(const [label,id] of [["Preparar fuente","source"],["Ajustar filtro","filter"],["Verificar sensor","sensor"],["Activar terminal","terminal"]]){
+     await inspectNova(doc,label!,id!);await assertNovaClear(doc);if(width===1280)supports.add(point().join(","));
+     const view=scene().querySelector(".nova-network")!.getBoundingClientRect();
+     for(const b of scene().querySelectorAll<HTMLButtonElement>("[data-nova-module]")){
+      const r=b.getBoundingClientRect();if(r.width<43.5||r.height<43.5||r.left<view.left-1||r.right>view.right+1||r.top<view.top-1||r.bottom>view.bottom+1)throw Error("N3 target clipped at "+width);
+     }
+    }
+    if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+1)throw Error("N3 overflow "+width);
+    if(width===390)await captureScene(doc(),".n2-art-shell","dp06-nova-n3-mobile");
+   }
+   if(supports.size!==4||await snapshot()!==initial||scene().querySelector("[data-relay-wire]"))throw Error("N3 supports not distinct or hidden graph leaked");
+   click(doc(),/Activar dispositivo/);
+   await waitFor(()=>scene().querySelector('[data-relay-outcome="INSUFFICIENT"]'),"Premature terminal not blocked");
+   if(scene().querySelector("[data-nova-selected],[data-relay-wire]"))throw Error("N3 blocked terminal exposed graph");
+   await mediaPreference(frame,true);
+   await activateNova(doc,"Preparar fuente","source");
+   if(scene().querySelector("[data-relay-wire]"))throw Error("Unconfirmed edge leaked after source");
+   await activateNova(doc,"Ajustar filtro","filter");
+   await waitFor(()=>scene().querySelectorAll('[data-relay-wire][data-powered="true"]').length===1,"N3 confirmed source-filter edge missing");
+   const before=await snapshot();
+   const frameDb=await (frame.contentWindow as Window & typeof globalThis).eval('import("/src/storage/db.ts").then(m=>m.db)');
+   const hook=()=>{throw Error("synthetic transfer write failure")};
+   await inspectNova(doc,"Verificar sensor","sensor");
+   frameDb.narrativeProgress.hook("updating",hook);
+   try{
+    click(doc(),/Activar dispositivo/);
+    await waitFor(()=>doc().querySelector('[data-nova-save-error]'),"N3 failed activation not reported");
+    if(await snapshot()!==before||scene().querySelector('[data-nova-selected="sensor"]')||scene().querySelectorAll("[data-relay-wire]").length!==1)throw Error("N3 failed commit changed state");
+    click(doc(),/Pista de Nova/);
+    await waitFor(()=>scene().querySelector(".nova-inspect")?.textContent?.includes("No se ha guardado"),"N3 failed help not reported");
+    if(await snapshot()!==before||scene().querySelectorAll("[data-relay-wire]").length!==1||scene().querySelector("[data-tech-scan]"))throw Error("N3 failed help leaked dependencies");
+   }finally{frameDb.narrativeProgress.hook("updating").unsubscribe(hook);}
+   click(doc(),/Pista de Nova/);
+   await waitFor(()=>scene().querySelector("[data-tech-scan]"),"N3 successful help missing");
+   if(!(await db.variantLedger.get(["slot_1","var.nova.relay_transfer"]))?.everRevealedA2||scene().querySelectorAll("[data-relay-wire]").length!==3||scene().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==1)throw Error("N3 assistance not persisted or falsely powered");
+   await returnNova(doc);
+   await waitFor(()=>scene()?.querySelector('[data-nova-selected="filter"]'),"N3 prefix not resumed");
+   if(scene().querySelectorAll("[data-relay-wire]").length!==3||scene().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==1||actor().dataset.novaPosition!=="spawn")throw Error("N3 reentry lost A2 or confirmed prefix");
+   await activateNova(doc,"Verificar sensor","sensor");
+   await activateNova(doc,"Activar terminal","terminal");
+   await waitFor(()=>scene().dataset.relayPowered==="true","N3 completion missing");
+   if(scene().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==3||await db.evidenceRecords.count()||await db.characterProgress.count()||await db.competencyProgress.count())throw Error("N3 completion false merit or light");
+   frame.width="1280";await delay(150);await captureScene(doc(),".n2-art-shell","dp06-nova-n3-confirmed");
+  }finally{await mediaPreference(frame,false);}
  }));
  await test("DP05 Nova scene: contextual console, visible action, explicit activation and committed restoration",()=>withPlay(async(frame,doc)=>{
   await startNova(doc);

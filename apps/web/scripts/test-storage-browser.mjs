@@ -62,7 +62,8 @@ try {
   const evidenceDir=process.env.SYLZEI_EVIDENCE_DIR;
   if(evidenceDir){await mkdir(evidenceDir,{recursive:true});await call("Emulation.setDeviceMetricsOverride",{width:1400,height:1100,deviceScaleFactor:1,mobile:false});}
   let result;
-  const suiteDeadline=Date.now()+240000;
+  // Aggregate runner budget for the growing suite; individual case deadlines unchanged.
+  const suiteDeadline=Date.now()+480000;
   while(Date.now()<suiteDeadline){
     // The test page requests a real pointer gesture for audible playback.
     // No browser autoplay policy overrides or production-side test hooks.
@@ -107,7 +108,7 @@ try {
     })()`,returnByValue:true});
     const scene=capture.result?.value;
     if(scene){
-      if(evidenceDir&&/^[a-z-]+$/.test(scene.name)){
+      if(evidenceDir&&/^[a-z0-9-]+$/.test(scene.name)){
         const shot=await call("Page.captureScreenshot",{format:"webp",quality:82,clip:scene.clip,captureBeyondViewport:true});
         await writeFile(join(evidenceDir,scene.name+".webp"),Buffer.from(shot.data,"base64"));
         console.log("CAPTURE "+scene.name);

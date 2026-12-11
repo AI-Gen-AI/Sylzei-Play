@@ -1,0 +1,6 @@
+eb618312cf83a8bae177924b05b9ea6fe119af3bbd9114adcd8041ecaad2c547  docs/quality/evidence/dp06-b-nova-n3/dp06-nova-n3-confirmed.webp
+f84f787dd61a554435d621368b1e18b30110d488aa5879bf4829c631b73880aa  docs/quality/evidence/dp06-b-nova-n3/dp06-nova-n3-mobile.webp
+8bada3422fd0974712cf055766028dc392560aa9213a66ab44b57229b55ced1c  docs/quality/evidence/dp06-b-nova-n3/focused-final.log
+25d61d987ce3f1847e965694018d9405b6291999beb907739842d59fa067e649  docs/quality/evidence/dp06-b-nova-n3/focused-initial.log
+f10581b99c364cf7eee5459cf4ac22bcc99db6b9eaffd50dc208834f1ca59355  docs/quality/evidence/dp06-b-nova-n3/full-regression-timeout.log
+98452d7b54cc87084a8441e902d994cc3e96c209fa3c0ee34374df23210c7325  docs/quality/evidence/dp06-b-nova-n3/geometry.log

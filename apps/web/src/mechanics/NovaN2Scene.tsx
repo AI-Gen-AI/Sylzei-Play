@@ -2,20 +2,25 @@ import React,{useEffect,useLayoutEffect,useRef,useState} from "react";
 import type {CausalDagParams} from "@sylzei/content-schemas";
 import {NovaAnimatedCompanion,type NovaMotion} from "./NovaAnimatedCompanion.js";
 import type {CompanionState} from "./SceneCompanion.js";
-import art from "./scene-contract/scene-nova-art-v01.json";
-import {adaptNovaN2,cameraFor,conduitPowered} from "./scene-contract/scene-n2-adapter.mjs";
+import n2Art from "./scene-contract/scene-nova-art-v01.json";
+import n3Art from "./scene-contract/scene-nova-n3-v01.json";
+import {adaptNovaN2,adaptNovaN3,cameraFor,conduitPowered} from "./scene-contract/scene-n2-adapter.mjs";
 import {logical,route,atDistance,type Point} from "./scene-contract/scene-contract.mjs";
 import "./nova-n2-scene.css";
 
 const assetRoot="/assets/environments/dp06-nova-n2-v01/";
-const scene=adaptNovaN2(art);
-export function matchesN2(params:CausalDagParams){
+const n2Scene=adaptNovaN2(n2Art),n3Scene=adaptNovaN3(n3Art);
+const sceneFor=(transfer:boolean)=>transfer?n3Scene:n2Scene;
+const artFor=(transfer:boolean)=>transfer?n3Art:n2Art;
+export function matchesRelayScene(params:CausalDagParams,transfer:boolean){
+ const art=artFor(transfer);
  const ids=new Set(params.nodes.map(n=>n.id)),edges=new Set(params.edges.map(e=>e.fromPrecondition+"/"+e.toStep));
  return ids.size===art.stations.length&&params.nodes.length===art.stations.length&&art.stations.every(s=>ids.has(s.id))&&params.edges.length===art.conduits.length&&edges.size===art.conduits.length&&art.conduits.every(e=>edges.has(e.from+"/"+e.to));
 }
 export type WalkPlan={path:Point[];lengthPx:number;progress:number};
 const distance=(a:Point,b:Point)=>Math.hypot((b[0]-a[0])*12.8,(b[1]-a[1])*7.2);
-export function support(id:string|null):Point{
+export function support(id:string|null,transfer=false):Point{
+ const scene=sceneFor(transfer);
  return id===null?scene.actor_spawn:scene.stations.find(s=>s.id===id)!.approach;
 }
 function prefix(plan:WalkPlan):Point[]{
@@ -31,16 +36,17 @@ function prefix(plan:WalkPlan):Point[]{
 }
 // A retarget first retraces only the traversed safe path to the last confirmed support.
 // No teleport, no new collision shortcuts, and no arrival/evidence from sprite playback.
-export function planWalk(from:string|null,to:string|null,interrupted:WalkPlan|null):WalkPlan{
- const next=route(scene,from,to).path;
+export function planWalk(from:string|null,to:string|null,interrupted:WalkPlan|null,transfer=false):WalkPlan{
+ const next=route(sceneFor(transfer),from,to).path;
  const path=interrupted?[...prefix(interrupted).reverse(),...next.slice(1)]:next;
  const clean=path.filter((p,i)=>i===0||distance(path[i-1]!,p)>1e-6);
  return {path:clean,lengthPx:clean.slice(1).reduce((s,p,i)=>s+distance(clean[i]!,p),0),progress:0};
 }
 export function walkPoint(plan:WalkPlan,progress:number):Point{return atDistance(plan.path,progress);}
 
-type Props={params:CausalDagParams;selected:string[];current:string|null;target:string|null;moving:boolean;busy:boolean;blocked:string|null;point:Point;state:CompanionState;motion:NovaMotion;onMotionDone:(id:number)=>void;onInspect:(i:number)=>void;onCancel:()=>void;children:React.ReactNode};
-export function NovaN2Scene({params,selected,current,target,moving,busy,blocked,point,state,motion,onMotionDone,onInspect,onCancel,children}:Props){
+type Props={transfer:boolean;revealed:boolean;params:CausalDagParams;selected:string[];current:string|null;target:string|null;moving:boolean;busy:boolean;blocked:string|null;point:Point;state:CompanionState;motion:NovaMotion;onMotionDone:(id:number)=>void;onInspect:(i:number)=>void;onCancel:()=>void;children:React.ReactNode};
+export function NovaRelayScene({transfer,revealed,params,selected,current,target,moving,busy,blocked,point,state,motion,onMotionDone,onInspect,onCancel,children}:Props){
+ const art=artFor(transfer);
  const view=useRef<HTMLDivElement>(null),context=useRef<HTMLDivElement>(null);
  const [width,setWidth]=useState(0);
  useLayoutEffect(()=>{const el=view.current;if(!el)return;const measure=()=>setWidth(el.clientWidth);measure();const ro=new ResizeObserver(measure);ro.observe(el);return()=>ro.disconnect();},[]);
@@ -66,11 +72,11 @@ export function NovaN2Scene({params,selected,current,target,moving,busy,blocked,
  };
  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==="Escape"&&moving){e.preventDefault();onCancel();}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);},[moving,onCancel]);
  return <div className="n2-art-shell">
-  <div ref={view} className="nova-network n2-art-view" data-nova-world="lab" data-n2-art="true" role="group" aria-label="Dispositivos del laboratorio" style={{aspectRatio:camera.w+"/"+camera.h}}>
+  <div ref={view} className="nova-network n2-art-view" data-nova-world="lab" data-n2-art={!transfer} data-n3-art={transfer} role="group" aria-label={transfer?"Dispositivos de la nueva red":"Dispositivos del laboratorio"} style={{aspectRatio:camera.w+"/"+camera.h}}>
    <div className="n2-art-world" style={{transform:"scale("+k+") translate("+(-camera.x)+"px,"+(-camera.y)+"px)"}}>
     <img className="n2-art-background" src={assetRoot+art.background} alt="" draggable={false}/>
     <svg className="n2-art-conduits" viewBox="0 0 1280 720" aria-hidden="true">
-     {art.conduits.map(e=><g key={e.from+"-"+e.to}><polyline className="n2-conduit-base" points={e.path.map(p=>p.join(",")).join(" ")}/><polyline className="n2-conduit-flow" points={e.path.map(p=>p.join(",")).join(" ")} data-relay-wire={e.from+"-"+e.to} data-powered={conduitPowered(e,selected)}/></g>)}
+     {art.conduits.filter(e=>!transfer||revealed||conduitPowered(e,selected)).map(e=><g key={e.from+"-"+e.to}><polyline className="n2-conduit-base" points={e.path.map(p=>p.join(",")).join(" ")}/><polyline className="n2-conduit-flow" points={e.path.map(p=>p.join(",")).join(" ")} data-relay-wire={e.from+"-"+e.to} data-powered={conduitPowered(e,selected)}/></g>)}
     </svg>
     {art.stations.map(s=>{const [bx,by]=s.base as Point,[w,h]=s.footprint as Point,b=box(s),on=selected.includes(s.id);return <React.Fragment key={s.id}>
      <span className="n2-art-shadow" style={{left:bx-w/2,top:by-h/2,width:w,height:h}}/>
