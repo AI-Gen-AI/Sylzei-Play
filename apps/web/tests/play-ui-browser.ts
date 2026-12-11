@@ -341,7 +341,9 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await openWorldAdventure(doc,"nova");
   await waitFor(()=>button(doc(),/Investigar la conexión/),"Nova narrative opening missing");
   click(doc(),/Investigar la conexión/);
-  await waitFor(()=>doc().querySelector('[data-nova-position="stabilize_core"]'),"Nova not at the core");
+  await waitFor(()=>doc().querySelector('[data-nova-position="spawn"]'),"Nova not at scene entry");
+  const check=doc().querySelector<HTMLButtonElement>(".nova-check")!;
+  if(!check.hidden||!check.disabled||doc().querySelector("[data-nova-selected]"))throw Error("Spawn wrongly authorizes device activation");
  }
  function overlaps(a:DOMRect,b:DOMRect){
   return Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
@@ -355,11 +357,24 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   return body;
  }
  async function assertNovaClear(doc:()=>Document){
-  await delay(700); // wait for actual 620 ms scene translation before stationary geometry checks
+  await waitFor(()=>doc().querySelector('[data-nova-travel="ARRIVED"]'),"Nova has not arrived");
+  await delay(120);
   const d=doc(),board=d.querySelector<HTMLElement>(".nova-network")!,body=board.querySelector<HTMLElement>(".nova-scene-companion")!;
   const b=board.getBoundingClientRect(),r=body.getBoundingClientRect();
   if(r.left<b.left||r.right>b.right||r.top<b.top||r.bottom>b.bottom)throw Error("Nova clipped at scene edge");
-  for(const module of board.querySelectorAll("button[data-nova-module]")){
+  if(board.dataset.n2Art==="true"){
+   const art=(await import("../src/mechanics/scene-contract/scene-nova-art-v01.json")).default;
+   const x=Number(body.dataset.groundX),y=Number(body.dataset.groundY);
+   const polygon=art.walkable_polygon;
+   const inside=(px:number,py:number)=>{let hit=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){const [xi,yi]=polygon[i]!,[xj,yj]=polygon[j]!;if((yi!>py)!==(yj!>py)&&px<(xj!-xi!)*(py-yi!)/(yj!-yi!)+xi!)hit=!hit;}return hit;};
+   for(let i=0;i<32;i++){
+    const a=2*Math.PI*i/32,pt=[x+31*Math.cos(a),y+11*Math.sin(a)];
+    if(!inside(pt[0]!,pt[1]!))throw Error("Nova ground contact leaves floor");
+   }
+   for(const station of art.stations)if(Math.hypot((x-station.base[0]!)/(31+station.footprint[0]!/2),(y-station.base[1]!)/(11+station.footprint[1]!/2))<=1)throw Error("Ground contact intersects "+station.id);
+   const modules=[...board.querySelectorAll("button[data-nova-module]")];
+   for(let i=0;i<modules.length;i++)for(let j=i+1;j<modules.length;j++)if(overlaps(modules[i]!.getBoundingClientRect(),modules[j]!.getBoundingClientRect()))throw Error("Nova hit areas overlap");
+  }else for(const module of board.querySelectorAll("button[data-nova-module]")){
    if(overlaps(r,module.getBoundingClientRect()))throw Error("Nova overlaps "+module.getAttribute("data-nova-module"));
   }
   if(d.defaultView!.getComputedStyle(body).pointerEvents!=="none")throw Error("Nova can intercept device input");
@@ -457,15 +472,14 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   const start=performance.now();
   exactButton(doc(),"Abrir canal B");
   await waitFor(()=>sprite()?.dataset.novaAnimation==="walk","WALK was not entered");
-  const duration=actor().style.transitionDuration;
   const disabled=check().disabled;
   const elapsed=Math.round(performance.now()-start);
-  if(elapsed>=620||duration==="0ms")throw Error("Invalid race test window: "+elapsed+" ms, transition "+duration);
+  if(doc().querySelector(".nova-relay")?.getAttribute("data-nova-travel")!=="TRAVELLING")throw Error("Invalid race test window: "+elapsed+" ms");
   check().click();
   if(!disabled){
    await waitFor(()=>doc().querySelector('[data-nova-selected="channel_b"]'),"Premature control enabled but activation did not commit");
    const after=JSON.stringify(await db.narrativeProgress.toArray());
-   throw Error("G5 defect reproduced: enabled at "+elapsed+" ms of 620 ms WALK; activation committed at "+Math.round(performance.now()-start)+" ms; persisted narrative changed="+(after!==before));
+   throw Error("G5 defect reproduced: enabled at "+elapsed+" ms of WALK; activation committed at "+Math.round(performance.now()-start)+" ms; persisted narrative changed="+(after!==before));
   }
   await delay(80);
   if(JSON.stringify(await db.narrativeProgress.toArray())!==before||doc().querySelector('[data-nova-selected="channel_b"]'))throw Error("Premature activation committed despite disabled control");
@@ -567,7 +581,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await assertBody(doc,".nova-network","nova","approach","nova-runtime-v02/fallback.png");
   await assertNovaClear(doc);
   if(doc().querySelector('[data-nova-selected]')||doc().querySelector('[data-relay-wire][data-powered="true"]'))throw Error("Inspection activated a device");
-  if(!doc().querySelector('[data-nova-world]')||doc().querySelectorAll('[data-nova-module] svg').length!==4)throw Error("Missing scene and device objects");
+  const machineArt=[...doc().querySelectorAll<HTMLImageElement>('[data-machine] img')];
+  if(!doc().querySelector('[data-nova-world][data-n2-art="true"]')||machineArt.length!==4||!machineArt.every(i=>i.complete&&i.naturalWidth>0&&i.src.includes("/dp06-nova-n2-v01/")))throw Error("Missing scene and physical device objects");
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
   if(doc().querySelector('[data-relay-wire][data-powered="true"]'))throw Error("Core falsely connected inactive channels");
   await activateNova(doc,"Abrir canal B","channel_b");
@@ -618,6 +633,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  }));
  await test("UX Nova mobile: at 390 and 320 CSS px all four actions are visible, large enough and check close to board",()=>withPlay(async(frame,doc)=>{
   await startNova(doc);
+  await inspectNova(doc,"Estabilizar núcleo","stabilize_core");
   for(const width of [390,320]){
    frame.width=String(width);frame.height="760";
    await delay(120);
@@ -1232,7 +1248,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   const snapshot=async()=>JSON.stringify(await db.narrativeProgress.toArray());
   const before=await snapshot();
   await inspectNova(doc,"Abrir canal B","channel_b",false);
-  if(scene().dataset.novaTravel!=="TRAVELLING"||!check().disabled||!scene().querySelector('[data-nova-position="stabilize_core"][data-nova-target="channel_b"]'))throw Error("Arrival gate missing");
+  if(scene().dataset.novaTravel!=="TRAVELLING"||!check().disabled||!scene().querySelector('[data-nova-position="spawn"][data-nova-target="channel_b"]'))throw Error("Arrival gate missing");
   check().click();
   check().dispatchEvent(new (doc().defaultView as Window & typeof globalThis).MouseEvent("click",{bubbles:true}));
   if(await snapshot()!==before||scene().querySelector("[data-nova-selected],[data-relay-outcome]"))throw Error("Premature activation changed state");
@@ -1243,12 +1259,54 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/^Mundo$/);
   await worldStatus(doc,"nova","EN_CURSO");
   await openWorldAdventure(doc,"nova");
-  await waitFor(()=>doc().querySelector('[data-nova-travel="ARRIVED"] [data-nova-position="stabilize_core"]'),"Reentry retained unconfirmed movement");
+  await waitFor(()=>doc().querySelector('[data-nova-travel="ARRIVED"] [data-nova-position="spawn"]'),"Reentry retained unconfirmed movement");
   if(await snapshot()!==before)throw Error("Departure during travel changed saved story");
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
  }));
+ await test("DP06 B Nova: physical route retarget and cancel, no jump or save, actual light and retoma",()=>withPlay(async(frame,doc)=>{
+  await startNova(doc);
+  const scene=()=>doc().querySelector<HTMLElement>(".nova-relay")!;
+  const actor=()=>doc().querySelector<HTMLElement>(".n2-art-actor")!;
+  const point=()=>[Number(actor().dataset.groundX),Number(actor().dataset.groundY)];
+  const distance=(a:number[],b:number[])=>Math.hypot(a[0]!-b[0]!,a[1]!-b[1]!);
+  const before=JSON.stringify(await db.narrativeProgress.toArray());
+  const spawn=point();if(distance(spawn,[470,544])>.02)throw Error("Wrong approved spawn");
+  await inspectNova(doc,"Calibrar emisor","calibrate_emitter",false);
+  await waitFor(()=>distance(point(),spawn)>25,"No continuous traversal");
+  const p=point();
+  await inspectNova(doc,"Estabilizar núcleo","stabilize_core",false);
+  if(distance(p,point())>100)throw Error("Retarget teleported");
+  await waitFor(()=>distance(point(),spawn)>10,"Movement not visible");
+  await waitFor(()=>button(doc(),/Cancelar desplazamiento/),"Cancel action missing");
+  click(doc(),/Cancelar desplazamiento/);
+  await waitFor(()=>scene().dataset.novaTravel==="ARRIVED"&&actor().dataset.novaPosition==="spawn","Cancel did not return to spawn");
+  if(distance(point(),spawn)>.02||JSON.stringify(await db.narrativeProgress.toArray())!==before)throw Error("Cancel changed confirmed state");
+  await inspectNova(doc,"Estabilizar núcleo","stabilize_core");
+  await assertNovaClear(doc);
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+  const check=()=>doc().querySelector<HTMLButtonElement>(".nova-check")!;
+  if(!check().hidden||!scene().querySelector(".nova-inspect")?.textContent?.includes("Elige otro dispositivo"))throw Error("Connected device still prompts activation");
+  await activateNova(doc,"Abrir canal B","channel_b");
+  await waitFor(()=>scene().querySelectorAll('[data-relay-wire][data-powered="true"]').length===1,"Light not confirmed");
+  const partial=JSON.stringify(await db.narrativeProgress.toArray());
+  await returnNova(doc);
+  await waitFor(()=>scene()?.querySelector('[data-nova-selected="channel_b"]'),"Actual persisted channel missing");
+  if(scene().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==1||JSON.stringify(await db.narrativeProgress.toArray())!==partial)throw Error("Reentry altered learning or lights");
+  for(const width of [1280,1024,390,320]){
+   frame.width=String(width);frame.height="850";await delay(140);
+   await inspectNova(doc,"Abrir canal A","channel_a");
+   await assertNovaClear(doc);
+   const view=scene().querySelector(".nova-network")!.getBoundingClientRect();
+   const targets=[...scene().querySelectorAll<HTMLButtonElement>("[data-nova-module]")];
+   for(const b of targets){const r=b.getBoundingClientRect();if(r.width<43.5||r.height<43.5||r.left<view.left-1||r.right>view.right+1||r.top<view.top-1||r.bottom>view.bottom+1)throw Error("N2 target clipped at "+width);}
+   if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+1)throw Error("N2 overflow "+width);
+   if(width===1280||width===390)await captureScene(doc(),".n2-art-shell","dp06-nova-"+width);
+  }
+  if(await db.evidenceRecords.count()||await db.characterProgress.count()||await db.competencyProgress.count())throw Error("Unapproved Nova evidence");
+ }));
  await test("DP05 Nova scene: contextual console, visible action, explicit activation and committed restoration",()=>withPlay(async(frame,doc)=>{
   await startNova(doc);
+  await inspectNova(doc,"Estabilizar núcleo","stabilize_core");
   const scene=()=>doc().querySelector<HTMLElement>("[data-nova-composition]")!;
   const check=()=>doc().querySelector<HTMLButtonElement>(".nova-check")!;
   for(const [w,h] of [[1280,720],[390,844]]){
