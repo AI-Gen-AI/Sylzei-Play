@@ -1,0 +1,122 @@
+{
+  "version": "0.1.0",
+  "status": "AUTHOR_TECHNICALLY_CHECKED_PENDING_G2_PRODUCT",
+  "designLabelsOnly": true,
+  "persistedId": null,
+  "runtimeEnabled": false,
+  "accessibility": {
+    "language": "es",
+    "textAlternativeRequired": true,
+    "noColorOnly": true,
+    "optionalAudio": true,
+    "reducedMotionEquivalent": true,
+    "noTimeCriterion": true
+  },
+  "help": {
+    "A0": "Accesibilidad o resolución autónoma; no penalizar toque asistido.",
+    "A1": "Conceptual, no revela respuesta; comprensión si la política lo admite.",
+    "A2": "Revelación persistida antes de mostrar. Práctica; no crédito autónomo de grupo revelado."
+  },
+  "pedagogySource": "https://ies.ed.gov/ncee/WWC/PracticeGuide/1",
+  "pedagogyLimit": "IES WWC recomienda alternar ejemplos resueltos con resolución propia, combinar gráficos y explicación y recuperar conocimiento; no valida Sylzei ni los umbrales de ascenso.",
+  "designLabel": "LS-DEP",
+  "specialtyId": "spec.techzei",
+  "characterId": "char.nova",
+  "competencyId": "comp.techzei.causal_dependencies",
+  "title": "Entender dependencias",
+  "prerequisites": [
+    "Distinguir preparado de pendiente",
+    "Comprender que dos requisitos pueden ser necesarios",
+    "Seguir un orden sencillo"
+  ],
+  "resultIds": [
+    "N1",
+    "N2",
+    "N3"
+  ],
+  "explanation": "En un mecanismo ficticio, una acción solo puede funcionar cuando se cumplen sus requisitos. Si dos requisitos son independientes, se pueden completar en distinto orden. Comprueba qué falta antes de actuar.",
+  "example": {
+    "purpose": "DEMONSTRATION_NOT_EVALUABLE",
+    "diagram": "ls-dep-v01.svg",
+    "nodes": [
+      {
+        "id": "permission_a",
+        "label": "Permiso A"
+      },
+      {
+        "id": "permission_b",
+        "label": "Permiso B"
+      },
+      {
+        "id": "open_gate",
+        "label": "Abrir paso"
+      }
+    ],
+    "edges": [
+      [
+        "permission_a",
+        "open_gate"
+      ],
+      [
+        "permission_b",
+        "open_gate"
+      ]
+    ],
+    "validOrders": [
+      [
+        "permission_a",
+        "permission_b",
+        "open_gate"
+      ],
+      [
+        "permission_b",
+        "permission_a",
+        "open_gate"
+      ]
+    ],
+    "alt": "Dos permisos independientes A y B deben estar preparados antes de abrir un paso ficticio. Se puede obtener A o B primero; uno solo no basta.",
+    "counterexample": "Abrir con solo el permiso A no cumple ambos requisitos.",
+    "fiction": "Regla de un mecanismo inventado, no circuito eléctrico real."
+  },
+  "actionFamilies": [
+    "F3"
+  ],
+  "futureFamilies": [
+    "F2",
+    "F5"
+  ],
+  "rubric": "R2_CAUSAL_DAG",
+  "policyRef": {
+    "status": "NARRATIVE_ONLY_PENDING_REVIEW",
+    "masteryId": null,
+    "evolutionId": null,
+    "candidate": "1 comprensión A0/A1 + 2 aplicaciones A0 en grupos distintos + 1 transferencia A0; tres evidencias directas autónomas; no activado"
+  },
+  "variants": [
+    {
+      "id": "var.nova.relay_initial",
+      "semanticGroup": "nova-diamond-relay",
+      "contentVersion": "0.1.0",
+      "rubricVersion": "1.0.0",
+      "intendedRole": "COMPREHENSION",
+      "activityFamily": "F3",
+      "eligibility": "N2 A2 obligatoria, práctica guiada, sin evidencia Nova"
+    },
+    {
+      "id": "var.nova.relay_transfer",
+      "semanticGroup": "nova-chain-relay",
+      "contentVersion": "0.1.0",
+      "rubricVersion": "1.0.0",
+      "intendedRole": "TRUE_TRANSFER",
+      "activityFamily": "F3",
+      "eligibility": "Etiqueta candidata; N3 lineal no demuestra por sí solo transferencia; ninguna evidencia Nova"
+    }
+  ],
+  "practiceDestination": {
+    "adventureId": "adv.nova.ciudadela_relay",
+    "existingEntry": "Mundo → Nova → retoma de la historia",
+    "routingRule": "No resetear una historia completada ni prometer una práctica autónoma inexistente; mientras no exista banco, ofrecer consulta y volver al Mundo."
+  },
+  "scientificSource": "https://www.cs.cornell.edu/courses/cs312/2004fa/lectures/lecture15.htm",
+  "scientificLimit": "La ordenación topológica de DAG formaliza precedencias; el caso del juego es ficticio, no inferencia de causalidad real."
+}
