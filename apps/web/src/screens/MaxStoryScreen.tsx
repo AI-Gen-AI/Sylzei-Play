@@ -20,6 +20,7 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange,initial
  const [error,setError]=useState("");
  const [feedback,setFeedback]=useState("");
  const [busy,setBusy]=useState(false);
+ const [sealTravel,setSealTravel]=useState(false);
  const [guided,setGuided]=useState(false);
  const [successCount,setSuccessCount]=useState(0);
  const [revision,setRevision]=useState(0);
@@ -108,7 +109,7 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange,initial
 
  function update(snapshot:MaxStorySnapshot){setJourney({content:c,snapshot});}
  async function assistance(level:"A1"|"A2"){
-  if(!v)return;
+  if(!v||sealTravel)return;
   await perform(async()=>{
    await recordStoryAssistance(c,{slotId:save.slotId,variantId:v.id,sessionId:session.current,level});
    if(level==="A2"){setGuided(true);setFeedback("Max te muestra cómo restaurar el equilibrio. Practica con calma; podrás seguir la historia.");}
@@ -187,9 +188,9 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange,initial
  <ChallengeAudio muted={save.audioMuted} successCount={successCount}/>
  <p>{v.promptText}</p>
  {step==="N3"&&<p>Configuración {c.bundle.storyRoute.N3.indexOf(v.id)+1} de 2</p>}
- <MaxStoryBoard key={v.id} params={v.mechanic} boards={c.bundle.diagnosticBoards[v.id]??[]} solution={c.bundle.solutions[v.id]??[]} guided={guided} busy={busy} companionArt={form.assetPath} companionBody={maxSceneBody(displayTier)} onSubmit={submit} onDraftChange={onDraftChange}/>
- <div className="story-tools"><button type="button" disabled={busy} onClick={()=>void assistance("A1")}>Pista de Max</button>
- <button type="button" disabled={busy} onClick={()=>void assistance("A2")}>Mostrar guía de Max</button></div>
+ <MaxStoryBoard key={v.id} params={v.mechanic} boards={c.bundle.diagnosticBoards[v.id]??[]} solution={c.bundle.solutions[v.id]??[]} guided={guided} busy={busy} companionArt={form.assetPath} companionBody={maxSceneBody(displayTier)} onSubmit={submit} onDraftChange={onDraftChange} contextualTravel={step==="N2"} onTravelChange={setSealTravel}/>
+ <div className="story-tools"><button type="button" disabled={busy||sealTravel} onClick={()=>void assistance("A1")}>Pista de Max</button>
+ <button type="button" disabled={busy||sealTravel} onClick={()=>void assistance("A2")}>Mostrar guía de Max</button></div>
  {guided&&<p>Práctica guiada: la ayuda se ha guardado. Puedes resolver este reto y continuar la historia.</p>}
  </div>}
  {node?.nodeKind==="CLOSURE_STAGE"&&<>

@@ -1,0 +1,10 @@
+file:///home/aigenadmin/sylzei-play-dp06-b/apps/web/scripts/test-storage-browser.mjs:59
+    setTimeout(()=>{if(pending.delete(id))reject(Error("CDP timeout: "+method));},4000).unref();
+                                                 ^
+
+Error: CDP timeout: Runtime.evaluate
+    at Timeout._onTimeout (file:///home/aigenadmin/sylzei-play-dp06-b/apps/web/scripts/test-storage-browser.mjs:59:50)
+    at listOnTimeout (node:internal/timers:585:17)
+    at process.processTimers (node:internal/timers:521:7)
+
+Node.js v22.23.4

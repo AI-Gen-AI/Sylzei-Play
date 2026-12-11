@@ -113,6 +113,8 @@ try {
   await until("!!"+bySel('[data-story-node="N1"]'),"Max N1");
   await click(byText("Activar Visión de Patrones"),"Max N2");
   await until("!!"+bySel("[data-max-seal-world]"),"Seals");
+  await click(bySel('[aria-label="Examinar sello A"]'),"Approach A");
+  await until("!!"+bySel('[data-seal-detail="seal_a"]'),"Arrive A");
   await click(byText("Comparar sellos"),"Open comparison",800);
   await evaluate("document.querySelector('[data-seal-comparison]').scrollIntoView({block:'start'});true");
   await sleep(900);

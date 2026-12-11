@@ -169,3 +169,11 @@ button.story-cell { cursor:pointer; }
 .practice-choice {display:grid;gap:4px;justify-items:start;text-align:left;min-height:64px;white-space:normal;}
 .practice-choice span,.practice-choice small {font-size:.78rem;color:#d9ece7;}
 [data-max-practice] .max-story {width:100%;max-width:920px;margin-inline:auto;}
+
+/* DP06/C1: provisional route projection. Final bridge plate and gait belong to G4. */
+.seal-world-overview--route .seal-pedestals {padding-inline:12.5%;}
+.seal-world-overview--route .seal-world-path {overflow:visible;}
+.seal-world-overview--route .seal-world-companion {width:min(68px,20%);}
+.seal-arrival {align-content:start;min-height:84px;}
+.seal-arrival p {margin:0;}
+.seal-arrival .button {min-height:44px;}

@@ -1,4 +1,6 @@
-import React, {useEffect,useState} from "react";
+import React, {useEffect,useLayoutEffect,useMemo,useState} from "react";
+import {sceneFor} from "./scene-contract/scene-contract.mjs";
+import {useMaxSealTravel} from "./MaxSealTravel.js";
 import type {AxialSymmetryParams,GridPiece,GridPieceKind,PieceOrientation} from "@sylzei/content-schemas";
 import type {PlayerMechanicResponse} from "@sylzei/core";
 import {ENVIRONMENT_ART} from "../content/media.js";
@@ -16,6 +18,8 @@ type Props = {
  companionBody:string;
  onSubmit:(response:PlayerMechanicResponse)=>void;
  onDraftChange:(dirty:boolean)=>void;
+ onTravelChange?:(moving:boolean)=>void;
+ contextualTravel?:boolean;
 };
 const kinds: {id:GridPieceKind;label:string;symbol:string}[]=[
  {id:"CRYSTAL_CYAN",label:"Cristal",symbol:"◆"},
@@ -96,13 +100,13 @@ export function MaxRestoredCore({params,solution,companionArt}:{params:AxialSymm
   <p>Las parejas reflejadas vuelven a formar un patrón equilibrado. El núcleo vuelve a brillar.</p>
  </section>;
 }
-export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt,companionBody,onSubmit,onDraftChange}:Props){
+export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt,companionBody,onSubmit,onDraftChange,onTravelChange,contextualTravel=false}:Props){
  const [placed,setPlaced]=useState<GridPiece[]>(()=>m.preplacedMutablePieces);
  const [history,setHistory]=useState<GridPiece[][]>([]);
  const [kind,setKind]=useState<GridPieceKind>("CRYSTAL_CYAN");
  const [orientation,setOrientation]=useState<PieceOrientation>("0");
  const [seal,setSeal]=useState<string|null>(null);
- const [examined,setExamined]=useState<string|null>(()=>boards[0]?.sealId??null);
+ const [legacyExamined,setLegacyExamined]=useState<string|null>(()=>boards[0]?.sealId??null);
  const [comparing,setComparing]=useState(false);
  const [discordant,setDiscordant]=useState<Discordant|null>(null);
  const [position,setPosition]=useState({x:0,y:0});
@@ -111,6 +115,18 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
  const [bodyState,setBodyState]=useState<CompanionState>("idle");
  const diag=m.subMode==="DIAGNOSTIC_MULTI_SEAL";
  const world=m.subMode==="RESONATOR_EQUILIBRIUM";
+ const sealScene=useMemo(()=>contextualTravel&&diag&&boards.length===3&&m.diagnosticSeals.length===3&&m.diagnosticSeals.every(o=>boards.some(b=>b.sealId===o.sealId))?sceneFor("max","N2",boards.map(b=>({sealId:b.sealId,label:m.diagnosticSeals.find(o=>o.sealId===b.sealId)!.label}))):null,[contextualTravel,diag,boards,m.diagnosticSeals]);
+ const travel=useMaxSealTravel(sealScene);
+ const sealTravel=!!sealScene&&travel.state.moving;
+ const examined=sealScene?(sealTravel?null:travel.state.current):legacyExamined;
+ function inspectSeal(id:string){if(busy)return;setComparing(false);if(sealScene)travel.go(id);else setLegacyExamined(id);}
+ useLayoutEffect(()=>{onTravelChange?.(sealTravel);},[sealTravel,onTravelChange]);
+ useEffect(()=>()=>onTravelChange?.(false),[onTravelChange]);
+ useEffect(()=>{
+  if(!sealTravel)return;
+  const key=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!e.defaultPrevented){e.preventDefault();travel.cancel();}};
+  window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);
+ },[sealTravel,travel.cancel]);
  const pieceKey=(p:GridPiece)=>[p.x,p.y,p.kind,p.orientationDeg].join(":");
  const dirty=diag?seal!==null||discordant!==null:
   placed.map(pieceKey).sort().join("|")!==m.preplacedMutablePieces.map(pieceKey).sort().join("|");
@@ -183,30 +199,32 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
  const examinedOption=m.diagnosticSeals.find(o=>o.sealId===examined);
  const sealName=(id:string)=>m.diagnosticSeals.find(o=>o.sealId===id)?.label??"Sello";
  function submitResponse(){
+  if(busy||(diag&&sealScene&&(travel.isMoving()||!examined)))return;
   onSubmit(diag?
    {mechanicType:"R1_AXIAL_SYMMETRY",placedMutablePieces:[],selectedValidSealIds:seal?[seal]:[],...(discordant?{selectedDiscordantPiece:discordant}:{})}:
    {mechanicType:"R1_AXIAL_SYMMETRY",placedMutablePieces:placed});
  }
- const confirm=<button type="button" className="button button--primary seal-confirm" disabled={busy||moving} onClick={submitResponse}>Comprobar equilibrio</button>;
+ const confirm=<button type="button" className="button button--primary seal-confirm" disabled={busy||moving||sealTravel||(diag&&!examined)} onClick={submitResponse}>Comprobar equilibrio</button>;
  return <div className={"story-board"+(world?" story-board--world":diag?" story-board--seals":"")}>
- {diag?<section className="seal-world" data-max-seal-world="" aria-label="Los sellos del puente"
+ {diag?<section className="seal-world" data-max-seal-world="" data-max-travel={sealScene?(sealTravel?"TRAVELLING":examined?"ARRIVED":"IDLE"):undefined} aria-label="Los sellos del puente"
   style={{backgroundImage:"linear-gradient(180deg,#0b203746,#09202ad9),url("+ENVIRONMENT_ART.campoEnsayos+")"}}>
-  <div className="seal-world-overview">
+  <div className={"seal-world-overview"+(sealScene?" seal-world-overview--route":"")}>
    <p className="seal-world-caption"><strong>Visión de Patrones</strong><span>Descubre qué sello conserva el reflejo y localiza la pieza desplazada.</span></p>
    <div className="seal-pedestals" role="group" aria-label="Examinar sellos">
     {boards.map(board=>{
      const name=sealName(board.sealId),letter=name.replace("Sello ","");
      return <button type="button" key={board.sealId} className="seal-pedestal" data-examine-seal={board.sealId}
-      aria-label={"Examinar sello "+letter} aria-pressed={examined===board.sealId} disabled={busy} onClick={()=>setExamined(board.sealId)}>
+      aria-label={"Examinar sello "+letter} aria-pressed={examined===board.sealId} disabled={busy} onClick={()=>inspectSeal(board.sealId)}>
       <SealStone m={m} pieces={board.pieces}/><strong>{name}</strong>
-      <span>{examined===board.sealId?"En examen":seal===board.sealId?"Elegido":"Examinar"}{guided&&m.diagnosticSeals.find(o=>o.sealId===board.sealId)?.isSymmetricValid?" · Guía: correcto":""}</span>
+      <span>{sealTravel&&travel.state.target===board.sealId?"En camino":examined===board.sealId?"En examen":seal===board.sealId?"Elegido":"Examinar"}{guided&&m.diagnosticSeals.find(o=>o.sealId===board.sealId)?.isSymmetricValid?" · Guía: correcto":""}</span>
      </button>;
     })}
    </div>
-   <div className="seal-world-path" aria-label={"Max junto a "+(examined?sealName(examined):"los sellos")}>
-    <div className="seal-world-companion" data-max-seal-position={examined??undefined}
-     style={{left:"clamp(34px,"+((Math.max(0,boards.findIndex(b=>b.sealId===examined))+.5)/Math.max(1,boards.length))*100+"%,calc(100% - 34px))"}}>
-     <SceneCompanion name="Max" art={companionBody} state={busy?"working":seal||discordant?"interacting":"idle"}/>
+   <div className="seal-world-path" aria-label={sealTravel?"Max se desplaza":examined?"Max junto a "+sealName(examined):"Max en el sendero"}>
+    <div className="seal-world-companion" data-max-seal-position={sealScene?travel.state.current??"spawn":examined??undefined} data-max-seal-target={sealTravel?travel.state.target??"spawn":undefined}
+     data-max-ground-x={sealScene?travel.state.point[0].toFixed(3):undefined} data-max-ground-y={sealScene?travel.state.point[1].toFixed(3):undefined}
+     style={sealScene?{left:travel.state.point[0]+"%",bottom:(2+Math.max(0,82-travel.state.point[1])*1.5)+"%",transition:"none"}:{left:"clamp(34px,"+((Math.max(0,boards.findIndex(b=>b.sealId===examined))+.5)/Math.max(1,boards.length))*100+"%,calc(100% - 34px))"}}>
+     <SceneCompanion name="Max" art={companionBody} state={busy?"working":sealTravel?"approach":seal||discordant?"interacting":"idle"}/>
     </div>
    </div>
    <div className="seal-choice-summary" role="status">
@@ -214,10 +232,14 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
     <span>Pieza: <strong>{discordant?sealName(discordant.sealId)+", "+(discordant.x+1)+","+(discordant.y+1):"sin señalar"}</strong></span>
    </div>
   </div>
+  {sealScene&&!examined&&<div className="story-seal seal-detail seal-arrival" data-seal-arrival="">
+   <p role="status">{sealTravel?(travel.state.target?"Max se acerca a "+sealName(travel.state.target)+".":"Max vuelve al último apoyo."):"Elige un sello para acercarte y examinarlo."}</p>
+   {sealTravel&&<button type="button" className="button button--ghost" disabled={busy} onClick={travel.cancel}>Cancelar desplazamiento de Max</button>}
+  </div>}
   {examinedBoard&&examinedOption&&<article className="story-seal seal-detail" data-seal-detail={examinedBoard.sealId}>
    <div className="seal-detail-toolbar">
     <button type="button" className="button button--ghost" disabled={busy} aria-label={"Seleccionar sello "+examinedOption.label.replace("Sello ","")}
-     aria-pressed={seal===examinedBoard.sealId} onClick={()=>setSeal(examinedBoard.sealId)}>{seal===examinedBoard.sealId?"Equilibrado marcado":"Marcar sello equilibrado"}</button>
+     aria-pressed={seal===examinedBoard.sealId} onClick={()=>{if(!busy&&!travel.isMoving())setSeal(examinedBoard.sealId);}}>{seal===examinedBoard.sealId?"Equilibrado marcado":"Marcar sello equilibrado"}</button>
     {confirm}
    </div>
    <div className="seal-detail-heading"><strong>{examinedOption.label} · detalle</strong><span>Toca una pieza para señalarla.</span></div><p className="seal-scroll-note">Desplaza el detalle si no caben todas las columnas.</p>
@@ -227,12 +249,12 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
     const help=guided&&target?.sealId===examinedBoard.sealId&&target.x===x&&target.y===y;
     return p?<button key={x+":"+y} type="button" className={"story-cell"+(selected?" story-cell--selected":"")+(help?" story-cell--guide":"")}
      aria-label={examinedOption.label+", pieza "+x+","+y} aria-description={description(p)} title={description(p)} aria-pressed={selected} disabled={busy}
-     onClick={()=>setDiscordant({sealId:examinedBoard.sealId,x,y})}><CorePieceArt piece={p}/></button>:
+     onClick={()=>{if(!busy&&!travel.isMoving())setDiscordant({sealId:examinedBoard.sealId,x,y});}}><CorePieceArt piece={p}/></button>:
      <span key={x+":"+y} className={"story-cell"+(locked?" story-cell--locked":"")} aria-label={locked?description(locked):undefined}>{locked&&<CorePieceArt piece={locked}/>}</span>;
    }}</Grid>
    {guided&&examinedOption.isSymmetricValid&&<p className="seal-guide-note">Guía: correcto.</p>}
   </article>}
-   <button type="button" className="button button--ghost seal-compare-toggle" aria-expanded={comparing} aria-controls="seal-comparison" onClick={()=>setComparing(v=>!v)}>{comparing?"Cerrar comparación":"Comparar sellos"}</button>
+   <button type="button" className="button button--ghost seal-compare-toggle" aria-expanded={comparing} aria-controls="seal-comparison" disabled={busy||sealTravel||!examined} onClick={()=>{if(!travel.isMoving())setComparing(v=>!v);}}>{comparing?"Cerrar comparación":"Comparar sellos"}</button>
   {comparing&&<section id="seal-comparison" className="seal-comparison" aria-labelledby="seal-compare-title" data-seal-comparison="">
    <h3 id="seal-compare-title">Compara los reflejos</h3>
    <p>Observa los sellos completos con las mismas coordenadas y el eje. Esta vista no cambia tu respuesta; usa el detalle ampliado para señalar piezas.</p>
