@@ -64,6 +64,7 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange,initial
  const form=c.max.forms.find(f=>f.formTier===displayTier)??c.max.forms[0]!;
  const formLabel=displayTier===2?"Aprendiz":"Explorador";
  const step=s.narrative.currentNodeId;
+ const storyGuided=guided||(step==="N2"&&s.previouslyRevealedA2);
  const title=node?.nodeKind==="CHALLENGE_STAGE"?v?.title:node?.title;
  const repaired=c.bundle.variants.find(x=>x.id===c.bundle.storyRoute.N4[0]);
  const practiceVariant=practice?.options.find(o=>o.variant.id===practiceId)?.variant;
@@ -125,7 +126,7 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange,initial
    if(changed)setGuided(false);
    if(result.result.kind==="COMMITTED"){
     const rubric=result.result.resolution.rubricOutcome;
-    if(rubric.outcomeBand==="SATISFIED"){setSuccessCount(n=>n+1);setFeedback("¡Equilibrio restaurado! Max ha activado otra parte de la pasarela.");}
+    if(rubric.outcomeBand==="SATISFIED"){setSuccessCount(n=>n+1);setFeedback(step==="N2"?"¡Los dos descubrimientos están guardados! Max ya sabe qué falla. Ahora construye las parejas que faltan.":"¡Equilibrio restaurado! Max ha activado otra parte de la pasarela.");}
     else if(rubric.autoTriggeredRevealA2){setGuided(true);setFeedback("Max te acompaña con una guía. Puedes probar de nuevo.");}
     else setFeedback(rubric.diagnosticCodes.includes("DISCORDANT_PIECE_NOT_IDENTIFIED")?"Has encontrado el sello equilibrado. Señala también la pieza desplazada.":"Observa las parejas de piezas y sus direcciones. Puedes intentarlo otra vez.");
    }
@@ -184,14 +185,14 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange,initial
   <p>{node.fallbackNarrativeText}</p>
   <button className="button button--primary" disabled={busy} onClick={()=>void perform(async()=>{update(await advanceMaxIntro(c,save.slotId,clock()));setFeedback("");})}>Activar Visión de Patrones</button>
  </>}
- {node?.nodeKind==="CHALLENGE_STAGE"&&v?.mechanic.mechanicType==="R1_AXIAL_SYMMETRY"&&<div data-guided={guided}>
+ {node?.nodeKind==="CHALLENGE_STAGE"&&v?.mechanic.mechanicType==="R1_AXIAL_SYMMETRY"&&<div data-guided={storyGuided}>
  <ChallengeAudio muted={save.audioMuted} successCount={successCount}/>
- <p>{v.promptText}</p>
+ {step!=="N2"&&<p>{v.promptText}</p>}
  {step==="N3"&&<p>Configuración {c.bundle.storyRoute.N3.indexOf(v.id)+1} de 2</p>}
- <MaxStoryBoard key={v.id} params={v.mechanic} boards={c.bundle.diagnosticBoards[v.id]??[]} solution={c.bundle.solutions[v.id]??[]} guided={guided} busy={busy} companionArt={form.assetPath} companionBody={maxSceneBody(displayTier)} onSubmit={submit} onDraftChange={onDraftChange} contextualTravel={step==="N2"} onTravelChange={setSealTravel}/>
+ <MaxStoryBoard key={v.id} params={v.mechanic} boards={c.bundle.diagnosticBoards[v.id]??[]} solution={c.bundle.solutions[v.id]??[]} guided={storyGuided} busy={busy} companionArt={form.assetPath} companionBody={maxSceneBody(displayTier)} onSubmit={submit} onDraftChange={onDraftChange} contextualTravel={step==="N2"} onTravelChange={setSealTravel}/>
  <div className="story-tools"><button type="button" disabled={busy||sealTravel} onClick={()=>void assistance("A1")}>Pista de Max</button>
  <button type="button" disabled={busy||sealTravel} onClick={()=>void assistance("A2")}>Mostrar guía de Max</button></div>
- {guided&&<p>Práctica guiada: la ayuda se ha guardado. Puedes resolver este reto y continuar la historia.</p>}
+ {storyGuided&&step!=="N2"&&<p>Práctica guiada: la ayuda se ha guardado. Puedes resolver este reto y continuar la historia.</p>}
  </div>}
  {node?.nodeKind==="CLOSURE_STAGE"&&<>
  {repaired?.mechanic.mechanicType==="R1_AXIAL_SYMMETRY"&&<MaxRestoredCore params={repaired.mechanic} solution={c.bundle.solutions[repaired.id]??[]} companionArt={maxSceneBody(displayTier)}/>}

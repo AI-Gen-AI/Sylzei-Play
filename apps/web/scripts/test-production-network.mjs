@@ -119,8 +119,8 @@ try {
   await evaluate("document.querySelector('[data-seal-comparison]').scrollIntoView({block:'start'});true");
   await sleep(900);
   await click(byText("Cerrar comparación"),"Close comparison");
-  await click(bySel('[aria-label="Seleccionar sello A"]'),"Mark A balanced");
-  await click(byText("Comprobar equilibrio"),"Incomplete diagnosis",900);
+  await click(bySel('[aria-label="Elegir este sello: Sello A"]'),"Mark A balanced");
+  await click(byText("Comprobar los dos descubrimientos"),"Incomplete diagnosis",900);
   await until("document.body.textContent.includes('Señala también la pieza desplazada')","Incomplete feedback");
   const sealB=bySel('[aria-label="Examinar sello B"]');
   await until("!!"+sealB,"Seal B keyboard target");
@@ -130,7 +130,7 @@ try {
   await until("!!"+bySel('[data-seal-detail="seal_b"]'),"Keyboard inspection B");
   console.log("STEP Keyboard Enter inspects B");await sleep(650);
   await click(bySel('[aria-label="Sello B, pieza 6,1"]'),"Mark discordant piece");
-  await click(byText("Comprobar equilibrio"),"Complete diagnosis",850);
+  await click(byText("Comprobar los dos descubrimientos"),"Complete diagnosis",850);
   await until("!!"+bySel('[data-story-node="N3"]'),"Max persisted N3");
   await click(byText("Mundo"),"Return to world");
   await until("!!"+bySel('[data-world-alternative="max"][data-world-status="EN_CURSO"]'),"Max resumed state");

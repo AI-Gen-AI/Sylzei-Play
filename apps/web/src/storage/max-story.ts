@@ -16,6 +16,7 @@ export interface MaxStorySnapshot {
   character: CharacterProgressState;
   variant: ChallengeVariant | null;
   pendingPresentations: PendingPresentation[];
+  previouslyRevealedA2: boolean;
 }
 type StoryTurnInput = {
   slotId: SlotId; variantId: string; eventId: string; sessionId: string;
@@ -60,7 +61,8 @@ async function currentSnapshot(c: MaxStoryContent, slotId: SlotId): Promise<MaxS
     const next = route.find(id=>!solved.has(id));
     variant = c.bundle.variants.find(v=>v.id===next)??null;
   }
-  return { narrative, competency, character, variant, pendingPresentations };
+  const previouslyRevealedA2=variant?!!(await db.variantLedger.get([slotId,variant.id]))?.everRevealedA2:false;
+  return { narrative, competency, character, variant, pendingPresentations, previouslyRevealedA2 };
 }
 
 export async function openMaxStory(c: MaxStoryContent, slotId: SlotId, timestampIso: string): Promise<MaxStorySnapshot> {

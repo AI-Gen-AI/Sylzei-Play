@@ -207,12 +207,12 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   b.click();
  }
  async function inspectMaxSeal(doc:()=>Document,letter:string){
-  const detail='[aria-label="Seleccionar sello '+letter+'"]';
+  const detail='[data-seal-detail="seal_'+letter.toLowerCase()+'"]';
   if(!doc().querySelector(detail)){
    await waitFor(()=>doc().querySelector<HTMLButtonElement>('[aria-label="Examinar sello '+letter+'"]:not(:disabled)'),"Seal unavailable "+letter);
    exactButton(doc(),"Examinar sello "+letter);
   }
-  await waitFor(()=>doc().querySelector(detail+":not(:disabled)"),"Max did not arrive at seal "+letter);
+  await waitFor(()=>doc().querySelector(detail),"Max did not arrive at seal "+letter);
  }
  async function place(doc:()=>Document,kind:string,orientation:string,x:number,y:number){
   exactButton(doc(),"Pieza "+kind);await delay(60);
@@ -762,15 +762,15 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/Activar Visión de Patrones/);
   await waitNode(doc,"N2");
   if(guided)await help(doc,"var.max.diagnosis_1");
-  await inspectMaxSeal(doc,"A");exactButton(doc(),"Seleccionar sello A");await delay(60);
+  await inspectMaxSeal(doc,"A");exactButton(doc(),"Elegir este sello: Sello A");await delay(60);
   await inspectMaxSeal(doc,"B");exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
-  click(doc(),/Comprobar equilibrio/);
+  click(doc(),/Comprobar (equilibrio|los dos descubrimientos)/);
   await waitNode(doc,"N3");
   if(guided)await help(doc,"var.max.construction_1");
   await place(doc,"Cristal","izquierda",6,1);
   await place(doc,"Filamento","arriba",5,2);
   await place(doc,"Anclaje","abajo",6,3);
-  click(doc(),/Comprobar equilibrio/);
+  click(doc(),/Comprobar (equilibrio|los dos descubrimientos)/);
   await waitFor(()=>doc().querySelector('[data-story-variant="var.max.construction_2"]'),"Second board missing");
   if(!guided){
    frame.contentWindow!.location.reload();
@@ -781,7 +781,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await place(doc,"Cristal","abajo",1,5);
   await place(doc,"Filamento","derecha",3,4);
   await place(doc,"Anclaje","izquierda",4,5);
-  click(doc(),/Comprobar equilibrio/);
+  click(doc(),/Comprobar (equilibrio|los dos descubrimientos)/);
   await waitNode(doc,"N4");
   if(guided)await help(doc,"var.max.repair_3");
   const world=doc().querySelector('[data-max-world="repair"]');
@@ -845,7 +845,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(!cell(5,2)?.getAttribute("aria-description")?.includes("derecha"))throw Error("Undo did not restore position");
   if(await db.evidenceRecords.count()!==3)throw Error("Draft manipulation granted evidence");
   await place(doc,"Anclaje","izquierda",4,1);
-  click(doc(),/Comprobar equilibrio/);
+  click(doc(),/Comprobar (equilibrio|los dos descubrimientos)/);
   await waitNode(doc,"N5");
   if(!doc().querySelector('[data-max-world-restored="true"]'))throw Error("No visible restored world after verified turn");
   await assertBody(doc,'[data-max-world-restored="true"]',"max","result","max-explorer.png");
@@ -934,18 +934,18 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  await test("DP02 separate adventures: warn before losing an unconfirmed Max draft; preserve saved story and Nova",()=>withPlay(async(_,doc)=>{
   await startMax(doc);await waitNode(doc,"N1");
   click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
-  await inspectMaxSeal(doc,"A");exactButton(doc(),"Seleccionar sello A");await delay(60);
+  await inspectMaxSeal(doc,"A");exactButton(doc(),"Elegir este sello: Sello A");await delay(60);
   await waitFor(()=>doc().querySelector('[data-max-draft="true"]'),"Draft not detected");
   await waitFor(()=>button(doc(),/^Mundo$/),"Navigation must become available after saving");
   click(doc(),/^Mundo$/);
   const dialog=await waitFor(()=>doc().querySelector<HTMLDialogElement>('dialog[role="alertdialog"]:modal'),"No modal draft departure warning");
-  const background=doc().querySelector<HTMLButtonElement>('[aria-label="Seleccionar sello A"]')!;
+  const background=button(doc(),/Cambiar el sello elegido/)!;
   background.focus();
   if(!dialog.contains(doc().activeElement))throw Error("Modal allows focus behind it");
   dialog.dispatchEvent(new (doc().defaultView as Window & typeof globalThis).Event("cancel",{cancelable:true}));
   await waitFor(()=>!doc().querySelector("dialog[open]"),"Escape cancellation did not dismiss modal");
   await waitFor(()=>doc().activeElement?.textContent?.trim()==="Mundo","Cancel did not restore trigger focus");
-  if(!doc().querySelector('[data-story-node="N2"]')||doc().querySelector('[aria-label="Seleccionar sello A"]')?.getAttribute("aria-pressed")!=="true")throw Error("Cancel discarded selection");
+  if(!doc().querySelector('[data-story-node="N2"]')||!doc().querySelector('[data-max-chosen-seal="seal_a"]'))throw Error("Cancel discarded selection");
   await waitFor(()=>button(doc(),/^Mundo$/),"Navigation must become available after saving");
   click(doc(),/^Mundo$/);
   await waitFor(()=>button(doc(),/^Salir sin comprobar$/),"Confirmation missing");
@@ -961,11 +961,11 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/^Mundo$/);
   await openWorldAdventure(doc,"max");await waitNode(doc,"N2");
   await inspectMaxSeal(doc,"A");
-  if(doc().querySelector('[aria-label="Seleccionar sello A"]')?.getAttribute("aria-pressed")!=="false")throw Error("Discarded draft unexpectedly restored");
+  if(doc().querySelector('[data-max-chosen-seal]'))throw Error("Discarded draft unexpectedly restored");
   if(doc().querySelector("[data-nova-node]"))throw Error("Nova active inside Max mission");
-  await inspectMaxSeal(doc,"A");exactButton(doc(),"Seleccionar sello A");await delay(60);
+  await inspectMaxSeal(doc,"A");exactButton(doc(),"Elegir este sello: Sello A");await delay(60);
   await inspectMaxSeal(doc,"B");exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
-  click(doc(),/Comprobar equilibrio/);await waitNode(doc,"N3");
+  click(doc(),/Comprobar (equilibrio|los dos descubrimientos)/);await waitNode(doc,"N3");
   await place(doc,"Cristal","izquierda",6,1);
   await openSettings(doc);click(doc(),/^Cambiar partida$/);
   await waitFor(()=>button(doc(),/^Salir sin comprobar$/),"No warning before slot change");
@@ -1030,7 +1030,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
     const directions={"0":"arriba","90":"derecha","180":"abajo","270":"izquierda"} as const;
     for(const piece of r.placedMutablePieces)await place(doc,kinds[piece.kind],directions[piece.orientationDeg],piece.x,piece.y);
    }
-   click(doc(),/Comprobar equilibrio/);
+   click(doc(),/Comprobar (equilibrio|los dos descubrimientos)/);
    await waitFor(()=>!doc().querySelector("[data-practice-variant]"),"Practice success did not return");
   };
   if(doc().querySelector('[data-practice-choice="var.max.diagnosis_1"]')?.getAttribute("data-practice-fresh")!=="false")throw Error("Old A2 presented as fresh");
@@ -1074,9 +1074,9 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  await test("UX Max control: move, protect fixed pieces, act on the board and preserve learning boundaries",()=>withPlay(async(_,doc)=>{
   await startMax(doc);await waitNode(doc,"N1");
   click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
-  await inspectMaxSeal(doc,"A");exactButton(doc(),"Seleccionar sello A");await delay(60);
+  await inspectMaxSeal(doc,"A");exactButton(doc(),"Elegir este sello: Sello A");await delay(60);
   await inspectMaxSeal(doc,"B");exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
-  click(doc(),/Comprobar equilibrio/);await waitNode(doc,"N3");
+  click(doc(),/Comprobar (equilibrio|los dos descubrimientos)/);await waitNode(doc,"N3");
   const pos=()=>doc().querySelector('[data-max-position]')?.getAttribute("data-max-position");
   await waitFor(()=>pos()==="0,0","Max cursor missing");
   const move=async(direction:string)=>{exactButton(doc(),"Mover a Max "+direction);await delay(60);};
@@ -1098,7 +1098,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(pos()!=="5,2")throw Error("Tap did not move Max");
   await place(doc,"Anclaje","abajo",6,3);
   if(await db.evidenceRecords.count()!==1)throw Error("Movement awarded learning");
-  click(doc(),/Comprobar equilibrio/);
+  click(doc(),/Comprobar (equilibrio|los dos descubrimientos)/);
   await waitFor(()=>doc().querySelector('[data-story-variant="var.max.construction_2"]'),"Max action did not preserve actual solution");
   if(await db.evidenceRecords.count()!==2)throw Error("Actual turn not committed once");
   if(pos()!=="0,0")throw Error("New board inherited old position");
@@ -1111,13 +1111,15 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   const bed=await waitFor(()=>doc().querySelector<HTMLAudioElement>('audio[data-sound="ambience"]'),"Missing ambience");
   await waitFor(()=>bed.currentTime>0.1&&!bed.paused,"Ambient playback did not start");
   if(!bed.loop||bed.volume>0.45)throw Error("Ambience should be quiet and looped");
-  await inspectMaxSeal(doc,"A");
-  click(doc(),/Comprobar equilibrio/);
-  await waitFor(()=>[...doc().querySelectorAll('[role="status"]')].some(el=>el.textContent?.includes("Observa")),"Missing failed turn feedback");
+  await inspectMaxSeal(doc,"A");exactButton(doc(),"Elegir este sello: Sello A");await delay(60);
+  await inspectMaxSeal(doc,"B");
+  const wrong=[...doc().querySelectorAll<HTMLButtonElement>(".seal-detail button.story-cell")].find(b=>b.getAttribute("aria-label")!=="Sello B, pieza 6,1")!;
+  wrong.click();await delay(60);
+  click(doc(),/Comprobar (equilibrio|los dos descubrimientos)/);
+  await waitFor(()=>[...doc().querySelectorAll('[role="status"]')].some(el=>el.textContent?.includes("Señala también")||el.textContent?.includes("Observa")),"Missing failed turn feedback");
   if(doc().querySelector<HTMLAudioElement>('audio[data-sound="success"]')?.currentTime)throw Error("Incorrect turn played success");
-  await inspectMaxSeal(doc,"A");exactButton(doc(),"Seleccionar sello A");await delay(60);
-  await inspectMaxSeal(doc,"B");exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
-  click(doc(),/Comprobar equilibrio/);await waitNode(doc,"N3");
+  exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
+  click(doc(),/Comprobar (equilibrio|los dos descubrimientos)/);await waitNode(doc,"N3");
   const cue=await waitFor(()=>doc().querySelector<HTMLAudioElement>('audio[data-sound="success"]'),"Missing success sound");
   await waitFor(()=>cue.currentTime>0.1,"Success sound did not play");
   if(await db.evidenceRecords.count()!==2)throw Error("Wrong persisted turn count");
@@ -1137,8 +1139,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await openWorldAdventure(doc,"max");await waitNode(doc,"N1");click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
   if(!doc().querySelector('[data-challenge-audio="muted"]'))throw Error("Saved mute not respected in challenge");
   if(button(doc(),/Activar ambiente y efectos/)||doc().querySelector("audio"))throw Error("Muted slot loaded audio");
-  await inspectMaxSeal(doc,"A");exactButton(doc(),"Seleccionar sello A");await delay(60);await inspectMaxSeal(doc,"B");exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
-  click(doc(),/Comprobar equilibrio/);await waitNode(doc,"N3");
+  await inspectMaxSeal(doc,"A");exactButton(doc(),"Elegir este sello: Sello A");await delay(60);await inspectMaxSeal(doc,"B");exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
+  click(doc(),/Comprobar (equilibrio|los dos descubrimientos)/);await waitNode(doc,"N3");
   if(await db.evidenceRecords.count()!==1||doc().querySelector("audio"))throw Error("Mute affected learning or played sound");
  }));
  await test("UX media: optional illustrated opening plays on demand with saved audio/subtitle preferences",()=>withPlay(async(frame,doc)=>{
@@ -1204,7 +1206,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   for(const [w,h] of [[1280,720],[390,844]]){
    frame.width=String(w);frame.height=String(h);await delay(100);
    frame.contentWindow!.scrollTo(0,0);
-   const confirm=button(doc(),/Comprobar equilibrio/)!;
+   const confirm=button(doc(),/Elegir este sello/)!;
    const r=confirm.getBoundingClientRect();
    if(r.top<0||r.bottom>h||r.width<44||r.height<43.5)throw Error("Max contextual check outside viewport "+w+": "+Math.round(r.bottom));
    if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+2)throw Error("Max seal world overflow "+w);
@@ -1236,18 +1238,19 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await inspect("B",true);
   await waitFor(()=>scene().querySelector('[data-max-seal-position="seal_b"]'),"Max not near examined seal");
   if(doc().querySelector('[data-max-draft="true"]')||await db.evidenceRecords.count()!==before||scene().textContent?.includes("Guía: correcto"))throw Error("Inspection granted choice, evidence or guidance");
-  const piece=scene().querySelector<HTMLButtonElement>('[aria-label="Sello B, pieza 6,1"]')!;
-  if(!piece?.querySelector("svg[data-piece-kind]")||piece.getBoundingClientRect().width<43.5)throw Error("Exact geometric detail missing or too small");
+  if(scene().querySelector("button.story-cell")||!scene().querySelector(".seal-detail .story-grid svg[data-piece-kind]"))throw Error("First discovery is not read-only exact geometry");
   await inspect("A");
-  await inspectMaxSeal(doc,"A");exactButton(doc(),"Seleccionar sello A");await delay(60);
-  click(doc(),/Comprobar equilibrio/);
+  await inspectMaxSeal(doc,"A");exactButton(doc(),"Elegir este sello: Sello A");await delay(60);
+  click(doc(),/Comprobar (equilibrio|los dos descubrimientos)/);
   await waitFor(()=>doc().body.textContent?.includes("Señala también la pieza desplazada"),"Incomplete diagnosis not explained");
   if(!doc().querySelector('[data-story-node="N2"]'))throw Error("Incomplete diagnosis advanced");
   await inspect("B");
+  const piece=scene().querySelector<HTMLButtonElement>('[aria-label="Sello B, pieza 6,1"]')!;
+  if(!piece?.querySelector("svg[data-piece-kind]")||piece.getBoundingClientRect().width<43.5)throw Error("Exact geometric detail missing or too small");
   exactButton(doc(),"Sello B, pieza 6,1");
   await waitFor(()=>scene().querySelector('[aria-label="Sello B, pieza 6,1"][aria-pressed="true"]'),"Piece choice not shown");
-  if(!scene().querySelector(".seal-choice-summary")?.textContent?.includes("Equilibrado: Sello A"))throw Error("Inspecting B discarded choice A");
-  click(doc(),/Comprobar equilibrio/);await waitNode(doc,"N3");
+  if(!scene().querySelector(".seal-choice-summary")?.textContent?.includes("Sello elegido: Sello A"))throw Error("Inspecting B discarded choice A");
+  click(doc(),/Comprobar (equilibrio|los dos descubrimientos)/);await waitNode(doc,"N3");
   await waitFor(()=>button(doc(),/^Mundo$/),"World unavailable");
   click(doc(),/^Mundo$/);await worldStatus(doc,"max","EN_CURSO");
   await openWorldAdventure(doc,"max");await waitNode(doc,"N3");
@@ -1264,7 +1267,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(scene().dataset.maxTravel!=="IDLE"||scene().querySelector("[data-seal-detail]"))throw Error("No initial approach required");
   exactButton(doc(),"Examinar sello C");
   await waitFor(()=>scene().dataset.maxTravel==="TRAVELLING","No travel phase");
-  if(scene().querySelector("[data-seal-detail]")||button(doc(),/Comprobar equilibrio/)||button(doc(),/Mostrar guía de Max/))throw Error("Premature examination, answer or help");
+  if(scene().querySelector("[data-seal-detail]")||button(doc(),/Comprobar (equilibrio|los dos descubrimientos)/)||button(doc(),/Mostrar guía de Max/))throw Error("Premature examination, answer or help");
   await delay(120);
   const mid=point();
   if(same(mid,spawn))throw Error("Max did not move continuously");
@@ -1273,14 +1276,14 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(!same(mid,point())&&Math.hypot(mid[0]-point()[0],mid[1]-point()[1])>9)throw Error("Retarget jumped");
   await waitFor(()=>scene().querySelector('[data-seal-detail="seal_b"]'),"Retarget arrival B missing");
   if(actor().dataset.maxSealPosition!=="seal_b"||await snapshot()!==before)throw Error("Arrival changed learning or wrong seal");
-  await inspectMaxSeal(doc,"A");exactButton(doc(),"Seleccionar sello A");await delay(60);
+  await inspectMaxSeal(doc,"A");exactButton(doc(),"Elegir este sello: Sello A");await delay(60);
   const atA=point();
   exactButton(doc(),"Examinar sello C");
   await waitFor(()=>scene().dataset.maxTravel==="TRAVELLING","Second travel missing");
   await delay(100);
   click(doc(),/Cancelar desplazamiento de Max/);
   await waitFor(()=>scene().querySelector('[data-seal-detail="seal_a"]'),"Cancel did not return to A");
-  if(!same(atA,point())||!scene().querySelector('[aria-label="Seleccionar sello A"][aria-pressed="true"]')||await snapshot()!==before)throw Error("Cancel lost draft, position or learning");
+  if(!same(atA,point())||!scene().querySelector('[data-max-chosen-seal="seal_a"]')||await snapshot()!==before)throw Error("Cancel lost draft, position or learning");
   for(const w of [1280,390,320]){
    frame.width=String(w);await delay(100);
    const r=actor().getBoundingClientRect(),path=scene().querySelector(".seal-world-path")!.getBoundingClientRect();
@@ -1294,8 +1297,83 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   }finally{await mediaPreference(frame,false);}
   exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
   if(await snapshot()!==before)throw Error("Draft was persisted before check");
-  click(doc(),/Comprobar equilibrio/);await waitNode(doc,"N3");
+  click(doc(),/Comprobar (equilibrio|los dos descubrimientos)/);await waitNode(doc,"N3");
   if(await db.evidenceRecords.count()!==1)throw Error("Expected one real learning event");
+ }));
+ await test("MAX-UX-C01: three real seal permutations, explicit two-step draft and single R1 response",async()=>{
+  const React=await import("react"),{createRoot}=await import("react-dom/client");
+  const {MaxStoryBoard}=await import("../src/mechanics/MaxStoryBoard");
+  const {loadMaxStoryContent}=await import("../src/storage/max-story");
+  const {evaluateAxialSymmetryR1}=await import("@sylzei/core");
+  const c=await loadMaxStoryContent();
+  const validIds=new Set<string>();
+  for(const id of ["var.max.diagnosis_1","var.max.diagnosis_2","var.max.diagnosis_3"]){
+   const variant=c.bundle.variants.find(v=>v.id===id)!;
+   if(variant.mechanic.mechanicType!=="R1_AXIAL_SYMMETRY")throw Error("Not R1");
+   const m=variant.mechanic,valid=m.diagnosticSeals.find(o=>o.isSymmetricValid)!,bad=m.requiredDiscordantPiece!;
+   const badOption=m.diagnosticSeals.find(o=>o.sealId===bad.sealId)!;
+   const responses:import("@sylzei/core").PlayerMechanicResponse[]=[];
+   const host=document.createElement("div");document.body.append(host);const root=createRoot(host);
+   const get=(q:string)=>host.querySelector<HTMLButtonElement>(q);
+   const press=async(q:string)=>{const b=await waitFor(()=>get(q),"Missing control "+q);if(b.disabled)throw Error("Disabled "+q);b.click();await delay(60);};
+   const choose=async(id:string)=>{await press('[data-examine-seal="'+id+'"]');await waitFor(()=>get('[data-seal-detail="'+id+'"]'),"Arrival "+id);};
+   const check=()=>get(".seal-confirm")!;
+   try{
+    root.render(React.createElement(MaxStoryBoard,{params:m,boards:c.bundle.diagnosticBoards[id]!,solution:[],guided:false,busy:false,companionArt:"/assets/companions/max-explorer.png",companionBody:"/assets/companions/max-explorer.png",contextualTravel:true,onSubmit:r=>responses.push(r),onDraftChange:()=>{}}));
+    await waitFor(()=>get('[data-max-discovery="1"]'),"Step one missing");
+    const example=host.querySelector<HTMLDetailsElement>("[data-max-example]")!;
+    example.open=true;await delay(60);example.open=false;
+    await choose(valid.sealId);
+    if(get("button.story-cell")||get(".seal-confirm")||responses.length)throw Error("First step permits premature response");
+    await press('[aria-label="Elegir este sello: '+valid.label+'"]');
+    await waitFor(()=>get('[data-max-discovery="2"]'),"Step two missing");
+    check().click();await delay(60);
+    if(!host.textContent?.includes("Señala también la pieza desplazada")||responses.length)throw Error("Incomplete choice sent to domain");
+    await press(".seal-detail button.story-cell");
+    if(!host.textContent?.includes("mismo sello"))throw Error("Incompatible choice not explained");
+    check().click();await delay(60);
+    if(responses.length)throw Error("Incompatible choice sent");
+    await press(".seal-back-step");
+    if(!get('[data-max-discovery="1"]')||!get('[data-max-chosen-seal="'+valid.sealId+'"]'))throw Error("Rectification discarded draft");
+    await press('[aria-label="Elegir este sello: '+valid.label+'"]');
+    await choose(bad.sealId);
+    await press('[aria-label="'+badOption.label+', pieza '+bad.x+','+bad.y+'"]');
+    if(responses.length||!get('[data-max-chosen-piece="'+bad.sealId+'"]'))throw Error("Choice prematurely submitted or missing");
+    check().click();await delay(60);
+    if(responses.length!==1)throw Error("Expected one deliberate response");
+    const r=responses[0]!;
+    if(r.mechanicType!=="R1_AXIAL_SYMMETRY"||evaluateAxialSymmetryR1(m,r).outcomeBand!=="SATISFIED")throw Error("Incorrect response for "+id);
+    validIds.add(valid.sealId);
+   }finally{root.unmount();host.remove();}
+  }
+  if(validIds.size!==3)throw Error("Permutations not covered");
+ });
+ await test("MAX-UX-C01: failed final write, A1/A2, reentry and one confirmed story event",()=>withPlay(async(frame,doc)=>{
+  await startMax(doc);await waitNode(doc,"N1");click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
+  await inspectMaxSeal(doc,"A");
+  click(doc(),/Pista de Max/);await waitFor(()=>doc().querySelector(".feedback--primary")?.textContent?.includes("Observa el eje:"),"A1 feedback was not committed");
+  await waitFor(()=>button(doc(),/Mostrar guía de Max/),"A1 did not finish saving");
+  if(doc().querySelector('[data-guided="true"]')||(await db.variantLedger.get(["slot_1","var.max.diagnosis_1"]))?.everRevealedA2)throw Error("A1 revealed answer");
+  await help(doc,"var.max.diagnosis_1");
+  if(!doc().body.textContent?.includes("Modo guiado"))throw Error("Guide not labelled");
+  await waitFor(()=>button(doc(),/^Mundo$/),"Guide write did not finish");
+  click(doc(),/^Mundo$/);await worldStatus(doc,"max","EN_CURSO");
+  await openWorldAdventure(doc,"max");await waitNode(doc,"N2");
+  if(!doc().querySelector('[data-guided="true"]')||!doc().body.textContent?.includes("Modo guiado"))throw Error("Saved A2 not labelled after resume");
+  await inspectMaxSeal(doc,"A");exactButton(doc(),"Elegir este sello: Sello A");
+  await inspectMaxSeal(doc,"B");exactButton(doc(),"Sello B, pieza 6,1");await delay(60);
+  const frameDb=await (frame.contentWindow as Window & typeof globalThis).eval('import("/src/storage/db.ts").then(m=>m.db)');
+  const failure=()=>{throw Error("Synthetic final evidence failure")};
+  frameDb.evidenceRecords.hook("creating",failure);
+  try{
+   click(doc(),/Comprobar los dos descubrimientos/);
+   await waitFor(()=>doc().querySelector('[role="alert"]'),"Failed write not shown");
+   if(!doc().querySelector('[data-story-node="N2"]')||await db.evidenceRecords.count()||!doc().querySelector('[data-max-chosen-piece="seal_b"]'))throw Error("Failed save advanced story or lost draft");
+  }finally{frameDb.evidenceRecords.hook("creating").unsubscribe(failure);}
+  await waitFor(()=>button(doc(),/Comprobar los dos descubrimientos/),"Failed turn not released");
+  click(doc(),/Comprobar los dos descubrimientos/);await waitNode(doc,"N3");
+  const evidence=await db.evidenceRecords.toArray();
+  if(evidence.length!==1||evidence[0]?.evidenceRole!=="PRACTICE")throw Error("Guided response credited or duplicated");
  }));
  await test("DP05 Nova arrival gate: no premature activation, retarget, cancel and reentry",()=>withPlay(async(_,doc)=>{
   await startNova(doc);

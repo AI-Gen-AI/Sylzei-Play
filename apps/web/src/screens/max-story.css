@@ -177,3 +177,19 @@ button.story-cell { cursor:pointer; }
 .seal-arrival {align-content:start;min-height:84px;}
 .seal-arrival p {margin:0;}
 .seal-arrival .button {min-height:44px;}
+
+/* MAX-UX-C01: progressive disclosure; existing scene, geometry and R1 intact. */
+.seal-discovery {grid-column:1/-1; display:grid; gap:5px; background:#0b1c2bf5; border:1px solid #769a94; border-radius:9px; padding:8px; min-width:0;}
+.seal-discovery p,.seal-discovery h3 {margin:0; line-height:1.35;}
+.seal-discovery h3 {color:#ffe19a;font-size:1.02rem;}
+.seal-discovery h3:focus-visible {outline:2px solid #fff3b1;outline-offset:3px;}
+.seal-mission {font-weight:700;font-size:.88rem;}
+.seal-example {font-size:.82rem;}
+.seal-example summary,.seal-coordinates summary {display:list-item;cursor:pointer;min-height:44px;align-content:center;}
+.seal-example svg {display:block;width:min(100%,240px);height:auto;margin:0 auto;}
+.seal-example p {margin:4px 0;}
+.seal-back-step {justify-self:start;min-height:44px;padding:5px 9px;}
+.seal-guided-mode,.seal-choice-warning {color:#fff3b1;font-weight:700;font-size:.85rem;}
+.seal-choice-warning {margin:0;padding:6px;border:1px solid #d5bd85;border-radius:6px;background:#302a22;}
+.seal-coordinates {font-size:.76rem;}
+@media(max-width:760px){.seal-discovery{padding:6px;gap:4px;}.seal-discovery h3{font-size:.95rem;}}
