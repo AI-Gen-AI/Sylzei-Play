@@ -588,11 +588,11 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await inspectNova(doc,"Abrir canal B","channel_b",false);
   await assertBody(doc,".nova-network","nova","approach","nova-runtime-v02/fallback.png");
   await assertNovaClear(doc);
-  if(doc().querySelector('[data-nova-selected]')||doc().querySelector('[data-relay-wire][data-powered="true"]'))throw Error("Inspection activated a device");
+  if(doc().querySelector('[data-nova-selected]')||doc().querySelector("[data-relay-wire]"))throw Error("Inspection activated a device or exposed the graph");
   const machineArt=[...doc().querySelectorAll<HTMLImageElement>('[data-machine] img')];
   if(!doc().querySelector('[data-nova-world][data-n2-art="true"]')||machineArt.length!==4||!machineArt.every(i=>i.complete&&i.naturalWidth>0&&i.src.includes("/dp06-nova-n2-v01/")))throw Error("Missing scene and physical device objects");
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
-  if(doc().querySelector('[data-relay-wire][data-powered="true"]'))throw Error("Core falsely connected inactive channels");
+  if(doc().querySelector("[data-relay-wire]"))throw Error("Core falsely connected or disclosed inactive channels");
   await activateNova(doc,"Abrir canal B","channel_b");
   if(doc().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==1)throw Error("Exactly one channel should receive energy");
   await assertBody(doc,".nova-network","nova","interacting","nova-runtime-v02/fallback.png");
@@ -622,7 +622,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   const result=await waitFor(()=>doc().querySelector('[data-relay-outcome="INSUFFICIENT"]'),"Premature emitter did not report failure");
   await assertBody(doc,".nova-network","nova","blocked","nova-runtime-v02/fallback.png");
   await assertNovaClear(doc);
-  if(!result.textContent?.includes("Abrir canal A")||!result.textContent?.includes("Abrir canal B"))throw Error("Missing dependencies not explained");
+  if(!result.textContent?.includes("entrada necesaria")||result.textContent?.includes("Abrir canal A")||result.textContent?.includes("Abrir canal B"))throw Error("Hidden dependency feedback inaccurate or reveals answer");
+  if(doc().querySelector("[data-relay-wire]"))throw Error("Invalid attempt disclosed unconfirmed connections");
   if(doc().querySelector('[data-nova-selected]')||doc().querySelector('[data-relay-wire][data-powered="true"]'))throw Error("Invalid emitter activated");
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
   await activateNova(doc,"Abrir canal A","channel_a");
@@ -631,6 +632,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(doc().querySelectorAll('[data-nova-selected]').length!==2||doc().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==1)throw Error("Error discarded verified work or energized emitter");
   click(doc(),/Pista de Nova/);
   await waitFor(()=>doc().querySelector('[data-tech-scan="true"]'),"Optional hint missing");
+  if(!(await db.variantLedger.get(["slot_1","var.nova.relay_initial"]))?.everRevealedA2)throw Error("N2 hint visible without saved A2");
+  if(doc().querySelectorAll("[data-relay-wire]").length!==4)throw Error("Explicit N2 hint did not disclose graph");
   await activateNova(doc,"Abrir canal B","channel_b");
   await activateNova(doc,"Calibrar emisor","calibrate_emitter");
   await waitFor(()=>doc().querySelector('[data-relay-outcome="SATISFIED"]'),"Correction did not recover");
@@ -739,7 +742,10 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  }));
  await test("DP01 Nova journey: failed activation write stays dark; A2 survives reset and reentry",()=>withPlay(async(frame,doc)=>{
   await startNova(doc);
-  if(!(await db.variantLedger.get(["slot_1","var.nova.relay_initial"]))?.everRevealedA2)throw Error("Guided graph shown before recording A2");
+  if((await db.variantLedger.get(["slot_1","var.nova.relay_initial"]))?.everRevealedA2||doc().querySelector("[data-relay-wire]"))throw Error("Fresh N2 exposed guide or wrote A2 automatically");
+  click(doc(),/Pista de Nova/);
+  await waitFor(()=>doc().querySelector('[data-tech-scan="true"]'),"N2 guide unavailable");
+  if(!(await db.variantLedger.get(["slot_1","var.nova.relay_initial"]))?.everRevealedA2)throw Error("Guide shown before recording A2");
   await inspectNova(doc,"Estabilizar núcleo","stabilize_core");
   const hook=()=>{throw Error("synthetic write failure")};
   const frameDb=await (frame.contentWindow as Window & typeof globalThis).eval('import("/src/storage/db.ts").then(m=>m.db)');

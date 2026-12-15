@@ -76,7 +76,7 @@ export function NovaRelayScene({transfer,revealed,params,selected,current,target
    <div className="n2-art-world" style={{transform:"scale("+k+") translate("+(-camera.x)+"px,"+(-camera.y)+"px)"}}>
     <img className="n2-art-background" src={assetRoot+art.background} alt="" draggable={false}/>
     <svg className="n2-art-conduits" viewBox="0 0 1280 720" aria-hidden="true">
-     {art.conduits.filter(e=>!transfer||revealed||conduitPowered(e,selected)).map(e=><g key={e.from+"-"+e.to}><polyline className="n2-conduit-base" points={e.path.map(p=>p.join(",")).join(" ")}/><polyline className="n2-conduit-flow" points={e.path.map(p=>p.join(",")).join(" ")} data-relay-wire={e.from+"-"+e.to} data-powered={conduitPowered(e,selected)}/></g>)}
+     {art.conduits.filter(e=>revealed||conduitPowered(e,selected)).map(e=><g key={e.from+"-"+e.to}><polyline className="n2-conduit-base" points={e.path.map(p=>p.join(",")).join(" ")}/><polyline className="n2-conduit-flow" points={e.path.map(p=>p.join(",")).join(" ")} data-relay-wire={e.from+"-"+e.to} data-powered={conduitPowered(e,selected)}/></g>)}
     </svg>
     {art.stations.map(s=>{const [bx,by]=s.base as Point,[w,h]=s.footprint as Point,b=box(s),on=selected.includes(s.id);return <React.Fragment key={s.id}>
      <span className="n2-art-shadow" style={{left:bx-w/2,top:by-h/2,width:w,height:h}}/>

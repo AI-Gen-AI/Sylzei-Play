@@ -7,15 +7,21 @@ async function rejects(action:()=>Promise<unknown>){let failed=false;try{await a
 const act=(s:Snapshot,action:NovaAction)=>applyNovaAction({expected:s.narrative,action,sessionId:"nova-test-session"});
 const begin=async()=>{await activateSlot("slot_1","SPIRAL",timestamp);return openNovaStory("slot_1");};
 export async function novaStoryCases(test:(name:string,fn:()=>Promise<void>)=>Promise<void>){
- await test("Nova checkpoint: guided graph is atomic with A2; failure keeps introduction",async()=>{
+ await test("Nova V01: fresh N2 hides graph; explicit A2 reveal is atomic and persists",async()=>{
   const entry=await begin();
+  const initial=await act(entry,{kind:"advance"});
+  check(!initial.revealed&&initial.narrative.currentNodeId==="N2","N2 automatically revealed");
+  check(await db.variantLedger.count()===0,"Introduction awarded assistance");
   const fail=()=>{throw Error("Synthetic ledger failure");};
   db.variantLedger.hook("creating",fail);
-  try{await rejects(()=>act(entry,{kind:"advance"}));}finally{db.variantLedger.hook("creating").unsubscribe(fail);}
-  check((await openNovaStory("slot_1")).narrative.currentNodeId==="N1","Advanced before A2 committed");
+  try{await rejects(()=>act(initial,{kind:"help"}));}finally{db.variantLedger.hook("creating").unsubscribe(fail);}
+  const resumed=await openNovaStory("slot_1");
+  check(!resumed.revealed&&resumed.narrative.novaRelay?.revision===initial.narrative.novaRelay?.revision,"Failed reveal changed N2");
   check(await db.variantLedger.count()===0,"Failed reveal left ledger");
-  const guided=await act(entry,{kind:"advance"});
-  check(guided.revealed&&guided.narrative.currentNodeId==="N2","Guided transition invalid");
+  const guided=await act(resumed,{kind:"help"});
+  check(guided.revealed&&guided.narrative.currentNodeId==="N2","Explicit guide not saved");
+  check((await openNovaStory("slot_1")).revealed,"Guide lost on reentry");
+  check((await db.variantLedger.get(["slot_1","var.nova.relay_initial"]))?.firstRevealSource==="USER_HINT","Wrong assistance source");
  });
  await test("Nova checkpoint: stale concurrent actions cannot overwrite valid prefix",async()=>{
   const guided=await act(await begin(),{kind:"advance"});
@@ -31,6 +37,7 @@ export async function novaStoryCases(test:(name:string,fn:()=>Promise<void>)=>Pr
   let s=await act(await begin(),{kind:"advance"});
   s=await act(s,{kind:"activate",id:"stabilize_core"});
   s=await act(s,{kind:"activate",id:"channel_b"});
+  s=await act(s,{kind:"help"});
   const backup=await exportSlotBackup("slot_1",timestamp);
   await db.narrativeProgress.delete(["slot_1",NOVA_ADVENTURE_ID]);
   await db.variantLedger.delete(["slot_1","var.nova.relay_initial"]);

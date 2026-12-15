@@ -10,12 +10,16 @@ const {db,exportSlotBackup,importSlotBackupSafely}=storage;
 const t1="2026-12-08T10:00:00Z",t2="2026-12-08T11:00:00Z";
 const slot=(slotId:SaveSlot["slotId"],emblemId:SaveSlot["emblemId"]="CRYSTAL")=>SaveSlotSchema.parse({slotId,emblemId,createdAtIso:t1,lastActiveAtIso:t1,activeCompanionId:"char.max",saveSchemaVersion:1});
 const tests:{name:string;ok:boolean;error?:string}[]=[];
+// Test-only selector for focal regression; the default remains the full suite.
+const filter=new URLSearchParams(location.search).get("filter");
+const selectedTest=filter?new RegExp(filter,"i"):null;
 const assert=(condition:unknown,message:string)=>{if(!condition)throw Error(message);};
 const equal=(actual:unknown,expected:unknown,message:string)=>assert(JSON.stringify(actual)===JSON.stringify(expected),message+": "+JSON.stringify(actual)+" != "+JSON.stringify(expected));
 async function rejects(fn:()=>Promise<unknown>,message:string){
  let rejected=false;try{await fn();}catch{rejected=true;}assert(rejected,message);
 }
 async function test(name:string,fn:()=>Promise<void>){
+ if(selectedTest&&!selectedTest.test(name))return;
  try{await db.delete();await db.open();await fn();tests.push({name,ok:true});}
  catch(e){tests.push({name,ok:false,error:String(e)});}
 }
@@ -146,4 +150,4 @@ await maxStoryCases(test);
 await novaStoryCases(test);
 await playUiCases(test);
 await db.delete();
-(window as any).__sylzeiStorageTests={tests};
+(window as any).__sylzeiStorageTests={tests,filter};

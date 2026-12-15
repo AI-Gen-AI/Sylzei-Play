@@ -19,7 +19,8 @@ try {
   await server.listen();
   const address=server.httpServer.address();
   if(!address||typeof address==="string")throw Error("No local Vite port");
-  const url="http://127.0.0.1:"+address.port+"/tests/storage-browser.html";
+  const filter=process.env.SYLZEI_TEST_FILTER;
+  const url="http://127.0.0.1:"+address.port+"/tests/storage-browser.html"+(filter?"?filter="+encodeURIComponent(filter):"");
   let chromeError="";
   chrome=spawn(process.env.CHROME_BIN||"google-chrome",[
     "--headless=new","--no-first-run","--no-default-browser-check",
@@ -121,6 +122,8 @@ try {
     await sleep(100);
   }
   if(!result)throw Error("Test page did not return results: "+errors.join("; "));
+  if(!result.tests.length)throw Error("No browser tests matched the selector");
+  if(result.filter)console.log("FOCAL_BROWSER_FILTER "+result.filter);
   for(const test of result.tests)console.log((test.ok?"PASS ":"FAIL ")+test.name+(test.ok?"":" — "+test.error));
   console.log("STORAGE_BROWSER "+result.tests.filter(t=>t.ok).length+"/"+result.tests.length);
   process.exitCode=result.tests.every(t=>t.ok)?0:1;

@@ -50,10 +50,8 @@ export async function openNovaStory(slot:SlotId):Promise<Snapshot>{
    await db.narrativeProgress.add(state);
   }
   const saved=validateState(state);
-  const result=await snapshot(saved);
-  // Never expose the guided graph without its irreversible assistance ledger.
-  if(saved.currentNodeId==="N2"&&!result.revealed)throw Error("Ayuda guardada incompatible");
-  return result;
+  // Both networks may be explored without a guide. Existing A2 history is retained.
+  return snapshot(saved);
  });
 }
 export async function applyNovaAction(input:{expected:NarrativeProgressState;action:NovaAction;sessionId:string}):Promise<Snapshot&{blocked?:boolean}>{
@@ -74,7 +72,7 @@ export async function applyNovaAction(input:{expected:NarrativeProgressState;act
   let blocked=false;
   if(action.kind==="advance"){
    if(state.currentNodeId==="N1"){
-    await reveal(slotId,NOVA_RELAY_VARIANT,sessionId,"AUTO_FEEDBACK_REVEAL");
+    // Do not disclose the initial causal graph by entering the adventure.
     next.currentNodeId="N2";
     next.novaRelay={variantId:NOVA_RELAY_VARIANT.id,contentVersion:NOVA_CONTENT_VERSION,activatedStepIds:[],revision:0};
    }else if(v&&cp&&evaluateCausalDagR2(paramsFor(v),cp.activatedStepIds).outcomeBand==="SATISFIED"){

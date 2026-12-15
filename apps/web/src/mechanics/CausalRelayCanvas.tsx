@@ -154,8 +154,8 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,onActi
 
  return <section className="nova-relay" aria-label="Laboratorio de Nova" data-relay-powered={powered} data-nova-transfer={transfer} data-nova-n2-art={!transfer} data-nova-scene-art="true" data-nova-content-version={NOVA_CONTENT_VERSION} data-nova-travel={moving?"TRAVELLING":"ARRIVED"}>
   <header className="nova-intro">
-   <strong>{transfer?"¡Una red diferente!":"¡Devuelve la luz a la Ciudadela!"}</strong>
-   <p>{transfer?"Investiga esta nueva red. Experimenta antes de pedir ayuda.":"Toca un dispositivo para investigarlo. Después actívalo."}</p>
+   <strong>{transfer?"¡Una red diferente!":"Restaura la conexión de la Ciudadela"}</strong>
+   <p>{transfer?"Investiga esta nueva red. Experimenta antes de pedir ayuda.":"Investiga con Nova. Acércate a una máquina y prueba qué sucede al activarla."}</p>
    <div className="nova-progress" role="status"><span>{selected.length}/{params.requiredTargetSteps.length} conectados</span><span>{powered?"Red restaurada":moving?"En camino":busy?"Guardando":connected?"Conectado":hasStation?"Investigando":"Explorando"}</span></div>
   </header>
   <div className="nova-world-frame" data-nova-composition="" data-world-powered={powered} data-n2-art={!transfer} data-nova-scene-art="true">
@@ -164,13 +164,13 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,onActi
   {powered?<div className="nova-feedback" data-relay-outcome="SATISFIED" role="status"><strong>¡Relé restaurado!</strong><p>{transfer?"La energía recorre la fuente, el filtro, el sensor y el terminal.":"El núcleo alimenta ambos canales y el emisor recibe la energía."}</p></div>:
    blockedId&&outcome?<div className="nova-feedback" data-relay-outcome={outcome.outcomeBand} role="status">
     <strong>{label(blockedId)} aún no funciona.</strong>
-    <p>{revealed&&missing.length?"Antes necesitas: "+missing.map(label).join(" y ")+". Las conexiones correctas se conservan.":"Revisa este dispositivo y prueba otra conexión."}</p>
+    <p>{revealed&&missing.length?"Antes necesitas: "+missing.map(label).join(" y ")+". Las conexiones correctas se conservan.":"Este dispositivo no recibe la entrada necesaria. Investiga otra máquina. Las conexiones correctas se conservan."}</p>
    </div>:outcome&&<div className="nova-feedback" data-relay-outcome={outcome.outcomeBand} role="status">Conexión comprobada. La energía avanza por las rutas activadas.</div>}
   </div>
   <div className="nova-actions">
    <button type="button" className="button button--ghost" disabled={busy||moving||!selected.length} onClick={()=>void run({kind:"undo"})}>Deshacer</button>
    <button type="button" className="button button--ghost" disabled={busy||moving} onClick={()=>void run({kind:"reset"})}>Reiniciar relé</button>
-   <button type="button" className="button button--ghost" aria-pressed={scan} disabled={busy||moving} onClick={()=>scan?setScan(false):void run({kind:"help"})}>{scan?"Cerrar pista":"Pista de Nova"}</button>
+   <button type="button" className="button button--ghost" aria-pressed={scan} disabled={busy||moving} onClick={()=>scan?setScan(false):void run({kind:"help"})}>{scan?"Cerrar pista":"Pista de Nova · mostrar conexiones"}</button>
   </div>
   {scan&&revealed&&<section className="nova-scan" data-tech-scan="true"><p><strong>Tech-Scan:</strong> observa las conexiones entre dispositivos.</p><ul>{params.edges.map(e=><li key={e.fromPrecondition+"-"+e.toStep}>{label(e.fromPrecondition)} antes de {label(e.toStep)}</li>)}</ul></section>}
   {powered&&<button type="button" className="button button--primary" disabled={busy||moving} onClick={onAdvance}>{transfer?"Volver a la Ciudadela":"Explorar otra red"}</button>}
