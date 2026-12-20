@@ -9,7 +9,7 @@ async function waitFor<T>(fn:()=>T|undefined|null|false,message:string):Promise<
  throw Error(message);
 }
 function button(doc:Document,match:RegExp){
- return [...doc.querySelectorAll("button")].find(b=>match.test(b.textContent??"")&&!b.disabled);
+ return [...doc.querySelectorAll("button")].find(b=>(match.test((b.textContent??"").trim())||match.test(b.getAttribute("aria-label")??""))&&!b.disabled);
 }
 function click(doc:Document,match:RegExp){
  const b=button(doc,match);if(!b)throw Error("Missing enabled button: "+match);b.click();
@@ -17,7 +17,7 @@ function click(doc:Document,match:RegExp){
 async function gestureClick(doc:Document,match:RegExp){
  const b=button(doc,match);if(!b)throw Error("Missing enabled gesture button: "+match);
  b.setAttribute("data-test-user-gesture","");
- await waitFor(()=>!b.hasAttribute("data-test-user-gesture"),"Browser did not deliver pointer gesture");
+ await waitFor(()=>!b.isConnected||!b.hasAttribute("data-test-user-gesture"),"Browser did not deliver pointer gesture");
 }
 async function captureScene(doc:Document,selector:string,name:string){
  const target=doc.querySelector<HTMLElement>(selector);if(!target)throw Error("Evidence scene missing: "+selector);
@@ -42,7 +42,18 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/^Configuración$/);
   await waitFor(()=>doc().querySelector("[data-settings-panel]"),"Settings not opened");
  }
+ async function launchFromTerritory(doc:()=>Document){
+  const launch=await waitFor(()=>{const b=doc().querySelector<HTMLButtonElement>('[data-ux3-screen="territory"] [data-world-launch]');return b&&!b.disabled?b:null;},"Territory launch unavailable");
+  launch.click();
+ }
+ async function ensureMap(doc:()=>Document){
+  if(doc().querySelector('[data-ux3-screen="map"]'))return;
+  await waitFor(()=>doc().querySelector<HTMLButtonElement>('[data-nav="map"]:not(:disabled)'),"Map tab unavailable");
+  doc().querySelector<HTMLButtonElement>('[data-nav="map"]')!.click();
+  await waitFor(()=>doc().querySelector('[data-ux3-screen="map"]'),"Map did not open");
+ }
  async function openWorldAdventure(doc:()=>Document,id:"max"|"nova"){
+  await ensureMap(doc);
   const region=await waitFor(()=>doc().querySelector<HTMLButtonElement>('[data-world-alternative="'+id+'"]'),"Missing world region "+id);
   region.click();
   const launch=await waitFor(()=>{const b=doc().querySelector<HTMLButtonElement>('[data-world-launch="'+id+'"]');return b&&!b.disabled?b:null;},"Adventure unavailable "+id);
@@ -53,6 +64,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(doc().querySelector(".choice-card"))throw Error("Last valid slot asked again");
  }
  async function worldStatus(doc:()=>Document,id:"max"|"nova",status:string){
+  await ensureMap(doc);
   return waitFor(()=>doc().querySelector('[data-world-alternative="'+id+'"][data-world-status="'+status+'"]'),"Incorrect saved world status "+id+" "+status);
  }
 
@@ -91,20 +103,20 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
     const br=b.getBoundingClientRect();if(br.width<44||br.height<43.5)throw Error("HUD control too small "+b.textContent);
    }
    if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+2)throw Error("Game overflow "+w);
-   await captureScene(doc(),".game-hud",w===1280?"hud-desktop":"hud-mobile");
+   await captureScene(doc(),"[data-game-hud]",w===1280?"hud-desktop":"hud-mobile");
   }
   click(doc(),/^Ayuda$/);await waitFor(()=>doc().querySelector("[data-game-help]"),"Help unavailable");
   click(doc(),/^Configuración$/);await waitFor(()=>doc().querySelector("[data-settings-panel]"),"Settings unavailable");
   if(doc().querySelector("[data-game-help]"))throw Error("Overlapping help and settings");
   click(doc(),/^Configuración$/);
   await waitFor(()=>!doc().querySelector("[data-settings-panel]"),"Settings failed to close");
-  click(doc(),/^Mundo$/);await waitFor(()=>doc().querySelector("[data-world-slot]"),"Return to world lost");
+  click(doc(),/^Mapa$/);await waitFor(()=>doc().querySelector("[data-world-slot]"),"Return to world lost");
   await openWorldAdventure(doc,"max");await waitFor(()=>doc().querySelector('[data-story-node="N1"]'),"Max not accessible from shared HUD");
   if(!hud().textContent?.includes("Max")||doc().querySelector(".site-header"))throw Error("Max not in shared shell");
  }));
  await test("UX intermediate: entry cannot bypass saved-slot selection",()=>withPlay(async(_,doc)=>{
   await waitFor(()=>doc().querySelector(".choice-card"),"No slot choices");
-  if(button(doc(),/^Mundo$/)||button(doc(),/^Jugar$/)||await db.saveSlots.count())throw Error("Entry bypasses explicit initial save or repeats Play");
+  if(button(doc(),/^Mapa$/)||button(doc(),/^Jugar$/)||await db.saveSlots.count())throw Error("Entry bypasses explicit initial save or repeats Play");
  }));
  await test("UX intermediate: create slot, return to selector, reload and reopen",()=>withPlay(async(frame,doc)=>{
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot does not show Nueva travesía");
@@ -161,10 +173,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(await db.saveSlots.get("slot_1"))throw Error("Failed save left a slot");
  }));
  async function openCollection(doc:()=>Document){
-  await waitFor(()=>button(doc(),/^Mundo$/),"Navigation must become available after saving");
-  click(doc(),/^Mundo$/);
-  await waitFor(()=>button(doc(),/Mis Sylzei.*Formas/i),"Collection station missing");
-  click(doc(),/Mis Sylzei.*Formas/i);
+  await waitFor(()=>doc().querySelector<HTMLButtonElement>('[data-nav="collection"]:not(:disabled)'),"Collection tab unavailable");
+  doc().querySelector<HTMLButtonElement>('[data-nav="collection"]')!.click();
   await waitFor(()=>doc().querySelector('[data-current-form-tier]'),"No live character form");
  }
  function assertCollection(doc:Document,tier:number,earned:boolean,pending=false){
@@ -234,8 +244,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(!(await db.variantLedger.get(["slot_1",variant]))?.everRevealedA2)throw Error("Revealed without committed A2");
  }
  async function openExploration(doc:()=>Document){
-  await waitFor(()=>button(doc(),/^Mundo$/),"Navigation must become available after saving");
-  click(doc(),/^Mundo$/);
+  await waitFor(()=>button(doc(),/^Mapa$/),"Navigation must become available after saving");
+  click(doc(),/^Mapa$/);
   await waitFor(()=>button(doc(),/Explorar con Max o Nova/),"Exploration station missing");
   click(doc(),/Explorar con Max o Nova/);
   await waitFor(()=>doc().querySelector('[data-exploration-companion="Max"]'),"Exploration did not load");
@@ -401,36 +411,42 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"New save unavailable");
   click(doc(),/Nueva travesía.*Espiral/i);
   await worldStatus(doc,"max","DISPONIBLE");await worldStatus(doc,"nova","DISPONIBLE");
-  const map=doc().querySelector<HTMLElement>("[data-world-map]")!;
-  const panorama=await waitFor(()=>{const img=map.querySelector<HTMLImageElement>(".world-panorama");return img?.complete&&img.naturalWidth===1600?img:null;},"Canonical panorama not loaded");
-  if(!panorama.src.includes("SYL-NEX-01")||await db.narrativeProgress.count()||await db.evidenceRecords.count())throw Error("Map read created progress or used wrong art");
+  const map=()=>doc().querySelector<HTMLElement>("[data-world-map]")!;
+  if(await db.narrativeProgress.count()||await db.evidenceRecords.count())throw Error("Map read created progress");
+  click(doc(),/Ver ilustración del mundo/);
+  const panorama=await waitFor(()=>{const img=map().parentElement!.querySelector<HTMLImageElement>(".scene-art");return img?.complete&&img.naturalWidth===1600?img:null;},"Canonical panorama not loaded");
+  if(!panorama.src.includes("SYL-NEX-01"))throw Error("Wrong panorama art");
   for(const width of [1440,1024,390,320]){
    frame.width=String(width);frame.height="850";await delay(120);
-   const area=map.getBoundingClientRect();
-   for(const pin of map.querySelectorAll<HTMLButtonElement>("[data-world-pin]")){
+   const area=map().querySelector(".carto-stage")!.getBoundingClientRect();
+   for(const pin of map().querySelectorAll<HTMLButtonElement>("[data-world-pin]")){
     const r=pin.getBoundingClientRect();
     if(r.width<43.5||r.height<43.5||r.left<area.left||r.right>area.right||r.top<area.top||r.bottom>area.bottom)throw Error("Map pin clipped or too small at "+width);
    }
    if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+2)throw Error("World horizontal overflow at "+width);
-   if(width===1024||width===390)await captureScene(doc(),".world-screen",width===1024?"world-desktop":"world-mobile");
+   if(width===1024||width===390)await captureScene(doc(),'[data-ux3-screen="map"]',width===1024?"world-desktop":"world-mobile");
   }
-  await gestureClick(doc(),/^Max$/);
-  await waitFor(()=>doc().querySelector('[data-world-region="max"]'),"Pointer did not select Max");
-  const nova=map.querySelector<HTMLButtonElement>('[data-world-pin="nova"]')!;
+  frame.width="1024";frame.height="768";await delay(120);
+  await gestureClick(doc(),/Llanuras/);
+  await waitFor(()=>doc().querySelector('[data-ux3-screen="territory"][data-territory="max"]'),"Pointer did not open Max territory");
+  click(doc(),/Volver al mapa del Nexo/);
+  await waitFor(()=>doc().querySelector('[data-ux3-screen="map"]'),"Map return lost");
+  const nova=map().querySelector<HTMLButtonElement>('[data-world-pin="nova"]')!;
   nova.focus();nova.setAttribute("data-test-user-key","Enter");
-  await waitFor(()=>!nova.hasAttribute("data-test-user-key"),"Keyboard not delivered");
-  await waitFor(()=>doc().querySelector('[data-world-region="nova"]'),"Enter did not select Nova");
+  await waitFor(()=>!nova.isConnected||!nova.hasAttribute("data-test-user-key"),"Keyboard not delivered");
+  await waitFor(()=>doc().querySelector('[data-ux3-screen="territory"][data-territory="nova"]'),"Enter did not open Nova territory");
+  click(doc(),/Volver al mapa del Nexo/);
   frame.width="1024";await delay(120);
   await openWorldAdventure(doc,"max");await waitNode(doc,"N1");
   click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
-  await waitFor(()=>button(doc(),/^Mundo$/),"Map return unavailable");click(doc(),/^Mundo$/);
+  await waitFor(()=>button(doc(),/^Mapa$/),"Map return unavailable");click(doc(),/^Mapa$/);
   await worldStatus(doc,"max","EN_CURSO");await worldStatus(doc,"nova","DISPONIBLE");
   await openWorldAdventure(doc,"nova");
   await waitFor(()=>button(doc(),/Investigar la conexión/),"Nova entrance missing");
   click(doc(),/Investigar la conexión/);
   await waitFor(()=>doc().querySelector('[data-nova-node="N2"]'),"Nova story not started");
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
-  await waitFor(()=>button(doc(),/^Mundo$/),"Map return unavailable");click(doc(),/^Mundo$/);
+  await waitFor(()=>button(doc(),/^Mapa$/),"Map return unavailable");click(doc(),/^Mapa$/);
   await worldStatus(doc,"max","EN_CURSO");await worldStatus(doc,"nova","EN_CURSO");
   const saved=JSON.stringify(await db.narrativeProgress.toArray());
   frame.contentWindow!.location.reload();
@@ -447,8 +463,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await worldStatus(doc,"max","DISPONIBLE");
   await openWorldAdventure(doc,"max");await waitNode(doc,"N1");
   click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
-  await waitFor(()=>button(doc(),/^Mundo$/),"World return unavailable after save");
-  click(doc(),/^Mundo$/);await worldStatus(doc,"max","EN_CURSO");
+  await waitFor(()=>button(doc(),/^Mapa$/),"World return unavailable after save");
+  click(doc(),/^Mapa$/);await worldStatus(doc,"max","EN_CURSO");
   const remote=await (frame.contentWindow as Window & typeof globalThis).eval('import("/src/storage/db.ts").then(m=>m.db)') as typeof db;
   const before=JSON.stringify(await db.saveSlots.toArray()),story=JSON.stringify(await db.narrativeProgress.toArray());
   let failures=0;
@@ -458,7 +474,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    await openSettings(doc);click(doc(),/^Cambiar partida$/);
    await waitFor(()=>doc().querySelector('[role="alert"]')?.textContent?.includes("No se pueden leer las partidas locales"),"Read failure not shown");
    await waitFor(()=>button(doc(),/^Reintentar$/),"Read retry unavailable");
-   if(!failures||doc().querySelector(".choice-card")||button(doc(),/^Mundo$/)||doc().querySelector("[data-world-slot]"))throw Error("Failed reading exposes stale world or creation");
+   if(!failures||doc().querySelector(".choice-card")||button(doc(),/^Mapa$/)||doc().querySelector("[data-world-slot]"))throw Error("Failed reading exposes stale world or creation");
    click(doc(),/^Reintentar$/);
    await waitFor(()=>failures>=2&&button(doc(),/^Reintentar$/),"Repeated failure not recoverable");
    if(JSON.stringify(await db.saveSlots.toArray())!==before||JSON.stringify(await db.narrativeProgress.toArray())!==story)throw Error("Read error mutated data");
@@ -675,8 +691,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  const novaId="adv.nova.ciudadela_relay";
  const novaSaved=()=>db.narrativeProgress.get(["slot_1",novaId]);
  async function returnNova(doc:()=>Document){
-  await waitFor(()=>button(doc(),/^Mundo$/),"Navigation must become available after saving");
-  click(doc(),/^Mundo$/);
+  await waitFor(()=>button(doc(),/^Mapa$/),"Navigation must become available after saving");
+  click(doc(),/^Mapa$/);
   await openWorldAdventure(doc,"nova");
  }
  await test("DP01 Nova journey: resume verified partial flow, transfer, close and retain Max independently",()=>withPlay(async(frame,doc)=>{
@@ -727,8 +743,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if((await novaSaved())?.status!=="COMPLETED")throw Error("Closure shown before persistence");
   if(JSON.stringify(await db.narrativeProgress.get(["slot_1","adv.max.symmetry_core"]))!==JSON.stringify(maxBefore))throw Error("Nova modified Max");
   if(JSON.stringify([await db.evidenceRecords.toArray(),await db.characterProgress.toArray(),await db.competencyProgress.toArray(),await db.pendingPresentations.toArray()])!==learningBefore)throw Error("Nova wrote mastery/evolution");
-  await waitFor(()=>button(doc(),/^Mundo$/),"World unavailable after completion");
-  click(doc(),/^Mundo$/);
+  await waitFor(()=>button(doc(),/^Mapa$/),"World unavailable after completion");
+  click(doc(),/^Mapa$/);
   await worldStatus(doc,"nova","COMPLETADA");
   await worldStatus(doc,"max","EN_CURSO");
   await openWorldAdventure(doc,"nova");
@@ -867,7 +883,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   }
   await openCollection(doc);
   assertCollection(doc(),guided?1:2,false,!guided);
-  click(doc(),/Continuar aventura de Max/);
+  click(doc(),/Continuar aventura de Max/);await launchFromTerritory(doc);
   await waitNode(doc,"N5");
   click(doc(),/Finalizar aventura/);
   await waitFor(()=>doc().querySelector('[data-story-completed="true"]'),"Closure missing");
@@ -881,8 +897,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(evidence.length!==4)throw Error("Wrong evidence count: "+evidence.length);
   if(guided&&evidence.some(e=>e.evidenceRole!=="PRACTICE"))throw Error("Guided credited as mastery");
   if(!guided){
-   await waitFor(()=>button(doc(),/^Mundo$/),"World unavailable before pending presentation");
-   click(doc(),/^Mundo$/);
+   await waitFor(()=>button(doc(),/^Mapa$/),"World unavailable before pending presentation");
+   click(doc(),/^Mapa$/);
    await worldStatus(doc,"max","COMPLETADA");
    await waitFor(()=>doc().querySelector('[data-world-pin="max"] img[src$="max-explorer.png"]'),"Map spoiled unpresented evolution");
    doc().querySelector<HTMLButtonElement>('[data-world-alternative="max"]')!.click();
@@ -896,15 +912,15 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
    await openCollection(doc);
    assertCollection(doc(),2,true,true);
-   click(doc(),/Continuar aventura de Max/);
+   click(doc(),/Continuar aventura de Max/);await launchFromTerritory(doc);
    await waitNode(doc,"N5");
    await waitFor(()=>button(doc(),/Continuar con Max Aprendiz/),"Missing evolution presentation");
    click(doc(),/Continuar con Max Aprendiz/);
    await waitFor(()=>doc().body.textContent?.includes("Max · Aprendiz"),"New form not visible");
    const p=await db.pendingPresentations.toArray();
    if(p.length!==1||p[0]!.status!=="PRESENTED")throw Error("Evolution not acknowledged");
-   await waitFor(()=>button(doc(),/^Mundo$/),"World unavailable after presentation");
-   click(doc(),/^Mundo$/);
+   await waitFor(()=>button(doc(),/^Mapa$/),"World unavailable after presentation");
+   click(doc(),/^Mapa$/);
    await waitFor(()=>doc().querySelector('[data-world-pin="max"] img[src$="max-apprentice.png"]'),"Map did not reflect presented form");
 
   }
@@ -942,18 +958,18 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
   await inspectMaxSeal(doc,"A");exactButton(doc(),"Elegir este sello: Sello A");await delay(60);
   await waitFor(()=>doc().querySelector('[data-max-draft="true"]'),"Draft not detected");
-  await waitFor(()=>button(doc(),/^Mundo$/),"Navigation must become available after saving");
-  click(doc(),/^Mundo$/);
+  await waitFor(()=>button(doc(),/^Mapa$/),"Navigation must become available after saving");
+  click(doc(),/^Mapa$/);
   const dialog=await waitFor(()=>doc().querySelector<HTMLDialogElement>('dialog[role="alertdialog"]:modal'),"No modal draft departure warning");
   const background=button(doc(),/Cambiar el sello elegido/)!;
   background.focus();
   if(!dialog.contains(doc().activeElement))throw Error("Modal allows focus behind it");
   dialog.dispatchEvent(new (doc().defaultView as Window & typeof globalThis).Event("cancel",{cancelable:true}));
   await waitFor(()=>!doc().querySelector("dialog[open]"),"Escape cancellation did not dismiss modal");
-  await waitFor(()=>doc().activeElement?.textContent?.trim()==="Mundo","Cancel did not restore trigger focus");
+  await waitFor(()=>doc().activeElement?.textContent?.trim()==="Mapa","Cancel did not restore trigger focus");
   if(!doc().querySelector('[data-story-node="N2"]')||!doc().querySelector('[data-max-chosen-seal="seal_a"]'))throw Error("Cancel discarded selection");
-  await waitFor(()=>button(doc(),/^Mundo$/),"Navigation must become available after saving");
-  click(doc(),/^Mundo$/);
+  await waitFor(()=>button(doc(),/^Mapa$/),"Navigation must become available after saving");
+  click(doc(),/^Mapa$/);
   await waitFor(()=>button(doc(),/^Salir sin comprobar$/),"Confirmation missing");
   click(doc(),/^Salir sin comprobar$/);
   await waitFor(()=>doc().querySelector(".play-stage--hub"),"Confirmed exit failed");
@@ -963,8 +979,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/Investigar la conexión/);
   await waitFor(()=>doc().querySelector('[data-nova-node="N2"]'),"Nova did not progress");
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
-  await waitFor(()=>button(doc(),/^Mundo$/),"Navigation must become available after saving");
-  click(doc(),/^Mundo$/);
+  await waitFor(()=>button(doc(),/^Mapa$/),"Navigation must become available after saving");
+  click(doc(),/^Mapa$/);
   await openWorldAdventure(doc,"max");await waitNode(doc,"N2");
   await inspectMaxSeal(doc,"A");
   if(doc().querySelector('[data-max-chosen-seal]'))throw Error("Discarded draft unexpectedly restored");
@@ -1045,8 +1061,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().querySelector("[data-practice-break]"),"Real practice cap did not offer pause");
   if(doc().querySelector("[data-practice-choice]")||doc().querySelector("[data-practice-used]")?.getAttribute("data-practice-used")!=="2")throw Error("Cap not applied");
   if(JSON.stringify(await db.narrativeProgress.get([slotId,c.bundle.adventure.id]))!==closed)throw Error("Practice changed completed story");
-  await waitFor(()=>button(doc(),/^Volver al Mundo$/),"Practice return unavailable");
-  click(doc(),/^Volver al Mundo$/);await worldStatus(doc,"max","COMPLETADA");
+  await waitFor(()=>button(doc(),/^Volver al Nexo$/),"Practice return unavailable");
+  click(doc(),/^Volver al Nexo$/);await worldStatus(doc,"max","COMPLETADA");
   await reload();await openWorldAdventure(doc,"max");await waitNode(doc,"N5");
   await waitFor(()=>button(doc(),/^Seguir practicando con Max$/),"Closure practice entry missing");
   click(doc(),/^Seguir practicando con Max$/);
@@ -1055,8 +1071,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().querySelector("[data-practice-evolution]"),"Practice evolution presentation missing");
   if((await db.characterProgress.get([slotId,"char.max"]))?.currentFormTier!==2)throw Error("Practice did not evolve Max");
   await captureScene(doc(),"[data-max-practice]","max-practice-evolution");
-  await waitFor(()=>button(doc(),/^Volver al Mundo$/),"Pending return unavailable");
-  click(doc(),/^Volver al Mundo$/);await worldStatus(doc,"max","COMPLETADA");
+  await waitFor(()=>button(doc(),/^Volver al Nexo$/),"Pending return unavailable");
+  click(doc(),/^Volver al Nexo$/);await worldStatus(doc,"max","COMPLETADA");
   await reload();await openWorldAdventure(doc,"max");await waitNode(doc,"N5");
   await waitFor(()=>button(doc(),/Continuar con Max Aprendiz/),"Pending evolution not resumed");
   click(doc(),/Continuar con Max Aprendiz/);
@@ -1067,8 +1083,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   const old=await db.competencyProgress.get([slotId,c.bundle.competency.id]);
   await solve("var.max.diagnosis_2");
   if((await db.competencyProgress.get([slotId,c.bundle.competency.id]))?.comprehensionChecksPassed!==old?.comprehensionChecksPassed)throw Error("New replay event repeated merit");
-  await waitFor(()=>button(doc(),/^Volver al Mundo$/),"Return unavailable");
-  click(doc(),/^Volver al Mundo$/);await worldStatus(doc,"max","COMPLETADA");
+  await waitFor(()=>button(doc(),/^Volver al Nexo$/),"Return unavailable");
+  click(doc(),/^Volver al Nexo$/);await worldStatus(doc,"max","COMPLETADA");
   await openSettings(doc);click(doc(),/^Cambiar partida$/);
   await waitFor(()=>button(doc(),/Nueva travesía.*Cometa/i),"Slot 2 missing");
   click(doc(),/Nueva travesía.*Cometa/i);await worldStatus(doc,"max","DISPONIBLE");
@@ -1134,8 +1150,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await gestureClick(doc(),/Activar ambiente y efectos/);
   const next=await waitFor(()=>doc().querySelector<HTMLAudioElement>('audio[data-sound="ambience"]'),"Cannot reenable sound");
   await waitFor(()=>next.currentTime>0.1&&!next.paused,"Sound did not resume");
-  await waitFor(()=>button(doc(),/^Mundo$/),"Navigation must become available after saving");
-  click(doc(),/^Mundo$/);await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
+  await waitFor(()=>button(doc(),/^Mapa$/),"Navigation must become available after saving");
+  click(doc(),/^Mapa$/);await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
   if(!next.paused||doc().querySelector("audio"))throw Error("Audio survived navigation");
  }));
  await test("UX sound: saved mute prevents challenge audio without blocking visual interaction",()=>withPlay(async(_,doc)=>{
@@ -1203,6 +1219,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    await waitFor(()=>scene().querySelector('[data-seal-detail="seal_'+letter.toLowerCase()+'"]'),"Wrong inspected seal");
   };
   await inspectMaxSeal(doc,"A");
+  const instruction=scene().querySelector(".seal-discovery h3 + p")?.textContent??"";
+  if(!/elige/i.test(instruction)||!/espejo|reflejo/i.test(instruction))throw Error("Missing mirror selection instruction");
   if(scene().querySelectorAll("[data-examine-seal]").length!==3||scene().querySelectorAll("[data-seal-detail] .story-grid").length!==1)throw Error("Not one inspection panel");
   const mini=scene().querySelector('[data-examine-seal="seal_a"]')!;
   const miniCells=Array.from(mini.querySelectorAll("[data-seal-preview-cell]")).map(c=>c.getAttribute("data-seal-preview-cell")).sort();
@@ -1257,8 +1275,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>scene().querySelector('[aria-label="Sello B, pieza 6,1"][aria-pressed="true"]'),"Piece choice not shown");
   if(!scene().querySelector(".seal-choice-summary")?.textContent?.includes("Sello elegido: Sello A"))throw Error("Inspecting B discarded choice A");
   click(doc(),/Comprobar (equilibrio|los dos descubrimientos)/);await waitNode(doc,"N3");
-  await waitFor(()=>button(doc(),/^Mundo$/),"World unavailable");
-  click(doc(),/^Mundo$/);await worldStatus(doc,"max","EN_CURSO");
+  await waitFor(()=>button(doc(),/^Mapa$/),"World unavailable");
+  click(doc(),/^Mapa$/);await worldStatus(doc,"max","EN_CURSO");
   await openWorldAdventure(doc,"max");await waitNode(doc,"N3");
  }));
  await test("DP06 C1 Max: arrival, retarget, cancel, preserved draft and no travel credit",()=>withPlay(async(frame,doc)=>{
@@ -1362,8 +1380,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(doc().querySelector('[data-guided="true"]')||(await db.variantLedger.get(["slot_1","var.max.diagnosis_1"]))?.everRevealedA2)throw Error("A1 revealed answer");
   await help(doc,"var.max.diagnosis_1");
   if(!doc().body.textContent?.includes("Modo guiado"))throw Error("Guide not labelled");
-  await waitFor(()=>button(doc(),/^Mundo$/),"Guide write did not finish");
-  click(doc(),/^Mundo$/);await worldStatus(doc,"max","EN_CURSO");
+  await waitFor(()=>button(doc(),/^Mapa$/),"Guide write did not finish");
+  click(doc(),/^Mapa$/);await worldStatus(doc,"max","EN_CURSO");
   await openWorldAdventure(doc,"max");await waitNode(doc,"N2");
   if(!doc().querySelector('[data-guided="true"]')||!doc().body.textContent?.includes("Modo guiado"))throw Error("Saved A2 not labelled after resume");
   await inspectMaxSeal(doc,"A");exactButton(doc(),"Elegir este sello: Sello A");
@@ -1396,7 +1414,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>scene().querySelector('[data-nova-travel="ARRIVED"] [data-nova-position="calibrate_emitter"]')||scene().dataset.novaTravel==="ARRIVED"&&scene().querySelector('[data-nova-position="calibrate_emitter"]'),"Retarget did not arrive");
   if(check().disabled||await snapshot()!==before)throw Error("Arrival wrote learning or stale timer");
   await inspectNova(doc,"Abrir canal A","channel_a",false);
-  click(doc(),/^Mundo$/);
+  click(doc(),/^Mapa$/);
   await worldStatus(doc,"nova","EN_CURSO");
   await openWorldAdventure(doc,"nova");
   await waitFor(()=>doc().querySelector('[data-nova-travel="ARRIVED"] [data-nova-position="spawn"]'),"Reentry retained unconfirmed movement");
@@ -1567,8 +1585,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   }
   frame.width="390";await delay(100);
   await captureScene(doc(),"[data-nova-composition]","relay-success");
-  await waitFor(()=>button(doc(),/^Mundo$/),"World unavailable");
-  click(doc(),/^Mundo$/);await worldStatus(doc,"nova","EN_CURSO");
+  await waitFor(()=>button(doc(),/^Mapa$/),"World unavailable");
+  click(doc(),/^Mapa$/);await worldStatus(doc,"nova","EN_CURSO");
   await openWorldAdventure(doc,"nova");
   await waitFor(()=>scene()?.dataset.worldPowered==="true","Restored scene did not resume");
   await waitFor(()=>scene().querySelector(".nova-inspect")?.textContent?.includes("Explora otra red cuando quieras."),"N2 final context missing after reentry");

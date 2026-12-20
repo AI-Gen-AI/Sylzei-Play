@@ -69,6 +69,29 @@ function practiceResponse(c:MaxStoryContent,id:string):PlayerMechanicResponse{
   {mechanicType:"R1_AXIAL_SYMMETRY",placedMutablePieces:c.bundle.solutions[id]!};
 }
 export async function maxStoryCases(test:Test){
+ await test("N2 restored guide: one practice event after re-entry and idempotent retry",async()=>{
+  const {a,c,slotId}=await start();
+  const variantId="var.max.diagnosis_1";
+  await a.advanceMaxIntro(c,slotId,ts);
+  await a.recordStoryAssistance(c,{slotId,variantId,sessionId:"prior_story_session",level:"A2"});
+  const before=await db.variantLedger.get([slotId,variantId]);
+  check(before?.everRevealedA2,"Guide was not saved");
+  db.close();await db.open();
+  const resumed=await a.openMaxStory(c,slotId,ts);
+  check(resumed.previouslyRevealedA2,"Guide missing on resume");
+  const input=turn(slotId,variantId,"story_restored_guide",diagnostic(),"resumed_story_session");
+  const first=await a.submitStoryTurn(c,input);
+  equal(first.result.kind,"COMMITTED","First submission");
+  equal(first.result.resolution.evidenceRecord.evidenceRole,"PRACTICE","Visible guide misclassified");
+  equal(first.snapshot.narrative.currentNodeId,"N3","Story did not advance");
+  equal(first.snapshot.competency.accreditedStage,"NONE","Guided solution earned mastery");
+  const after=await snapshot();
+  const again=await a.submitStoryTurn(c,input);
+  equal(again.result.kind,"ALREADY_COMMITTED","Retry counted as a new turn");
+  equal(await db.evidenceRecords.count(),1,"Duplicate evidence");
+  equal((await db.variantLedger.get([slotId,variantId]))?.firstRevealSource,before?.firstRevealSource,"Reveal origin changed");
+  equal(await snapshot(),after,"Replay changed persistent state");
+ });
  await test("G5 P07/P12/P13: guided closure, real practice cap, fresh evidence, later evolution and safe replay",async()=>{
   await complete(true);
   const a=api(),c:MaxStoryContent=await a.loadMaxStoryContent(),slotId="slot_1";

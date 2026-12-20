@@ -118,6 +118,11 @@ export async function submitStoryTurn(c:MaxStoryContent,input:StoryTurnInput):Pr
     if(!variant)throw new Error("Reto desconocido");
     const replay=await db.evidenceRecords.get(input.eventId);
     if(!replay&&s.variant?.id!==variant.id)throw new Error("El reto ya no está activo");
+    // N2 restores the visible guide across sessions. A guided answer is practice,
+    // even on re-entry. Keep the assistance and turn in the same transaction.
+    if(!replay&&s.narrative.currentNodeId==="N2"&&s.previouslyRevealedA2){
+      await saveMaxAssistance({slotId:input.slotId,variant,sessionId:input.sessionId,level:"A2"});
+    }
     const result=await submitMaxTurn({
       slotId:input.slotId,variant,eventId:input.eventId,sessionId:input.sessionId,
       timestampIso:input.timestampIso,playerResponse:input.playerResponse,adventureId:c.bundle.adventure.id,

@@ -226,7 +226,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
  {diag?<section className="seal-world" data-max-seal-world="" data-max-discovery={twoSteps?discovery:undefined} data-max-travel={sealScene?(sealTravel?"TRAVELLING":examined?"ARRIVED":"IDLE"):undefined} aria-label="Los sellos del puente"
   style={{backgroundImage:"linear-gradient(180deg,#0b203746,#09202ad9),url("+ENVIRONMENT_ART.campoEnsayos+")"}}>
   {twoSteps&&<header className="seal-discovery">
-   <p className="seal-mission">Ayuda a Max a reparar el puente. Descubre qué sello conserva el reflejo y qué pieza está fuera de su lugar.</p>
+   <p className="seal-mission">Ayuda a Max a reparar el puente.</p>
    <details className="seal-example" data-max-example="">
     <summary>Ver un ejemplo de simetría</summary>
     <svg viewBox="0 0 240 88" role="img" aria-label="Dos flechas a igual altura y a igual distancia del eje vertical; la izquierda apunta a la izquierda y la derecha a la derecha.">
@@ -239,11 +239,11 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionArt
    </details>
    {guided&&<p className="seal-guided-mode">Modo guiado · Puedes practicar y seguir la historia; no es un acierto autónomo.</p>}
    <h3 ref={stepHeading} tabIndex={-1}>Paso {discovery} de 2 · {discovery===1?"Encuentra el sello espejo":"Encuentra la pieza fuera de lugar"}</h3>
-   <p>{discovery===1?"Examina y compara los sellos. Elige el que funciona como un espejo.":"Busca en otro sello una pieza demasiado cerca o demasiado lejos de la línea central. Tócala."}</p>
+   <p>{discovery===1?"Elige el sello que hace de espejo.":"Busca en otro sello una pieza demasiado cerca o demasiado lejos de la línea central. Tócala."}</p>
    {discovery===2&&<button type="button" className="button button--ghost seal-back-step" disabled={busy||sealTravel} onClick={()=>changeDiscovery(1)}>Cambiar el sello elegido</button>}
   </header>}
   <div className={"seal-world-overview"+(sealScene?" seal-world-overview--route":"")}>
-   <p className="seal-world-caption"><strong>Visión de Patrones</strong><span>{twoSteps?"Toca un sello para acercarte con Max.":"Descubre qué sello conserva el reflejo y localiza la pieza desplazada."}</span></p>
+   <p className="seal-world-caption"><strong>Visión de Patrones</strong><span>{twoSteps?"Toca un sello para ir con Max.":"Descubre qué sello conserva el reflejo y localiza la pieza desplazada."}</span></p>
    <div className="seal-pedestals" role="group" aria-label="Examinar sellos">
     {boards.map(board=>{
      const name=sealName(board.sealId),letter=name.replace("Sello ","");

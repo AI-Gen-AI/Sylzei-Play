@@ -159,7 +159,7 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange,initial
       <h2>Elige un reto</h2>
       <div className="practice-choice-grid">{choices.map(({variant,fresh})=><button type="button" className="button button--ghost practice-choice" key={variant.id} data-practice-choice={variant.id} data-practice-fresh={fresh} disabled={busy} onClick={()=>choosePractice(variant.id)}><strong>{variant.title}</strong><span>{fresh?"Reto disponible":"Revisita · sin nuevo mérito del mismo grupo"}</span><small>{variant.id.split("_").at(-1)}</small></button>)}</div>
      </div>}
-    <button className="button button--ghost" disabled={busy} onClick={onBack}>Volver al Mundo</button>
+    <button className="button button--ghost" disabled={busy} onClick={onBack}>Volver al Nexo</button>
    </div>
   </section>;
  }

@@ -1,6 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { SaveSlotSchema, type SaveSlot, type SlotId } from "@sylzei/content-schemas";
-import { WorldMapScreen } from "./WorldMapScreen.js";
+import { HomeScreen } from "./ux3/HomeScreen.js";
+import { RetosScreen } from "./ux3/RetosScreen.js";
+import { MapScreen } from "./ux3/MapScreen.js";
+import { TerritoryScreen, type Origin } from "./ux3/TerritoryScreen.js";
+import { AdventuresScreen } from "./ux3/AdventuresScreen.js";
+import { BottomNav, type Tab } from "./ux3/BottomNav.js";
+import { Icon } from "./ux3/icons.js";
+import { defaultHero } from "./ux3/hero-data.js";
+import { useWorldProgress, type Hero } from "./ux3/progress.js";
+import { LOGO_SRC } from "../content/media.js";
 import { MaxStoryScreen } from "./MaxStoryScreen.js";
 import { ExplorationScreen } from "./ExplorationScreen.js";
 import { NovaStoryScreen } from "./NovaStoryScreen.js";
@@ -9,15 +18,24 @@ import { MisSylzeiCollection } from "../components/MisSylzeiCollection.js";
 import { ENVIRONMENT_ART } from "../content/media.js";
 import { activateSlot, db, requestPersistentStorage } from "../storage/db.js";
 import "./game-shell.css";
+import "./ux3/ux3.css";
+import "./ux3/ux3-shell.css";
 
 type ScreenId =
   | "UX_02_SLOTS"
+  | "UX_01_HOME"
+  | "UX_RETOS"
+  | "UX_TERRITORY"
+  | "UX_ADVENTURES"
   | "UX_03_NEXO_HUB"
   | "UX_04_MIS_SYLZEI"
   | "UX_06_MAX_ADVENTURE"
   | "UX_10_NOVA_FIXTURE"
   | "UX_EXPLORATION";
 
+type LeaveTarget = ScreenId | "slots";
+type Position = Record<Hero, number>;
+const START_POSITION: Position = { Max: -1, Nova: -1 };
 const SLOT_IDS = ["slot_1", "slot_2", "slot_3"] as const;
 const SLOT_EMBLEMS = ["SPIRAL", "COMET", "CRYSTAL"] as const;
 const EMBLEM_NAMES: Record<SaveSlot["emblemId"], string> = {
@@ -45,7 +63,15 @@ export const SylzeiPlayApp: React.FC = () => {
   const [maxDraftDirty,setMaxDraftDirty]=useState(false);
   const [maxPracticeRequested,setMaxPracticeRequested]=useState(false);
   const [adventureSaving,setAdventureSaving]=useState(false);
-  const [pendingLeave,setPendingLeave]=useState<"hub"|"slots"|null>(null);
+  const [pendingLeave,setPendingLeave]=useState<LeaveTarget|null>(null);
+  const [lastHero,setLastHero]=useState<Hero|null>(null);
+  const [territory,setTerritory]=useState<{hero:Hero;origin:Origin;autoTravel:{destination:number;practice:boolean}|null}>({hero:"Max",origin:"map",autoTravel:null});
+  const [mapPos,setMapPos]=useState<Position>(START_POSITION);
+  const [adventureOrigin,setAdventureOrigin]=useState<Origin>("home");
+  useEffect(()=>{
+    document.body.classList.add("ux3-body");
+    return()=>document.body.classList.remove("ux3-body");
+  },[]);
   const leaveDialog=useRef<HTMLDialogElement>(null);
   const leaveTrigger=useRef<HTMLButtonElement|null>(null);
   useEffect(()=>{
@@ -70,13 +96,25 @@ export const SylzeiPlayApp: React.FC = () => {
     void openSlots(true);
   },[]);
 
-  function leave(target:"hub"|"slots"){
+  function leave(target:LeaveTarget){
     if(busy||adventureSaving)return;
     leaveTrigger.current=null;setPendingLeave(null);setMaxDraftDirty(false);setSettingsOpen(false);
     if(target==="slots")void openSlots();
-    else setScreen("UX_03_NEXO_HUB");
+    else setScreen(target);
   }
-  function requestLeave(target:"hub"|"slots",trigger?:HTMLButtonElement){
+  function openTerritory(hero:Hero,origin:Origin,autoTravel:{destination:number;practice:boolean}|null=null){
+    setLastHero(hero);setTerritory({hero,origin,autoTravel});setSettingsOpen(false);setScreen("UX_TERRITORY");
+  }
+  function openAdventure(hero:Hero,practice:boolean,origin:Origin){
+    setLastHero(hero);setAdventureOrigin(origin);setMaxPracticeRequested(hero==="Max"&&practice);setSettingsOpen(false);
+    setScreen(hero==="Max"?"UX_06_MAX_ADVENTURE":"UX_10_NOVA_FIXTURE");
+  }
+  function selectTab(tab:Tab,trigger?:HTMLButtonElement){
+    const target:ScreenId=tab==="home"?"UX_01_HOME":tab==="games"?"UX_RETOS":tab==="map"?"UX_03_NEXO_HUB":"UX_04_MIS_SYLZEI";
+    if(target===screen)return;
+    requestLeave(target,trigger);
+  }
+  function requestLeave(target:LeaveTarget,trigger?:HTMLButtonElement){
     if(busy||adventureSaving||pendingLeave)return;
     if(screen==="UX_06_MAX_ADVENTURE"&&maxDraftDirty){leaveTrigger.current=trigger??null;setPendingLeave(target);}
     else leave(target);
@@ -106,7 +144,7 @@ export const SylzeiPlayApp: React.FC = () => {
           await db.saveSlots.put(saved);
           return saved;
         });
-        if(resumed){setActiveSave(resumed);setScreen("UX_03_NEXO_HUB");}
+        if(resumed){setActiveSave(resumed);setScreen("UX_01_HOME");}
         else available=(await db.saveSlots.toArray()).map(slot=>SaveSlotSchema.parse(slot));
       }
       setSavedSlots(available);
@@ -134,7 +172,7 @@ export const SylzeiPlayApp: React.FC = () => {
       rememberSlot(saved.slotId);
       setActiveSave(saved);
       setSettingsOpen(false);
-      setScreen("UX_03_NEXO_HUB");
+      setScreen("UX_01_HOME");
     } catch {
       setStorageError("No se ha podido guardar la partida. No se ha iniciado ninguna travesía. Inténtalo de nuevo.");
     } finally {
@@ -168,29 +206,29 @@ export const SylzeiPlayApp: React.FC = () => {
 
 
   const adventure=screen==="UX_06_MAX_ADVENTURE"||screen==="UX_10_NOVA_FIXTURE"||screen==="UX_EXPLORATION";
-  const context=screen==="UX_06_MAX_ADVENTURE"?"Max":screen==="UX_10_NOVA_FIXTURE"?"Nova":screen==="UX_EXPLORATION"?"Explorar":screen==="UX_04_MIS_SYLZEI"?"Colección":screen==="UX_03_NEXO_HUB"?"Mundo":"Partidas";
+  const context=screen==="UX_06_MAX_ADVENTURE"?"Max":screen==="UX_10_NOVA_FIXTURE"?"Nova":screen==="UX_EXPLORATION"?"Explorar":screen==="UX_04_MIS_SYLZEI"?"Colección":screen==="UX_03_NEXO_HUB"||screen==="UX_TERRITORY"||screen==="UX_ADVENTURES"?"Mapa":screen==="UX_RETOS"?"Retos":screen==="UX_01_HOME"?"Inicio":"Partidas";
+  const activeTab:Tab=screen==="UX_01_HOME"?"home":screen==="UX_RETOS"?"games":screen==="UX_04_MIS_SYLZEI"?"collection":
+    adventure&&screen!=="UX_EXPLORATION"?(adventureOrigin==="games"?"games":adventureOrigin==="home"?"home":"map"):
+    screen==="UX_TERRITORY"?(territory.origin==="games"?"games":territory.origin==="home"?"home":"map"):"map";
+  const navigating=activeSave&&screen!=="UX_02_SLOTS";
+  const navBusy=busy||adventureSaving||pendingLeave!==null;
   return (
-    <main data-game-context={context} className={"play-main game-shell"+(adventure?" game-shell--adventure":"")+(screen==="UX_10_NOVA_FIXTURE"?" play-main--nova":screen==="UX_03_NEXO_HUB"?" play-main--world":"")}>
-      {
-        <header className="play-bar game-hud" aria-label="Controles del juego" data-game-hud="">
-          <div className="game-hud__identity"><strong>Sylzei Play</strong><span>{context}{activeSave?" · "+EMBLEM_NAMES[activeSave.emblemId]:""}</span></div>
-          <div className="play-actions game-hud__actions">
-          {activeSave && screen!=="UX_02_SLOTS" && (<>
-              <button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" onClick={e => requestLeave("hub",e.currentTarget)}>
-                Mundo
-              </button>
-              {<button type="button" disabled={busy||adventureSaving||pendingLeave!==null} className="button button--ghost button--compact" aria-expanded={settingsOpen} aria-controls="world-settings" onClick={()=>{setHelpOpen(false);setSettingsOpen(v=>!v);}}>
-                Configuración
-              </button>}
-          </>)}
-          <button type="button" className="button button--ghost button--compact" aria-expanded={helpOpen} aria-controls="game-help" onClick={()=>{setSettingsOpen(false);setHelpOpen(v=>!v);}}>Ayuda</button>
-          {!adventure&&(screen==="UX_02_SLOTS"||screen==="UX_03_NEXO_HUB")&&<a className="game-hud__home" href="/">Web de Sylzei</a>}
+    <div className="ux3-root">
+    <main data-game-context={context} data-ux3-screen-id={screen} className={"play-main game-shell"+(adventure?" game-shell--adventure":"")+(navigating?" ux3-has-nav":"")+(screen==="UX_10_NOVA_FIXTURE"?" play-main--nova":"")}>
+      <div className="ux3">
+        <header className="top" aria-label="Controles del juego" data-game-hud="">
+          <button type="button" className="brand" aria-label="Inicio" disabled={!navigating||navBusy} onClick={e=>selectTab("home",e.currentTarget)}>
+            <img src={LOGO_SRC} alt="Sylzei"/></button>
+          <span className="ux3-context" aria-label="Contexto"><strong>{context}</strong>{activeSave?<span> · {EMBLEM_NAMES[activeSave.emblemId]}</span>:null}</span>
+          <div className="ux3-top-actions">
+            <button type="button" className="iconbtn" aria-label="Ayuda" aria-expanded={helpOpen} aria-controls="game-help" onClick={()=>{setSettingsOpen(false);setHelpOpen(v=>!v);}}><Icon name="help"/></button>
+            {navigating&&<button type="button" className="iconbtn" aria-label="Configuración" disabled={navBusy} aria-expanded={settingsOpen} aria-controls="world-settings" onClick={()=>{setHelpOpen(false);setSettingsOpen(v=>!v);}}><Icon name="settings"/></button>}
           </div>
         </header>
-      }
+      </div>
       {helpOpen&&<section className="world-settings game-help" id="game-help" data-game-help="" aria-label="Ayuda del juego">
         <h2>Cómo jugar</h2>
-        <p>{adventure?"Investiga los objetos y sigue el objetivo del reto. Las pistas y guías se solicitan dentro de la aventura. Puedes volver a Mundo conservando el avance guardado.":"Elige una partida y una aventura en el mapa. Puedes explorar, consultar tu colección o retomar un reto guardado."}</p>
+        <p>{adventure?"Investiga los objetos y sigue el objetivo del reto. Las pistas y guías se solicitan dentro de la aventura. Puedes volver al mapa conservando el avance guardado.":"Elige una partida. Comienza tu aventura desde Inicio, practica en Retos o viaja desde el Mapa. Tu colección está en Mis Sylzei."}</p>
         <p>Versión interna: arte y animaciones provisionales. El progreso se guarda localmente en este navegador; no se solicitan datos personales. No borres sus datos si quieres conservarlo. Nova aún no acredita dominio ni evolución.</p>
         <button type="button" className="button button--ghost button--compact" onClick={()=>setHelpOpen(false)}>Cerrar ayuda</button>
       </section>}
@@ -202,7 +240,7 @@ export const SylzeiPlayApp: React.FC = () => {
           <button type="button" className="button button--ghost" disabled={busy||adventureSaving} onClick={e=>requestLeave("slots",e.currentTarget)}>Cambiar partida</button>
         </div>
       </section>}
-      {storageNotice&&screen==="UX_03_NEXO_HUB"&&<p className="feedback" role="status">{storageNotice}</p>}
+      {storageNotice&&screen==="UX_01_HOME"&&<p className="feedback" role="status">{storageNotice}</p>}
       {storageError&&screen!=="UX_02_SLOTS"&&<p className="feedback" role="alert">{storageError}</p>}
       {pendingLeave&&<dialog ref={leaveDialog} className="feedback play-leave-confirm" role="alertdialog" aria-modal="true" aria-labelledby="leave-title" aria-describedby="leave-detail"
         onCancel={e=>{e.preventDefault();setPendingLeave(null);}}>
@@ -251,34 +289,67 @@ export const SylzeiPlayApp: React.FC = () => {
         </section>
       )}
 
+      {screen === "UX_01_HOME" && activeSave && (
+        <HomeScreenHost key={activeSave.slotId} slotId={activeSave.slotId} lastHero={lastHero}
+          onStart={hero=>openTerritory(hero,"home")}
+          onRetos={()=>setScreen("UX_RETOS")}
+          onMap={()=>setScreen("UX_03_NEXO_HUB")}
+          onCollection={()=>setScreen("UX_04_MIS_SYLZEI")} />
+      )}
+
+      {screen === "UX_RETOS" && activeSave && (
+        <RetosScreen key={activeSave.slotId} slotId={activeSave.slotId} onTravel={(hero,destination,practice)=>openTerritory(hero,"games",{destination,practice})} />
+      )}
+
       {screen === "UX_03_NEXO_HUB" && activeSave && (
-        <WorldMapScreen key={activeSave.slotId} slotId={activeSave.slotId}
-          onOpen={id=>{setSettingsOpen(false);setMaxPracticeRequested(false);setScreen(id==="max"?"UX_06_MAX_ADVENTURE":"UX_10_NOVA_FIXTURE");}}
-          onCollection={()=>{setSettingsOpen(false);setScreen("UX_04_MIS_SYLZEI");}}
+        <MapScreen key={activeSave.slotId} slotId={activeSave.slotId}
+          onOpen={hero=>openTerritory(hero,"map")}
+          onAdventures={()=>setScreen("UX_ADVENTURES")}
           onExplore={()=>{setSettingsOpen(false);setScreen("UX_EXPLORATION");}} />
+      )}
+
+      {screen === "UX_ADVENTURES" && activeSave && (
+        <AdventuresScreen key={activeSave.slotId} slotId={activeSave.slotId} onBack={()=>setScreen("UX_03_NEXO_HUB")} onOpen={hero=>openTerritory(hero,"map")} />
+      )}
+
+      {screen === "UX_TERRITORY" && activeSave && (
+        <TerritoryScreen key={activeSave.slotId+territory.hero+territory.origin+String(territory.autoTravel?.destination)} slotId={activeSave.slotId}
+          hero={territory.hero} origin={territory.origin} autoTravel={territory.autoTravel}
+          position={mapPos[territory.hero]}
+          onPosition={index=>setMapPos(p=>({...p,[territory.hero]:index}))}
+          onBack={()=>setScreen(territory.origin==="home"?"UX_01_HOME":territory.origin==="games"?"UX_RETOS":"UX_03_NEXO_HUB")}
+          onArrive={(hero,_destination,practice)=>openAdventure(hero,practice,territory.origin)} />
       )}
 
       {screen === "UX_04_MIS_SYLZEI" && activeSave && (
         <MisSylzeiCollection key={activeSave.slotId} slotId={activeSave.slotId}
           onBackToHub={() => setScreen("UX_03_NEXO_HUB")}
-          onOpenMax={() => {setMaxPracticeRequested(false);setScreen("UX_06_MAX_ADVENTURE");}}
-          onPracticeMax={() => {setMaxPracticeRequested(true);setScreen("UX_06_MAX_ADVENTURE");}} />
+          onOpenMax={() => openTerritory("Max","home")}
+          onPracticeMax={() => openAdventure("Max",true,"home")} />
       )}
 
       {screen === "UX_06_MAX_ADVENTURE" && activeSave && (
-        <MaxStoryScreen key={activeSave.slotId} save={activeSave} initialPractice={maxPracticeRequested} onBack={()=>requestLeave("hub")} onDraftChange={setMaxDraftDirty} onSavingChange={setAdventureSaving} />
+        <MaxStoryScreen key={activeSave.slotId} save={activeSave} initialPractice={maxPracticeRequested} onBack={()=>requestLeave("UX_03_NEXO_HUB")} onDraftChange={setMaxDraftDirty} onSavingChange={setAdventureSaving} />
       )}
 
       {screen === "UX_EXPLORATION" && activeSave && (
         <ExplorationScreen key={activeSave.slotId} slotId={activeSave.slotId}
           onBack={()=>setScreen("UX_03_NEXO_HUB")}
-          onOpenMax={()=>{setMaxPracticeRequested(false);setScreen("UX_06_MAX_ADVENTURE");}}
-          onOpenNova={()=>{setScreen("UX_10_NOVA_FIXTURE");}} />
+          onOpenMax={()=>openAdventure("Max",false,"map")}
+          onOpenNova={()=>openAdventure("Nova",false,"map")} />
       )}
 
       {screen === "UX_10_NOVA_FIXTURE" && activeSave && (
-        <NovaStoryScreen key={activeSave.slotId} save={activeSave} onBack={()=>requestLeave("hub")} onSavingChange={setAdventureSaving} />
+        <NovaStoryScreen key={activeSave.slotId} save={activeSave} onBack={()=>requestLeave("UX_03_NEXO_HUB")} onSavingChange={setAdventureSaving} />
       )}
     </main>
+    {navigating&&<BottomNav active={activeTab} disabled={navBusy} onSelect={selectTab} />}
+    </div>
   );
 };
+
+/** Inicio offers the hero last touched, otherwise the first adventure still open. */
+function HomeScreenHost({slotId,lastHero,...actions}:{slotId:SlotId;lastHero:Hero|null;onStart:(hero:Hero)=>void;onRetos:()=>void;onMap:()=>void;onCollection:()=>void}){
+  const {progress}=useWorldProgress(slotId);
+  return <HomeScreen slotId={slotId} hero={lastHero??defaultHero(progress)} {...actions}/>;
+}
