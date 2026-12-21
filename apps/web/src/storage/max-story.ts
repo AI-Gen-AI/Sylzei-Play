@@ -3,10 +3,11 @@ import {
   CharacterProgressStateSchema, CompetencyProgressStateSchema, NarrativeProgressStateSchema,
   SlotIdSchema, SylzeiCharacterSchema,
   type ChallengeVariant, type CharacterProgressState, type CompetencyProgressState,
-  type NarrativeProgressState, type SlotId, type SylzeiCharacter, type PendingPresentation,
+  type NarrativeProgressState, type SlotId, type SylzeiCharacter, type PendingPresentation, type MaxC03Step,
 } from "@sylzei/content-schemas";
 import type { PlayerMechanicResponse } from "@sylzei/core";
 import { loadMaxAdventureBundle, type MaxAdventureBundle } from "../content/max-adventure.js";
+import { c03Steps, validateMaxC03Answer, type C03Answer } from "../content/max-c03.js";
 import { db, saveMaxAssistance, submitMaxTurn, type MaxTurnResult } from "./db.js";
 
 export interface MaxStoryContent { bundle: MaxAdventureBundle; max: SylzeiCharacter }
@@ -49,7 +50,8 @@ async function currentSnapshot(c: MaxStoryContent, slotId: SlotId): Promise<MaxS
   if (!narrative || !competency || !character) throw new Error("Abre la aventura antes de continuar");
   const pendingPresentations = await db.pendingPresentations.where("[slotId+status]")
     .equals([slotId,"PENDING"]).filter(p=>p.characterId===c.max.id).toArray();
-  const route = routeFor(c,narrative.currentNodeId);
+  const parsed = NarrativeProgressStateSchema.parse(narrative);
+  const route = parsed.currentNodeId === "N2" && parsed.maxC03 ? [] : routeFor(c,parsed.currentNodeId);
   let variant: ChallengeVariant | null = null;
   if (route.length && narrative.status !== "COMPLETED") {
     const evidence = await db.evidenceRecords.where("[slotId+competencyId]")
@@ -62,7 +64,7 @@ async function currentSnapshot(c: MaxStoryContent, slotId: SlotId): Promise<MaxS
     variant = c.bundle.variants.find(v=>v.id===next)??null;
   }
   const previouslyRevealedA2=variant?!!(await db.variantLedger.get([slotId,variant.id]))?.everRevealedA2:false;
-  return { narrative, competency, character, variant, pendingPresentations, previouslyRevealedA2 };
+  return { narrative:parsed, competency, character, variant, pendingPresentations, previouslyRevealedA2 };
 }
 
 export async function openMaxStory(c: MaxStoryContent, slotId: SlotId, timestampIso: string): Promise<MaxStorySnapshot> {
@@ -73,6 +75,7 @@ export async function openMaxStory(c: MaxStoryContent, slotId: SlotId, timestamp
       await db.narrativeProgress.add(NarrativeProgressStateSchema.parse({
         slotId, adventureId:c.bundle.adventure.id,status:"IN_PROGRESS",
         currentNodeId:c.bundle.adventure.entryNodeId,updatedAtIso:timestampIso,
+        maxC03:{version:1,steps:[],guided:[],replayRound:0},
       }));
     }
     if (!await db.competencyProgress.get([slotId,c.bundle.competency.id])) {
@@ -101,6 +104,48 @@ export async function advanceMaxIntro(c: MaxStoryContent, slotId: SlotId, timest
     await db.narrativeProgress.put(visit(s.narrative,node.nextNodeId,timestampIso));
     return currentSnapshot(c,slotId);
   });
+}
+
+export type MaxC03Action={kind:"hint";step:MaxC03Step}|{kind:"answer";answer:C03Answer;eventId:string}|{kind:"restart"};
+export async function actMaxC03(c:MaxStoryContent,input:{slotId:SlotId;timestampIso:string;replay:boolean;replayRound:number;action:MaxC03Action}):Promise<{snapshot:MaxStorySnapshot;accepted:boolean}>{
+ return db.transaction("rw",tables,async()=>{
+  const before=await currentSnapshot(c,input.slotId);
+  const n=before.narrative,m=n.maxC03,action=input.action;
+  if(!m)throw Error("Este recorrido no está disponible en la partida");
+  if(input.replay && (m.steps.length!==3||input.replayRound!==m.replayRound))throw Error("La práctica ya no está activa");
+  const steps=input.replay?(m.replay??[]):m.steps;
+  const step=c03Steps[steps.length];
+  if(action.kind==="answer"){
+   const found=steps.find(event=>event.eventId===action.eventId);
+   if(found)return {snapshot:before,accepted:found.step===action.answer.step&&validateMaxC03Answer(input.slotId,action.answer)};
+   if([...m.steps,...(m.replay??[])].some(event=>event.eventId===action.eventId))throw Error("El evento pertenece a otro recorrido");
+  }
+  if(!input.replay && (n.currentNodeId!=="N2" || n.status!=="IN_PROGRESS"))throw Error("El reto ya no está activo");
+  let nextNarrative=n;
+  let progress=m;
+  if(action.kind==="restart"){
+   if(!input.replay||step)throw Error("La práctica aún no ha terminado");
+   progress={...m,replay:[],replayRound:m.replayRound+1};
+  }else if(action.kind==="hint"){
+   if(action.step!==step)throw Error("El modo de práctica ha cambiado");
+   if(m.guided.includes(step))return {snapshot:before,accepted:true};
+   progress={...m,guided:[...m.guided,step]};
+  }else{
+   if(action.answer.step!==step)throw Error("El modo de práctica ha cambiado");
+   if(!validateMaxC03Answer(input.slotId,action.answer))return {snapshot:before,accepted:false};
+   const updated=[...steps,{eventId:action.eventId,step,role:"PRACTICE" as const}];
+   // G2 has not mapped these micro-activities to accreditation. One story
+   // milestone after C, no competency, evolution or old evidence writes.
+   progress=input.replay?{...m,replay:updated}:{...m,steps:updated};
+   if(!input.replay&&step==="C"){
+    const node=c.bundle.adventure.nodes.find(node=>node.id==="N2");
+    if(node?.nodeKind!=="CHALLENGE_STAGE"||!node.nextNodeId)throw Error("Transición narrativa inválida");
+    nextNarrative=visit(n,node.nextNodeId,input.timestampIso);
+   }
+  }
+  await db.narrativeProgress.put(NarrativeProgressStateSchema.parse({...nextNarrative,updatedAtIso:input.timestampIso,maxC03:progress}));
+  return {snapshot:await currentSnapshot(c,input.slotId),accepted:true};
+ });
 }
 
 export async function recordStoryAssistance(c:MaxStoryContent,input:{slotId:SlotId;variantId:string;sessionId:string;level:"A1"|"A2"}){

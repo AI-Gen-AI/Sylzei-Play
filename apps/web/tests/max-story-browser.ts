@@ -1,3 +1,4 @@
+import {seedLegacyMax} from "./max-legacy-fixture";
 import {db,activateSlot} from "../src/storage/db";
 import type {SlotId} from "@sylzei/content-schemas";
 import type {MaxStoryContent} from "../src/storage/max-story";
@@ -25,6 +26,7 @@ const expected:Record<string,PlayerMechanicResponse>={
 async function start(slotId:SlotId="slot_1"){
  const a=api(),c=await a.loadMaxStoryContent();
  await activateSlot(slotId,slotId==="slot_1"?"SPIRAL":"STAR",ts);
+ await seedLegacyMax(slotId,ts);
  await a.openMaxStory(c,slotId,ts);
  return {a,c,slotId};
 }
@@ -69,6 +71,48 @@ function practiceResponse(c:MaxStoryContent,id:string):PlayerMechanicResponse{
   {mechanicType:"R1_AXIAL_SYMMETRY",placedMutablePieces:c.bundle.solutions[id]!};
 }
 export async function maxStoryCases(test:Test){
+ await test("MAX-UX-C03 checkpoint: A2 is durable practice, replay is idempotent and three slots isolate",async()=>{
+  const a=api(),c=await a.loadMaxStoryContent();
+  for(const slotId of ["slot_1","slot_2","slot_3"] as const){
+   await activateSlot(slotId,"SPIRAL",ts);
+   await a.openMaxStory(c,slotId,ts);await a.advanceMaxIntro(c,slotId,ts);
+  }
+  const id="slot_1",now="2026-12-09T11:00:00Z";
+  const other=()=>db.narrativeProgress.where("slotId").anyOf("slot_2","slot_3").toArray();
+  const untouched=await other();
+  const run=(action:import("../src/storage/max-story").MaxC03Action,replay=false,replayRound=0)=>a.actMaxC03(c,{slotId:id,timestampIso:now,replay,replayRound,action});
+  const read=()=>db.narrativeProgress.get([id,ADV]);
+  const initial=await read();
+  await reject(()=>run({kind:"answer",answer:{step:"B",point:{x:3,y:0}},eventId:crypto.randomUUID()}));
+  const bad=await run({kind:"answer",answer:{step:"A",choice:1},eventId:crypto.randomUUID()});
+  equal(bad.accepted,false,"Incorrect symmetric figure accepted");equal(await read(),initial,"Bad response changed IndexedDB");
+  const fail=()=>{throw Error("Synthetic write failure");};
+  db.narrativeProgress.hook("updating",fail);
+  try{await reject(()=>run({kind:"hint",step:"A"}));}finally{db.narrativeProgress.hook("updating").unsubscribe(fail);}
+  equal(await read(),initial,"Failed help persisted");
+  await run({kind:"hint",step:"A"});
+  db.close();await db.open();equal((await read())?.maxC03?.guided,["A"],"Guide lost on reentry");
+  const first={kind:"answer",answer:{step:"A",choice:0},eventId:crypto.randomUUID()} as const;
+  await run(first);const after=await read();await run(first);equal(await read(),after,"Resend mutated C03");
+  equal(after?.maxC03?.steps.map(x=>x.role),["PRACTICE"],"A2 was treated as retention or accreditation");
+  await run({kind:"answer",answer:{step:"B",point:{x:3,y:0}},eventId:crypto.randomUUID()});
+  await run({kind:"answer",answer:{step:"C",point:{x:4,y:0}},eventId:crypto.randomUUID()});
+  const resolved=await read();equal(resolved?.currentNodeId,"N3","C03 did not advance the story atomically");
+  equal(resolved?.maxC03?.steps.map(x=>x.step),["A","B","C"],"Durable independent progress missing");
+  equal(resolved?.visitedNodeIds.filter(x=>x==="N2").length,1,"Narrative merit duplicated");
+  const repeatA={...first,eventId:crypto.randomUUID()};
+  await reject(()=>run(first,true));await run(repeatA,true);await run(repeatA,true);
+  await run({kind:"answer",answer:{step:"B",point:{x:3,y:0}},eventId:crypto.randomUUID()},true);
+  await run({kind:"answer",answer:{step:"C",point:{x:4,y:0}},eventId:crypto.randomUUID()},true);
+  equal((await read())?.maxC03?.steps,resolved?.maxC03?.steps,"Replay changed original work");
+  equal((await read())?.maxC03?.replay?.length,3,"Replay is not saved");
+  await run({kind:"restart"},true);await reject(()=>run(repeatA,true,0));
+  equal((await read())?.maxC03?.replay,[],"Restart let a stale response into a new repeat");
+  equal(await db.evidenceRecords.count(),0,"Unapproved C03 accreditation");
+  equal((await db.competencyProgress.get([id,COMP]))?.accreditedStage,"NONE","C03 changed accredited stage");
+  equal(await other(),untouched,"C03 leaked across slots");
+ });
+
  await test("N2 restored guide: one practice event after re-entry and idempotent retry",async()=>{
   const {a,c,slotId}=await start();
   const variantId="var.max.diagnosis_1";

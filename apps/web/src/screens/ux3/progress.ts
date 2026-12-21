@@ -5,7 +5,7 @@ import {db} from "../../storage/db.js";
 
 export type Hero="Max"|"Nova";
 export type HeroStatus="NOT_STARTED"|"IN_PROGRESS"|"COMPLETED";
-export interface HeroProgress{status:HeroStatus;nodeId:string;done:number;total:number;next:number}
+export interface HeroProgress{status:HeroStatus;nodeId:string;done:number;total:number;next:number;c03Completed?:boolean}
 export interface WorldProgress{Max:HeroProgress;Nova:HeroProgress;maxPending:boolean;maxTier:number;maxStage:string}
 
 export const ADVENTURE_IDS={Max:"adv.max.symmetry_core",Nova:"adv.nova.ciudadela_relay"} as const;
@@ -22,7 +22,8 @@ function heroProgress(hero:Hero,raw:unknown):HeroProgress{
   if(!raw)return {status:"NOT_STARTED",nodeId:"N1",done:0,total,next:0};
   const saved=NarrativeProgressStateSchema.parse(raw);
   const done=saved.status==="COMPLETED"?total:Math.min(total,NODE_DONE[hero][saved.currentNodeId]??0);
-  return {status:saved.status,nodeId:saved.currentNodeId,done,total,next:Math.min(done,total-1)};
+  return {status:saved.status,nodeId:saved.currentNodeId,done,total,next:Math.min(done,total-1),
+    ...(hero==="Max"&&saved.maxC03?{c03Completed:saved.maxC03.steps.length===3}:{})};
 }
 
 export async function loadWorldProgress(slotId:SlotId):Promise<WorldProgress>{

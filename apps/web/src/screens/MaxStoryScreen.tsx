@@ -1,5 +1,7 @@
 import React,{useEffect,useRef,useState} from "react";
-import type {SaveSlot} from "@sylzei/content-schemas";
+import type {MaxC03Step,SaveSlot} from "@sylzei/content-schemas";
+import {c03Steps,type C03Answer} from "../content/max-c03.js";
+import {MaxC03Board} from "../mechanics/MaxC03Board.js";
 import type {PlayerMechanicResponse} from "@sylzei/core";
 import {ImmersiveBackdrop} from "../components/ImmersiveBackdrop.js";
 import {ENVIRONMENT_ART} from "../content/media.js";
@@ -8,14 +10,14 @@ import {maxSceneBody} from "../mechanics/SceneCompanion.js";
 import {IllustratedStoryScene} from "../media/IllustratedStoryScene.js";
 import {ChallengeAudio} from "../media/ChallengeAudio.js";
 import {confirmMaxPresentation} from "../storage/db.js";
-import {loadMaxStoryContent,openMaxStory,advanceMaxIntro,recordStoryAssistance,submitStoryTurn,finishMaxStory,
+import {loadMaxStoryContent,openMaxStory,advanceMaxIntro,actMaxC03,recordStoryAssistance,submitStoryTurn,finishMaxStory,
  readMaxPractice,recordPracticeAssistance,submitPracticeTurn,type MaxPracticeSnapshot,
  type MaxStoryContent,type MaxStorySnapshot} from "../storage/max-story.js";
 import "./max-story.css";
 
 const clock=()=>new Date().toISOString();
 type Journey={content:MaxStoryContent;snapshot:MaxStorySnapshot};
-export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange,initialPractice=false}:{save:SaveSlot;onBack:()=>void;onDraftChange:(dirty:boolean)=>void;onSavingChange:(saving:boolean)=>void;initialPractice?:boolean}){
+export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange,initialPractice=false,initialC03Replay=false}:{save:SaveSlot;onBack:()=>void;onDraftChange:(dirty:boolean)=>void;onSavingChange:(saving:boolean)=>void;initialPractice?:boolean;initialC03Replay?:boolean}){
  const [journey,setJourney]=useState<Journey|null>(null);
  const [error,setError]=useState("");
  const [feedback,setFeedback]=useState("");
@@ -30,6 +32,9 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange,initial
  const [practice,setPractice]=useState<MaxPracticeSnapshot|null>(null);
  const [practiceId,setPracticeId]=useState<string|null>(null);
  const practiceSession=useRef("practice_"+crypto.randomUUID());
+ const [c03Confirmed,setC03Confirmed]=useState<MaxC03Step|null>(null);
+ const c03Continue=useRef<HTMLButtonElement>(null);
+ useEffect(()=>{if(c03Confirmed)c03Continue.current?.focus();},[c03Confirmed]);
 
  useEffect(()=>{onSavingChange(busy);},[busy,onSavingChange]);
  useEffect(()=>()=>onSavingChange(false),[onSavingChange]);
@@ -68,6 +73,18 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange,initial
  const title=node?.nodeKind==="CHALLENGE_STAGE"?v?.title:node?.title;
  const repaired=c.bundle.variants.find(x=>x.id===c.bundle.storyRoute.N4[0]);
  const practiceVariant=practice?.options.find(o=>o.variant.id===practiceId)?.variant;
+ const c03=s.narrative.maxC03;
+ const c03Active=!!c03&&(initialC03Replay||step==="N2"||c03Confirmed!==null);
+ const c03Stage=c03Steps[(initialC03Replay?c03?.replay:c03?.steps)?.length??0];
+ const sendC03=(action:Parameters<typeof actMaxC03>[1]["action"])=>void perform(async()=>{
+  const result=await actMaxC03(c,{slotId:save.slotId,timestampIso:clock(),replay:initialC03Replay,replayRound:c03?.replayRound??0,action});
+  update(result.snapshot);
+  if(action.kind==="answer"){
+   if(result.accepted){setC03Confirmed(action.answer.step);setFeedback("");setSuccessCount(n=>n+1);}
+   else setFeedback("Aún no coincide con el reflejo. Puedes corregir tu respuesta sin perder el avance.");
+  }else setFeedback("");
+ });
+ function submitC03(answer:C03Answer){sendC03({kind:"answer",answer,eventId:crypto.randomUUID()});}
  const practiceContext=()=>({slotId:save.slotId,sessionId:practiceSession.current});
  function applyPractice(next:MaxPracticeSnapshot){setPractice(next);update(next.story);}
  function enterPractice(){
@@ -132,6 +149,27 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange,initial
    }
   });
  }
+ if(c03Active){
+  return <section className="play-stage play-stage--challenge" data-max-c03="true" data-c03-replay={initialC03Replay} data-story-node="N2" aria-labelledby="max-c03-title">
+   <div className="play-stage__content max-story">
+    <p className="eyebrow">{initialC03Replay?"Práctica de simetría":"Aventura de Max · Logizei"}</p>
+    <h1 id="max-c03-title" className="play-heading">{c.bundle.adventure.title}</h1>
+    {!initialC03Replay&&<div className="story-trail" aria-label="Etapas de la aventura">{["Descubrir","Investigar","Construir","Reparar","Restaurar"].map((label,i)=><span key={label} aria-current={i===1?"step":undefined}>{i+1}. {label}</span>)}</div>}
+    {error&&<p className="feedback" role="alert">{error}</p>}
+    {feedback&&<p className="feedback" role="status">{feedback}</p>}
+    {c03Confirmed?<div className="c03-next" data-c03-confirmed={c03Confirmed}>
+     <p role="status">{c03Confirmed==="C"?(initialC03Replay?"Práctica terminada. No se repite el mérito anterior.":"¡Reflejo reparado! Los tres pasos y el avance de la aventura se han guardado."):"¡Correcto! La respuesta se ha guardado como práctica."}</p>
+     <button ref={c03Continue} type="button" className="button button--primary" onClick={()=>setC03Confirmed(null)}>{c03Confirmed==="C"?(initialC03Replay?"Ver resultado":"Continuar aventura"):"Siguiente"}</button>
+    </div>:c03Stage?<MaxC03Board key={c03Stage} slotId={save.slotId} step={c03Stage} busy={busy} tier={displayTier}
+     guided={c03!.guided.includes(c03Stage)} onSubmit={submitC03} onGuide={()=>sendC03({kind:"hint",step:c03Stage})} onDraftChange={onDraftChange}/>:<div className="c03-next" data-c03-replay-complete>
+      <p role="status">Reto repetido como práctica. Tu aventura conserva un solo hito.</p>
+      <button type="button" className="button button--ghost" onClick={()=>sendC03({kind:"restart"})} disabled={busy}>Practicar otra vez</button>{" "}
+      <button type="button" className="button button--primary" onClick={onBack} disabled={busy}>Volver a Retos</button>
+     </div>}
+    <ChallengeAudio muted={save.audioMuted} successCount={successCount}/>
+   </div>
+  </section>;
+ }
  if(practiceMode&&practice){
   const active=practiceVariant;
   const fresh=practice.options.filter(o=>o.fresh);
@@ -186,12 +224,12 @@ export function MaxStoryScreen({save,onBack,onDraftChange,onSavingChange,initial
   <button className="button button--primary" disabled={busy} onClick={()=>void perform(async()=>{update(await advanceMaxIntro(c,save.slotId,clock()));setFeedback("");})}>Activar Visión de Patrones</button>
  </>}
  {node?.nodeKind==="CHALLENGE_STAGE"&&v?.mechanic.mechanicType==="R1_AXIAL_SYMMETRY"&&<div data-guided={storyGuided}>
- <ChallengeAudio muted={save.audioMuted} successCount={successCount}/>
  {step!=="N2"&&<p>{v.promptText}</p>}
  {step==="N3"&&<p>Configuración {c.bundle.storyRoute.N3.indexOf(v.id)+1} de 2</p>}
  <MaxStoryBoard key={v.id} params={v.mechanic} boards={c.bundle.diagnosticBoards[v.id]??[]} solution={c.bundle.solutions[v.id]??[]} guided={storyGuided} busy={busy} companionArt={form.assetPath} companionBody={maxSceneBody(displayTier)} onSubmit={submit} onDraftChange={onDraftChange} contextualTravel={step==="N2"} onTravelChange={setSealTravel}/>
  <div className="story-tools"><button type="button" disabled={busy||sealTravel} onClick={()=>void assistance("A1")}>Pista de Max</button>
  <button type="button" disabled={busy||sealTravel} onClick={()=>void assistance("A2")}>Mostrar guía de Max</button></div>
+ <ChallengeAudio muted={save.audioMuted} successCount={successCount}/>
  {storyGuided&&step!=="N2"&&<p>Práctica guiada: la ayuda se ha guardado. Puedes resolver este reto y continuar la historia.</p>}
  </div>}
  {node?.nodeKind==="CLOSURE_STAGE"&&<>

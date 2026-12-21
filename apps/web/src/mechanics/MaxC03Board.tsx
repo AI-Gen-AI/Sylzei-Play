@@ -1,0 +1,97 @@
+import React,{useEffect,useRef,useState} from 'react';
+import type {GridPiece,MaxC03Step,SlotId} from '@sylzei/content-schemas';
+import {ENVIRONMENT_ART} from '../content/media.js';
+import {maxC03Content,maxC03Guide,type C03Answer,type C03Point} from '../content/max-c03.js';
+import {SceneCompanion,maxSceneBody} from './SceneCompanion.js';
+import './max-c03.css';
+
+const title={A:'A · Reconoce la figura simétrica',B:'B · Identifica la ficha desplazada',C:'C · Repara el reflejo'};
+const copy={A:'Imagina un espejo sobre la línea central. Elige la figura cuyas piezas quedan a la misma distancia y reflejan su dirección.',B:'Las fichas de la izquierda son la referencia fija. Toca la única ficha de la derecha que está fuera de su sitio.',C:'Mueve el cristal para que quede a la misma altura y distancia del espejo que la ficha fija. Después comprueba el reflejo.'};
+const coordinates=(p:C03Point)=>`columna ${p.x+1}, fila ${p.y+1}`;
+const at=(p:C03Point,q:C03Point)=>p.x===q.x&&p.y===q.y;
+function Glyph({piece}:{piece:GridPiece}){
+ return <span aria-hidden="true" className={piece.orientationDeg==='270'?'c03-reflected':undefined}>{piece.kind==='ANCHOR_NODE'?'◇':'➜'}</span>;
+}
+const label=(p:GridPiece)=>p.kind==='ANCHOR_NODE'?'Anclaje':`Cristal hacia la ${p.orientationDeg==='90'?'derecha':'izquierda'}`;
+const figureText=(pieces:GridPiece[])=>pieces.map(p=>`${label(p)}, ${coordinates(p)}`).join('; ');
+const cells=Array.from({length:15},(_,i)=>({x:i%5,y:Math.floor(i/5)}));
+function Figure({pieces}:{pieces:GridPiece[]}){
+ return <span className="c03-figure" aria-hidden="true">{cells.map((cell,i)=>{
+  const piece=pieces.find(p=>at(p,cell));return <span key={i} className={cell.x===2?'c03-axis':undefined}>{piece?<Glyph piece={piece}/>:null}</span>;
+ })}</span>;
+}
+
+export function MaxC03Board({slotId,step,busy,guided,onSubmit,onGuide,onDraftChange,tier}: {
+ slotId:SlotId;step:MaxC03Step;busy:boolean;guided:boolean;onSubmit:(answer:C03Answer)=>void;onGuide:()=>void;
+ onDraftChange:(v:boolean)=>void;tier:number;
+}){
+ const puzzle=maxC03Content(slotId);
+ const [picked,setPicked]=useState(false);
+ const [point,setPoint]=useState<C03Point>(puzzle.movable);
+ const [concept,setConcept]=useState(false);
+ const [notice,setNotice]=useState('');
+ const dragging=useRef(false);
+ const touchStart=useRef<{id:number;x:number;y:number}|null>(null);
+ const cancelledClick=useRef(false);
+ const moved=!at(point,puzzle.movable);
+ useEffect(()=>{onDraftChange(step==='C'&&(picked||moved));},[step,picked,moved,onDraftChange]);
+ useEffect(()=>()=>onDraftChange(false),[onDraftChange]);
+ function relocate(cell:C03Point){
+  if(busy||cell.x<=2||at(cell,point))return;
+  setPoint(cell);setPicked(false);setNotice(`Cristal movido a ${coordinates(cell)}.`);
+ }
+ function reset(){setPoint(puzzle.movable);setPicked(false);setNotice('Pieza devuelta a su posición inicial.');}
+ return <section className="c03-scene" data-max-c03-step={step} aria-labelledby="c03-goal"
+  style={{backgroundImage:`linear-gradient(180deg,#0b203777,#09202abf),url(${ENVIRONMENT_ART.campoEnsayos})`}}>
+  <div className="c03-brief"><h3 id="c03-goal">{title[step]}</h3><p>{copy[step]}</p></div>
+  {step==='A'?<div className="c03-choices" role="group" aria-label="Figuras para comparar">{puzzle.figures.map((figure,i)=><button key={i} type="button" data-c03-choice={i+1} disabled={busy} aria-label={`Figura ${i+1}. ${figureText(figure)}`} onClick={()=>onSubmit({step:'A',choice:i})}>
+   <Figure pieces={figure}/><strong>Figura {i+1}</strong>
+  </button>)}</div>:<div className="c03-board-wrap">
+   <p className="c03-board-label"><span>Referencia fija</span><span>Lado de trabajo</span></p>
+   <div className="c03-board" role="group" aria-label={step==='B'?'Tablero de identificación':'Tablero de reparación'}>
+    {cells.map((cell,i)=>{
+     const fixed=step==='B'?puzzle.reference.find(p=>at(p,cell)):at(puzzle.fixed,cell)?puzzle.fixed:undefined;
+     const piece=step==='B'?puzzle.working.find(p=>at(p,cell)):at(point,cell)?puzzle.movable:undefined;
+     const id=`${cell.x}:${cell.y}`;
+     if(step==='B'&&piece&&cell.x>2)return <button type="button" key={i} data-c03-piece={id} disabled={busy} aria-label={`${label(piece)}, ${coordinates(cell)}`} onClick={()=>onSubmit({step:'B',point:cell})}>{<Glyph piece={piece}/>}</button>;
+     if(step==='C'&&cell.x>2)return <button type="button" key={i} data-c03-cell={id} data-c03-movable={piece?true:undefined}
+      aria-label={`${piece?label(piece):'Casilla libre'}, ${coordinates(cell)}`} aria-pressed={piece?picked:undefined} disabled={busy}
+      draggable={!!piece&&!busy}
+      onPointerDown={e=>{
+       cancelledClick.current=false;
+       if(!piece||busy||e.pointerType==='mouse')return;
+       touchStart.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerUp={e=>{
+       const start=touchStart.current;if(!start||start.id!==e.pointerId)return;
+       touchStart.current=null;
+       if(Math.hypot(e.clientX-start.x,e.clientY-start.y)<8)return;
+       cancelledClick.current=true;
+       const cell=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLButtonElement>('button[data-c03-cell]');
+       if(!cell||!e.currentTarget.parentElement?.contains(cell)||cell.disabled||cell.hasAttribute('data-c03-movable'))return;
+       const dest=cells.find(p=>`${p.x}:${p.y}`===cell.dataset.c03Cell);if(dest)relocate(dest);
+      }}
+      onPointerCancel={()=>{touchStart.current=null;}}
+      onDragStart={e=>{if(!piece||busy){e.preventDefault();return;}dragging.current=true;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','max-c03-piece');setPicked(true);}}
+      onDragEnd={()=>{dragging.current=false;}}
+      onDragOver={e=>{if(dragging.current&&!piece){e.preventDefault();e.dataTransfer.dropEffect='move';}}}
+      onDrop={e=>{if(dragging.current&&!piece){e.preventDefault();dragging.current=false;relocate(cell);}}}
+      onClick={e=>{const suppress=cancelledClick.current;cancelledClick.current=false;if(suppress&&e.detail>0)return;if(piece){setPicked(v=>!v);setNotice(picked?'Selección cancelada.':'Cristal seleccionado. Elige una casilla libre.');}else if(picked)relocate(cell);}}>{piece?<Glyph piece={piece}/>:null}</button>;
+     return <span key={i} className={cell.x===2?'c03-axis':undefined} aria-label={fixed?`${label(fixed)} fija, ${coordinates(cell)}`:undefined}>{fixed?<Glyph piece={fixed}/>:null}</span>;
+    })}
+   </div>
+   {step==='C'&&<><p className="c03-move-status" role="status">{notice||'Arrastra el cristal, o selecciónalo y elige una casilla. Con teclado, usa Tab y Enter.'}</p><div className="c03-tools">
+    <button type="button" className="button button--primary" disabled={busy||!moved} onClick={()=>onSubmit({step:'C',point})}>Comprobar reflejo</button>
+    <button type="button" className="button button--ghost" disabled={busy||!moved} onClick={reset}>Deshacer</button>
+    <button type="button" className="button button--ghost" disabled={busy||!picked} aria-label="Cancelar selección" onClick={()=>{setPicked(false);setNotice('Selección cancelada.');}}>Cancelar</button>
+   </div></>}
+  </div>}
+  <div className="c03-world"><SceneCompanion name="Max" art={maxSceneBody(tier)} state={busy?'working':picked?'interacting':'idle'}/><span>Max examina el puente</span></div>
+  <div className="c03-tools">
+   <button type="button" className="button button--ghost" aria-expanded={concept} onClick={()=>setConcept(v=>!v)}>Pista de Max</button>
+   <button type="button" className="button button--ghost" aria-expanded={guided} disabled={busy||guided} onClick={onGuide}>Mostrar guía de Max</button>
+  </div>
+  {concept&&<p className="c03-note">En un espejo, las piezas se reflejan a la misma distancia de la línea y su dirección se invierte de izquierda a derecha.</p>}
+  {guided&&<p className="c03-note" data-c03-guided="true">Modo guiado · La ayuda se ha guardado. {maxC03Guide(slotId,step)}</p>}
+ </section>;
+}
