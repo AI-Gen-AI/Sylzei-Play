@@ -69,7 +69,6 @@ export async function applyNovaAction(input:{expected:NarrativeProgressState;act
   if(state.status==="COMPLETED")throw Error("Aventura finalizada");
   const v=novaVariant(state.currentNodeId),cp=state.novaRelay;
   let next={...state};
-  let blocked=false;
   if(action.kind==="advance"){
    if(state.currentNodeId==="N1"){
     // Do not disclose the initial causal graph by entering the adventure.
@@ -88,7 +87,9 @@ export async function applyNovaAction(input:{expected:NarrativeProgressState;act
    let steps=cp.activatedStepIds;
    if(action.kind==="activate"){
     const r=evaluateRelayActivation(paramsFor(v),steps,action.id);
-    blocked=!r.accepted;steps=r.sequence;
+    // A rejected action only changes scene feedback, never the saved checkpoint.
+    if(!r.accepted)return {...await snapshot(state),blocked:true};
+    steps=r.sequence;
    }else if(action.kind==="undo")steps=steps.slice(0,-1);
    else if(action.kind==="reset")steps=[];
    else if(action.kind==="help")await reveal(slotId,v,sessionId,"USER_HINT");
@@ -97,6 +98,6 @@ export async function applyNovaAction(input:{expected:NarrativeProgressState;act
   next.updatedAtIso=new Date().toISOString();
   next=validateState(next);
   await db.narrativeProgress.put(next);
-  return {...await snapshot(next),blocked};
+  return {...await snapshot(next),blocked:false};
  });
 }

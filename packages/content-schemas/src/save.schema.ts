@@ -20,6 +20,28 @@ export const SaveSlotSchema = z.object({
 });
 export type SaveSlot = z.infer<typeof SaveSlotSchema>;
 
+export const MaxC03StepSchema = z.enum(["A", "B", "C"]);
+export type MaxC03Step = z.infer<typeof MaxC03StepSchema>;
+const MaxC03PracticeEventSchema = z.object({
+  eventId: z.string().uuid(), step: MaxC03StepSchema, role: z.literal("PRACTICE"),
+});
+export const MaxC03ProgressSchema = z.object({
+  version: z.literal(1),
+  steps: z.array(MaxC03PracticeEventSchema).max(3),
+  replay: z.array(MaxC03PracticeEventSchema).max(3).optional(),
+  replayRound: z.number().int().nonnegative().default(0),
+  guided: z.array(MaxC03StepSchema).max(3),
+}).superRefine((checkpoint, ctx) => {
+  const order = MaxC03StepSchema.options;
+  const steps = [...checkpoint.steps, ...(checkpoint.replay ?? [])];
+  const valid = (events: typeof checkpoint.steps) => events.every((event, i) => event.step === order[i]);
+  if (!valid(checkpoint.steps) || (checkpoint.replay && (checkpoint.steps.length !== 3 || !valid(checkpoint.replay))) ||
+      new Set(steps.map(e => e.eventId)).size !== steps.length || new Set(checkpoint.guided).size !== checkpoint.guided.length) {
+    ctx.addIssue({code: "custom", message: "Invalid Max C03 checkpoint"});
+  }
+});
+export type MaxC03Progress = z.infer<typeof MaxC03ProgressSchema>;
+
 export const NarrativeProgressStateSchema = z.object({
   slotId: SlotIdSchema,
   adventureId: PermanentIdSchema,
@@ -28,13 +50,23 @@ export const NarrativeProgressStateSchema = z.object({
   visitedNodeIds: z.array(z.string()).default([]),
   unlockedRegionIds: z.array(PermanentIdSchema).default([]),
   updatedAtIso: z.string(),
-  // Optional additive field; old Max saves and DB indexes remain unchanged.
+  // Optional additive fields; prior saves and DB indexes remain unchanged.
+  maxC03: MaxC03ProgressSchema.optional(),
   novaRelay: z.object({
     contentVersion: SemVerSchema,
     variantId: PermanentIdSchema,
     activatedStepIds: z.array(z.string().min(2)).max(32),
     revision: z.number().int().nonnegative(),
   }).optional(),
+}).superRefine(({adventureId,status,currentNodeId,maxC03},ctx)=>{
+  if(!maxC03)return;
+  const complete=maxC03.steps.length===3;
+  const phaseOk=currentNodeId==="N1"?maxC03.steps.length===0:
+    currentNodeId==="N2"?!complete:["N3","N4","N5"].includes(currentNodeId)&&complete;
+  if(adventureId!=="adv.max.symmetry_core"||!phaseOk||status==="NOT_STARTED"||(status==="COMPLETED"&&currentNodeId!=="N5")||
+     (currentNodeId==="N1"&&maxC03.guided.length>0)||maxC03.guided.some(step=>MaxC03StepSchema.options.indexOf(step)>maxC03.steps.length)){
+    ctx.addIssue({code:"custom",path:["maxC03"],message:"Max C03 checkpoint does not match the saved story"});
+  }
 });
 export type NarrativeProgressState = z.infer<typeof NarrativeProgressStateSchema>;
 

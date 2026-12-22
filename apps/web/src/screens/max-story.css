@@ -193,3 +193,10 @@ button.story-cell { cursor:pointer; }
 .seal-choice-warning {margin:0;padding:6px;border:1px solid #d5bd85;border-radius:6px;background:#302a22;}
 .seal-coordinates {font-size:.76rem;}
 @media(max-width:760px){.seal-discovery{padding:6px;gap:4px;}.seal-discovery h3{font-size:.95rem;}}
+@media(max-width:360px){
+ [data-story-node="N2"] .seal-world{padding:4px;row-gap:4px;}
+ [data-story-node="N2"] .seal-choice-summary{row-gap:1px;}
+ [data-story-node="N2"] .seal-discovery{padding:5px;}
+ [data-story-node="N2"] .seal-world-path{height:48px;}
+ [data-story-node="N2"] .seal-world-companion .scene-companion img{max-height:44px;}
+}

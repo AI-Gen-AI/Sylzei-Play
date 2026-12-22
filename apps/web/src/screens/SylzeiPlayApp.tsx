@@ -68,6 +68,7 @@ export const SylzeiPlayApp: React.FC = () => {
   const [territory,setTerritory]=useState<{hero:Hero;origin:Origin;autoTravel:{destination:number;practice:boolean}|null}>({hero:"Max",origin:"map",autoTravel:null});
   const [mapPos,setMapPos]=useState<Position>(START_POSITION);
   const [adventureOrigin,setAdventureOrigin]=useState<Origin>("home");
+  const [maxC03Replay,setMaxC03Replay]=useState(false);
   useEffect(()=>{
     document.body.classList.add("ux3-body");
     return()=>document.body.classList.remove("ux3-body");
@@ -105,8 +106,8 @@ export const SylzeiPlayApp: React.FC = () => {
   function openTerritory(hero:Hero,origin:Origin,autoTravel:{destination:number;practice:boolean}|null=null){
     setLastHero(hero);setTerritory({hero,origin,autoTravel});setSettingsOpen(false);setScreen("UX_TERRITORY");
   }
-  function openAdventure(hero:Hero,practice:boolean,origin:Origin){
-    setLastHero(hero);setAdventureOrigin(origin);setMaxPracticeRequested(hero==="Max"&&practice);setSettingsOpen(false);
+  function openAdventure(hero:Hero,practice:boolean,origin:Origin,c03Replay=false){
+    setLastHero(hero);setAdventureOrigin(origin);setMaxC03Replay(hero==="Max"&&c03Replay);setMaxPracticeRequested(hero==="Max"&&practice);setSettingsOpen(false);
     setScreen(hero==="Max"?"UX_06_MAX_ADVENTURE":"UX_10_NOVA_FIXTURE");
   }
   function selectTab(tab:Tab,trigger?:HTMLButtonElement){
@@ -298,7 +299,8 @@ export const SylzeiPlayApp: React.FC = () => {
       )}
 
       {screen === "UX_RETOS" && activeSave && (
-        <RetosScreen key={activeSave.slotId} slotId={activeSave.slotId} onTravel={(hero,destination,practice)=>openTerritory(hero,"games",{destination,practice})} />
+        <RetosScreen key={activeSave.slotId} slotId={activeSave.slotId} onTravel={(hero,destination,practice)=>openTerritory(hero,"games",{destination,practice})}
+          onRepeatC03={()=>openAdventure("Max",false,"games",true)} />
       )}
 
       {screen === "UX_03_NEXO_HUB" && activeSave && (
@@ -329,7 +331,8 @@ export const SylzeiPlayApp: React.FC = () => {
       )}
 
       {screen === "UX_06_MAX_ADVENTURE" && activeSave && (
-        <MaxStoryScreen key={activeSave.slotId} save={activeSave} initialPractice={maxPracticeRequested} onBack={()=>requestLeave("UX_03_NEXO_HUB")} onDraftChange={setMaxDraftDirty} onSavingChange={setAdventureSaving} />
+        <MaxStoryScreen key={activeSave.slotId} save={activeSave} initialPractice={maxPracticeRequested} initialC03Replay={maxC03Replay}
+          onBack={()=>requestLeave(maxC03Replay?"UX_RETOS":"UX_03_NEXO_HUB")} onDraftChange={setMaxDraftDirty} onSavingChange={setAdventureSaving} />
       )}
 
       {screen === "UX_EXPLORATION" && activeSave && (
