@@ -1,3 +1,5 @@
+import type {CampoEntry} from "./MaxJourneyVista.js";
+import type {CampoRestorationStage} from "./campo-journey.js";
 import React,{useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {CSSProperties} from 'react';
 import {CAMPO_NUCLEO,CAMPO_REFLECTION,SCENE_SIZE,WAYPOINTS} from './campo-scene.js';
@@ -25,8 +27,8 @@ const direction=(key:string)=>directions.find(d=>d.letter===key||d.key===key);
 const positionStyle=(p:Point):CSSProperties=>({left:`${100*p.x/SCENE_SIZE.width}%`,top:`${100*p.y/SCENE_SIZE.height}%`});
 const nearest=(p:Point)=>WAYPOINTS.find(w=>Math.hypot(w.position.x-p.x,w.position.y-p.y)<16)?.label;
 
-export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;evolved:boolean;earned:boolean;onOpenMax:(reflectionAligned:boolean)=>void}) {
- const [state,setState]=useState(()=>initialExploration(geometry));
+export function MaxExplorationScene({art,evolved,earned,savedRestoration,returnTo,onOpenMax}:{art:string;evolved:boolean;earned:boolean;savedRestoration:CampoRestorationStage;returnTo?:Point;onOpenMax:(entry:CampoEntry)=>void}) {
+ const [state,setState]=useState(()=>initialExploration(returnTo?{...geometry,spawn:{...returnTo}}:geometry));
  const confirmed=useRef(state);
  const held=useRef(new Set<string>());
  const frame=useRef<number|null>(null);
@@ -95,7 +97,7 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
  const place=nearest(state.engine.position);
  const canUseAmulet=earned&&!moving&&place==='Mirador';
  const depths=renderDepths(geometry,state);
- const restoration=earned?'restored':state.reflectionAligned&&active?'lit':'dormant';
+ const restoration=savedRestoration!=='dormant'?savedRestoration:state.reflectionAligned&&active?'lit':'dormant';
  const actionFrame=state.result==='activated'||state.result==='reflectionAligned'?'activate':undefined;
  const showSceneMessage=!inspect;
  const msg=state.result==='blocked'?'El borde o la raíz corta el paso. Sigue el sendero firme.':
@@ -183,7 +185,7 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
   <div className="p1-context-hud">
    {showSceneMessage&&<p className="exploration-status" role="status" aria-live="polite">{msg}</p>}
    <div className="p1-context-actions" aria-label="Acciones del Campo">
-    {active&&canInteract&&<button type="button" className="button button--primary" onClick={()=>{cancel();onOpenMax(state.reflectionAligned);}}>Entrar en aventura de Max</button>}
+    {active&&canInteract&&<button type="button" className="button button--primary" onClick={()=>{cancel();onOpenMax({reflectionAligned:state.reflectionAligned,returnTo:{...state.engine.position}});}}>Entrar en aventura de Max</button>}
     {canInteract&&<button type="button" className="button button--ghost" aria-pressed={active} onClick={e=>useObject(coreId,e.currentTarget)}>{active?'Apagar núcleo':'Activar núcleo'}</button>}
     {canReadRelief&&!inspect&&<button type="button" className="button button--primary" onClick={e=>useObject(reflectionId,e.currentTarget)}>Examinar mesa de los reflejos</button>}
     {canExamine&&!state.rootExamined&&<button type="button" className="button button--ghost" onClick={e=>useObject(rootId,e.currentTarget)}>Examinar raíz</button>}
@@ -212,6 +214,7 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
    <button type="button" className="button button--ghost" onClick={closeGuide}>Cerrar controles</button>
   </div>
   {inspect&&state.reflectionDiscovered&&<section className="p1-reflection" aria-label="Mesa de los reflejos" data-reflection-seen="true" data-reflection-solved={state.reflectionAligned}>
+   <p className="gx3-local-syl">Syl · Descubrimiento en el Campo</p>
    <div className="p1-reflection__header"><h3 ref={reflectionHeading} tabIndex={-1}>Mesa de los reflejos</h3>
     <button type="button" className="button button--ghost" onClick={()=>closeRelief(true)}>Volver al sendero</button></div>
    <p>Hay un cristal fijo a la izquierda, en la fila de arriba. Pon su pareja al otro lado de la línea, a la misma altura y distancia.</p>

@@ -194,3 +194,15 @@ body:has([data-active-max-world]){overflow:hidden;overscroll-behavior:none;}
 
 .p1-prototype-badge{padding:4px 7px;border-radius:6px;background:#132a2cde;color:#f6e7c4;border:1px solid #c3b2887a;font-size:.68rem;line-height:1.25;text-align:center;}
 @media(max-width:450px){.p1-prototype-badge{white-space:normal;max-width:70px;}}
+/* The ground contact is the common pivot. A reviewed atlas may replace visible art, never movement. */
+.p1-actor::before{left:22%;width:56%;height:11%;transform:translateY(-4%);filter:blur(1px);background:radial-gradient(ellipse,#091917d8 5%,#14281eaa 50%,transparent 76%);}
+.p1-max-still{transform:translateY(-5.1%);}
+.p1-max[data-facing="RIGHT"] .p1-max-still{scale:-1 1;}
+.p1-max[data-facing="UP"] .p1-max-still{filter:brightness(.88);}
+.gx3-story-actor .p1-max-still{display:block;}
+.gx3-story-actor .p1-max[data-still-unavailable="false"] .p1-max-vector{display:none;}
+.gx3-story-actor .p1-max[data-still-unavailable="true"] .p1-max-still{display:none;}
+.gx3-story-actor .p1-max[data-animation="activate"] .p1-max-still{animation:p1-gx-activate .43s ease-out both;}
+.gx3-max-atlas{position:absolute;left:0;top:0;width:100%;aspect-ratio:1;transform:translateY(-4.5%);background-repeat:no-repeat;z-index:1;}
+.p1-max:has(.gx3-max-atlas) :is(.p1-max-still,.p1-max-vector){display:none!important;}
+@media(prefers-reduced-motion:reduce){.gx3-story-actor .p1-max-still{animation:none!important;}}

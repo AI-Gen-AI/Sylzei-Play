@@ -13,6 +13,8 @@ import {confirmMaxPresentation} from "../storage/db.js";
 import {loadMaxStoryContent,openMaxStory,advanceMaxIntro,actMaxC03,recordStoryAssistance,submitStoryTurn,finishMaxStory,
  readMaxPractice,recordPracticeAssistance,submitPracticeTurn,type MaxPracticeSnapshot,
  type MaxStoryContent,type MaxStorySnapshot} from "../storage/max-story.js";
+import {CampoLearning} from "../exploration/CampoLearning.js";
+import {campoRestoration} from "../exploration/campo-journey.js";
 import {CampoStoryBackdrop} from "../exploration/CampoStoryBackdrop.js";
 import {MaxJourneyVista,type CampoEntry} from "../exploration/MaxJourneyVista.js";
 import "./max-story.css";
@@ -20,7 +22,7 @@ import {gameCue} from "../utils/gameAudio.js";
 
 const clock=()=>new Date().toISOString();
 type Journey={content:MaxStoryContent;snapshot:MaxStorySnapshot};
-export function MaxStoryScreen({save,onBack,onReplay,onDraftChange,onSavingChange,initialPractice=false,initialC03Replay=false,campoEntry=null}:{save:SaveSlot;onBack:()=>void;onReplay:()=>void;onDraftChange:(dirty:boolean)=>void;onSavingChange:(saving:boolean)=>void;initialPractice?:boolean;initialC03Replay?:boolean;campoEntry?:CampoEntry|null}){
+export function MaxStoryScreen({save,onBack,onReplay,onDraftChange,onSavingChange,onReturnCampo,initialPractice=false,initialC03Replay=false,campoEntry=null}:{save:SaveSlot;onBack:()=>void;onReplay:()=>void;onDraftChange:(dirty:boolean)=>void;onSavingChange:(saving:boolean)=>void;onReturnCampo?:(trigger:HTMLButtonElement)=>void;initialPractice?:boolean;initialC03Replay?:boolean;campoEntry?:CampoEntry|null}){
  const [journey,setJourney]=useState<Journey|null>(null);
  const [error,setError]=useState("");
  const [feedback,setFeedback]=useState("");
@@ -75,6 +77,20 @@ export function MaxStoryScreen({save,onBack,onReplay,onDraftChange,onSavingChang
  const form=c.max.forms.find(f=>f.formTier===displayTier)??c.max.forms[0]!;
  const formLabel=displayTier===2?"Aprendiz":"Explorador";
  const step=s.narrative.currentNodeId;
+ const inCampo=!!campoEntry&&!initialC03Replay&&!practiceMode;
+ const stage=campoRestoration(s.narrative,step==='N3'&&s.variant?.id===c.bundle.storyRoute.N3[1]);
+ const presentedArt=maxSceneBody(displayTier);
+ const stageFlash=feel?.kind==='success'?feel.serial:0;
+ const discovered=!!campoEntry?.reflectionAligned||step!=='N1';
+ const experimented=stage!=='dormant';
+ const heading=(id:string)=><header className="gx3-campo-header">
+  <button type="button" className="button button--ghost" disabled={busy} onClick={e=>onReturnCampo?.(e.currentTarget)}>Volver al Campo</button>
+  <p>Campo de los Ensayos <span className="p1-prototype-badge">Arte provisional</span></p>
+  <h1 id={id} className="play-heading">{c.bundle.adventure.title}</h1>
+ </header>;
+ const scenery=(at:string)=><CampoStoryBackdrop node={at} stage={at==='N1'?'lit':stage} art={presentedArt} evolved={displayTier===2} aligned={!!campoEntry?.reflectionAligned} flash={stageFlash}/>;
+ const learning=()=>inCampo&&<CampoLearning reading={{stage:s.competency.accreditedStage,transfer:s.competency.transferVerified,formTier:s.character.currentFormTier,formLabel:c.max.forms.find(f=>f.formTier===s.character.currentFormTier)?.canonicalDisplayName??form.canonicalDisplayName,discovered,experimented,pending:!!pending,storyStatus:s.narrative.status,capabilities:c.max.capabilities.filter(cap=>cap.unlockMode!=="INNATE_INITIAL"&&cap.requiredFormTier<=s.character.currentFormTier&&s.character.unlockedCapabilityIds.includes(cap.id)).map(cap=>cap.name)}}/>;
+
  const storyGuided=guided||(step==="N2"&&s.previouslyRevealedA2);
  const title=node?.nodeKind==="CHALLENGE_STAGE"?v?.title:node?.title;
  const repaired=c.bundle.variants.find(x=>x.id===c.bundle.storyRoute.N4[0]);
@@ -158,13 +174,13 @@ export function MaxStoryScreen({save,onBack,onReplay,onDraftChange,onSavingChang
   });
  }
  if(c03Active){
-  return <section className="play-stage play-stage--challenge" data-game-canvas="true" data-max-c03="true" data-c03-replay={initialC03Replay} data-campo-adventure={campoEntry&&!initialC03Replay?true:undefined} data-story-node="N2" aria-labelledby="max-c03-title">
-   {campoEntry&&!initialC03Replay&&<CampoStoryBackdrop />}
+  return <section className="play-stage play-stage--challenge" data-game-canvas="true" data-max-c03="true" data-c03-replay={initialC03Replay} data-campo-adventure={inCampo?true:undefined} data-gx3-campo={inCampo?true:undefined} data-story-node="N2" aria-labelledby="max-c03-title">
+   {inCampo&&scenery("N2")}
    <div className="play-stage__content max-story">
-    <p className="eyebrow">{initialC03Replay?"Práctica de simetría":"Aventura de Max · Logizei"}</p>
-    <h1 id="max-c03-title" className="play-heading">{c.bundle.adventure.title}</h1>
-    {!initialC03Replay&&<div className="story-trail" aria-label="Etapas de la aventura">{["Descubrir","Investigar","Construir","Reparar","Restaurar"].map((label,i)=><span key={label} aria-current={i===1?"step":undefined}>{i+1}. {label}</span>)}</div>}
-    {campoEntry&&!initialC03Replay&&<MaxJourneyVista node="N2" entry={campoEntry}/>}
+    {inCampo?heading('max-c03-title'):<><p className="eyebrow">{initialC03Replay?"Práctica de simetría":"Aventura de Max · Logizei"}</p>
+    <h1 id="max-c03-title" className="play-heading">{c.bundle.adventure.title}</h1></>}
+    {!inCampo&&!initialC03Replay&&<div className="story-trail" aria-label="Etapas de la aventura">{["Descubrir","Investigar","Construir","Reparar","Restaurar"].map((label,i)=><span key={label} aria-current={i===1?"step":undefined}>{i+1}. {label}</span>)}</div>}
+    {inCampo&&<MaxJourneyVista node="N2" entry={campoEntry}/>}
     {error&&<p className="feedback" role="alert">{error}</p>}
     {feedback&&<p className="feedback" role="status">{feedback}</p>}
     {c03Confirmed?<div className="c03-next" data-c03-confirmed={c03Confirmed}>
@@ -176,6 +192,7 @@ export function MaxStoryScreen({save,onBack,onReplay,onDraftChange,onSavingChang
       <button type="button" className="button button--ghost" onClick={()=>sendC03({kind:"restart"})} disabled={busy}>Practicar otra vez</button>{" "}
       <button type="button" className="button button--primary" onClick={onBack} disabled={busy}>Volver a Retos</button>
      </div>}
+    {learning()}
     <ChallengeAudio muted={save.audioMuted} successCount={successCount}/>
    </div>
   </section>;
@@ -211,21 +228,21 @@ export function MaxStoryScreen({save,onBack,onReplay,onDraftChange,onSavingChang
    </div>
   </section>;
  }
- return <section className="play-stage play-stage--challenge" aria-labelledby="max-story-title" data-game-canvas={node?.nodeKind==="CHALLENGE_STAGE"&&!!v?true:undefined} data-campo-adventure={campoEntry?true:undefined} data-story-node={step} data-story-variant={v?.id} data-story-completed={complete}>
- {campoEntry?<CampoStoryBackdrop restored={step==="N5"}/>:null}
+ return <section className="play-stage play-stage--challenge" aria-labelledby="max-story-title" data-game-canvas={node?.nodeKind==="CHALLENGE_STAGE"&&!!v?true:undefined} data-campo-adventure={inCampo?true:undefined} data-gx3-campo={inCampo?true:undefined} data-story-node={step} data-story-variant={v?.id} data-story-completed={complete}>
+ {inCampo&&scenery(step)}
  {(!campoEntry&&step==="N3")&&<ImmersiveBackdrop src={ENVIRONMENT_ART.campoEnsayos}/>}
  <div className="immersive-content play-stage__content max-story">
- <p className="eyebrow">Aventura de Max · Logizei</p>
+ {inCampo?heading('max-story-title'):<><p className="eyebrow">Aventura de Max · Logizei</p>
  <h1 id="max-story-title" className="play-heading">{c.bundle.adventure.title}</h1>
- <div className="story-trail" aria-label="Etapas de la aventura">{["N1","N2","N3","N4","N5"].map((id,i)=><span key={id} aria-current={id===step?"step":undefined}>{i+1}. {["Descubrir","Investigar","Construir","Reparar","Restaurar"][i]}</span>)}</div>
- {step!=="N4"&&step!=="N2"&&step!=="N3"&&<div className="story-character">
+ <div className="story-trail" aria-label="Etapas de la aventura">{["N1","N2","N3","N4","N5"].map((id,i)=><span key={id} aria-current={id===step?"step":undefined}>{i+1}. {["Descubrir","Investigar","Construir","Reparar","Restaurar"][i]}</span>)}</div></>}
+ {!inCampo&&step!=="N4"&&step!=="N2"&&step!=="N3"&&<div className="story-character">
   <img src={form.assetPath} alt={"Max, "+formLabel}/>
   <div><h2>Max · {formLabel}</h2><p>{step==="N1"?"Hay una parte del puente que no se ilumina. ¿Me ayudas a investigar?":step==="N2"?"Examinemos los sellos: un reflejo conserva la distancia al eje.":step==="N3"?"Construyamos las parejas que faltan.":step==="N4"?"El resonador necesita que retiremos una pieza discordante y reparemos el circuito.":"¡La pasarela vuelve a brillar!"}</p></div>
  </div>}
  {error&&<p className="feedback" role="alert">{error}</p>}
  {feedback&&<p className="feedback feedback--primary" data-confirmed-reaction={feel?.kind==="success"||undefined} role="status">{feel?.kind==="success"&&<><span className="max-confirmed-spark" aria-hidden="true">✦</span><SceneCompanion name="Max" art={maxSceneBody(displayTier)} state="result"/></>}{feedback}</p>}
  {busy&&<p className="screen-save-state" role="status">Guardando…</p>}
- {campoEntry&&<MaxJourneyVista node={step} entry={campoEntry}/>}
+ {inCampo&&<MaxJourneyVista node={step} entry={campoEntry}/>}
  <h2 className="story-stage-title">{title}</h2>
  {node?.nodeKind==="VIDEO_STAGE"&&<>
   <IllustratedStoryScene key="opening" videoSrc="/assets/media/max-opening-v1.mp4"
@@ -259,5 +276,6 @@ export function MaxStoryScreen({save,onBack,onReplay,onDraftChange,onSavingChang
  <button className="button button--ghost" disabled={busy} onClick={enterPractice}>Seguir practicando con Max</button></>}
  </div>}
  </>}
+ {learning()}
  </div></section>;
 }

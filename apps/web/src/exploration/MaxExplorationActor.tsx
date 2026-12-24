@@ -1,3 +1,5 @@
+import {approvedMaxAtlas} from "./max-atlas.js";
+import {MaxAtlasLayer} from "./MaxAtlasLayer.js";
 import React,{useState} from 'react';
 import type {ExplorationFacing} from '@sylzei/core';
 import type {MaxExplorationSession} from './max-exploration-session.js';
@@ -6,8 +8,10 @@ import type {MaxExplorationSession} from './max-exploration-session.js';
 export function MaxExplorationActor({art,evolved,facing,phase,effect}:{art:string;evolved:boolean;facing:ExplorationFacing;phase:MaxExplorationSession['phase'];effect?:'activate'}) {
  const [failedArt,setFailedArt]=useState<string|null>(null);
  const animation=phase==='moving'?'walk':phase==='interacting'?(effect??'interact'):'idle';
+ const atlas=approvedMaxAtlas(evolved?2:1);
  const stillStyle={objectPosition:'center bottom' as const};
  return <div className="p1-max" data-animation={animation} data-max-art="preview-provisional" data-facing={facing} data-still-unavailable={failedArt===art} data-evolved={evolved}>
+  {atlas&&<MaxAtlasLayer key={animation+facing} asset={atlas.clips[animation]} clip={animation} facing={facing}/>}
   <img className="p1-max-still" src={art} style={stillStyle} alt="" draggable={false} onError={()=>setFailedArt(art)} />
   {animation==='activate'&&<span className="p1-activation-ring" aria-hidden="true"/>}
   <svg className="p1-max-vector" viewBox="0 0 78 72" focusable="false" aria-hidden="true">
