@@ -1,0 +1,18 @@
+PASS WBS 3.2.1.03: storage persistence outcomes never prevent saving
+PASS WBS 3.2.3.02: invalid destination cannot create a fourth slot
+PASS G5 backup atomic snapshot across concurrent evolution
+PASS WBS 3.2.2.03: automatic rescue persists the A2 ledger before returning
+PASS WBS 2.2.1.03: reject false role/family and undersized pool
+PASS N2 restored guide: one practice event after re-entry and idempotent retry
+PASS N1-N5: A2 guided complete story unlocks region without mastery or evolution
+PASS Nova checkpoint: transfer reveal is saved before any dependency disclosure; reset cannot erase A2
+PASS UX intermediate: permission denial warns but does not prevent saving
+FAIL P1 AC-01: keyboard and tablet touch, swept collision, focus and suspension — Error: Clear terrain tap did not move Max
+PASS DP03 Nova: actual sprite frames, walking ends, accepted action animates once
+PASS DP01 Nova journey: resume verified partial flow, transfer, close and retain Max independently
+PASS UX Max control: move, protect fixed pieces, act on the board and preserve learning boundaries
+PASS DP06 C1 Max: arrival, retarget, cancel, preserved draft and no travel credit
+PASS GX04 P1d V2: a fresh collection and direct adventure show the same qualitative learning, no Syn mechanic
+PASS GX04 P1e2 UI: Max C survives real reloads before and after confirming without restoring the draft
+PASS DP06 B Nova: physical route retarget and cancel, no jump or save, actual light and retoma
+STORAGE_BROWSER 16/17

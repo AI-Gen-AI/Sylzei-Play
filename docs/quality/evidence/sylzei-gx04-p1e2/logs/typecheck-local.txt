@@ -1,0 +1,11 @@
+
+> sylzei-play-monorepo@0.1.0-alpha.0 typecheck /tmp/sylzei-p1e2
+> pnpm -r typecheck
+
+Scope: 3 of 4 workspace projects
+packages/content-schemas typecheck$ tsc --noEmit
+packages/content-schemas typecheck: Done
+packages/core typecheck$ tsc --noEmit
+packages/core typecheck: Done
+apps/web typecheck$ tsc --noEmit
+apps/web typecheck: Done
