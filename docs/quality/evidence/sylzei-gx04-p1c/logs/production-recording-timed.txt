@@ -1,0 +1,135 @@
+1798141117.066	STEP Fresh local slot
+1798141117.752	STEP Open map
+1798141118.421	STEP Open Max exploration on the production build
+1798141120.110	STEP Show accessible controls
+1798141120.802	STEP Show accessible route guide
+1798141121.515	STEP Diagonal blocked by the rock
+1798141123.733	STEP Walked on the world toward Sendero
+1798141123.806	STEP Examine the obstacle on the trail
+1798141125.640	STEP Walked on the world toward Claro
+1798141125.694	STEP Discover the reflection table in the world
+1798141126.373	STEP Try a socket at a different height
+1798141127.083	STEP Align height and distance
+1798141127.778	STEP Close the in-world inspection
+1798141129.336	STEP Walked on the world toward Núcleo
+1798141129.606	STEP Light local core
+1798141130.284	STEP Extinguish local core
+1798141131.004	STEP Light local core again
+1798141131.673	STEP Enter the existing Max adventure
+1798141132.394	STEP Max N2
+1798141133.072	STEP Incorrect asymmetric figure
+1798141133.737	STEP Confirm independent A
+1798141134.435	STEP Open independent B
+1798141135.254	STEP Open independent C
+1798141135.938	STEP Select movable crystal
+1798141136.610	STEP Move crystal to its reflection
+1798141137.290	STEP Confirm repaired reflection
+1798141137.970	STEP Resume saved story
+1798141138.659	STEP Open Max board help
+1798141139.339	STEP Close Max board help without replacing the board
+1798141140.328	STEP P1a select a crystal with touch
+1798141140.916	STEP P1a place a crystal without guidance
+1798141142.029	STEP P1a hold to open local actions without rotating
+1798141143.515	STEP P1a explicitly rotate from the local action bar
+1798141144.431	STEP P1a native drag preserves the rotated crystal
+1798141145.023	STEP P1a Undo restores the crystal to the original cell
+1798141145.597	STEP Undo the context rotation
+1798141146.263	STEP Undo initial placement before continuing the same puzzle
+1798141147.212	STEP Select Cristal
+1798141147.355	STEP Rotate Cristal
+1798141147.485	STEP Rotate Cristal
+1798141147.605	STEP Rotate Cristal
+1798141147.730	STEP Place Cristal
+1798141147.840	STEP Select Filamento
+1798141147.981	STEP Rotate Filamento
+1798141148.105	STEP Place Filamento
+1798141148.225	STEP Select Anclaje
+1798141148.325	STEP Rotate Anclaje
+1798141148.415	STEP Rotate Anclaje
+1798141148.530	STEP Place Anclaje
+1798141148.648	STEP Check the confirmed construction
+1798141148.921	STEP Select Cristal
+1798141149.022	STEP Rotate Cristal
+1798141149.146	STEP Rotate Cristal
+1798141149.259	STEP Place Cristal
+1798141149.397	STEP Select Filamento
+1798141149.518	STEP Rotate Filamento
+1798141149.636	STEP Rotate Filamento
+1798141149.765	STEP Rotate Filamento
+1798141149.876	STEP Place Filamento
+1798141149.997	STEP Select Anclaje
+1798141150.122	STEP Rotate Anclaje
+1798141150.243	STEP Rotate Anclaje
+1798141150.365	STEP Place Anclaje
+1798141150.515	STEP Check the confirmed construction
+1798141150.799	STEP Inspect the discordant shard
+1798141150.924	STEP Move the broken shard out of the circuit
+1798141151.069	STEP Select Filamento
+1798141151.179	STEP Rotate Filamento
+1798141151.290	STEP Place Filamento
+1798141151.417	STEP Select Anclaje
+1798141151.514	STEP Rotate Anclaje
+1798141151.635	STEP Rotate Anclaje
+1798141151.739	STEP Place Anclaje
+1798141151.865	STEP Check the confirmed construction
+1798141152.162	STEP Finish the existing Max journey
+1798141152.864	STEP Read qualitative Syl, Zei and separate Syn
+1798141154.849	STEP Return to the same spot in Campo after N5
+1798141157.382	STEP Exit adventure view through its compact HUD
+1798141158.064	STEP Reenter through the single exploration entry
+1798141158.780	STEP Choose Nova to find the relay
+1798141159.369	STEP Follow the world signal: Sendero
+1798141160.095	STEP Follow the world signal: Conductos
+1798141160.811	STEP Follow the world signal: Relé
+1798141161.528	STEP Investigate at the actual relay
+1798141162.149	STEP Enter the existing Nova adventure from the physical relay
+1798141162.713	STEP Leave the narrative and retain the actual exploration point
+1798141163.296	STEP Resume at the same relay
+1798141163.853	STEP Enter Nova laboratory
+1798141164.800	STEP Open help
+1798141166.113	STEP Closed help and restored focus by touch
+1798141166.679	STEP Open settings
+1798141167.996	STEP Closed settings and restored focus by touch
+1798141168.914	STEP Touch to inspect calibrate_emitter
+1798141169.828	STEP Touch to activate calibrate_emitter
+1798141170.444	STEP Touch to inspect channel_b
+1798141171.062	STEP Touch to activate channel_b
+1798141171.678	STEP Touch to inspect stabilize_core
+1798141172.395	STEP Touch to activate stabilize_core
+1798141173.013	STEP Touch to inspect channel_b
+1798141173.729	STEP Touch to activate channel_b
+1798141174.942	STEP Disconnect only the last activated device
+1798141175.563	STEP Touch to inspect channel_a
+1798141176.179	STEP Touch to activate channel_a
+1798141176.796	STEP Touch to inspect calibrate_emitter
+1798141177.413	STEP Touch to activate calibrate_emitter
+1798141178.031	STEP Open Nova Tech-Scan
+1798141178.646	STEP Close Tech-Scan and return to the relay
+1798141179.264	STEP Reset only the current circuit
+1798141180.088	STEP Inspect from accessible device list: stabilize_core
+1798141181.129	STEP Activate stabilize_core
+1798141182.047	STEP Inspect from accessible device list: channel_b
+1798141182.861	STEP Activate channel_b
+1798141183.790	STEP Inspect from accessible device list: channel_a
+1798141184.624	STEP Activate channel_a
+1798141185.549	STEP Inspect from accessible device list: calibrate_emitter
+1798141186.386	STEP Activate calibrate_emitter
+1798141187.314	STEP Continue to the distinct N3 circuit
+1798141187.981	STEP Inspect from accessible device list: terminal
+1798141188.818	STEP Activate terminal
+1798141189.737	STEP Inspect from accessible device list: source
+1798141190.545	STEP Activate source
+1798141191.468	STEP Inspect from accessible device list: filter
+1798141192.483	STEP Activate filter
+1798141193.430	STEP Inspect from accessible device list: sensor
+1798141194.261	STEP Activate sensor
+1798141195.195	STEP Inspect from accessible device list: terminal
+1798141196.013	STEP Activate terminal
+1798141198.302	STEP Return to world
+1798141198.972	STEP Select nova
+1798141199.632	STEP Enter nova
+1798141202.286	STEP Open map after reload
+1798141202.963	STEP Select nova
+1798141203.623	STEP Enter nova
+1798141206.560	NETWORK {"scenario":"fresh slot, preserved GX03 Campo, GX04 P1c field orientation and Nova world-to-story return, GX04 Max board help and P1a native touch hold/rotate/drag/undo, help/settings trusted touch in Nova landscape, five restoration beats, contextual return, Nova N2 native touch, faults, confirmed signal, undo/reset, A2 close, N3 transfer and reload/resume","browser":"Chrome headless","bundle":"Vite production preview on loopback","totalRequests":61,"localRequests":61,"externalRequests":0,"violations":[],"uncaughtErrors":[],"paths":["GET /assets/brand/SYL-MARCA-01_Logotipo_Principal_APROBADO.png","GET /assets/characters/NOVA-EXPLORER.webp","GET /assets/characters/SYL-MAX-05.webp","GET /assets/companions/max-explorer.png","GET /assets/companions/nova-explorer.png","GET /assets/companions/nova-runtime-v02/activate-mobile.webp","GET /assets/companions/nova-runtime-v02/fallback.png","GET /assets/companions/nova-runtime-v02/idle-mobile.webp","GET /assets/companions/nova-runtime-v02/walk-mobile.webp","GET /assets/environments/SYL-CIU-01_Ciudadela_Central.webp","GET /assets/environments/SYL-LLA-01_Campo_Ensayos.webp","GET /assets/environments/SYL-LLA-02_Llanuras_Practica_Metamorfosis_Convergencia.webp","GET /assets/environments/SYL-NEX-01_Nexo_del_Saber_Panoramica.webp","GET /assets/environments/dp06-nova-n2-v01/channel-inactive.webp","GET /assets/environments/dp06-nova-n2-v01/ciudadela-n2-v03.webp","GET /assets/environments/dp06-nova-n2-v01/core-inactive.webp","GET /assets/environments/dp06-nova-n2-v01/emitter-inactive.webp","GET /assets/index-CTHlBQXD.css","GET /assets/index-D_KpYy5z.js","GET /assets/lato-latin-400-normal-BEhtfm5r.woff2","GET /assets/lato-latin-700-normal-BUGMgin4.woff2","GET /assets/lato-latin-900-normal-C3uaq3BA.woff2","GET /content/catalog.seed.json","GET /content/max-adventure.alpha.json","GET /favicon.ico","GET /jugar"]}
+1798141206.561	PRODUCTION_NETWORK PASS
