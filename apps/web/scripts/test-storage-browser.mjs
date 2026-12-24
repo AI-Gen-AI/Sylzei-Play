@@ -78,12 +78,12 @@ try {
       await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.removeAttribute("data-test-motion-pref")'});
     }
     const keyRequest=await call("Runtime.evaluate",{expression:'(() => {const f=document.querySelector("iframe"),e=f?.contentDocument?.querySelector("[data-test-user-key]");if(!e)return null;f.scrollIntoView({block:"center"});e.scrollIntoView({block:"center"});f.contentWindow.focus();e.focus();return {key:e.getAttribute("data-test-user-key"),focused:f.contentDocument.activeElement===e};})()',returnByValue:true});
-    if(["Enter","r","Delete"].includes(keyRequest.result?.value?.key)){
+    if(["Enter","r","Delete","Escape"].includes(keyRequest.result?.value?.key)){
       const key=keyRequest.result.value.key;
-      const code=key==="r"?"KeyR":key, virtualKey=key==="Enter"?13:key==="r"?82:46;
+      const code=key==="r"?"KeyR":key, virtualKey=key==="Enter"?13:key==="r"?82:key==="Escape"?27:46;
       if(!keyRequest.result.value.focused)throw Error("Test target has no keyboard focus");
       await call("Page.bringToFront");
-      await call("Input.dispatchKeyEvent",{type:"keyDown",key,code,...(key==="Delete"?{}:{text:key==="Enter"?"\r":key}),windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey});
+      await call("Input.dispatchKeyEvent",{type:"keyDown",key,code,...(key==="Delete"||key==="Escape"?{}:{text:key==="Enter"?"\r":key}),windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey});
       await call("Input.dispatchKeyEvent",{type:"keyUp",key,code,windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey});
       await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.contentDocument?.querySelector("[data-test-user-key]")?.removeAttribute("data-test-user-key")'});
     }

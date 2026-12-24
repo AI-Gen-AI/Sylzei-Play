@@ -107,9 +107,10 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    await captureScene(doc(),"[data-game-hud]",w===1280?"hud-desktop":"hud-mobile");
   }
   click(doc(),/^Ayuda$/);await waitFor(()=>doc().querySelector("[data-game-help]"),"Help unavailable");
+  click(doc(),/^Cerrar ayuda$/);
   click(doc(),/^Configuración$/);await waitFor(()=>doc().querySelector("[data-settings-panel]"),"Settings unavailable");
   if(doc().querySelector("[data-game-help]"))throw Error("Overlapping help and settings");
-  click(doc(),/^Configuración$/);
+  click(doc(),/^Cerrar configuración$/);
   await waitFor(()=>!doc().querySelector("[data-settings-panel]"),"Settings failed to close");
   click(doc(),/^Mapa$/);await waitFor(()=>doc().querySelector("[data-world-slot]"),"Return to world lost");
   await openWorldAdventure(doc,"max");await waitFor(()=>doc().querySelector('[data-story-node="N1"]'),"Max not accessible from shared HUD");
@@ -563,7 +564,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await worldStatus(doc,"max","DISPONIBLE");await worldStatus(doc,"nova","DISPONIBLE");
   const map=()=>doc().querySelector<HTMLElement>("[data-world-map]")!;
   if(await db.narrativeProgress.count()||await db.evidenceRecords.count())throw Error("Map read created progress");
-  click(doc(),/Ver ilustración del mundo/);
+  doc().querySelector<HTMLElement>(".v3-route-list summary")!.click();
   const panorama=await waitFor(()=>{const img=map().parentElement!.querySelector<HTMLImageElement>(".scene-art");return img?.complete&&img.naturalWidth===1600?img:null;},"Canonical panorama not loaded");
   if(!panorama.src.includes("SYL-NEX-01"))throw Error("Wrong panorama art");
   for(const width of [1440,1024,390,320]){
@@ -1212,8 +1213,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().querySelector("[data-practice-break]"),"Real practice cap did not offer pause");
   if(doc().querySelector("[data-practice-choice]")||doc().querySelector("[data-practice-used]")?.getAttribute("data-practice-used")!=="2")throw Error("Cap not applied");
   if(JSON.stringify(await db.narrativeProgress.get([slotId,c.bundle.adventure.id]))!==closed)throw Error("Practice changed completed story");
-  await waitFor(()=>button(doc(),/^Volver al Nexo$/),"Practice return unavailable");
-  click(doc(),/^Volver al Nexo$/);await worldStatus(doc,"max","COMPLETADA");
+  await waitFor(()=>button(doc(),/^Volver a Mis Sylzei$/),"Practice return unavailable");
+  click(doc(),/^Volver a Mis Sylzei$/);await waitFor(()=>doc().querySelector('[data-ux3-screen-id="UX_04_MIS_SYLZEI"]'),"Practice did not return to collection");await worldStatus(doc,"max","COMPLETADA");
   await reload();await openWorldAdventure(doc,"max");await waitNode(doc,"N5");
   await waitFor(()=>button(doc(),/^Seguir practicando con Max$/),"Closure practice entry missing");
   click(doc(),/^Seguir practicando con Max$/);
@@ -1222,8 +1223,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().querySelector("[data-practice-evolution]"),"Practice evolution presentation missing");
   if((await db.characterProgress.get([slotId,"char.max"]))?.currentFormTier!==2)throw Error("Practice did not evolve Max");
   await captureScene(doc(),"[data-max-practice]","max-practice-evolution");
-  await waitFor(()=>button(doc(),/^Volver al Nexo$/),"Pending return unavailable");
-  click(doc(),/^Volver al Nexo$/);await worldStatus(doc,"max","COMPLETADA");
+  await waitFor(()=>button(doc(),/^Volver a la aventura$/),"Pending return unavailable");
+  click(doc(),/^Volver a la aventura$/);await waitNode(doc,"N5");await worldStatus(doc,"max","COMPLETADA");
   await reload();await openWorldAdventure(doc,"max");await waitNode(doc,"N5");
   await waitFor(()=>button(doc(),/Continuar con Max Aprendiz/),"Pending evolution not resumed");
   click(doc(),/Continuar con Max Aprendiz/);
@@ -1234,8 +1235,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   const old=await db.competencyProgress.get([slotId,c.bundle.competency.id]);
   await solve("var.max.diagnosis_2");
   if((await db.competencyProgress.get([slotId,c.bundle.competency.id]))?.comprehensionChecksPassed!==old?.comprehensionChecksPassed)throw Error("New replay event repeated merit");
-  await waitFor(()=>button(doc(),/^Volver al Nexo$/),"Return unavailable");
-  click(doc(),/^Volver al Nexo$/);await worldStatus(doc,"max","COMPLETADA");
+  await waitFor(()=>button(doc(),/^Volver a la aventura$/),"Return unavailable");
+  click(doc(),/^Volver a la aventura$/);await waitNode(doc,"N5");await worldStatus(doc,"max","COMPLETADA");
   await openSettings(doc);click(doc(),/^Cambiar partida$/);
   await waitFor(()=>button(doc(),/Nueva travesía.*Cometa/i),"Slot 2 missing");
   click(doc(),/Nueva travesía.*Cometa/i);await worldStatus(doc,"max","DISPONIBLE");
@@ -1395,7 +1396,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   }
   click(doc(),/^Comparar sellos$/);
   const comparison=await waitFor(()=>scene().querySelector("[data-seal-comparison]"),"Comparison not opened");
-  if(comparison.querySelectorAll("[data-compare-seal]").length!==3||comparison.querySelector("button")||comparison.textContent?.includes("Guía: correcto"))throw Error("Comparison changes answers or reveals solution");
+  if(comparison.querySelectorAll("[data-compare-seal]").length!==3||comparison.querySelectorAll("button").length!==1||!comparison.querySelector("button")?.textContent?.includes("Volver al sello")||comparison.textContent?.includes("Guía: correcto"))throw Error("Comparison changes answers or reveals solution");
   const count=comparison.querySelector('[data-compare-seal="seal_a"]')?.querySelectorAll('svg[data-piece-kind]').length;
   if(count!==actualCount||await db.evidenceRecords.count()!==before||doc().querySelector('[data-max-draft="true"]'))throw Error("Comparison geometry or draft changed");
   for(const w of [390,320]){
@@ -1411,8 +1412,10 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   }
   frame.width="390";await delay(100);
   await captureScene(doc(),"[data-seal-comparison]","seals-comparison");
-  click(doc(),/^Cerrar comparación$/);
-  await waitFor(()=>!scene().querySelector("[data-seal-comparison]"),"Comparison not closed");
+  await gestureClick(doc(),/^Volver al sello$/);
+  await waitFor(()=>!scene().querySelector("[data-seal-comparison]")&&doc().activeElement===button(doc(),/^Comparar sellos$/),"Comparison close failed or lost focus");
+  frame.contentWindow!.scrollTo(0,0);
+  await delay(140);
   await inspect("B",true);
   await waitFor(()=>scene().querySelector('[data-max-seal-position="seal_b"]'),"Max not near examined seal");
   if(doc().querySelector('[data-max-draft="true"]')||await db.evidenceRecords.count()!==before||scene().textContent?.includes("Guía: correcto"))throw Error("Inspection granted choice, evidence or guidance");
@@ -1548,6 +1551,87 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   frame.width=String(width);frame.height=String(height);await delay(120);
   doc().defaultView!.scrollTo(0,0);await captureScene(doc(),"html",name+"-"+width+"x"+height);
  }
+ async function trustedTouch(target:HTMLElement){
+  if(!target.getClientRects().length)throw Error("Touch target is not rendered");
+  target.setAttribute("data-test-user-gesture","touch");
+  await waitFor(()=>!target.isConnected||!target.hasAttribute("data-test-user-gesture"),"Touch did not reach the browser");
+ }
+ async function trustedKey(target:HTMLElement,key:string){
+  target.setAttribute("data-test-user-key",key);
+  await waitFor(()=>!target.isConnected||!target.hasAttribute("data-test-user-key"),"Keyboard input did not reach the browser");
+ }
+ function visibleHit(doc:Document,el:HTMLElement){
+  const r=el.getBoundingClientRect(),win=doc.defaultView!;
+  return r.width>=43.5&&r.height>=43.5&&r.top>=0&&r.left>=0&&r.bottom<=win.innerHeight&&r.right<=win.innerWidth&&!!doc.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest("button")?.isSameNode(el);
+ }
+ await test("GX04 P0: sticky safe-area sheets, trusted touch and Escape keep the draft and restore focus",()=>withPlay(async(frame,doc)=>{
+  await prepareCanvas(doc);
+  const entry=()=>doc().querySelector<HTMLElement>('[data-direct-cell="6,1"]')!;
+  click(doc(),/^Pieza Cristal$/);await gestureClick(doc(),/^Colocar o retirar pieza 6,1$/);
+  const draft=entry().getAttribute("aria-description");
+  if(!draft?.endsWith("arriba"))throw Error("Fixture draft was not placed");
+  for(const [width,height] of [[320,568],[390,844],[667,375],[768,1024],[1024,768],[1280,800]]){
+   frame.width=String(width);frame.height=String(height);await delay(160);
+   for(const kind of ["help","settings"]){
+    const opener=button(doc(),kind==="help"?/^Ayuda$/:/^Configuración$/)!;
+    await trustedTouch(opener);
+    const sheet=await waitFor(()=>doc().querySelector<HTMLDialogElement>('[data-gx4-sheet="'+kind+'"]:modal'),"Sheet never entered the top layer");
+    const close=sheet.querySelector<HTMLButtonElement>("header button")!;
+    if(doc().activeElement!==close||!visibleHit(doc(),close))throw Error("Close not visible/focused at "+width+"x"+height);
+    sheet.scrollTop=sheet.scrollHeight;await delay(60);
+    if(!visibleHit(doc(),close))throw Error("Sticky close scrolled away at "+width+"x"+height);
+    if(width===667&&kind==="settings")await captureScene(doc(),'[data-gx4-sheet="settings"]','p1-gx04-settings-landscape');
+    if(width===1280)await trustedKey(close,"Escape");else await trustedTouch(close);
+    await waitFor(()=>!sheet.isConnected&&doc().activeElement===opener,"Closing sheet failed or lost focus");
+    if(entry().getAttribute("aria-description")!==draft||!doc().querySelector('[data-max-draft="true"]'))throw Error("Opening/closing sheet reset the draft");
+   }
+  }
+  frame.width="390";frame.height="844";await delay(180);
+  const disclosure=[...doc().querySelectorAll<HTMLElement>(".direct-utilities summary")].find(e=>e.textContent==="Ayuda de Max")!;
+  await trustedTouch(disclosure);
+  const close=await waitFor(()=>button(doc(),/^Cerrar ayuda de Max$/),"Max help close missing");
+  await trustedTouch(close);await waitFor(()=>!disclosure.closest("details")?.open&&doc().activeElement===disclosure,"Max help trapped the touch or lost focus");
+  if(entry().getAttribute("aria-description")!==draft)throw Error("Max help reset the board");
+  await trustedTouch(button(doc(),/^Volver al territorio$/)!);
+  const warning=await waitFor(()=>doc().querySelector("dialog[open]"),"Dirty exit did not request confirmation");
+  await trustedTouch(button(doc(),/^Seguir con Max$/)!);await waitFor(()=>!warning.isConnected||!warning.hasAttribute("open"),"Could not cancel exit");
+  if(entry().getAttribute("aria-description")!==draft)throw Error("Cancelling exit reset the draft");
+ }));
+ await test("GX04 P0: native C03 and Nova aid return through their real entry without undoing held state",()=>withPlay(async(frame,doc)=>{
+  frame.width="390";frame.height="844";await delay(180);
+  click(doc(),/Nueva travesía.*Espiral/i);
+  await openWorldAdventure(doc,"max");
+  await waitNode(doc,"N1");click(doc(),/^Activar Visión de Patrones$/);
+  await waitFor(()=>doc().querySelector('[data-max-c03-step="A"]'),"C03 missing");
+  const read=()=>db.narrativeProgress.where("slotId").equals("slot_1").filter(r=>r.adventureId.includes("max")).first();
+  const guide=button(doc(),/^Mostrar guía de Max$/)!;
+  await trustedTouch(guide);
+  const open=await waitFor(()=>doc().querySelector("[data-c03-guided]"),"The guide was not shown after A2");
+  const before=JSON.stringify(await read());
+  if(!(await read())?.maxC03?.guided.includes("A"))throw Error("No committed C03 A2");
+  await trustedTouch(button(doc(),/^Cerrar guía de Max$/)!);await waitFor(()=>!open.isConnected&&doc().activeElement===guide,"C03 close did not restore focus");
+  if(JSON.stringify(await read())!==before)throw Error("C03 close changed persistence");
+  await trustedTouch(guide);await waitFor(()=>doc().querySelector("[data-c03-guided]"),"C03 could not reopen");
+  if(JSON.stringify(await read())!==before)throw Error("Reopening known C03 help changed persistence");
+  click(doc(),/^Volver al territorio$/);await waitFor(()=>doc().querySelector('[data-ux3-screen="territory"][data-territory="max"]'),"Wrong Max return");
+  click(doc(),/^Volver al mapa del Nexo$/);await ensureMap(doc);
+  click(doc(),/^Explorar con Max o Nova$/);await waitFor(()=>button(doc(),/^Elegir a Nova$/),"Nova selection did not load");
+  click(doc(),/^Elegir a Nova$/);
+  await waitFor(()=>doc().querySelector('[data-exploration-companion="Nova"]'),"Nova was not selected");
+  await goToTarget(doc);
+  click(doc(),/^Investigar relé$/);await waitFor(()=>button(doc(),/^Abrir relé de Nova$/),"Relay portal did not become available");click(doc(),/^Abrir relé de Nova$/);
+  await waitFor(()=>button(doc(),/^Investigar la conexión$/),"Nova story did not open");click(doc(),/^Investigar la conexión$/);
+  await waitFor(()=>doc().querySelector('[data-nova-node="N2"]'),"Nova N2 unavailable");
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+  const scan=button(doc(),/^Pista de Nova/)!;await trustedTouch(scan);
+  await waitFor(()=>doc().querySelector("[data-tech-scan]"),"Nova aid missing");
+  const ledger=JSON.stringify(await db.variantLedger.get(["slot_1","var.nova.relay_initial"]));
+  await trustedTouch(button(doc(),/^Cerrar pista de Nova$/)!);
+  await waitFor(()=>!doc().querySelector("[data-tech-scan]")&&doc().activeElement===scan,"Nova aid closure lost focus");
+  if(!doc().querySelector('[data-nova-selected="stabilize_core"]')||JSON.stringify(await db.variantLedger.get(["slot_1","var.nova.relay_initial"]))!==ledger)throw Error("Nova closing changed saved action or A2");
+  click(doc(),/^Volver a la Ciudadela$/);
+  await waitFor(()=>doc().querySelector('[data-exploration-companion="Nova"] [data-exploration-origin="2,0"]')&&button(doc(),/^Abrir relé de Nova$/),"Nova return changed companion, point or investigation");
+ }));
  await test("P0-02 AC-01: direct piece placement, native click rotation and R, drag, removal and Undo",()=>withPlay(async(frame,doc)=>{
   await prepareCanvas(doc);
   const cell=()=>doc().querySelector<HTMLButtonElement>('[data-direct-cell="6,1"]');
@@ -1614,7 +1698,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/^Comprobar reflejo$/);await waitFor(()=>doc().querySelector('[data-practice-saved]'),"C replay result not saved");
   if((await db.replayCheckpoints.get([slot,c.bundle.adventure.id]))?.step!=="N2-C"||await db.replayCheckpoints.count()!==1)throw Error("Replay checkpoint not atomic or unbounded");
   if(before!==await snapshot())throw Error("Max replay changed canonical narrative, credit, ledger, memory or other slot");
-  await catalog();await replay("nova");click(doc(),/Investigar la conexión/);
+  click(doc(),/^Volver a Mis aventuras$/);await waitFor(()=>doc().querySelector('[data-ux3-screen="adventures"]'),"Replay did not return to the active adventure list");
+  await replay("nova");click(doc(),/Investigar la conexión/);
   await waitFor(()=>doc().querySelector('[data-nova-module="stabilize_core"]'),"Nova replay did not reopen the network");
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
   if(before!==await snapshot()||await db.replayCheckpoints.count()!==2)throw Error("Nova replay changed canonical state or another slot");

@@ -4,6 +4,7 @@ import {ENVIRONMENT_ART} from '../content/media.js';
 import {maxC03Content,maxC03Guide,type C03Answer,type C03Point} from '../content/max-c03.js';
 import {SceneCompanion,maxSceneBody} from './SceneCompanion.js';
 import './max-c03.css';
+import {InlineGamePanel,focusGameControl} from '../components/GamePanel.js';
 import {gameCue} from '../utils/gameAudio.js';
 
 const title={A:'A · Reconoce la figura simétrica',B:'B · Identifica la ficha desplazada',C:'C · Repara el reflejo'};
@@ -30,7 +31,16 @@ export function MaxC03Board({slotId,step,busy,guided,onSubmit,onGuide,onDraftCha
  const [picked,setPicked]=useState(false);
  const [point,setPoint]=useState<C03Point>(puzzle.movable);
  const [lastChoice,setLastChoice]=useState<string|null>(null);
- const [concept,setConcept]=useState(false);
+ const [panel,setPanel]=useState<'concept'|'guide'|null>(guided?'guide':null);
+ const conceptButton=useRef<HTMLButtonElement>(null),guideButton=useRef<HTMLButtonElement>(null);
+ const requested=useRef(false);
+ function closePanel(){setPanel(null);focusGameControl(panel==='concept'?conceptButton.current:guideButton.current);}
+ useEffect(()=>{if(!busy&&requested.current){requested.current=false;if(guided)setPanel('guide');}},[busy,guided]);
+ function openGuide(){
+  if(panel==='guide'){closePanel();return;}
+  if(guided){setPanel('guide');return;}
+  requested.current=true;onGuide();
+ }
  const [notice,setNotice]=useState('');
  const dragging=useRef(false);
  const touchStart=useRef<{id:number;x:number;y:number}|null>(null);
@@ -90,10 +100,11 @@ export function MaxC03Board({slotId,step,busy,guided,onSubmit,onGuide,onDraftCha
   </div>}
   <div className="c03-world"><SceneCompanion name="Max" art={maxSceneBody(tier)} state={busy?'working':picked?'interacting':'idle'}/><span>{inCampo?"Max examina las piedras junto a la pasarela":"Max examina el puente"}</span></div>
   <div className="c03-tools">
-   <button type="button" className="button button--ghost" aria-expanded={concept} onClick={()=>setConcept(v=>!v)}>Pista de Max</button>
-   <button type="button" className="button button--ghost" aria-expanded={guided} disabled={busy||guided} onClick={onGuide}>Mostrar guía de Max</button>
+   <button ref={conceptButton} type="button" className="button button--ghost" aria-expanded={panel==='concept'} aria-controls={panel==='concept'?'gx4-c03-aid':undefined} onClick={()=>panel==='concept'?closePanel():setPanel('concept')}>Pista de Max</button>
+   <button ref={guideButton} type="button" className="button button--ghost" aria-expanded={panel==='guide'} aria-controls={panel==='guide'?'gx4-c03-aid':undefined} disabled={busy} onClick={openGuide}>Mostrar guía de Max</button>
   </div>
-  {concept&&<p className="c03-note">En un espejo, las piezas se reflejan a la misma distancia de la línea y su dirección se invierte de izquierda a derecha.</p>}
-  {guided&&<p className="c03-note" data-c03-guided="true">Modo guiado · La ayuda se ha guardado. {maxC03Guide(slotId,step)}</p>}
+  {guided&&panel!=='guide'&&<p className="c03-note">Modo guiado · La ayuda se ha guardado.</p>}
+  {panel==='concept'&&<InlineGamePanel id="gx4-c03-aid" label="Pista de Max" closeLabel="Cerrar pista de Max" onClose={closePanel} className="c03-note"><p>En un espejo, las piezas se reflejan a la misma distancia de la línea y su dirección se invierte de izquierda a derecha.</p></InlineGamePanel>}
+  {guided&&panel==='guide'&&<InlineGamePanel id="gx4-c03-aid" label="Guía de Max" closeLabel="Cerrar guía de Max" onClose={closePanel} className="c03-note" data={{"data-c03-guided":"true"}}><p>Modo guiado · La ayuda se ha guardado. {maxC03Guide(slotId,step)}</p></InlineGamePanel>}
  </section>;
 }

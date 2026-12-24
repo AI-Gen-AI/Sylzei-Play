@@ -206,3 +206,6 @@ body:has([data-active-max-world]){overflow:hidden;overscroll-behavior:none;}
 .gx3-max-atlas{position:absolute;left:0;top:0;width:100%;aspect-ratio:1;transform:translateY(-4.5%);background-repeat:no-repeat;z-index:1;}
 .p1-max:has(.gx3-max-atlas) :is(.p1-max-still,.p1-max-vector){display:none!important;}
 @media(prefers-reduced-motion:reduce){.gx3-story-actor .p1-max-still{animation:none!important;}}
+.p1-help-panel,.p1-cinematic .p1-reflection{overscroll-behavior:contain;scroll-padding-top:76px;max-width:calc(100% - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right)));}
+.p1-panel-heading{position:sticky;top:0;z-index:2;display:flex;gap:6px;align-items:center;justify-content:space-between;padding:3px 0;background:#172f34;}
+.p1-panel-heading>.button{min-width:44px;min-height:44px;}

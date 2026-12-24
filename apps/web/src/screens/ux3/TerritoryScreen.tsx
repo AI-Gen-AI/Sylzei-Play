@@ -1,3 +1,4 @@
+import {GameDetails} from "../../components/GamePanel.js";
 import React,{useCallback,useEffect,useMemo,useRef,useState} from "react";
 import type {SlotId} from "@sylzei/content-schemas";
 import {Icon} from "./icons.js";
@@ -6,12 +7,12 @@ import {LOCAL_PATHS,localArt} from "./cartography.js";
 import {HEROES,heroSprite,routeState} from "./hero-data.js";
 import {useWorldProgress,type Hero} from "./progress.js";
 
-export type Origin="home"|"games"|"map";
+export type Origin="home"|"games"|"map"|"collection"|"adventures";
 type Phase="IDLE"|"TRAVELLING"|"ARRIVED"|"CANCELLED";
 type Props={slotId:SlotId;hero:Hero;position:number;origin:Origin;autoTravel:{destination:number;practice:boolean}|null;
   onPosition:(index:number)=>void;onBack:()=>void;onArrive:(hero:Hero,destination:number,practice:boolean)=>void;onReplay:(hero:Hero,index?:number)=>void};
 
-const BACK_LABEL:Record<Origin,string>={home:"Volver a Inicio",games:"Volver a Retos",map:"Volver al mapa del Nexo"};
+const BACK_LABEL:Record<Origin,string>={home:"Volver a Inicio",games:"Volver a Retos",map:"Volver al mapa del Nexo",collection:"Volver a Mis Sylzei",adventures:"Volver a Mis aventuras"};
 const MIN_MS=500,MAX_MS=2100,MS_PER_UNIT=3;
 const prefersReducedMotion=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const at=(a:number[][],i:number):[number,number]=>[a[i]![0]!,a[i]![1]!];
@@ -140,7 +141,7 @@ export function TerritoryScreen({slotId,hero,position,origin,autoTravel,onPositi
         </div>
       </section>
       {travelling&&<button type="button" className="secondary wide" data-v2-cancel onClick={cancel}>Detener recorrido</button>}
-      <details className="v3-route-list"><summary>Lista accesible de destinos</summary>
+      <GameDetails className="v3-route-list" label="Lista accesible de destinos" closeLabel="Cerrar lista de destinos">
         <div className="stack">{path.names.map((name,i)=>{
           const state=stateOf(i),usable=state==="ready"||(state==="done"&&canPractice);
           return <button key={name} type="button" className="level" data-route-item={i} disabled={!usable||travelling||failed} onClick={()=>state==="done"?onReplay(hero,i):travelTo(i)}>
@@ -149,7 +150,7 @@ export function TerritoryScreen({slotId,hero,position,origin,autoTravel,onPositi
             <Icon name={state==="done"?"check":state==="ready"?"arrow":"lock"}/>
           </button>;})}
         </div>
-      </details>
+      </GameDetails>
       <div className="muted">Elige un destino para comenzar a jugar. Los retos siguientes se abren al completar el anterior.</div>
     </div>
   </div>;

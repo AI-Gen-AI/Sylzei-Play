@@ -1,4 +1,5 @@
 import React, {useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
+import {GameDetails,focusGameControl} from "../components/GamePanel.js";
 import {sceneFor} from "./scene-contract/scene-contract.mjs";
 import {useMaxSealTravel} from "./MaxSealTravel.js";
 import type {AxialSymmetryParams,GridPiece,GridPieceKind,PieceOrientation} from "@sylzei/content-schemas";
@@ -24,6 +25,8 @@ type Props = {
  muted?:boolean;
  result?:{kind:"success"|"error";serial:number};
  help?:React.ReactNode;
+ helpStatus?:string;
+ helpError?:string;
 };
 const kinds: {id:GridPieceKind;label:string;symbol:string}[]=[
  {id:"CRYSTAL_CYAN",label:"Cristal",symbol:"◆"},
@@ -99,7 +102,7 @@ export function MaxRestoredCore({params,solution,companionArt}:{params:AxialSymm
   <p>Las parejas reflejadas vuelven a formar un patrón equilibrado. El núcleo vuelve a brillar.</p>
  </section>;
 }
-export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBody,onSubmit,onDraftChange,onTravelChange,contextualTravel=false,muted=true,result,help}:Props){
+export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBody,onSubmit,onDraftChange,onTravelChange,contextualTravel=false,muted=true,result,help,helpStatus,helpError}:Props){
  const [placed,setPlaced]=useState<GridPiece[]>(()=>m.preplacedMutablePieces);
  const [history,setHistory]=useState<GridPiece[][]>([]);
  const [kind,setKind]=useState<GridPieceKind>("CRYSTAL_CYAN");
@@ -250,6 +253,11 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBod
  </div>);
  const examinedBoard=boards.find(b=>b.sealId===examined);
  const examinedOption=m.diagnosticSeals.find(o=>o.sealId===examined);
+ const [guideHidden,setGuideHidden]=useState(false);
+ const guideVisible=guided&&!guideHidden;
+ useEffect(()=>{if(!guided)setGuideHidden(false);},[guided]);
+ const compareTrigger=useRef<HTMLButtonElement>(null);
+ function closeCompare(){setComparing(false);focusGameControl(compareTrigger.current);}
  const sealName=(id:string)=>m.diagnosticSeals.find(o=>o.sealId===id)?.label??"Sello";
  function submitResponse(){
   if(busy||(diag&&sealScene&&(travel.isMoving()||!examined)))return;
@@ -269,8 +277,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBod
   style={{backgroundImage:"linear-gradient(180deg,#0b203746,#09202ad9),url("+ENVIRONMENT_ART.campoEnsayos+")"}}>
   {twoSteps&&<header className="seal-discovery">
    <p className="seal-mission">Ayuda a Max a reparar el puente.</p>
-   <details className="seal-example" data-max-example="">
-    <summary>Ver un ejemplo de simetría</summary>
+   <GameDetails className="seal-example" label="Ver un ejemplo de simetría" closeLabel="Cerrar ejemplo" markers={{"data-max-example":""}}>
     <svg viewBox="0 0 240 88" role="img" aria-label="Dos flechas a igual altura y a igual distancia del eje vertical; la izquierda apunta a la izquierda y la derecha a la derecha.">
      <line x1="120" y1="8" x2="120" y2="80" stroke="#facc15" strokeWidth="2" strokeDasharray="5 4"/>
      <path d="M92 34H66V25L45 44 66 63V54H92Z" fill="#67e8f9" stroke="#d7f9ff"/>
@@ -278,8 +285,8 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBod
      <path d="M69 72H120 M120 72H171" stroke="#e2e8f0" strokeDasharray="3 3"/>
     </svg>
     <p>En un reflejo, las dos figuras están a la misma altura y a la misma distancia de la línea central. Sus direcciones también se reflejan.</p>
-   </details>
-   {guided&&<p className="seal-guided-mode">Modo guiado · Puedes practicar y seguir la historia; no es un acierto autónomo.</p>}
+   </GameDetails>
+   {guided&&<><p className="seal-guided-mode">Modo guiado · Puedes practicar y seguir la historia; no es un acierto autónomo.</p><button type="button" className="button button--ghost" aria-pressed={guideVisible} onClick={()=>setGuideHidden(v=>!v)}>{guideVisible?"Ocultar marcas de la guía":"Ver marcas de la guía"}</button></>}
    <h3 ref={stepHeading} tabIndex={-1}>Paso {discovery} de 2 · {discovery===1?"Encuentra el sello espejo":"Encuentra la pieza fuera de lugar"}</h3>
    <p>{discovery===1?"Elige el sello que hace de espejo.":"Busca en otro sello una pieza demasiado cerca o demasiado lejos de la línea central. Tócala."}</p>
    {discovery===2&&<button type="button" className="button button--ghost seal-back-step" disabled={busy||sealTravel} onClick={()=>changeDiscovery(1)}>Cambiar el sello elegido</button>}
@@ -292,7 +299,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBod
      return <button type="button" key={board.sealId} className="seal-pedestal" data-examine-seal={board.sealId}
       aria-label={"Examinar sello "+letter} aria-pressed={examined===board.sealId} disabled={busy} onClick={()=>inspectSeal(board.sealId)}>
       <SealStone m={m} pieces={board.pieces}/><strong>{name}</strong>
-      <span>{sealTravel&&travel.state.target===board.sealId?"En camino":examined===board.sealId?"En examen":seal===board.sealId?"Elegido":"Examinar"}{guided&&m.diagnosticSeals.find(o=>o.sealId===board.sealId)?.isSymmetricValid?" · Guía: correcto":""}</span>
+      <span>{sealTravel&&travel.state.target===board.sealId?"En camino":examined===board.sealId?"En examen":seal===board.sealId?"Elegido":"Examinar"}{guideVisible&&m.diagnosticSeals.find(o=>o.sealId===board.sealId)?.isSymmetricValid?" · Guía: correcto":""}</span>
      </button>;
     })}
    </div>
@@ -306,7 +313,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBod
    <div className="seal-choice-summary" role="status">
     <span>{twoSteps?"Sello elegido: ":"Equilibrado: "}<strong data-max-chosen-seal={seal??undefined}>{seal?sealName(seal):"sin elegir"}</strong></span>
     <span>{twoSteps?"Pieza señalada: ":"Pieza: "}<strong data-max-chosen-piece={discordant?.sealId}>{discordant?(twoSteps?sealName(discordant.sealId):sealName(discordant.sealId)+", "+(discordant.x+1)+","+(discordant.y+1)):"sin señalar"}</strong></span>
-    {twoSteps&&discordant&&<details className="seal-coordinates"><summary>Posición</summary>Columna {discordant.x+1}, fila {discordant.y+1}</details>}
+    {twoSteps&&discordant&&<span className="seal-coordinates">Columna {discordant.x+1}, fila {discordant.y+1}</span>}
    </div>
   </div>
   {sealScene&&!examined&&<div className="story-seal seal-detail seal-arrival" data-seal-arrival="">
@@ -323,17 +330,18 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBod
    <Grid m={m} placed={examinedBoard.pieces} guide={[]}>{(x,y,locked,p)=>{
     const selected=discordant?.sealId===examinedBoard.sealId&&discordant.x===x&&discordant.y===y;
     const target=m.requiredDiscordantPiece;
-    const help=guided&&target?.sealId===examinedBoard.sealId&&target.x===x&&target.y===y;
+    const help=guideVisible&&target?.sealId===examinedBoard.sealId&&target.x===x&&target.y===y;
     return p&&(!twoSteps||discovery===2)?<button key={x+":"+y} type="button" className={"story-cell"+(selected?" story-cell--selected":"")+(help?" story-cell--guide":"")}
      aria-label={examinedOption.label+", pieza "+x+","+y} aria-description={description(p)} title={description(p)} aria-pressed={selected} disabled={busy}
      onClick={()=>choosePiece(examinedBoard.sealId,x,y)}><CorePieceArt piece={p}/></button>:
      <span key={x+":"+y} className={"story-cell"+(locked&&!p?" story-cell--locked":"")} aria-label={p||locked?description((p??locked)!):undefined}>{(p||locked)&&<CorePieceArt piece={(p??locked)!}/>}</span>;
    }}</Grid>
    {twoSteps&&discovery===2&&(localNotice||incompatible)&&<p className="seal-choice-warning" role="status">{localNotice||(incompatible?"Has señalado una pieza del mismo sello que elegiste como equilibrado. Elige una pieza de otro sello o cambia tu elección.":"")}</p>}
-   {guided&&examinedOption.isSymmetricValid&&<p className="seal-guide-note">Guía: correcto.</p>}
+   {guideVisible&&examinedOption.isSymmetricValid&&<p className="seal-guide-note">Guía: correcto.</p>}
   </article>}
-   <button type="button" className="button button--ghost seal-compare-toggle" aria-expanded={comparing} aria-controls="seal-comparison" disabled={busy||sealTravel||!examined} onClick={()=>{if(!travel.isMoving())setComparing(v=>!v);}}>{comparing?"Cerrar comparación":"Comparar sellos"}</button>
-  {comparing&&<section id="seal-comparison" className="seal-comparison" aria-labelledby="seal-compare-title" data-seal-comparison="">
+   <button type="button" ref={compareTrigger} className="button button--ghost seal-compare-toggle" aria-expanded={comparing} aria-controls="seal-comparison" disabled={busy||sealTravel||!examined} onClick={()=>{if(!travel.isMoving())setComparing(v=>!v);}}>{comparing?"Cerrar comparación":"Comparar sellos"}</button>
+  {comparing&&<section id="seal-comparison" className="seal-comparison" aria-labelledby="seal-compare-title" data-seal-comparison="" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();closeCompare();}}}>
+   <button type="button" className="button button--ghost" onClick={closeCompare}>Volver al sello</button>
    <h3 id="seal-compare-title">Compara los reflejos</h3>
    <p>Observa los sellos completos con las mismas coordenadas y el eje. Esta vista no cambia tu respuesta; usa el detalle ampliado para señalar piezas.</p>
    <div className="seal-comparison-boards">
@@ -355,7 +363,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBod
   onDragStart={e=>beginDrag({kind:k.id,orientation},e)} onDragEnd={nativeDragEnd}
   onClick={e=>{if(suppressClick.current&&e.detail){suppressClick.current=false;return;}chooseKind(k.id);}}><CorePieceArt piece={{x:0,y:0,kind:k.id,orientationDeg:kind===k.id?orientation:"0"}} angle={kind===k.id?Number(orientation):0}/><span>{k.label}</span></button>)}</div>
  <div className="direct-surface" ref={surface}>
- <Grid m={m} placed={placed} guide={guided?solution:[]} world={world?"repair":"build"} pulse={axisPulse} marker={{art:companionBody,...position,state:busy?"working":result?.kind==="success"?"result":bodyState}}>{(x,y,locked,p,g)=>{
+ <Grid m={m} placed={placed} guide={guideVisible?solution:[]} world={world?"repair":"build"} pulse={axisPulse} marker={{art:companionBody,...position,state:busy?"working":result?.kind==="success"?"result":bodyState}}>{(x,y,locked,p,g)=>{
   const id=x+","+y,payload=p?{kind:p.kind,orientation:p.orientationDeg,source:{x,y}}:undefined;
   if(locked)return <span key={id} className={"story-cell story-cell--locked"+marker(x,y)} aria-label={description(locked)+", fija, "+id}><CorePieceArt piece={locked}/></span>;
   return <button key={id} type="button" data-direct-cell={id} className={"story-cell"+(g?" story-cell--guide":"")+marker(x,y)+(selectedPiece===p&&p?" story-cell--selected":"")}
@@ -374,20 +382,23 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBod
  <div className="direct-actions" role="group" aria-label="Acciones del reto">
   {confirm}<button type="button" className="button button--ghost direct-undo" disabled={busy||!history.length} onClick={undo}>Deshacer pieza</button>
   <div className="direct-utilities">
-   <details className="direct-popover" onToggle={e=>setPadOpen(e.currentTarget.open)}><summary>Control con flechas</summary>{companionControls}</details>
-   <details className="direct-popover"><summary>Ayuda de Max</summary><div className="direct-help">
+   <GameDetails className="direct-popover" label="Control con flechas" closeLabel="Cerrar control con flechas" onToggle={setPadOpen}>{companionControls}</GameDetails>
+   <GameDetails className="direct-popover" label="Ayuda de Max" closeLabel="Cerrar ayuda de Max"><div className="direct-help">
     <p>Toca o arrastra un fragmento. En una pieza, pulsa R para girar o Suprimir para retirar. Con tabulador y Enter puedes seleccionar sin girar.</p>
-    {help}<button type="button" className="button button--ghost" disabled={busy} onClick={()=>{changeBoard(m.preplacedMutablePieces);cancelSelection();setPlacedAt("");}}>Reiniciar piezas</button>
-   </div></details>
+    {help}
+    {guided&&<button type="button" className="button button--ghost" aria-pressed={guideVisible} onClick={()=>setGuideHidden(v=>!v)}>{guideVisible?"Ocultar marcas de la guía":"Ver marcas de la guía"}</button>}
+    {helpError?<p role="alert">{helpError}</p>:helpStatus?<p role="status">{helpStatus}</p>:null}
+    <button type="button" className="button button--ghost" disabled={busy} onClick={e=>{changeBoard(m.preplacedMutablePieces);cancelSelection();setPlacedAt("");const panel=e.currentTarget.closest("details");if(panel)panel.open=false;focusGameControl(panel?.querySelector<HTMLElement>("summary"));}}>Reiniciar piezas</button>
+   </div></GameDetails>
   </div>
   <div className="core-context-tools" role="group" aria-label="Herramientas de la pieza">
    <span className="visually-hidden" data-core-preview={previewPiece.orientationDeg}>{description(previewPiece)}</span>
    <button type="button" className="button button--ghost" aria-label="Girar pieza 90 grados" disabled={busy||moving||selectedPiece?.kind==="CORRUPTED_SHARD"} onClick={()=>rotatePiece()}>↻</button>
    {selectedPiece&&<button type="button" className="button button--ghost" aria-label="Retirar pieza" disabled={busy||moving} onClick={()=>removePiece()}>×</button>}
-   {selectedPiece&&<details className="direct-popover"><summary>Más</summary><div className="direct-help">
-    <button type="button" className="button button--ghost" disabled={busy||moving||selectedPiece.kind==="CORRUPTED_SHARD"} onClick={()=>setMoving(true)}>Mover pieza</button>
+   {selectedPiece&&<GameDetails className="direct-popover" label="Más" closeLabel="Cerrar herramientas"><div className="direct-help">
+    <button type="button" className="button button--ghost" disabled={busy||moving||selectedPiece.kind==="CORRUPTED_SHARD"} onClick={e=>{const panel=e.currentTarget.closest("details");if(panel)panel.open=false;setMoving(true);focusGameControl(e.currentTarget.closest(".story-board")?.querySelector<HTMLElement>("[data-direct-cell][aria-pressed=true]"));}}>Mover pieza</button>
     <button type="button" className="button button--ghost" disabled={busy} onClick={cancelSelection}>Cancelar selección</button>
-   </div></details>}
+   </div></GameDetails>}
   </div>
  </div>
  <span className="visually-hidden" role="status">{moving?"Toca una casilla libre para mover la pieza.":""}</span>

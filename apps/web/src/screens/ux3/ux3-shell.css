@@ -23,3 +23,4 @@ html:has(.ux3-has-nav){scroll-padding-block-end:calc(88px + env(safe-area-inset-
 .play-main.game-shell.play-main--nova{width:calc(100% - 16px);padding-bottom:48px;gap:10px;}
 .play-main.game-shell.play-main--nova.ux3-has-nav{padding-bottom:calc(104px + env(safe-area-inset-bottom));}
 @media(max-width:360px){.play-main.game-shell.play-main--nova{width:calc(100% - 6px);}}
+.story-context-back{min-height:44px;min-width:44px;max-width:100%;justify-self:start;align-self:start;}

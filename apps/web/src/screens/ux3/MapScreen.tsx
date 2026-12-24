@@ -1,3 +1,4 @@
+import {GameDetails} from "../../components/GamePanel.js";
 import React,{useState} from "react";
 import type {SlotId} from "@sylzei/content-schemas";
 import {Icon} from "./icons.js";
@@ -14,7 +15,6 @@ const PIN_LABEL:Record<string,string>={Max:"Llanuras",Nova:"Ciudadela"};
 export function MapScreen({slotId,onOpen,onAdventures,onExplore}:Props){
   const {progress,failed,retry}=useWorldProgress(slotId);
   const [zoom,setZoom]=useState(1);
-  const [panorama,setPanorama]=useState(false);
   const [panoramaFailed,setPanoramaFailed]=useState(false);
   return <div className="ux3 ux3-screen" data-ux3-screen="map" data-world-slot={slotId}>
     <div className="ux3-content stack play-stage--hub">
@@ -65,11 +65,10 @@ export function MapScreen({slotId,onOpen,onAdventures,onExplore}:Props){
         </div>
         <div className="stack">
           <LinkCard icon="book" title="Mis aventuras" detail="Consulta las misiones iniciadas y completadas." gold onClick={onAdventures}/>
-          <button type="button" className="secondary wide" aria-expanded={panorama} onClick={()=>setPanorama(v=>!v)}>
-            {panorama?"Ocultar":"Ver"} ilustración del mundo <Icon name="map"/></button>
-          {panorama&&<div className="v3-panorama">{panoramaFailed
+          <GameDetails className="v3-route-list" label="Ver ilustración del mundo" closeLabel="Cerrar ilustración">
+          <div className="v3-panorama">{panoramaFailed
             ?<p className="muted" role="status">Ilustración no disponible. Elige una región arriba.</p>
-            :<img className="scene-art" src={ENVIRONMENT_ART.nexo} alt="Panorámica maestra del Nexo; imagen de ambientación" onError={()=>setPanoramaFailed(true)}/>}</div>}
+            :<img className="scene-art" src={ENVIRONMENT_ART.nexo} alt="Panorámica maestra del Nexo; imagen de ambientación" onError={()=>setPanoramaFailed(true)}/>}</div></GameDetails>
           <button type="button" className="secondary wide" data-world-explore="" onClick={onExplore}>Explorar con Max o Nova <Icon name="arrow"/></button>
           <p className="muted">Cartografía jugable provisional. Las posiciones no fijan la geografía canónica.</p>
         </div>

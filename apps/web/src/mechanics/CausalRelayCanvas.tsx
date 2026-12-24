@@ -5,6 +5,7 @@ import type {CompanionState} from "./SceneCompanion.js";
 import {type NovaMotion} from "./NovaAnimatedCompanion.js";
 import {evaluateRelayActivation,NOVA_CONTENT_VERSION} from "../content/nova-adventure.js";
 import "./nova-relay.css";
+import {InlineGamePanel,focusGameControl} from "../components/GamePanel.js";
 import {gameCue} from "../utils/gameAudio.js";
 import {NovaRelayScene,matchesRelayScene,planWalk,support,walkPoint,type WalkPlan} from "./NovaN2Scene.js";
 import type {Point} from "./scene-contract/scene-contract.mjs";
@@ -49,6 +50,8 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,muted=
  },[]);
  const inFlight=useRef(false);
  const [scan,setScan]=useState(false);
+ const scanButton=useRef<HTMLButtonElement>(null);
+ function closeScan(){setScan(false);focusGameControl(scanButton.current);}
  const [outcome,setOutcome]=useState<RubricEvaluationResult|null>(null);
  const [blockedId,setBlockedId]=useState<string|null>(null);
  const [motion,setMotion]=useState<NovaMotion>({kind:"idle",id:0});
@@ -173,9 +176,9 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,muted=
   <div className="nova-actions">
    <button type="button" className="button button--ghost" disabled={busy||moving||!selected.length} onClick={()=>void run({kind:"undo"})}>Deshacer</button>
    <button type="button" className="button button--ghost" disabled={busy||moving} onClick={()=>void run({kind:"reset"})}>Reiniciar relé</button>
-   <button type="button" className="button button--ghost" aria-pressed={scan} disabled={busy||moving} onClick={()=>scan?setScan(false):void run({kind:"help"})}>{scan?"Cerrar pista":"Pista de Nova · mostrar conexiones"}</button>
+   <button ref={scanButton} type="button" className="button button--ghost" aria-expanded={scan&&revealed} aria-controls={scan&&revealed?"gx4-nova-scan":undefined} disabled={busy||moving} onClick={()=>scan?closeScan():void run({kind:"help"})}>Pista de Nova · mostrar conexiones</button>
   </div>
-  {scan&&revealed&&<section className="nova-scan" data-tech-scan="true"><p><strong>Tech-Scan:</strong> observa las conexiones entre dispositivos.</p><ul>{params.edges.map(e=><li key={e.fromPrecondition+"-"+e.toStep}>{label(e.fromPrecondition)} antes de {label(e.toStep)}</li>)}</ul></section>}
+  {scan&&revealed&&<InlineGamePanel id="gx4-nova-scan" label="Conexiones de Nova" closeLabel="Cerrar pista de Nova" onClose={closeScan} className="nova-scan" data={{"data-tech-scan":"true"}}><p><strong>Tech-Scan:</strong> observa las conexiones entre dispositivos.</p><ul>{params.edges.map(e=><li key={e.fromPrecondition+"-"+e.toStep}>{label(e.fromPrecondition)} antes de {label(e.toStep)}</li>)}</ul></InlineGamePanel>}
   {powered&&<button type="button" className="button button--primary" disabled={busy||moving} onClick={onAdvance}>{transfer?"Volver a la Ciudadela":"Explorar otra red"}</button>}
  </section>;
 }
