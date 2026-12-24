@@ -1,0 +1,9 @@
+# GX03 · Max, simetría y transformación del Campo
+
+**Candidato** `e4e8cadcdded017171815511ece5cc91d72cb267`, sobre #35 exacta `3332fef7948a1f51810e52588b5ea58d181b6235`. Conserva #30–#35 y la separación de DP-06. Sin fusión, despliegue ni gasto adicional.
+
+El tablero de simetría aparece como una estación en el mismo Campo. El terreno cambia en cinco pasos confirmados: indicio, primer tramo, cruce, reparación del resonador y vegetación final. El retorno usa la posición real de entrada. Las reglas de aprendizaje, motor, figuras, ayudas, contenido, ledger, guardado y Nova no se sustituyeron. Syl/Zei y el avance Comprender/Aplicar/Consolidar leen los estados pedagógicos; Syn está separado y no se implementa P2. No hay porcentaje ni equivalencia energética, nueva capacidad, colores canónicos ni nueva política. El conector del atlas queda preparado con fallback; no se recibió arte canónico de Max.
+
+- [Vídeo del build, 56 s](SYLZEI-GX03-Campo.mp4); [tablet](p1-gx03-tablet-c03.webp), [móvil](p1-gx03-mobile-c03.webp), [descubrimiento](p1-aventura-mesa-ipad.webp), [retorno al Campo restaurado](gx03-campo-restaurado.jpg).
+- [ZIP exacto](SYLZEI-GX03-QA-e4e8cadc.zip), [hashes](SHA256SUMS.txt), [manifiesto](FILES-SHA256.txt), [guía IT GX03](Preview-IT.md), [guía separada de #35](Preview-IT-GX02.md), [guion independiente G5](Guion-QA-G5.md).
+- Autor: 175/175 unitarias (36 + 118 + 21), 88/88 navegador (15+15+15+15+14+14), build/typecheck/no-debug. El build interactivo pasó Campo → N5 → retorno a coordenadas reales → Nova → recarga: 62 peticiones locales, cero externas y cero errores no capturados. Hash/MIME y Host ajeno 403 en loopback aislado. Vite advierte que el bundle principal supera 500 kB minificados. No acredita Tailnet, QA independiente ni prueba física Safari/iPad; Dirección e IT conservan ese paso.
