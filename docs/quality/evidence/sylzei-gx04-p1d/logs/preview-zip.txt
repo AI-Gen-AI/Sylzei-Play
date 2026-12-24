@@ -1,0 +1,6 @@
+200 / text/html bafe61e2fb3468bba86a34d94f6fc4e4f2c50469454605bb9f3115594b0ed3a4
+200 /jugar text/html bafe61e2fb3468bba86a34d94f6fc4e4f2c50469454605bb9f3115594b0ed3a4
+200 /assets/index-B97k9KOP.js text/javascript f25cef1edeb155007413f87ca8f58951f288103213d9a91dd4a19220c93d236c
+200 /assets/index-CUbs5rkS.css text/css 341c59eec4148a4eb9b64a4e9b43987afd870f3a92ef0ce5ffbdfc197f9ad33c
+403 unrelated Host
+PASS ZIP exact, no VPS or Tailnet access tested

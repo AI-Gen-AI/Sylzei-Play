@@ -1,0 +1,43 @@
+CAPTURE p1-nova-reduced
+CAPTURE nova-mobile
+CAPTURE max-practice-choices
+CAPTURE max-practice-evolution
+CAPTURE seals-desktop
+CAPTURE seals-mobile
+CAPTURE seals-comparison
+CAPTURE gx04-p1c-campo-orientation-390x844
+CAPTURE gx04-p1c-campo-orientation-667x375
+CAPTURE gx04-p1c-nova-orientation-390x844
+CAPTURE canvas-1280x800
+CAPTURE canvas-1280x720
+CAPTURE canvas-1024x768
+CAPTURE canvas-768x1024
+CAPTURE canvas-390x844
+CAPTURE canvas-320x844
+CAPTURE repair-1280x720
+CAPTURE nova-1280x800
+CAPTURE nova-1280x720
+CAPTURE nova-1024x768
+CAPTURE nova-768x1024
+CAPTURE nova-390x844
+CAPTURE nova-320x844
+CAPTURE relay-desktop
+CAPTURE relay-mobile
+CAPTURE relay-success
+PASS WBS 3.2.1.04: switching slots retains distinct saved narrative progress and preferences
+PASS WBS 3.2.3.01: a same-slot full restore preserves pending presentation and evidence
+PASS WBS 3.2.4.02: concurrent distinct turns retain both groups and same event is only counted once
+PASS WBS 2.2.1.03: reject an unreachable or cyclic node and foreign variant link
+PASS MAX-UX-C03 checkpoint: A2 is durable practice, replay is idempotent and three slots isolate
+PASS N1-N5: autonomous complete story evolves only on eligible evidence
+PASS Nova checkpoint: slot backup restores actual prefix and irreversible A2 without new evidence
+PASS UX intermediate: preferences saved per slot, not copied between slots
+PASS P1 caminos vivos: confirmed travel, cancellation, companion switch and Nova reduced motion
+PASS G5 Qwen arrival: immediate destination activation must not commit during WALK
+PASS UX Nova mobile: at 390 and 320 CSS px all four actions are visible, large enough and check close to board
+PASS G5 P07/P12/P13 UI: voluntary practice from collection and closure, real cap, reload and slot isolation
+PASS DP05 Max scene: inspect three physical seals, contextual diagnosis, visible controls and recoverable error
+PASS GX04 P1c exploration: mobile orientation, optional signs, valid entry and unchanged save
+PASS P0-02 AC-03: full game board, Max, palette and actions in desktop/iPad viewports; mobile unobscured
+PASS DP05 Nova scene: contextual console, visible action, explicit activation and committed restoration
+STORAGE_BROWSER 16/16

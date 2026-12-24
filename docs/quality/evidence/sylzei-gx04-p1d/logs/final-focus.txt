@@ -1,0 +1,19 @@
+CAPTURE gx04-p1d-fresh-390
+CAPTURE gx04-p1d-fresh-1280
+CAPTURE canvas-1280x800
+CAPTURE canvas-1280x720
+CAPTURE canvas-1024x768
+CAPTURE canvas-768x1024
+CAPTURE canvas-390x844
+CAPTURE canvas-320x844
+CAPTURE repair-1280x720
+CAPTURE nova-1280x800
+CAPTURE nova-1280x720
+CAPTURE nova-1024x768
+CAPTURE nova-768x1024
+CAPTURE nova-390x844
+CAPTURE nova-320x844
+FOCAL_BROWSER_FILTER P0-02 AC-03|GX04 P1d V2
+PASS GX04 P1d V2: a fresh collection and direct adventure show the same qualitative learning, no Syn mechanic
+PASS P0-02 AC-03: full game board, Max, palette and actions in desktop/iPad viewports; mobile unobscured
+STORAGE_BROWSER 2/2
