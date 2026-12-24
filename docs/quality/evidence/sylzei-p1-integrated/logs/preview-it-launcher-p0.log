@@ -1,0 +1,4 @@
+PASS: canonical / and /jugar serve index.html e5084a77cba84f35feadec6c094b01074f1af8b1559f4fb8649dc25c0456b438
+PASS: /assets/index-DLm7ydTQ.js text/javascript 621b1a4856cb3188c99dfe08c2c2b750a0dc3011bd9c0fcaac196e3f00a84b3f
+PASS: /assets/index-DuljRUbI.css text/css 5c3ecf83e4379f289445262fb0bea62de502fe13eda79b8727c446907c721021
+PASS: rejected unrelated Host (403); local only, no remote/Tailscale/G5 claim.
