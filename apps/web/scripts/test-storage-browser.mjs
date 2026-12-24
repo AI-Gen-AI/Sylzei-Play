@@ -78,13 +78,15 @@ try {
       await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.removeAttribute("data-test-motion-pref")'});
     }
     const keyRequest=await call("Runtime.evaluate",{expression:'(() => {const f=document.querySelector("iframe"),e=f?.contentDocument?.querySelector("[data-test-user-key]");if(!e)return null;f.scrollIntoView({block:"center"});e.scrollIntoView({block:"center"});f.contentWindow.focus();e.focus();return {key:e.getAttribute("data-test-user-key"),focused:f.contentDocument.activeElement===e};})()',returnByValue:true});
-    if(["Enter","r","Delete","Escape"].includes(keyRequest.result?.value?.key)){
-      const key=keyRequest.result.value.key;
-      const code=key==="r"?"KeyR":key, virtualKey=key==="Enter"?13:key==="r"?82:key==="Escape"?27:46;
+    if(["Enter","r","Delete","Escape","Shift+F10"].includes(keyRequest.result?.value?.key)){
+      const requestKey=keyRequest.result.value.key;
+      const key=requestKey==="Shift+F10"?"F10":requestKey;
+      const code=key==="r"?"KeyR":key, virtualKey=key==="Enter"?13:key==="r"?82:key==="Escape"?27:key==="F10"?121:46;
+      const modifiers=key==="F10"?8:0;
       if(!keyRequest.result.value.focused)throw Error("Test target has no keyboard focus");
       await call("Page.bringToFront");
-      await call("Input.dispatchKeyEvent",{type:"keyDown",key,code,...(key==="Delete"||key==="Escape"?{}:{text:key==="Enter"?"\r":key}),windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey});
-      await call("Input.dispatchKeyEvent",{type:"keyUp",key,code,windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey});
+      await call("Input.dispatchKeyEvent",{type:"keyDown",key,code,modifiers,...(key==="Delete"||key==="Escape"||key==="F10"?{}:{text:key==="Enter"?"\r":key}),windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey});
+      await call("Input.dispatchKeyEvent",{type:"keyUp",key,code,modifiers,windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey});
       await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.contentDocument?.querySelector("[data-test-user-key]")?.removeAttribute("data-test-user-key")'});
     }
     const gesture=await call("Runtime.evaluate",{expression:`(() => {
@@ -96,12 +98,21 @@ try {
       const f=frame.getBoundingClientRect(),b=button.getBoundingClientRect();
       const mode=button.getAttribute("data-test-user-gesture");
       const tap=mode?.startsWith("touch:")?mode.slice(6).split(",").map(Number):null;
-      return {x:f.left+frame.clientLeft+b.left+b.width*(tap?.[0]??.5),y:f.top+frame.clientTop+b.top+b.height*(tap?.[1]??.5),touch:mode?.startsWith("touch")};
+      const dest=mode?.startsWith("touch-move:")?mode.slice(11):null;
+      const target=dest?frame.contentDocument.querySelector('[data-direct-cell="'+dest+'"],[data-c03-cell="'+dest+'"]'):null;
+      const end=target?.getBoundingClientRect();
+      const left=f.left+frame.clientLeft,top=f.top+frame.clientTop;
+      return {x:left+b.left+b.width*(tap?.[0]??.5),y:top+b.top+b.height*(tap?.[1]??.5),touch:mode?.startsWith("touch"),hold:mode==="touch-hold",...(end&&{endX:left+end.left+end.width/2,endY:top+end.top+end.height/2})};
     })()`,returnByValue:true});
     const point=gesture.result?.value;
     if(point){
       if(point.touch){
         await call("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:point.x,y:point.y}]});
+        if(point.hold)await sleep(540);
+        if(Number.isFinite(point.endX)&&Number.isFinite(point.endY))for(let i=1;i<=7;i++){
+          await call("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:point.x+(point.endX-point.x)*i/7,y:point.y+(point.endY-point.y)*i/7}]});
+          await sleep(18);
+        }
         await call("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
       }else{
         const {x,y}=point;

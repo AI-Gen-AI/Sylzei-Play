@@ -1,3 +1,4 @@
+import {usePieceTools} from "./use-piece-tools.js";
 import React, {useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
 import {GameDetails,focusGameControl} from "../components/GamePanel.js";
 import {sceneFor} from "./scene-contract/scene-contract.mjs";
@@ -157,9 +158,17 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBod
  const [axisPulse,setAxisPulse]=useState(0);
  const [angles,setAngles]=useState<Record<string,number>>({});
  const drag=useRef<{kind:GridPieceKind;orientation:PieceOrientation;source?:{x:number;y:number}}|null>(null);
- const touch=useRef<{id:number;x:number;y:number}|null>(null);
+ const touch=useRef<{id:number;x:number;y:number;held:boolean;timer:number}|null>(null);
  const suppressClick=useRef(false);
- const surface=useRef<HTMLDivElement>(null);
+ const surface=useRef<HTMLDivElement>(null),pieceTools=useRef<HTMLDivElement>(null);
+ const pieceAnchor=selectedPiece&&!moving?`[data-direct-cell="${selectedPiece.x},${selectedPiece.y}"]`:null;
+ const toolsPlacement=usePieceTools(pieceAnchor,surface,pieceTools);
+ const pieceMenuId=React.useId();
+ function cellAt(x:number,y:number){return surface.current?.querySelector<HTMLButtonElement>(`[data-direct-cell="${x},${y}"]`);}
+ useEffect(()=>()=>{if(touch.current)window.clearTimeout(touch.current.timer);},[]);
+ function openTools(x:number,y:number){setSelectedCell({x,y});setPosition({x,y});setBodyState("approach");}
+ function returnCell(x:number,y:number){requestAnimationFrame(()=>focusGameControl(cellAt(x,y)));}
+
  function angleOf(p:GridPiece){const a=angles[p.x+","+p.y];return a!==undefined&&a%360===Number(p.orientationDeg)?a:Number(p.orientationDeg);}
  function changeBoard(next:GridPiece[]){
   const pairs=(draft:GridPiece[])=>{
@@ -170,6 +179,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBod
     return (mirror.x!==p.x||mirror.y!==p.y)&&keys.has(pieceKey(mirror));
    }).map(pieceKey));
   };
+  setLocalNotice("");
   const previous=pairs(placed);
   if([...pairs(next)].some(key=>!previous.has(key)))setAxisPulse(v=>v+1);
   setHistory(h=>[...h,placed]);setPlaced(next);setBodyState("interacting");
@@ -210,36 +220,55 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBod
   const piece=locate(x,y);
   if(e.key.toLowerCase()==="r"&&piece){e.preventDefault();setSelectedCell({x,y});rotatePiece(piece);}
   else if((e.key==="Delete"||e.key==="Backspace")&&piece){e.preventDefault();removePiece(piece);}
+  else if((e.key==="ContextMenu"||(e.shiftKey&&e.key==="F10"))&&piece){e.preventDefault();openTools(x,y);requestAnimationFrame(()=>pieceTools.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus());}
   else if(e.key==="Escape")cancelSelection();
  }
  function beginDrag(payload:NonNullable<typeof drag.current>,e:React.DragEvent){
   if(busy||moving){e.preventDefault();return;}
   drag.current=payload;e.dataTransfer.effectAllowed=payload.source?"move":"copy";e.dataTransfer.setData("text/plain","max-piece");
  }
- function finishDrag(x:number,y:number,removeOutside=false){
+ function finishDrag(x:number,y:number){
   const payload=drag.current;drag.current=null;if(!payload||busy)return;
   const source=payload.source&&locate(payload.source.x,payload.source.y);
-  if(removeOutside){if(source)removePiece(source);return;}
+  if(source?.kind==="CORRUPTED_SHARD"){setLocalNotice("Usa Retirar para sacar el cristal discordante.");return;}
   if(source)movePiece(source,x,y);else if(!payload.source){chooseKind(payload.kind);placePiece(x,y,payload.kind,payload.orientation);}
  }
  function touchStart(e:React.PointerEvent<HTMLElement>,payload:NonNullable<typeof drag.current>){
-  suppressClick.current=false;
-  if(e.pointerType==="mouse"||busy||moving)return;
-  drag.current=payload;touch.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);
+  if(e.pointerType==="mouse"||busy||moving||!e.isPrimary||touch.current)return;
+  suppressClick.current=false;drag.current=payload;
+  const start={id:e.pointerId,x:e.clientX,y:e.clientY,held:false,timer:0};
+  if(payload.source)start.timer=window.setTimeout(()=>{
+   if(touch.current!==start||!payload.source)return;
+   start.held=true;openTools(payload.source.x,payload.source.y);
+  },480);
+  touch.current=start;e.currentTarget.setPointerCapture(e.pointerId);
+ }
+ function touchMove(e:React.PointerEvent<HTMLElement>){
+  const start=touch.current;if(!start||start.id!==e.pointerId)return;
+  if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>=8){
+   window.clearTimeout(start.timer);if(!start.held&&drag.current?.source)setSelectedCell(null);
+  }
  }
  function touchEnd(e:React.PointerEvent<HTMLElement>){
   const start=touch.current;if(!start||start.id!==e.pointerId)return;
-  touch.current=null;if(Math.hypot(e.clientX-start.x,e.clientY-start.y)<8){drag.current=null;return;}
+  window.clearTimeout(start.timer);touch.current=null;
+  const payload=drag.current,travelled=Math.hypot(e.clientX-start.x,e.clientY-start.y)>=8;
+  if(start.held||!travelled){
+   drag.current=null;
+   if(payload?.source){suppressClick.current=true;openTools(payload.source.x,payload.source.y);}
+   return;
+  }
   suppressClick.current=true;
-  const hit=document.elementFromPoint(e.clientX,e.clientY),cell=hit?.closest<HTMLElement>("[data-direct-cell]");
-  if(cell&&surface.current?.contains(cell)){const [x,y]=cell.dataset.directCell!.split(",").map(Number);finishDrag(x!,y!);}
-  else if(!hit?.closest(".story-grid-wrap"))finishDrag(-1,-1,true);else drag.current=null;
+  const hit=e.currentTarget.ownerDocument.elementFromPoint(e.clientX,e.clientY),cell=hit?.closest<HTMLElement>("[data-direct-cell]");
+  if(payload?.source&&locate(payload.source.x,payload.source.y)?.kind==="CORRUPTED_SHARD"){drag.current=null;setLocalNotice("Usa Retirar para sacar el cristal discordante.");return;}
+  if(cell&&surface.current?.contains(cell)&&!cell.hasAttribute("aria-pressed")){const [x,y]=cell.dataset.directCell!.split(",").map(Number);finishDrag(x!,y!);}
+  else {drag.current=null;setLocalNotice("La pieza no se ha movido. Arrástrala a una casilla libre.");}
  }
- function cancelTouch(){touch.current=null;drag.current=null;}
- function nativeDragEnd(e:React.DragEvent){
-  if(e.dataTransfer.dropEffect==="none"&&(e.clientX!==0||e.clientY!==0)&&!document.elementFromPoint(e.clientX,e.clientY)?.closest(".story-grid-wrap"))finishDrag(-1,-1,true);
-  else drag.current=null;
+ function cancelTouch(e:React.PointerEvent<HTMLElement>){
+  if(touch.current?.id!==e.pointerId)return;
+  window.clearTimeout(touch.current.timer);touch.current=null;drag.current=null;
  }
+ function nativeDragEnd(){drag.current=null;}
  const marker=(x:number,y:number)=>padOpen&&position.x===x&&position.y===y?" story-cell--max":"";
  const failedPiece=result?.kind==="error"?placed.find(p=>!solution.some(s=>pieceKey(s)===pieceKey(p))):undefined;
  const companionControls=(<div className="story-companion-control" data-max-position={position.x+","+position.y}>
@@ -356,10 +385,10 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBod
    </div>
   </section>}
  </section>:<>
- <div className="direct-brief"><strong>{world?"Restaura el núcleo":"Completa el reflejo"}</strong><p>{world?"Retira el cristal discordante y reconstruye las parejas al otro lado del eje.":"Completa las parejas a la misma distancia del eje. Toca una pieza para girarla."}</p></div>
+ <div className="direct-brief"><strong>{world?"Restaura el núcleo":"Completa el reflejo"}</strong><p>{world?"Retira el cristal discordante y reconstruye las parejas al otro lado del eje.":"Completa las parejas a la misma distancia del eje."} <span className="gx4-instruction-touch">Toca para elegir o arrastra para mover.</span><span className="gx4-instruction-desktop">Arrastra para mover.</span></p></div>
  <div className="direct-palette" role="group" aria-label="Tipo de pieza">{kinds.filter(k=>k.id!=="CORRUPTED_SHARD").map(k=><button type="button" key={k.id}
   aria-label={"Pieza "+k.label} aria-pressed={kind===k.id&&!selectedPiece} disabled={busy} draggable={!busy}
-  onPointerDown={e=>touchStart(e,{kind:k.id,orientation})} onPointerUp={touchEnd} onPointerCancel={cancelTouch}
+  onPointerDown={e=>touchStart(e,{kind:k.id,orientation})} onPointerMove={touchMove} onPointerUp={touchEnd} onPointerCancel={cancelTouch} onLostPointerCapture={cancelTouch}
   onDragStart={e=>beginDrag({kind:k.id,orientation},e)} onDragEnd={nativeDragEnd}
   onClick={e=>{if(suppressClick.current&&e.detail){suppressClick.current=false;return;}chooseKind(k.id);}}><CorePieceArt piece={{x:0,y:0,kind:k.id,orientationDeg:kind===k.id?orientation:"0"}} angle={kind===k.id?Number(orientation):0}/><span>{k.label}</span></button>)}</div>
  <div className="direct-surface" ref={surface}>
@@ -368,40 +397,41 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBod
   if(locked)return <span key={id} className={"story-cell story-cell--locked"+marker(x,y)} aria-label={description(locked)+", fija, "+id}><CorePieceArt piece={locked}/></span>;
   return <button key={id} type="button" data-direct-cell={id} className={"story-cell"+(g?" story-cell--guide":"")+marker(x,y)+(selectedPiece===p&&p?" story-cell--selected":"")}
    data-piece-error={failedPiece===p&&p?result?.serial:undefined}
-   aria-label={(world?"Casilla ":"Colocar o retirar pieza ")+id} aria-description={p?description(p):"Casilla libre"} aria-pressed={p?selectedPiece===p:undefined}
+   aria-controls={p&&selectedPiece===p&&!moving?pieceMenuId:undefined} aria-label={(world?"Casilla ":"Colocar o retirar pieza ")+id} aria-description={p?description(p):"Casilla libre"} aria-pressed={p?selectedPiece===p:undefined}
    disabled={busy||(moving&&!!p)} draggable={!!p&&!busy&&!moving}
-   onPointerDown={e=>{suppressClick.current=false;if(payload)touchStart(e,payload);}} onPointerUp={touchEnd} onPointerCancel={cancelTouch}
+   onPointerDown={e=>{suppressClick.current=false;if(payload)touchStart(e,payload);}} onPointerMove={touchMove} onPointerUp={touchEnd} onPointerCancel={cancelTouch} onLostPointerCapture={cancelTouch}
    onDragStart={e=>{if(payload)beginDrag(payload,e);else e.preventDefault();}} onDragEnd={nativeDragEnd}
    onDragOver={e=>{if(drag.current&&!p&&!busy){e.preventDefault();e.dataTransfer.dropEffect=drag.current.source?"move":"copy";}}}
    onDrop={e=>{if(drag.current&&!p&&!busy){e.preventDefault();finishDrag(x,y);}}}
-   onContextMenu={e=>{if(p&&!busy){e.preventDefault();removePiece(p);}}} onKeyDown={e=>selectKey(e,x,y)}
+   onContextMenu={e=>{if(p&&!busy){e.preventDefault();openTools(x,y);}}} onKeyDown={e=>selectKey(e,x,y)}
    onClick={e=>{if(suppressClick.current&&e.detail){suppressClick.current=false;return;}clickCell(x,y,e.detail===0);}}>
    {p?<span className="direct-piece" data-piece-placed={placedAt===id||undefined}><CorePieceArt piece={p} angle={angleOf(p)}/></span>:g?<span className="story-guide-ghost"><CorePieceArt piece={g}/></span>:null}</button>;
  }}</Grid>
+ {selectedPiece&&!moving&&<div ref={pieceTools} id={pieceMenuId} className="core-context-tools gx4-piece-tools" role="group" aria-label="Herramientas de la pieza" data-shown={toolsPlacement.shown} data-docked={toolsPlacement.docked}
+  style={toolsPlacement.style} onKeyDown={e=>{if(e.key==="Escape"){e.stopPropagation();cancelSelection();returnCell(selectedPiece.x,selectedPiece.y);}}}>
+   <button type="button" className="button button--ghost" aria-label="Girar pieza 90 grados" disabled={busy||selectedPiece.kind==="CORRUPTED_SHARD"} onClick={()=>rotatePiece()}><span aria-hidden="true">↻</span>Girar</button>
+   <button type="button" className="button button--ghost" aria-label="Mover pieza" disabled={busy||selectedPiece.kind==="CORRUPTED_SHARD"} onClick={()=>{setMoving(true);const free=surface.current?.querySelector<HTMLButtonElement>('[data-direct-cell]:not([aria-pressed]):not(:disabled)');if(free&&document.activeElement?.closest('.gx4-piece-tools'))requestAnimationFrame(()=>focusGameControl(free));}}><span aria-hidden="true">↔</span>Mover</button>
+   <button type="button" className="button button--ghost" aria-label="Retirar pieza" disabled={busy} onClick={()=>{removePiece();returnCell(selectedPiece.x,selectedPiece.y);}}><span aria-hidden="true">×</span>Retirar</button>
+   <button type="button" className="button button--ghost" aria-label="Deshacer desde la pieza" disabled={busy||!history.length} onClick={()=>{undo();returnCell(selectedPiece.x,selectedPiece.y);}}><span aria-hidden="true">↶</span>Deshacer</button>
+   <button type="button" className="button button--ghost" aria-label="Cancelar selección" onClick={()=>{cancelSelection();returnCell(selectedPiece.x,selectedPiece.y);}}><span aria-hidden="true">×</span>Cerrar</button>
+ </div>}
  </div>
  <div className="direct-actions" role="group" aria-label="Acciones del reto">
   {confirm}<button type="button" className="button button--ghost direct-undo" disabled={busy||!history.length} onClick={undo}>Deshacer pieza</button>
   <div className="direct-utilities">
    <GameDetails className="direct-popover" label="Control con flechas" closeLabel="Cerrar control con flechas" onToggle={setPadOpen}>{companionControls}</GameDetails>
    <GameDetails className="direct-popover" label="Ayuda de Max" closeLabel="Cerrar ayuda de Max"><div className="direct-help">
-    <p>Toca o arrastra un fragmento. En una pieza, pulsa R para girar o Suprimir para retirar. Con tabulador y Enter puedes seleccionar sin girar.</p>
+    <p>Toca una pieza para ver sus acciones. También puedes arrastrarla. Con ratón, un clic gira la pieza. Con teclado, usa Enter para seleccionar, Mayús+F10 para acciones, R para girar o Suprimir para retirar.</p>
     {help}
     {guided&&<button type="button" className="button button--ghost" aria-pressed={guideVisible} onClick={()=>setGuideHidden(v=>!v)}>{guideVisible?"Ocultar marcas de la guía":"Ver marcas de la guía"}</button>}
     {helpError?<p role="alert">{helpError}</p>:helpStatus?<p role="status">{helpStatus}</p>:null}
     <button type="button" className="button button--ghost" disabled={busy} onClick={e=>{changeBoard(m.preplacedMutablePieces);cancelSelection();setPlacedAt("");const panel=e.currentTarget.closest("details");if(panel)panel.open=false;focusGameControl(panel?.querySelector<HTMLElement>("summary"));}}>Reiniciar piezas</button>
    </div></GameDetails>
   </div>
-  <div className="core-context-tools" role="group" aria-label="Herramientas de la pieza">
-   <span className="visually-hidden" data-core-preview={previewPiece.orientationDeg}>{description(previewPiece)}</span>
-   <button type="button" className="button button--ghost" aria-label="Girar pieza 90 grados" disabled={busy||moving||selectedPiece?.kind==="CORRUPTED_SHARD"} onClick={()=>rotatePiece()}>↻</button>
-   {selectedPiece&&<button type="button" className="button button--ghost" aria-label="Retirar pieza" disabled={busy||moving} onClick={()=>removePiece()}>×</button>}
-   {selectedPiece&&<GameDetails className="direct-popover" label="Más" closeLabel="Cerrar herramientas"><div className="direct-help">
-    <button type="button" className="button button--ghost" disabled={busy||moving||selectedPiece.kind==="CORRUPTED_SHARD"} onClick={e=>{const panel=e.currentTarget.closest("details");if(panel)panel.open=false;setMoving(true);focusGameControl(e.currentTarget.closest(".story-board")?.querySelector<HTMLElement>("[data-direct-cell][aria-pressed=true]"));}}>Mover pieza</button>
-    <button type="button" className="button button--ghost" disabled={busy} onClick={cancelSelection}>Cancelar selección</button>
-   </div></GameDetails>}
-  </div>
+  {!selectedPiece&&<button type="button" className="button button--ghost" aria-label="Girar pieza 90 grados" disabled={busy} onClick={()=>rotatePiece()}>↻</button>}
+  <span className="visually-hidden" data-core-preview={previewPiece.orientationDeg}>{description(previewPiece)}</span>
  </div>
- <span className="visually-hidden" role="status">{moving?"Toca una casilla libre para mover la pieza.":""}</span>
+ {(moving||localNotice)&&<div className="gx4-piece-status"><span role="status">{moving?"Toca una casilla libre para mover la pieza.":localNotice}</span>{moving&&<button type="button" className="button button--ghost" onClick={()=>{cancelSelection();if(selectedPiece)returnCell(selectedPiece.x,selectedPiece.y);}}>Cancelar movimiento</button>}</div>}
  </>}
  <span className="visually-hidden" data-max-draft={dirty}>El progreso se guarda al comprobar el reto. Las piezas sin comprobar son temporales.</span>
  </div>;

@@ -1,3 +1,4 @@
+import {maxCorrection,maxConceptHint} from "../mechanics/max-feedback.js";
 import React,{useEffect,useRef,useState} from "react";
 import type {MaxC03Step,SaveSlot} from "@sylzei/content-schemas";
 import {c03Steps,type C03Answer} from "../content/max-c03.js";
@@ -32,9 +33,9 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
  const [sealTravel,setSealTravel]=useState(false);
  const [guided,setGuided]=useState(false);
  const [successCount,setSuccessCount]=useState(0);
- const [feel,setFeel]=useState<{kind:"success"|"error";serial:number;variant?:string}>();
+ const [feel,setFeel]=useState<{kind:"success"|"error";serial:number;variant?:string;codes?:readonly string[]}>();
  const feelSerial=useRef(0);
- const reactTo=(kind:"success"|"error",variant?:string)=>{setFeel({kind,variant,serial:++feelSerial.current});gameCue(kind,save.audioMuted);};
+ const reactTo=(kind:"success"|"error",variant?:string,codes?:readonly string[])=>{setFeel({kind,variant,codes,serial:++feelSerial.current});gameCue(kind,save.audioMuted);};
  const [revision,setRevision]=useState(0);
  const session=useRef<string>(crypto.randomUUID());
  const running=useRef(false);
@@ -126,7 +127,7 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
   void perform(async()=>{
    await recordPracticeAssistance(c,{...practiceContext(),variantId:practiceVariant.id,level});
    if(level==="A2"){setGuided(true);setHelpStatus("La guía se ha guardado. Puedes continuar practicando.");}
-   else setHelpStatus(practiceVariant.mechanic.conceptualHintText);
+   else setHelpStatus(maxConceptHint(practiceVariant.mechanic.conceptualHintText,feel?.variant===practiceVariant.id?feel?.codes??[]:[]));
   });
  }
  function practiceSubmit(playerResponse:PlayerMechanicResponse){
@@ -136,12 +137,12 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
    applyPractice(out.practice);
    if(out.result.kind!=="COMMITTED")return;
    const rubric=out.result.resolution.rubricOutcome;
-   reactTo(rubric.outcomeBand==="SATISFIED"?"success":"error",practiceVariant.id);
+   reactTo(rubric.outcomeBand==="SATISFIED"?"success":"error",practiceVariant.id,rubric.diagnosticCodes);
    if(rubric.outcomeBand==="SATISFIED"){
     setSuccessCount(n=>n+1);setPracticeId(null);setGuided(false);
     setFeedback(out.result.resolution.evidenceRecord.evidenceRole==="PRACTICE"||out.result.resolution.evidenceRecord.evidenceRole==="RETENTION_CHECK"?"Reto resuelto. Has practicado sin repetir el mérito anterior.":"Reto resuelto. Tu aprendizaje se ha guardado.");
    }else if(rubric.autoTriggeredRevealA2){setGuided(true);setFeedback("Max te acompaña con una guía. Puedes probar de nuevo.");}
-   else setFeedback("Revisa las parejas de piezas y sus direcciones. Puedes volver a intentarlo.");
+   else setFeedback(maxCorrection(rubric.diagnosticCodes)??"Revisa las parejas de piezas y sus direcciones. Puedes volver a intentarlo.");
   });
  }
  function acknowledgePractice(){
@@ -155,7 +156,7 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
   setHelpStatus("");setHelpRequest(v.id);
   await perform(async()=>{
    await recordStoryAssistance(c,{slotId:save.slotId,variantId:v.id,sessionId:session.current,level});
-   const message=level==="A2"?"Max te muestra cómo restaurar el equilibrio. Practica con calma; podrás seguir la historia.":v.mechanic.conceptualHintText;
+   const message=level==="A2"?"Max te muestra cómo restaurar el equilibrio. Practica con calma; podrás seguir la historia.":maxConceptHint(v.mechanic.conceptualHintText,feel?.variant===v.id?feel?.codes??[]:[]);
    if(level==="A2")setGuided(true);
    if(v.mechanic.mechanicType==="R1_AXIAL_SYMMETRY"&&v.mechanic.subMode==="DIAGNOSTIC_MULTI_SEAL")setFeedback(message);
    else setHelpStatus(message);
@@ -171,10 +172,10 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
    if(changed)setGuided(false);
    if(result.result.kind==="COMMITTED"){
     const rubric=result.result.resolution.rubricOutcome;
-    reactTo(rubric.outcomeBand==="SATISFIED"?"success":"error",v.id);
+    reactTo(rubric.outcomeBand==="SATISFIED"?"success":"error",v.id,rubric.diagnosticCodes);
    if(rubric.outcomeBand==="SATISFIED"){setSuccessCount(n=>n+1);setFeedback(step==="N2"?"¡Los dos descubrimientos están guardados! Max ya sabe qué falla. Ahora construye las parejas que faltan.":"¡Equilibrio restaurado! Max ha activado otra parte de la pasarela.");}
     else if(rubric.autoTriggeredRevealA2){setGuided(true);setFeedback("Max te acompaña con una guía. Puedes probar de nuevo.");}
-    else setFeedback(rubric.diagnosticCodes.includes("DISCORDANT_PIECE_NOT_IDENTIFIED")?"Has encontrado el sello equilibrado. Señala también la pieza desplazada.":"Observa las parejas de piezas y sus direcciones. Puedes intentarlo otra vez.");
+    else setFeedback(maxCorrection(rubric.diagnosticCodes)??"Observa las parejas de piezas y sus direcciones. Puedes intentarlo otra vez.");
    }
   });
  }
