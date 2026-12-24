@@ -26,7 +26,7 @@ export function MaxJourneyVista({node,entry}:{node:string;entry:CampoEntry|null}
   </svg>
   <div><p className="p1-vista__area">Campo de los Ensayos</p><h2 id={uid}>{at.title}</h2>
    <p>{node==='N1'&&entry?.reflectionAligned?'El reflejo de la mesa encendió la veta hasta este lugar. Al cruzar, Max ve que faltan parejas en la pasarela.':at.cue}</p>
-   <span className="gx3-station-identity">{node==="N1"||node==="N2"?"Syl · Comprender el reflejo":node==="N3"||node==="N4"?"Zei · Aplicar lo aprendido":"Campo · Restauración"}</span>
+   <span className="gx3-station-identity" data-gx4-journey-identity={node==="N1"||node==="N2"?"syl":node==="N3"||node==="N4"?"zei":"story"}>{node==="N1"||node==="N2"?"Syl · Comprender el reflejo":node==="N3"||node==="N4"?"Zei · Aplicar lo aprendido":"Campo · Restauración"}</span>
   </div>
  </aside>;
 }

@@ -1081,6 +1081,11 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   }
   await openCollection(doc);
   assertCollection(doc(),guided?1:2,true);
+  const projection=doc().querySelector('[data-gx4-learning-v2="true"]')!;
+  const count=projection.querySelectorAll('li[data-accredited="true"]').length;
+  if(guided?count!==0:count!==3)throw Error("V2 displayed a false accreditation or lost a confirmed one");
+  if(!projection.querySelector('[data-learning-dimension="syn"]')?.textContent?.includes("No interviene en la evolución")||!projection.querySelector('[data-learning-next="'+(guided?'understand':'secured')+'"]'))throw Error("V2 conflates next objective, stored form or Syn");
+  if(!guided)await captureScene(doc(),'[data-gx4-learning-v2="true"]','gx04-p1d-confirmed');
   await openExploration(doc);
   const explorer=doc().querySelector('[data-exploration-companion="Max"]');
   const expectedArt=guided?"/assets/companions/max-explorer.png":"/assets/companions/max-apprentice.png";
@@ -1726,6 +1731,43 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().querySelector('[data-nova-node="N1"]'),"Relay story entrance missing");
   await trustedTouch(button(doc(),/^Volver a la Ciudadela$/)!);
   await waitFor(()=>nova()?.querySelector('[data-exploration-origin="2,0"]')&&button(doc(),/^Abrir relé de Nova$/),"Returned to the wrong site or lost interaction context");
+ }));
+ await test("GX04 P1d V2: a fresh collection and direct adventure show the same qualitative learning, no Syn mechanic",()=>withPlay(async(frame,doc)=>{
+  await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
+  click(doc(),/Nueva travesía.*Espiral/i);
+  await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"World unavailable");
+  const snapshot=async()=>JSON.stringify([await db.evidenceRecords.toArray(),await db.characterProgress.toArray(),await db.competencyProgress.toArray(),await db.variantLedger.toArray(),await db.pendingPresentations.toArray()]);
+  const read=()=>doc().querySelector<HTMLDetailsElement>('[data-gx4-learning-v2="true"]')!;
+  const check=(allow?:number)=>{
+   const p=read(),seq=p.querySelector(".gx3-milestones")!,syn=p.querySelector('[data-learning-dimension="syn"]')!;
+   if(!syn?.textContent?.includes("No interviene en la evolución")||seq.contains(syn)||syn.querySelector("button,meter,progress,[role=progressbar],[data-accredited]")||p.querySelectorAll(".gx4-learning-pair [data-learning-dimension]").length!==2)throw Error("Syn not separate or appears to grant progress");
+   if(!p.querySelector('[data-learning-next]')||p.querySelectorAll('li[data-accredited]').length!==3||p.querySelectorAll('li[data-accredited="true"]').length!==(allow??0))throw Error("Qualitative milestones do not reflect the saved record");
+  };
+  await openCollection(doc);assertCollection(doc(),1,false);
+  const baseline=await snapshot();check();
+  if(!read().querySelector('[data-learning-next="understand"]'))throw Error("Fresh player lacks a next objective");
+  for(const [w,h] of [[320,568],[390,844],[768,1024],[1280,800]]){
+   frame.width=String(w);frame.height=String(h);await delay(130);
+   const panel=read(),r=panel.getBoundingClientRect();
+   if(r.left<0||r.right>doc().documentElement.clientWidth+1||panel.scrollWidth>panel.clientWidth+1)throw Error("Learning panel overflows at "+w);
+   const close=button(doc(),/^Cerrar aprendizaje$/)!;
+   if(close.getBoundingClientRect().height<43.5)throw Error("Learning close below touch target size");
+   if(w===390||w===1280)await captureScene(doc(),'[data-gx4-learning-v2="true"]','gx04-p1d-fresh-'+w);
+  }
+  const summary=read().querySelector("summary")!;
+  await trustedKey(button(doc(),/^Cerrar aprendizaje$/)!,"Escape");
+  await waitFor(()=>!read().open&&doc().activeElement===summary,"Learning panel closed without restoring focus");
+  await trustedKey(summary,"Enter");await waitFor(()=>read().open,"Learning did not reopen from keyboard");
+  if(await snapshot()!==baseline)throw Error("Opening the collection granted credit");
+  await openWorldAdventure(doc,"max");await waitNode(doc,"N1");
+  click(doc(),/Activar Visión de Patrones/);await waitNode(doc,"N2");
+  const v=await waitFor(()=>read(),"Direct adventure missing the existing learning view");
+  if(v.open||doc().querySelectorAll('[data-gx4-learning-v2="true"]').length!==1)throw Error("Learning blocks play or is duplicated");
+  const beforePanel=await snapshot();
+  await trustedKey(v.querySelector("summary")!,"Enter");await waitFor(()=>v.open,"Direct learning view did not open");check();
+  if(await snapshot()!==beforePanel)throw Error("The direct learning view changed progress");
+  await trustedKey(button(doc(),/^Cerrar aprendizaje$/)!,"Escape");
+  await waitFor(()=>!v.open&&doc().activeElement===v.querySelector("summary"),"Direct view traps focus");
  }));
  await test("P0-02 AC-01: direct piece placement, native click rotation and R, drag, removal and Undo",()=>withPlay(async(frame,doc)=>{
   await prepareCanvas(doc);

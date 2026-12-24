@@ -141,6 +141,30 @@ try {
   }
   await click(byText("Nueva travesía"),"Fresh local slot");
   await until("!!"+bySel("[data-world-slot]"),"World");
+  const learning='[data-gx4-learning-v2="true"]';
+  const snapshotLearning=async(name)=>{
+    if(!recordingDir)return;
+    const data=await call("Page.captureScreenshot",{format:"jpeg",quality:95});
+    await writeFile(join(recordingDir,name+'.jpg'),Buffer.from(data.data,"base64"));
+  };
+  const verifyLearning=(certified,next)=>`(()=>{const p=${bySel(learning+'[open]')};if(!p)return false;const syn=p.querySelector('[data-learning-dimension="syn"]');return p.querySelectorAll('li[data-accredited="true"]').length===${certified}&&!!p.querySelector('[data-learning-next="${next}"]')&&p.querySelectorAll('.gx4-learning-pair [data-learning-dimension]').length===2&&syn?.textContent.includes('No interviene en la evolución')&&!syn.querySelector('button,meter,progress,[role=progressbar]');})()`;
+  if(recordingDir){
+    await call("Page.startScreencast",{format:"jpeg",quality:87,maxWidth:1200,maxHeight:1040,everyNthFrame:1});
+  }
+  await click(bySel('[data-nav="games"]'),"P1d view Retos before starting",200);
+  await until("!!"+bySel('[data-ux3-screen="retos"]'),"Retos opens without entering a challenge");
+  await click(bySel('[data-nav="collection"]'),"P1d initial collection",240);
+  await until(verifyLearning(0,'understand'),"Fresh collection: zero credit, same three dimensions, separate Syn");
+  await evaluate(bySel(learning)+".scrollIntoView({block:'center'});true");
+  await sleep(recordingDir?1400:150);
+  await snapshotLearning('gx04-p1d-collection-initial-desktop');
+  await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
+  await evaluate(bySel(learning)+".scrollIntoView({block:'start'});true");
+  await sleep(recordingDir?1400:150);
+  await snapshotLearning('gx04-p1d-collection-initial-mobile');
+  await touch(byText("Cerrar aprendizaje"),"P1d close the initial learning panel by touch");
+  await until("!"+bySel(learning+'[open]')+"&&document.activeElement==="+bySel(learning+' summary'),"Touch closed and restored focus");
+  await call("Emulation.setDeviceMetricsOverride",{width:recordingDir?1200:1280,height:recordingDir?1040:720,deviceScaleFactor:1,mobile:false});
   if(!await evaluate("!!"+bySel('[data-ux3-screen="map"]')))await click(bySel('[data-nav="map"]'),"Open map");
   await click(bySel('[data-world-explore]'),"Open Max exploration on the production build");
   const maxScene='[aria-label="Campo de los Ensayos"][data-exploration-position]';
@@ -148,7 +172,6 @@ try {
   await until("!!"+obj("Sendero")+"&&!"+byText("Entrar en aventura de Max"),"New Max sees the goal without an early portal");
   if(recordingDir){
     await evaluate(bySel(maxScene)+".scrollIntoView({block:'center'});true");
-    await call("Page.startScreencast",{format:"jpeg",quality:87,maxWidth:1200,maxHeight:1040,everyNthFrame:1});
     await sleep(950);
   }
   async function closeCheck(marker,closeText,opener,touch=false){
@@ -207,6 +230,12 @@ try {
   await until("!!"+bySel('[data-gx3-campo][data-story-node="N1"] [data-gx3-station="N1"]'),"Max N1 continues from the world");
   await click(byText("Activar Visión de Patrones"),"Max N2");
   await until("!!"+bySel('[data-max-c03-step="A"]'),"Recognition board");
+  await click(bySel(learning+' summary'),"P1d read the learning panel inside Campo before evidence",220);
+  await until(verifyLearning(0,'understand'),"Local light and reflection have not granted credit");
+  await evaluate(bySel(learning)+".scrollIntoView({block:'center'});true");
+  await sleep(recordingDir?1250:100);
+  await snapshotLearning('gx04-p1d-campo-initial-desktop');
+  await click(byText("Cerrar aprendizaje"),"P1d close learning and continue the same challenge",180);
   await click(bySel('[data-c03-choice="2"]'),"Incorrect asymmetric figure");
   await until("document.body.textContent.includes('Aún no coincide')","Recoverable recognition error");
   await click(bySel('[data-c03-choice="1"]'),"Confirm independent A");
@@ -289,7 +318,13 @@ try {
   await until("!!"+bySel('[data-story-completed="true"] [data-campo-restoration="restored"]'),"Max adventure persisted as complete");
   await click(bySel('[data-gx3-learning] summary'),"Read qualitative Syl, Zei and separate Syn");
   await until("document.querySelector('[data-gx3-learning][open]')?.textContent.includes('No interviene en la evolución')","Syn is independent from the evolution conditions");
-  await sleep(1300);
+  // The new-slot C03 steps are practice, not the legacy comprehension evidence.
+  await until(verifyLearning(1,'apply'),"C03 route restores the scene without accrediting application or evolution");
+  await until(bySel(learning+' summary')+"?.textContent.includes('I. Explorador')","New-slot Max stays in its saved Explorer form");
+  await evaluate(bySel(learning)+".scrollIntoView({block:'center'});true");
+  await sleep(recordingDir?2200:250);
+  await snapshotLearning('gx04-p1d-campo-after-c03-desktop');
+  await click(byText("Cerrar aprendizaje"),"P1d close the confirmed learning panel",170);
   await click(byText("Volver al Campo"),"Return to the same spot in Campo after N5");
   await until("!!"+bySel('[data-exploration-position='+JSON.stringify(returnPosition)+']')+"&&!!"+bySel('[data-campo-restoration="restored"]'),"Confirmed terrain restored at the entry coordinates");
   await until("!!"+bySel('[data-campo-status="restored"]'),"Saved restoration is visible from exploration");
@@ -384,7 +419,7 @@ try {
   await Promise.all(intercepts);
   const local=requests.filter(r=>r.origin==="local");
   if(!local.some(r=>r.path.includes("/assets/")&&r.path.endsWith(".js"))||!local.some(r=>r.path==="/content/max-adventure.alpha.json"))throw Error("Expected production bundle and Max content not observed");
-  const report={scenario:"fresh slot, preserved GX03 Campo, GX04 P1c field orientation and Nova world-to-story return, GX04 Max board help and P1a native touch hold/rotate/drag/undo, help/settings trusted touch in Nova landscape, five restoration beats, contextual return, Nova N2 native touch, faults, confirmed signal, undo/reset, A2 close, N3 transfer and reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
+  const report={scenario:"P1d three qualitative milestones and independent Syn, touch close and focus, fresh Inicio to Retos and Mis Sylzei, preserved GX03 Campo, GX04 P1c field orientation and Nova world-to-story return, GX04 Max board help and P1a native touch hold/rotate/drag/undo, help/settings trusted touch in Nova landscape, five restoration beats, contextual return, Nova N2 native touch, faults, confirmed signal, undo/reset, A2 close, N3 transfer and reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
   console.log("NETWORK "+JSON.stringify(report));
   if(violations.length||errors.length)throw Error("Production network or runtime gate failed");
   console.log("PRODUCTION_NETWORK PASS");
