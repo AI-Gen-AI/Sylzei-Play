@@ -1,0 +1,16 @@
+CAPTURE nova-reduced
+PASS WBS 3.2.3.01: backup includes only selected slot ledger and restores
+PASS G5 backup atomic snapshot across concurrent evolution
+PASS WBS 3.2.2.03: automatic rescue persists the A2 ledger before returning
+PASS WBS 2.2.1.03: reject false role/family and undersized pool
+PASS N2 restored guide: one practice event after re-entry and idempotent retry
+PASS N1-N5: A2 guided complete story unlocks region without mastery or evolution
+PASS Nova checkpoint: transfer reveal is saved before any dependency disclosure; reset cannot erase A2
+PASS UX intermediate: permission denial warns but does not prevent saving
+PASS P1 AC-01: keyboard and tablet touch, swept collision, focus and suspension
+PASS DP03 Nova: actual reduced-motion preference preserves static fallback and saved flow
+PASS DP01 Nova journey: failed activation write stays dark; A2 survives reset and reentry
+PASS UX sound: optional challenge bed plays only on request, successful turn cues once, and exit stops audio
+PASS MAX-UX-C03 primary scene: independent responses, drag and keyboard, reload and replay across both entries
+PASS DP05 Nova arrival gate: no premature activation, retarget, cancel and reentry
+STORAGE_BROWSER 14/14

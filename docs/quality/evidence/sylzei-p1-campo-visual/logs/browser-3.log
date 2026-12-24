@@ -1,0 +1,16 @@
+PASS WBS 3.2.1.03: storage persistence outcomes never prevent saving
+PASS WBS 3.2.3.02: invalid destination cannot create a fourth slot
+PASS WBS 3.2.2.02: repeated event remains idempotent and cannot cross slots
+PASS WBS 2.2.1.03: load the actual five-node graph with five independent authored variants per challenge
+PASS WBS 2.2.1.02/.04: internal policy validation and catalog identity
+PASS N1: exposure saves N2 and reopens without mastery or evidence
+PASS Nova checkpoint: stale concurrent actions cannot overwrite valid prefix
+PASS UX intermediate: create slot, return to selector, reload and reopen
+PASS UX exploration: Nova enters the existing relay without awarding competence or modifying saved Max
+PASS G5 Qwen arrival: immediate destination activation must not commit during WALK
+PASS UX Nova mobile: at 390 and 320 CSS px all four actions are visible, large enough and check close to board
+PASS G5 P07/P12/P13 UI: voluntary practice from collection and closure, real cap, reload and slot isolation
+PASS DP05 Max scene: inspect three physical seals, contextual diagnosis, visible controls and recoverable error
+PASS MAX-UX-C01: three real seal permutations, explicit two-step draft and single R1 response
+PASS UX N2: failed assistance write must never reveal the guide
+STORAGE_BROWSER 15/15

@@ -1,0 +1,44 @@
+STEP Fresh local slot
+STEP Open map
+STEP Open Max exploration on the production build
+STEP Show accessible route guide
+STEP Diagonal blocked by the rock
+STEP Move toward Sendero
+STEP Examine the obstacle on the trail
+STEP Move toward Claro
+STEP Move toward Núcleo
+STEP Light local core
+STEP Extinguish local core
+STEP Light local core again
+STEP Enter the existing Max adventure
+STEP Max N2
+STEP Incorrect asymmetric figure
+STEP Confirm independent A
+STEP Open independent B
+STEP Open independent C
+STEP Select movable crystal
+STEP Move crystal to its reflection
+STEP Confirm repaired reflection
+STEP Resume saved story
+STEP Return to world
+STEP Select nova
+STEP Enter nova
+STEP Enter Nova laboratory
+STEP Inspect calibrate_emitter
+STEP Activate calibrate_emitter
+STEP Inspect stabilize_core
+STEP Activate stabilize_core
+STEP Inspect channel_b
+STEP Activate channel_b
+STEP Inspect channel_a
+STEP Activate channel_a
+STEP Inspect calibrate_emitter
+STEP Activate calibrate_emitter
+STEP Return to world
+STEP Select nova
+STEP Enter nova
+STEP Open map after reload
+STEP Select nova
+STEP Enter nova
+NETWORK {"scenario":"fresh slot, P1 obstacle/detour/reversible core, Max C03 error/recovery, Nova relay blocked/success, reload/resume","browser":"Chrome headless","bundle":"Vite production preview on loopback","totalRequests":56,"localRequests":56,"externalRequests":0,"violations":[],"uncaughtErrors":[],"paths":["GET /assets/brand/SYL-MARCA-01_Logotipo_Principal_APROBADO.png","GET /assets/characters/NOVA-EXPLORER.webp","GET /assets/characters/SYL-MAX-05.webp","GET /assets/companions/max-explorer.png","GET /assets/companions/nova-explorer.png","GET /assets/companions/nova-runtime-v02/activate-mobile.webp","GET /assets/companions/nova-runtime-v02/fallback.png","GET /assets/companions/nova-runtime-v02/idle-mobile.webp","GET /assets/companions/nova-runtime-v02/walk-mobile.webp","GET /assets/environments/SYL-CIU-01_Ciudadela_Central.webp","GET /assets/environments/SYL-LLA-01_Campo_Ensayos.webp","GET /assets/environments/SYL-LLA-02_Llanuras_Practica_Metamorfosis_Convergencia.webp","GET /assets/environments/dp06-nova-n2-v01/channel-inactive.webp","GET /assets/environments/dp06-nova-n2-v01/ciudadela-n2-v03.webp","GET /assets/environments/dp06-nova-n2-v01/core-inactive.webp","GET /assets/environments/dp06-nova-n2-v01/emitter-inactive.webp","GET /assets/index-B9h2b0pO.css","GET /assets/index-szwtkRDS.js","GET /assets/lato-latin-400-normal-BEhtfm5r.woff2","GET /assets/lato-latin-700-normal-BUGMgin4.woff2","GET /assets/lato-latin-900-normal-C3uaq3BA.woff2","GET /content/catalog.seed.json","GET /content/max-adventure.alpha.json","GET /favicon.ico","GET /jugar"]}
+PRODUCTION_NETWORK PASS

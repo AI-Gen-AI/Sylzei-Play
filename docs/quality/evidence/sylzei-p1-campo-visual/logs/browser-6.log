@@ -1,0 +1,24 @@
+CAPTURE p1-max-core-1024
+CAPTURE p1-max-reduced-768
+CAPTURE nova-fallback
+CAPTURE rotate-1280x800
+CAPTURE rotate-1024x768
+CAPTURE rotate-768x1024
+CAPTURE rotate-390x844
+CAPTURE dp06-nova-1280
+CAPTURE dp06-nova-390
+PASS WBS 3.2.3.02: corrupted checksum or unsupported version does not modify any slot
+PASS WBS 3.2.2.03: manual A2 survives reopen and never grants independent application
+PASS WBS 3.2.4.02: independent browser contexts share the committed ledger and serialize turns
+PASS WBS 2.2.4.01: every authored solution works; false seal labels are rejected
+PASS G5 P07/P12/P13: guided closure, real practice cap, fresh evidence, later evolution and safe replay
+PASS N2/N3: incorrect response, stale variant and duplicate event cannot advance twice
+PASS DP01 G2: versioned Nova graph, distinct transfer and rejected forbidden/duplicate/unknown prefix
+PASS UX intermediate: failed IndexedDB save cannot enter the hub
+PASS P1 AC-02: reversible core, vector and static fallback, reload and all slots unchanged
+PASS DP03 Nova: failed atlas uses visible fallback and retries on next idle; rapid actions settle
+PASS DP02 separate adventures: warn before losing an unconfirmed Max draft; preserve saved story and Nova
+PASS UX sound: saved mute prevents challenge audio without blocking visual interaction
+PASS P0-02 AC-01: direct piece placement, native click rotation and R, drag, removal and Undo
+PASS DP06 B Nova: physical route retarget and cancel, no jump or save, actual light and retoma
+STORAGE_BROWSER 14/14
