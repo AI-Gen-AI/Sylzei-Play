@@ -64,7 +64,10 @@ try {
   });
   await call("Runtime.enable");
   const evidenceDir=process.env.SYLZEI_EVIDENCE_DIR;
-  if(evidenceDir){await mkdir(evidenceDir,{recursive:true});await call("Emulation.setDeviceMetricsOverride",{width:1400,height:1100,deviceScaleFactor:1,mobile:false});}
+  // A fixed outer viewport is part of the test rig, not of capturing evidence:
+  // a short window leaves terrain and nucleus taps outside it and delivers nothing.
+  await call("Emulation.setDeviceMetricsOverride",{width:1400,height:1100,deviceScaleFactor:1,mobile:false});
+  if(evidenceDir)await mkdir(evidenceDir,{recursive:true});
   let result;
   // Aggregate runner budget for the growing suite; individual case deadlines unchanged.
   const suiteDeadline=Date.now()+480000;
@@ -110,9 +113,14 @@ try {
       const target=dest?frame.contentDocument.querySelector('[data-direct-cell="'+dest+'"],[data-c03-cell="'+dest+'"]'):null;
       const end=target?.getBoundingClientRect();
       const left=f.left+frame.clientLeft,top=f.top+frame.clientTop;
-      return {x:left+b.left+b.width*(tap?.[0]??.5),y:top+b.top+b.height*(tap?.[1]??.5),touch:mode?.startsWith("touch"),hold:mode==="touch-hold",...(end&&{endX:left+end.left+end.width/2,endY:top+end.top+end.height/2})};
+      const x=left+b.left+b.width*(tap?.[0]??.5),y=top+b.top+b.height*(tap?.[1]??.5);
+      // Prove the gesture can land before dispatching it: outer window, iframe and control.
+      const innerHit=frame.contentDocument.elementFromPoint(x-left,y-top);
+      const reaches=!!innerHit&&(innerHit===button||button.contains(innerHit)||(!!target&&(innerHit===target||target.contains(innerHit))));
+      return {x,y,touch:mode?.startsWith("touch"),hold:mode==="touch-hold",innerHit:reaches,outerHit:document.elementFromPoint(x,y)===frame,...(end&&{endX:left+end.left+end.width/2,endY:top+end.top+end.height/2})};
     })()`,awaitPromise:true,returnByValue:true});
     const point=gesture.result?.value;
+    if(point&&(!point.outerHit||!point.innerHit))throw Error("Test gesture would not reach its control: outer="+point.outerHit+" inner="+point.innerHit+" at "+Math.round(point.x)+","+Math.round(point.y));
     if(point){
       if(point.touch){
         await call("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:point.x,y:point.y}]});

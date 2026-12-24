@@ -9,13 +9,15 @@ import {MaxStoryBoard,MaxRestoredCore} from "../../mechanics/MaxStoryBoard.js";
 import {CausalRelayCanvas} from "../../mechanics/CausalRelayCanvas.js";
 import {SceneCompanion,SCENE_COMPANIONS,maxSceneBody} from "../../mechanics/SceneCompanion.js";
 import {loadMaxStoryContent,type MaxStoryContent} from "../../storage/max-story.js";
-import {openReplay,replayCursorAt,replayEntry,saveReplayCheckpoint,ReplayConflictError,type ReplayExpectation,type ReplayScope,type ReplayStage} from "../../storage/adventure-replay.js";
+import {openReplay,recoverReplay,replayCursorAt,replayEntry,saveReplayCheckpoint,ReplayConflictError,type ReplayExpectation,type ReplayRecovery,type ReplayScope,type ReplayStage} from "../../storage/adventure-replay.js";
 import {novaVariant,type NovaAction} from "../../storage/nova-story.js";
 import {gameCue} from "../../utils/gameAudio.js";
 import {HEROES} from "./hero-data.js";
 
 const nextStage={N1:"N2",N2:"N3",N3:"N4",N4:"N5"} as const;
-export function AdventureReplayScreen({save,scope,onBack,backLabel,onSavingChange,onDraftChange}:{save:SaveSlot;scope:ReplayScope;onBack:(trigger:HTMLButtonElement)=>void;backLabel:string;onSavingChange:(v:boolean)=>void;onDraftChange:(v:boolean)=>void}){
+export function AdventureReplayScreen({save,scope:entryScope,onBack,backLabel,onSavingChange,onDraftChange}:{save:SaveSlot;scope:ReplayScope;onBack:(trigger:HTMLButtonElement)=>void;backLabel:string;onSavingChange:(v:boolean)=>void;onDraftChange:(v:boolean)=>void}){
+ // Recovery may offer the journey the stored point really belongs to.
+ const [scope,setScope]=useState<ReplayScope>(entryScope);
  const max=scope.hero==="Max",muted=save.audioMuted;
  const [cursor,setCursor]=useState<ReplayCursor|null>(null);
  const [content,setContent]=useState<MaxStoryContent|null>(null);
@@ -26,8 +28,10 @@ export function AdventureReplayScreen({save,scope,onBack,backLabel,onSavingChang
  const [round,setRound]=useState(0);
  const lock=useRef(false),serial=useRef(0);
  const expected=useRef<ReplayExpectation|null>(null);
- const [conflict,setConflict]=useState(false);
- const recoverReplay=useRef<HTMLButtonElement>(null);
+ const [conflict,setConflict]=useState<ReplayRecovery|null>(null);
+ const recoverButton=useRef<HTMLButtonElement>(null);
+ const practice=useRef<HTMLElement>(null);
+ const focusPractice=useRef(false);
  const playable=ready&&!conflict;
  const stage=cursor?.stage;
  const c03=cursor?.kind==="c03"?cursor:null;
@@ -41,9 +45,13 @@ export function AdventureReplayScreen({save,scope,onBack,backLabel,onSavingChang
  function signal(kind:"success"|"error"){setFeedback({kind,serial:++serial.current});gameCue(kind,muted);}
  useEffect(()=>{onSavingChange(busy);},[busy,onSavingChange]);
  useEffect(()=>()=>onSavingChange(false),[onSavingChange]);
- useEffect(()=>{if(conflict)recoverReplay.current?.focus({preventScroll:true});},[conflict]);
  useEffect(()=>{
-  let active=true;expected.current=null;setError(false);setConflict(false);setReady(false);
+  if(conflict)recoverButton.current?.focus({preventScroll:true});
+  else if(focusPractice.current&&ready){focusPractice.current=false;practice.current?.focus({preventScroll:true});}
+ },[conflict,ready]);
+ useEffect(()=>{setScope(entryScope);},[entryScope.hero,entryScope.destination]);
+ useEffect(()=>{
+  let active=true;expected.current=null;setError(false);setConflict(null);setReady(false);
   void (async()=>{
    try{
     const content=max?await loadMaxStoryContent():null;
@@ -60,7 +68,7 @@ export function AdventureReplayScreen({save,scope,onBack,backLabel,onSavingChang
    expected.current=await saveReplayCheckpoint(save.slotId,scope,content,next,expected.current);
    setCursor(next);setResumeStatus("fresh");after?.();return true;
   }catch(cause){
-   if(cause instanceof ReplayConflictError)setConflict(true);
+   if(cause instanceof ReplayConflictError)setConflict(await recoverReplay(save.slotId,scope,content));
    else setError(true);
    return false;
   }
@@ -107,14 +115,25 @@ export function AdventureReplayScreen({save,scope,onBack,backLabel,onSavingChang
  const repaired=content?.bundle.variants.find(v=>v.id===content.bundle.storyRoute.N4[0]);
  const novaNode=NOVA_ADVENTURE_CANDIDATE.nodes.find(n=>n.id===stage);
  const maxIntro=content?.bundle.adventure.nodes.find(n=>n.id==="N1");
- return <section data-adventure-practice={max?"max":"nova"} data-practice-stage={playable?stage:undefined} data-game-canvas={playable&&(!!c03||!!mechanics||!!maxVariant)?true:undefined}
+ return <section ref={practice} tabIndex={-1} data-adventure-practice={max?"max":"nova"} data-practice-stage={playable?stage:undefined} data-game-canvas={playable&&(!!c03||!!mechanics||!!maxVariant)?true:undefined}
    className={"play-stage replay-stage "+(max?"play-stage--challenge":"play-stage--nova")} aria-labelledby="practice-title">
   <div className="play-stage__content max-story">
    <header className="direct-replay-heading"><span className="tag">Práctica · sin nuevos méritos</span><h1 id="practice-title" className="play-heading">{HEROES[scope.hero].story}</h1></header>
    {error&&<p className="feedback" role="alert">No se ha podido {ready?"guardar la práctica. Tu aventura original se conserva.":"abrir la práctica."}{!ready&&<button type="button" className="button button--ghost" onClick={()=>setRetry(v=>v+1)}>Reintentar</button>}</p>}
    {!ready&&!error&&<p role="status">Abriendo práctica…</p>}
-   {conflict&&<div className="feedback" data-replay-conflict role="alert"><p>La práctica guardada cambió en otra pestaña o al importar una copia. Este intento no se guardó.</p>
-    <button ref={recoverReplay} type="button" className="button button--ghost" disabled={busy} onClick={()=>{resetDraft();setRound(v=>v+1);setRetry(v=>v+1);}}>Abrir el punto guardado</button></div>}
+   {conflict&&<div className="feedback" data-replay-conflict role="alert">
+    <p>La práctica guardada cambió en otra pestaña o al importar una copia. Este intento no se guardó.</p>
+    {conflict.status==="resume"&&<button ref={recoverButton} type="button" className="button button--ghost" disabled={busy} onClick={()=>{resetDraft();focusPractice.current=true;setConflict(null);setRound(v=>v+1);setRetry(v=>v+1);}}>Abrir el punto guardado</button>}
+    {conflict.status==="other"&&<>
+     <p data-replay-other-journey={conflict.destination===null?"completo":"reto"}>El punto guardado es de {conflict.destination===null?"la aventura completa":"un reto individual"}. Puedes abrirlo o empezar este recorrido; empezar aquí reemplazará ese punto cuando confirmes.</p>
+     <button ref={recoverButton} type="button" className="button button--ghost" disabled={busy} onClick={()=>{resetDraft();focusPractice.current=true;setConflict(null);setScope({hero:scope.hero,destination:conflict.destination??undefined});setRound(v=>v+1);setRetry(v=>v+1);}}>Abrir {conflict.destination===null?"la aventura completa":"el reto guardado"}</button>
+     <button type="button" className="button button--ghost" disabled={busy} onClick={()=>{resetDraft();focusPractice.current=true;setConflict(null);setRound(v=>v+1);setRetry(v=>v+1);}}>Empezar aquí</button>
+    </>}
+    {conflict.status==="none"&&<>
+     <p data-replay-other-journey="ninguno">No hay ningún punto guardado para este recorrido.</p>
+     <button ref={recoverButton} type="button" className="button button--ghost" disabled={busy} onClick={()=>{resetDraft();focusPractice.current=true;setConflict(null);setRound(v=>v+1);setRetry(v=>v+1);}}>Empezar aquí</button>
+    </>}
+   </div>}
    {playable&&resumeStatus!=="fresh"&&<p role="status" data-replay-resume={resumeStatus}>{resumeStatus==="resumed"?"Práctica reanudada desde el último punto guardado.":"El punto de práctica anterior no es compatible. Puedes empezar este recorrido sin cambiar tu aventura."}</p>}
    {playable&&stage==="N1"&&<article className="nova-story-panel">
     <img className="nova-story-environment" alt={max?"Campo de los Ensayos":"Ciudadela de Sylzei"} src={max?ENVIRONMENT_ART.campoEnsayos:ENVIRONMENT_ART.ciudadela}/>

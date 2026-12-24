@@ -383,6 +383,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    terrain.setAttribute("data-test-user-gesture","touch:"+fraction);
    await waitFor(()=>!terrain.hasAttribute("data-test-user-gesture"),"No trusted tap delivered to terrain");
   };
+  // The blocked check must come from a newly received gesture, not from the keyboard above.
+  await waitFor(()=>scene().dataset.explorationTravel==="idle","Keyboard block was still reported before the tap");
   const preTap=pos(doc);
   await touch(".59,.47");
   await waitFor(()=>scene().dataset.explorationTravel==="blocked","Tap behind obstacle was not blocked");
@@ -1722,11 +1724,14 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await trustedTouch(button(doc(),/^Elegir a Nova$/)!);
   const nova=()=>doc().querySelector<HTMLElement>('[data-exploration-companion="Nova"]')!;
   await waitFor(()=>nova()?.querySelector(".gx4-nova-exploration-objective")?.textContent?.includes("Encuentra el relé"),"Nova entered without a goal");
-  if(nova().querySelectorAll('[data-gx4-route-suggestion="true"]').length!==2||button(doc(),/^Investigar relé$/))throw Error("Nova orientation forces a path or shows an unusable action");
-  await captureViewport(frame,doc,"gx04-p1c-nova-orientation",390,844);
+  const suggested=Array.from(nova().querySelectorAll('[data-gx4-route-suggestion="true"] button'));
+  if(suggested.length!==2||button(doc(),/^Investigar relé$/)||suggested.some(e=>!e.getAttribute('aria-description')?.includes('te acerca al relé')))throw Error("Suggested routes must be optional and understandable to assistive technology");
+  if(nova().querySelector('[data-gx4-route-suggestion="true"] button:not([aria-label])'))throw Error("Route cue replaced the accessible place name");
+  await captureViewport(frame,doc,"gx04-p1f-nova-orientation",390,844);
   await goToTarget(doc);
-  await trustedTouch(button(doc(),/^Investigar relé$/)!);
+  await trustedKey(button(doc(),/^Investigar relé$/)!,"Enter");
   const open=await waitFor(()=>button(doc(),/^Abrir relé de Nova$/),"Existing relay portal did not become available");
+  await waitFor(()=>doc().activeElement===open,"Keyboard focus lost when the Investigate button was replaced");
   if(button(doc(),/^Investigar relé$/)||await progress()!==before)throw Error("Nova left duplicate action or granted progress");
   await trustedTouch(open);
   await waitFor(()=>doc().querySelector('[data-nova-node="N1"]'),"Relay story entrance missing");
@@ -1833,6 +1838,10 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    if(!visibleHit(doc(),active))throw Error("Piece action is clipped or blocked at "+width);
    const a=selected.getBoundingClientRect(),b=cell("6,2").getBoundingClientRect();
    if(a.top<b.bottom&&a.bottom>b.top&&a.left<b.right&&a.right>b.left)throw Error("Menu intersects its own piece at "+width);
+   if(width===390){
+    const copy=doc().querySelector<HTMLElement>('.gx4-instruction-touch')!;
+    if(!copy.textContent?.includes("toca Mover")||!copy.textContent.includes("casilla libre")||doc().defaultView!.getComputedStyle(copy).display==="none")throw Error("The visible touch instruction fails to explain the full movement");
+   }
    if(width===667||width===768)await captureScene(doc(),'.gx4-piece-tools','p1-gx04-context-'+width+'x'+height);
    await trustedKey(active,"Escape");
    await waitFor(()=>!selected.isConnected&&doc().activeElement===cell("6,2"),"Escape did not restore the piece focus");
@@ -2092,6 +2101,42 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(!doc().querySelector('[data-nova-selected="stabilize_core"]')||doc().querySelectorAll("[data-relay-wire]").length)throw Error("Reopen restored a different circuit or revealed the guide");
   if(JSON.stringify(await novaCheckpoint())!==JSON.stringify(before))throw Error("Reopen changed the cursor or its local revision");
   if(await storedTables()!==tablesBefore)throw Error("Failed guidance or reopen changed one of the eight tables");
+ }));
+ await test("GX04 P1f UI: recovery opens the journey that is really saved and moves focus into it",()=>withPlay(async(frame,doc)=>{
+  click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
+  await completeBothAdventures();
+  const {openReplay,saveReplayCheckpoint,replayCursorAt}=await import("../src/storage/adventure-replay");
+  const challenge={hero:"Nova" as const,destination:1};
+  await openNovaPractice(doc);
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+  await waitFor(()=>doc().querySelector('[data-nova-selected="stabilize_core"]'),"Full adventure point missing");
+  const started=await openReplay("slot_1",challenge,null);
+  await saveReplayCheckpoint("slot_1",challenge,null,replayCursorAt("N2",challenge,null,false),started.expected);
+  click(doc(),/Pista de Nova/);
+  await waitFor(()=>doc().querySelector("[data-replay-conflict]"),"Cross-journey change was not detected");
+  if(!doc().querySelector('[data-replay-other-journey="reto"]'))throw Error("Recovery did not report the saved journey");
+  if(button(doc(),/^Abrir el punto guardado$/))throw Error("Recovery offered a point that does not exist for this journey");
+  click(doc(),/^Abrir el reto guardado$/);
+  await waitFor(()=>doc().querySelector('[data-replay-resume="resumed"]')&&doc().querySelector('[data-nova-module="stabilize_core"]'),"Saved challenge was not reopened");
+  if(doc().defaultView!.document.activeElement!==doc().querySelector("[data-adventure-practice]"))throw Error("Focus did not move to the reopened practice");
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+  await waitFor(()=>doc().querySelector('[data-nova-selected="stabilize_core"]'),"Recovered challenge could not continue");
+  await activateNova(doc,"Abrir canal B","channel_b");
+  await waitFor(()=>doc().querySelector('[data-nova-selected="channel_b"]'),"Recovered challenge did not save its second step");
+  const stored=await db.replayCheckpoints.get(["slot_1","adv.nova.ciudadela_relay"]);
+  if(!stored||!("cursor" in stored)||(stored as {destination?:number|null}).destination!==1)throw Error("Recovered practice wrote to the wrong journey");
+  await exitReplay(doc);
+  await openNovaPractice(doc);
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+  await waitFor(()=>doc().querySelector('[data-nova-selected="stabilize_core"]'),"Full journey point missing after recovery");
+  await db.replayCheckpoints.clear();
+  click(doc(),/Pista de Nova/);
+  await waitFor(()=>doc().querySelector("[data-replay-conflict]"),"Missing point was not detected");
+  if(!doc().querySelector('[data-replay-other-journey="ninguno"]'))throw Error("Recovery invented a saved journey");
+  click(doc(),/^Empezar aquí$/);
+  await waitFor(()=>doc().querySelector('[data-adventure-practice="nova"]')&&!doc().querySelector("[data-replay-conflict]"),"Start here did not reopen the practice");
+  if(doc().defaultView!.document.activeElement!==doc().querySelector("[data-adventure-practice]"))throw Error("Focus did not move after starting here");
+  if(doc().querySelector("[data-nova-selected]"))throw Error("Start here inherited a point that was not saved");
  }));
  await test("P0-02 AC-03: full game board, Max, palette and actions in desktop/iPad viewports; mobile unobscured",()=>withPlay(async(frame,doc)=>{
   await prepareCanvas(doc);
