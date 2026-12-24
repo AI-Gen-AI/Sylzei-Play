@@ -73,3 +73,23 @@
 .exploration-direction button {min-width:44px;min-height:44px;}
 .exploration-waypoint {min-width:44px;}
 @media(max-width:520px){.exploration-preview{width:100%;margin-top:12px}.exploration-controls,.exploration-choices{gap:8px}.exploration-choice{padding:8px 12px}.exploration-controls>.button{padding:10px 12px}.exploration-direction{gap:5px}}
+
+/* Entry point to the reusable 2.5D demo; legacy 2D exploration stays the default. */
+.exploration-engine-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid #67e8f9;
+  border-radius: 14px;
+  background: #0f2438;
+}
+.exploration-engine-entry p { margin: 0; max-width: 62ch; color: #dbeafe; font-size: .92rem; line-height: 1.4; }
+.exploration-engine-entry .button { min-height: 48px; max-width: 100%; }
+@media (max-width: 520px) {
+  .exploration-engine-entry { padding: 10px; }
+  .exploration-engine-entry .button { width: 100%; }
+}

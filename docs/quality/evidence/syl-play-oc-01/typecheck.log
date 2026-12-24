@@ -1,0 +1,13 @@
+Scope: 3 of 4 workspace projects
+
+> @sylzei/content-schemas@0.1.0-alpha.0 typecheck /home/aigenadmin/sylzei-play-p1-exploration-engine/packages/content-schemas
+> tsc --noEmit
+
+
+> @sylzei/core@0.1.0-alpha.0 typecheck /home/aigenadmin/sylzei-play-p1-exploration-engine/packages/core
+> tsc --noEmit
+
+
+> @sylzei/web@0.1.0-alpha.0 typecheck /home/aigenadmin/sylzei-play-p1-exploration-engine/apps/web
+> tsc --noEmit
+

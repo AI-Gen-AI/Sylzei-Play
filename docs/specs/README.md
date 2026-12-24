@@ -2,7 +2,7 @@
 
 ## Alcance dual v0.5 — #22
 
-Consultar [primer incremento dual](v0.5-dual/first-increment.md) y [delta WBS](../project/wbs/v0.5/README.md). Este contrato inicial de producto requiere revisión técnica y fichas SDD por actividad antes de declarar READY. Se conservan las especificaciones históricas v0.4.
+Consultar [primer incremento dual](v0.5-dual/first-increment.md), [motor de exploración 2.5D](v0.5-dual/exploration-engine.md) y [delta WBS](../project/wbs/v0.5/README.md). Este contrato inicial de producto requiere revisión técnica y fichas SDD por actividad antes de declarar READY. Se conservan las especificaciones históricas v0.4.
 
 ## Línea base v0.4
 

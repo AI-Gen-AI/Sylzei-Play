@@ -1601,4 +1601,116 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(doc().querySelector('[data-guided="true"]'))throw Error("Guide shown despite failed save");
   if(await db.variantLedger.count())throw Error("Unexpected ledger");
  }));
+ async function openEngineDemo(doc:()=>Document){
+  await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
+  click(doc(),/Nueva travesía.*Espiral/i);
+  await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
+  await openExploration(doc);
+  click(doc(),/Abrir demo 2.5D de Max/);
+  return waitFor(()=>doc().querySelector<HTMLElement>('[data-exploration-engine="2.5d"]'),"2.5D demo missing");
+ }
+ await test("Motor 2.5D: polígono, roca, oclusión, objetos por proximidad, compuerta y portal a Max",()=>withPlay(async(frame,doc)=>{
+  const viewport=()=>doc().querySelector<HTMLElement>('[data-exploration-engine="2.5d"]')!;
+  const actor=()=>({x:Number(viewport().dataset.actorX),y:Number(viewport().dataset.actorY)});
+  const key=(type:string,code:string,keyName:string)=>doc().defaultView!.dispatchEvent(new KeyboardEvent(type,{code,key:keyName,bubbles:true,cancelable:true}));
+  const vp=await openEngineDemo(doc);
+  if(!doc().querySelector(".engine-ground polygon")||doc().querySelectorAll(".engine-obstacle").length!==2)throw Error("Scene geometry not rendered");
+  if(doc().querySelector('[data-obstacle-kind="STATIC"]')?.getAttribute("data-exploration-obstacle")!=="roca_sendero")throw Error("Rock obstacle missing");
+  if(doc().querySelector('[data-barrier-id="gate.pasarela"]')?.getAttribute("data-barrier-state")!=="locked")throw Error("Gate not locked at start");
+  if(doc().querySelector('[data-exploration-interact][data-interact-ready="true"]'))throw Error("Interaction ready at spawn");
+  const spawn=actor();
+  if(Math.abs(spawn.x-153.6)>.2||Math.abs(spawn.y-590.4)>.2)throw Error("Wrong spawn: "+JSON.stringify(spawn));
+  frame.width="1280";frame.height="900";await delay(180);
+  await captureScene(doc(),".engine-demo","engine-demo-spawn");
+  vp.focus();
+  key("keydown","KeyD","d");
+  try{
+   await waitFor(()=>doc().querySelector('[data-exploration-interact="crystal"][data-interact-ready="true"]'),"Crystal never became reachable");
+  }finally{key("keyup","KeyD","d");}
+  key("keydown","KeyE","e");key("keyup","KeyE","e");
+  await waitFor(()=>viewport().dataset.explorationFlags?.includes("cristal_equilibrio"),"Keyboard E did not collect crystal");
+  if(doc().querySelector('[data-exploration-object="crystal"]'))throw Error("Collected crystal still shown");
+  if(doc().querySelector('[data-objective="crystal"]')?.getAttribute("data-complete")!=="true")throw Error("Crystal objective not marked");
+  if(doc().querySelector('[data-exploration-object="lever"]')?.getAttribute("data-object-state")!=="available")throw Error("Lever not unlocked after crystal");
+  key("keydown","KeyD","d");
+  try{
+   await waitFor(()=>actor().x>=370,"Could not approach the foreground arch");
+  }finally{key("keyup","KeyD","d");}
+  key("keydown","KeyW","w");
+  try{
+   await waitFor(()=>{const p=actor();return p.y<=458&&viewport().dataset.actorOccluded==="true";},"Occlusion layer never covered Max behind the arch");
+  }finally{key("keyup","KeyW","w");}
+  if(!viewport().dataset.actorOccluders?.includes("arco_esporas"))throw Error("Occlusion id not exposed");
+  if(doc().querySelector('[data-occluder-id="arco_esporas"]')?.getAttribute("data-occluding-actor")!=="true")throw Error("Foreground occluder not active");
+  await captureScene(doc(),".engine-demo","engine-demo-occlusion");
+  key("keydown","KeyD","d");
+  try{
+   await waitFor(()=>doc().querySelector('[data-exploration-interact="lever"][data-interact-ready="true"]'),"Lever never became reachable");
+  }finally{key("keyup","KeyD","d");}
+  if(viewport().dataset.actorOccluded!=="false")throw Error("Actor still occluded after leaving arch polygon");
+  click(doc(),/Accionar Palanca de luz/);
+  await waitFor(()=>viewport().dataset.explorationFlags?.includes("pasarela_abierta"),"Lever did not open barrier");
+  if(doc().querySelector('[data-barrier-id="gate.pasarela"]')?.getAttribute("data-barrier-state")!=="unlocked")throw Error("Barrier not visually unlocked");
+  if(doc().querySelector('[data-exploration-object="lever"]')?.getAttribute("data-object-state")!=="used")throw Error("Lever not marked used");
+  if(doc().querySelector('[data-objective="gate"]')?.getAttribute("data-complete")!=="true")throw Error("Gate objective not marked");
+  key("keydown","KeyD","d");
+  try{
+   await waitFor(()=>actor().x>=1010,"Could not cross the unlocked gate");
+  }finally{key("keyup","KeyD","d");}
+  key("keydown","KeyS","s");
+  try{
+   await waitFor(()=>doc().querySelector('[data-exploration-interact="portal"][data-interact-ready="true"]'),"Portal never became reachable");
+  }finally{key("keyup","KeyS","s");}
+  if(await db.evidenceRecords.count()||await db.characterProgress.count()||await db.competencyProgress.count()||await db.narrativeProgress.count())throw Error("Exploration demo granted learning or narrative progress");
+  await captureScene(doc(),".engine-demo","engine-demo-portal");
+  click(doc(),/Entrar en aventura de Max/);
+  await waitNode(doc,"N1");
+  if(doc().querySelector('[data-exploration-engine="2.5d"]'))throw Error("Portal did not leave the demo into Max adventure");
+ }));
+ await test("P1 motor 2.5D: pausa efectiva, D-pad táctil, cámara móvil y controles sin desbordamiento",()=>withPlay(async(frame,doc)=>{
+  const viewport=()=>doc().querySelector<HTMLElement>('[data-exploration-engine="2.5d"]')!;
+  const vp=await openEngineDemo(doc);
+  const key=(type:string,code:string,keyName:string)=>doc().defaultView!.dispatchEvent(new KeyboardEvent(type,{code,key:keyName,bubbles:true,cancelable:true}));
+  const right=doc().querySelector<HTMLButtonElement>('[data-exploration-direction="right"]')!;
+  const touch=(type:string)=>right.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:7,pointerType:"touch"}));
+  touch("pointerdown");
+  try{
+   await waitFor(()=>Number(viewport().dataset.actorX)>170,"Touch D-pad did not move Max");
+  }finally{touch("pointerup");}
+  await delay(140);
+  const releasedX=Number(viewport().dataset.actorX);
+  await delay(140);
+  if(Math.abs(Number(viewport().dataset.actorX)-releasedX)>0.3||viewport().dataset.actorMotion!=="idle")throw Error("Actor drifted after touch release: x="+viewport().dataset.actorX+" was="+releasedX+" motion="+viewport().dataset.actorMotion);
+  click(doc(),/^Pausar$/);
+  await waitFor(()=>viewport().dataset.explorationPaused==="true","Pause not shown");
+  if(!viewport().querySelector(".engine-pause-overlay"))throw Error("Pause overlay missing");
+  const pausedX=Number(viewport().dataset.actorX);
+  const pausedY=Number(viewport().dataset.actorY);
+  key("keydown","KeyD","d");
+  await delay(220);
+  key("keyup","KeyD","d");
+  if(Math.abs(Number(viewport().dataset.actorX)-pausedX)>0.01||Math.abs(Number(viewport().dataset.actorY)-pausedY)>0.01)throw Error("Actor moved while paused");
+  if(viewport().dataset.actorMotion!=="idle")throw Error("Paused actor still reports motion");
+  click(doc(),/^Reanudar$/);
+  await waitFor(()=>viewport().dataset.explorationPaused==="false","Resume not shown");
+  if(viewport().querySelector(".engine-pause-overlay"))throw Error("Pause overlay stayed after resume");
+  key("keydown","ArrowRight","ArrowRight");
+  try{
+   await waitFor(()=>Number(viewport().dataset.actorX)>pausedX+5,"Arrow key did not resume movement");
+  }finally{key("keyup","ArrowRight","ArrowRight");}
+  for(const width of [390,320]){
+   frame.width=String(width);await delay(240);
+   const stage=doc().querySelector<HTMLElement>(".engine-viewport")!;
+   const stageRect=stage.getBoundingClientRect();
+   if(stageRect.width>width+1||stageRect.left<-1||stageRect.right>width+1)throw Error("Viewport clipped at "+width);
+   if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+2)throw Error("2.5D demo overflows at "+width);
+   if(viewport().dataset.cameraZoom!=="1.650")throw Error("Mobile follow camera not active at "+width+": "+viewport().dataset.cameraZoom);
+   for(const control of doc().querySelectorAll<HTMLButtonElement>(".engine-dpad button,.engine-actions .button,.engine-demo__header .button")){
+    const r=control.getBoundingClientRect();
+    if(r.width<43.5||r.height<43.5)throw Error("Touch target too small at "+width+": "+control.textContent);
+    if(r.left<-1||r.right>doc().documentElement.clientWidth+2)throw Error("Control clipped at "+width+": "+control.textContent);
+   }
+   if(width===390)await captureScene(doc(),".engine-demo","engine-demo-mobile");
+  }
+ }));
 }
