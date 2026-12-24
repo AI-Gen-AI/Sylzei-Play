@@ -48,8 +48,9 @@ type Props={transfer:boolean;revealed:boolean;params:CausalDagParams;selected:st
 export function NovaRelayScene({transfer,revealed,params,selected,current,target,moving,busy,blocked,point,state,motion,onMotionDone,onInspect,onCancel,children}:Props){
  const art=artFor(transfer);
  const view=useRef<HTMLDivElement>(null),context=useRef<HTMLDivElement>(null);
- const [width,setWidth]=useState(0);
- useLayoutEffect(()=>{const el=view.current;if(!el)return;const measure=()=>setWidth(el.clientWidth);measure();const ro=new ResizeObserver(measure);ro.observe(el);return()=>ro.disconnect();},[]);
+ const [size,setSize]=useState({width:0,height:0});
+ const {width,height}=size;
+ useLayoutEffect(()=>{const el=view.current;if(!el)return;const measure=()=>setSize({width:el.clientWidth,height:el.clientHeight});measure();const ro=new ResizeObserver(measure);ro.observe(el);return()=>ro.disconnect();},[]);
  const camera=cameraFor(width||1280),k=(width||1)/camera.w;
  const [x,y]=logical(point),[aw,ah]=art.actor_display_frame as Point;
  const actorX=x-aw*105/192,actorY=y-ah*147/154;
@@ -66,9 +67,13 @@ export function NovaRelayScene({transfer,revealed,params,selected,current,target
   const b=box(s),w=Math.max(44,b.w*k),h=Math.max(44,b.h*k);
   return {left:(b.x+b.w/2-camera.x)*k-w/2,top:(b.y+b.h/2-camera.y)*k-h/2,width:w,height:h};
  };
- const labelVisible=(s:typeof art.stations[number])=>{
-  const b=hitBox(s),left=b.left+b.width/2-55,right=left+110,top=b.top-31,bottom=b.top-4;
-  return !(left<actorRect.right&&right>actorRect.left&&top<actorRect.bottom&&bottom>actorRect.top);
+ const labelBox=(s:typeof art.stations[number])=>{
+  const b=hitBox(s),offset=4,halfWidth=55,heightTag=27;
+  const center=Math.max(halfWidth+offset,Math.min(width-halfWidth-offset,b.left+b.width/2));
+  const above=b.top-heightTag-offset;
+  const top=Math.max(offset,Math.min(height-heightTag-offset,above>=offset?above:b.top+b.height+offset));
+  const left=center-halfWidth,right=center+halfWidth,bottom=top+heightTag;
+  return {left:center,top,visible:height>heightTag+2*offset&&!(left<actorRect.right&&right>actorRect.left&&top<actorRect.bottom&&bottom>actorRect.top)};
  };
  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==="Escape"&&moving){e.preventDefault();onCancel();}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);},[moving,onCancel]);
  return <div className="n2-art-shell">
@@ -87,10 +92,10 @@ export function NovaRelayScene({transfer,revealed,params,selected,current,target
     <div className="nova-scene-companion n2-art-actor" data-nova-position={current??"spawn"} data-nova-target={moving?(target??"spawn"):undefined} data-ground-x={x.toFixed(2)} data-ground-y={y.toFixed(2)} style={{left:actorX,top:actorY,width:aw,height:ah,zIndex:Math.round(y)+10}} aria-label={moving?"Nova se desplaza":"Nova en el laboratorio"}><NovaAnimatedCompanion state={state} motion={motion} onDone={onMotionDone}/></div>
    </div>
    <div className="n2-art-hits">
-    {art.stations.map(s=>{const i=params.nodes.findIndex(n=>n.id===s.id),on=selected.includes(s.id);return <button key={s.id} className="nova-module n2-art-hit" data-nova-module={s.id} data-nova-selected={on?s.id:undefined} data-here={active===s.id} data-connection-state={on?"connected":blocked===s.id?"needs-review":"idle"} style={hitBox(s)} aria-label={params.nodes[i]?.label??s.name} aria-pressed={active===s.id} aria-description={on?"Conectado":blocked===s.id?"Faltan dependencias":"Investigar dispositivo"} disabled={busy||i<0} onClick={()=>onInspect(i)}><span className="n2-art-label" hidden={!labelVisible(s)} aria-hidden="true">{s.name}{on?" ✓":""}</span></button>;})}
+    {art.stations.map(s=>{const i=params.nodes.findIndex(n=>n.id===s.id),on=selected.includes(s.id),tag=labelBox(s);return <React.Fragment key={s.id}><button className="nova-module n2-art-hit" data-nova-module={s.id} data-nova-selected={on?s.id:undefined} data-here={active===s.id} data-connection-state={on?"connected":blocked===s.id?"needs-review":"idle"} style={hitBox(s)} aria-label={params.nodes[i]?.label??s.name} aria-pressed={active===s.id} aria-description={on?"Conectado":blocked===s.id?"Sin señal":"Investigar dispositivo"} disabled={busy||i<0} onClick={()=>onInspect(i)}/><span className="n2-art-label" data-here={active===s.id} data-connected={on} style={{left:tag.left,top:tag.top}} hidden={!tag.visible} aria-hidden="true">{s.name}{on?" ✓":""}</span></React.Fragment>;})}
    </div>
   </div>
   <div ref={context} className="n2-art-context" style={{left:contextX}}>{children}{moving&&<button type="button" className="button button--ghost" onClick={onCancel} disabled={busy}>Cancelar desplazamiento</button>}</div>
-  <nav className="n2-art-options" aria-label="Elegir dispositivo">{art.stations.map(s=>{const i=params.nodes.findIndex(n=>n.id===s.id),on=selected.includes(s.id);return <button type="button" className="button button--ghost" key={s.id} data-station-option={s.id} aria-pressed={active===s.id} disabled={busy||i<0} onClick={()=>onInspect(i)}>{s.name}{on?" · Conectado":""}</button>;})}</nav>
+  <nav className="n2-art-options" aria-label="Elegir dispositivo">{art.stations.map(s=>{const i=params.nodes.findIndex(n=>n.id===s.id),on=selected.includes(s.id);return <button type="button" className="button button--ghost" key={s.id} data-station-option={s.id} aria-pressed={active===s.id} disabled={busy||i<0} onClick={()=>onInspect(i)}>{s.name}{on?" · Conectado":blocked===s.id?" · Sin señal":""}</button>;})}</nav>
  </div>;
 }

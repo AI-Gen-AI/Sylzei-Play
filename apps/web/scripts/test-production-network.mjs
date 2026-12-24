@@ -133,10 +133,11 @@ try {
     await click(bySel('[data-world-alternative="'+id+'"]'),"Select "+id);
     await click(bySel('[data-world-launch="'+id+'"]'),"Enter "+id);
   }
-  async function nova(id){
-    await click(bySel('[data-nova-module="'+id+'"]'),"Inspect "+id,800);
+  async function nova(id,touching=false){
+    const device=bySel('[data-nova-module="'+id+'"]');
+    if(touching)await touch(device,"Touch to inspect "+id);else await click(device,"Inspect "+id,800);
     await until("!!"+bySel('[data-nova-travel="ARRIVED"] [data-nova-position="'+id+'"]'),"Arrival "+id);
-    await click(bySel(".nova-check"),"Activate "+id,900);
+    if(touching)await touch(bySel(".nova-check"),"Touch to activate "+id);else await click(bySel(".nova-check"),"Activate "+id,900);
   }
   await click(byText("Nueva travesía"),"Fresh local slot");
   await until("!!"+bySel("[data-world-slot]"),"World");
@@ -295,19 +296,46 @@ try {
   await sleep(260);
   await closeCheck("help","Cerrar ayuda",'[data-game-hud] button[aria-label="Ayuda"]',true);
   await closeCheck("settings","Cerrar configuración",'[data-game-hud] button[aria-label="Configuración"]',true);
-  await call("Emulation.setDeviceMetricsOverride",{width:recordingDir?1200:1280,height:recordingDir?1040:720,deviceScaleFactor:1,mobile:false});
+  await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
   await sleep(300);
-  await nova("calibrate_emitter");
-  await until("!!"+bySel('[data-relay-outcome="INSUFFICIENT"]'),"Blocked emitter");
-  await click(byText("Pista de Nova"),"Open Nova Tech-Scan");
-  await until("!!"+bySel("[data-tech-scan]"),"Committed Nova aid");
-  await click(byText("Cerrar pista de Nova"),"Close Tech-Scan and return to the relay");
-  await until("!"+bySel("[data-tech-scan]")+"&&!!"+bySel('[data-relay-outcome="INSUFFICIENT"]'),"The blockage and board remain after closing aid");
+  const fault=copy=>"!!"+bySel('[data-relay-outcome="INSUFFICIENT"]')+"&&"+bySel(".nova-inspect")+"?.textContent.includes("+JSON.stringify(copy)+")";
+  const edgeCount=n=>"document.querySelectorAll('[data-relay-wire][data-powered=true]').length==="+n;
+  await nova("calibrate_emitter",true);
+  await until(fault("entrada necesaria"),"Blocked emitter with its own cause");
+  await nova("channel_b",true);
+  await until(fault("no recibe señal en su entrada")+"&&!"+bySel("[data-relay-wire]"),"Blocked channel without revealing other links");
+  await nova("stabilize_core",true);
+  await nova("channel_b",true);
+  await until(edgeCount(1),"Flow to channel B only");
+  if(recordingDir){
+    await evaluate("document.querySelector('.nova-network').scrollIntoView({block:'start'});true");
+    await sleep(500);
+    const still=await call("Page.captureScreenshot",{format:"jpeg",quality:92});
+    await writeFile(join(recordingDir,"gx04-p1b-nova-touch.jpg"),Buffer.from(still.data,"base64"));
+  }
+  await touch(byText("Deshacer"),"Disconnect only the last activated device");
+  await until(edgeCount(0)+"&&"+bySel(".nova-circuit-change")+"?.textContent.includes('desconectado')","Undo removes the visible signal");
+  await nova("channel_a",true);
+  await nova("calibrate_emitter",true);
+  await until(fault("entrada necesaria")+"&&"+edgeCount(1),"Emitter blocked without dropping the confirmed channel");
+  await touch(byText("Pista de Nova"),"Open Nova Tech-Scan");
+  await until("!!"+bySel("[data-tech-scan]")+"&&document.querySelectorAll('[data-relay-wire]').length===4","Committed Nova aid");
+  await touch(byText("Cerrar pista de Nova"),"Close Tech-Scan and return to the relay");
+  await until("!"+bySel("[data-tech-scan]")+"&&!!"+bySel('[data-relay-outcome="INSUFFICIENT"]')+"&&document.querySelectorAll('[data-relay-wire]').length===1","Closure preserves the confirmed link and hides guided-only traces");
+  await touch(byText("Reiniciar relé"),"Reset only the current circuit");
+  await until("!"+bySel("[data-nova-selected]")+"&&"+edgeCount(0)+"&&"+bySel(".nova-circuit-change")+"?.textContent.includes('apagados')","Confirmed reset does not display signal");
+  await call("Emulation.setDeviceMetricsOverride",{width:recordingDir?1200:1280,height:recordingDir?1040:720,deviceScaleFactor:1,mobile:false});
   await nova("stabilize_core");
   await nova("channel_b");
   await nova("channel_a");
   await nova("calibrate_emitter");
   await until("!!"+bySel('[data-world-powered="true"]'),"Committed restoration");
+  await click(byText("Explorar otra red"),"Continue to the distinct N3 circuit");
+  await until("!!"+bySel('[data-nova-node="N3"]')+"&&!"+bySel("[data-relay-wire]"),"N3 begins without the N2 graph");
+  await nova("terminal");
+  await until(fault("señal comprobada"),"Terminal cause differs in the new network");
+  for(const id of ["source","filter","sensor","terminal"])await nova(id);
+  await until("!!"+bySel('[data-world-powered="true"]')+"&&"+edgeCount(3),"N3 restores its three confirmed routes");
   await sleep(1300);
   await click(bySel('[data-nav="map"]'),"Return to world");
   await selectAdventure("nova");
@@ -335,7 +363,7 @@ try {
   await Promise.all(intercepts);
   const local=requests.filter(r=>r.origin==="local");
   if(!local.some(r=>r.path.includes("/assets/")&&r.path.endsWith(".js"))||!local.some(r=>r.path==="/content/max-adventure.alpha.json"))throw Error("Expected production bundle and Max content not observed");
-  const report={scenario:"fresh slot, preserved GX03 Campo, GX04 Max board help and P1a native touch hold/rotate/drag/undo, help/settings trusted touch in Nova landscape, five restoration beats, contextual return, Nova blocked/help/close/success, reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
+  const report={scenario:"fresh slot, preserved GX03 Campo, GX04 Max board help and P1a native touch hold/rotate/drag/undo, help/settings trusted touch in Nova landscape, five restoration beats, contextual return, Nova N2 native touch, faults, confirmed signal, undo/reset, A2 close, N3 transfer and reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
   console.log("NETWORK "+JSON.stringify(report));
   if(violations.length||errors.length)throw Error("Production network or runtime gate failed");
   console.log("PRODUCTION_NETWORK PASS");

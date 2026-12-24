@@ -21,10 +21,22 @@ export interface CausalRelayCanvasProps {
  onAction:(action:NovaAction)=>Promise<boolean|null>;
  onAdvance:()=>void;
 }
-const deviceDescriptions:Record<string,string>={
- stabilize_core:"El núcleo inicia la conexión.",channel_a:"Este canal transmite la energía del núcleo.",
- channel_b:"Este canal abre otra ruta de energía.",calibrate_emitter:"El emisor ilumina la Ciudadela.",source:"Una fuente de energía para esta red.",filter:"El filtro prepara la conexión.",sensor:"El sensor comprueba que la conexión está lista.",terminal:"El terminal permite completar la red."
+// Interface copy only. The evaluator and saved prefix remain the only sources of connection state.
+const devices:Record<string,{purpose:string;blocked:string;connected:string}>={
+ stabilize_core:{purpose:"El núcleo genera señal para el relé.",blocked:"El núcleo no ha podido iniciar la señal.",connected:"El núcleo emite señal."},
+ channel_a:{purpose:"El canal A transporta señal por una ruta del relé.",blocked:"El canal A está listo, pero no recibe señal en su entrada.",connected:"La señal recorre el canal A."},
+ channel_b:{purpose:"El canal B transporta señal por otra ruta del relé.",blocked:"El canal B está listo, pero no recibe señal en su entrada.",connected:"La señal recorre el canal B."},
+ calibrate_emitter:{purpose:"El emisor usa la señal del relé para iluminar la Ciudadela.",blocked:"Al emisor le falta señal en una entrada necesaria.",connected:"El emisor recibe señal e ilumina la Ciudadela."},
+ source:{purpose:"La fuente genera señal para esta red.",blocked:"La fuente no ha podido iniciar la señal.",connected:"La fuente emite señal."},
+ filter:{purpose:"El filtro prepara la señal para que pueda seguir por la red.",blocked:"El filtro está listo, pero no tiene señal que preparar.",connected:"El filtro ha preparado la señal."},
+ sensor:{purpose:"El sensor comprueba que la señal llega en condiciones.",blocked:"El sensor no detecta una señal preparada que pueda comprobar.",connected:"El sensor ha comprobado la señal."},
+ terminal:{purpose:"El terminal usa la señal para completar la conexión de esta red.",blocked:"El terminal no recibe una señal comprobada.",connected:"La señal llega al terminal."},
 };
+function feedbackForBlocked(id:string,evaluation:RubricEvaluationResult|null){
+ return evaluation?.diagnosticCodes.includes("CAUSAL_PRECONDITION_VIOLATED")
+  ?devices[id]?.blocked??"Este dispositivo todavía no recibe la señal que necesita."
+  :"No se ha podido activar este dispositivo.";
+}
 export function CausalRelayCanvas({params,selected,revealed,transfer,busy,muted=true,onAction,onAdvance}:CausalRelayCanvasProps){
  const [journey,setJourney]=useState<{position:number;target:number|null;revision:number}>({position:-1,target:null,revision:0});
  const journeyRef=useRef(journey);
@@ -51,9 +63,13 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,muted=
  const inFlight=useRef(false);
  const [scan,setScan]=useState(false);
  const scanButton=useRef<HTMLButtonElement>(null);
- function closeScan(){setScan(false);focusGameControl(scanButton.current);}
+ function closeScan(){setScan(false);setScanDismissed(true);focusGameControl(scanButton.current);}
  const [outcome,setOutcome]=useState<RubricEvaluationResult|null>(null);
  const [blockedId,setBlockedId]=useState<string|null>(null);
+ const [change,setChange]=useState<string|null>(null);
+ const [scanDismissed,setScanDismissed]=useState(false);
+ // Explicitly closing the overlay hides only its guide marks in this visit, not the recorded A2.
+ const guided=revealed&&(scan||!scanDismissed);
  const [motion,setMotion]=useState<NovaMotion>({kind:"idle",id:0});
  const seq=useRef(0);
  function animate(kind:NovaMotion["kind"]){setMotion({kind,id:++seq.current});}
@@ -108,7 +124,7 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,muted=
    updateJourney({position:current.position,target:i,revision});
    animate("walk");
   }
-  setSaveFailed(false);setBlockedId(null);setOutcome(null);
+  setSaveFailed(false);setBlockedId(null);setOutcome(null);setChange(null);
  }
  function cancelTravel(){
   const current=journeyRef.current;
@@ -131,7 +147,7 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,muted=
   if(action.kind==="activate"&&(current.target!==null||params.nodes[current.position]?.id!==action.id||selected.includes(action.id)))return;
   if(action.kind!=="activate")cancelTravel();
   if(action.kind==="activate"&&document.activeElement?.classList.contains("nova-check"))returnFocus.current=true;
-  inFlight.current=true;setSaveFailed(false);
+  inFlight.current=true;setSaveFailed(false);setChange(null);
   try{
    const result=await onAction(action);
    if(result===null){setSaveFailed(true);return;}
@@ -143,7 +159,8 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,muted=
    }else if(action.kind==="help"){setScan(true);}
    else{
     animate("idle");setOutcome(null);setBlockedId(null);
-    if(action.kind==="reset")setScan(false);
+    if(action.kind==="reset"){if(scan)setScanDismissed(true);setScan(false);setChange("Relé reiniciado. Todos los dispositivos están apagados.");}
+    if(action.kind==="undo"&&selected.length){setChange(label(selected[selected.length-1]!)+": desconectado. El resto de conexiones se conserva.");}
    }
   }finally{inFlight.current=false;}
  }
@@ -153,7 +170,9 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,muted=
  const connected=hasStation&&selected.includes(active.id);
  const contextPanel=<div className="nova-inspect" data-device-context={hasStation?active.id:"spawn"} aria-label={hasStation?"Acciones de "+label(active.id):"Elige un dispositivo"}>
   <div className="nova-context-object">
-   <div><strong>{powered?"Red restaurada":hasStation?label(active.id):"Elige un dispositivo"}</strong><p ref={contextStatus} tabIndex={-1} role="status">{moving?(journey.target===journey.position?"Nova vuelve al último punto confirmado.":"Nova se acerca al dispositivo."):busy?"Comprobando y guardando…":saveFailed?"No se ha guardado. Puedes volver a intentarlo.":powered?(transfer?"Todos los dispositivos están conectados. Puedes volver a la Ciudadela.":"Todos los dispositivos están conectados. Explora otra red cuando quieras."):!hasStation?"Toca una máquina para acercarte con Nova.":connected?"Este dispositivo ya está conectado. Elige otro dispositivo.":deviceDescriptions[active.id]??"Investiga la conexión."}</p></div>
+   <div><strong>{powered?"Red restaurada":hasStation?label(active.id):"Elige un dispositivo"}</strong>
+    <p ref={contextStatus} tabIndex={-1} role="status">{moving?(journey.target===journey.position?"Nova vuelve al último punto confirmado.":"Nova se acerca al dispositivo."):busy?"Comprobando y guardando…":saveFailed?"No se ha guardado. Puedes volver a intentarlo.":powered?(transfer?"Todos los dispositivos están conectados. Puedes volver a la Ciudadela.":"Todos los dispositivos están conectados. Explora otra red cuando quieras."):!hasStation?"Elige una máquina en la escena o en la lista para acercarte.":blockedId===active.id?feedbackForBlocked(active.id,outcome):connected?(devices[active.id]?.connected??"Señal confirmada.")+" Elige otro dispositivo.":devices[active.id]?.purpose??"Investiga la conexión."}</p>
+   </div>
   </div>
   <button type="button" className="button button--primary nova-check" hidden={(!hasStation||connected)&&!moving} disabled={busy||moving||!hasStation||connected} aria-description={"Activar "+label(active.id)} onClick={activate}>Activar dispositivo</button>
  </div>;
@@ -161,24 +180,25 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,muted=
  return <section className="nova-relay" aria-label="Laboratorio de Nova" data-relay-powered={powered} data-nova-transfer={transfer} data-nova-n2-art={!transfer} data-nova-scene-art="true" data-nova-content-version={NOVA_CONTENT_VERSION} data-nova-travel={moving?"TRAVELLING":"ARRIVED"}>
   <header className="nova-intro">
    <strong>{transfer?"¡Una red diferente!":"Restaura la conexión de la Ciudadela"}</strong>
-   <p>{transfer?"Investiga esta nueva red. Experimenta antes de pedir ayuda.":"Investiga con Nova. Acércate a una máquina y prueba qué sucede al activarla."}</p>
-   <div className="nova-progress" role="status"><span>{selected.length}/{params.requiredTargetSteps.length} conectados</span><span>{powered?"Red restaurada":moving?"En camino":busy?"Guardando":connected?"Conectado":hasStation?"Investigando":"Explorando"}</span></div>
+   <p>{transfer?"Lleva la señal hasta el terminal para comprobar que esta red funciona.":"Lleva la señal hasta el emisor para iluminar la Ciudadela."}</p>
+   <div className="nova-progress" role="status"><span>{selected.length}/{params.requiredTargetSteps.length} conectados</span><span className="nova-signal-key"><span aria-hidden="true"/> Trazo luminoso: señal confirmada</span><span>{powered?"Red restaurada":moving?"En camino":busy?"Guardando":connected?"Conectado":hasStation?"Investigando":"Explorando"}</span></div>
   </header>
   <div className="nova-world-frame" data-nova-composition="" data-world-powered={powered} data-n2-art={!transfer} data-nova-scene-art="true">
-  <NovaRelayScene transfer={transfer} revealed={revealed} params={params} selected={selected} current={idAt(journey.position)} target={journey.target===null?null:idAt(journey.target)} moving={moving} busy={busy} blocked={blockedId} point={groundPoint} state={bodyState} motion={motion} onMotionDone={onMotionDone} onInspect={inspect} onCancel={cancelTravel}>{contextPanel}</NovaRelayScene>
+  <NovaRelayScene transfer={transfer} revealed={guided} params={params} selected={selected} current={idAt(journey.position)} target={journey.target===null?null:idAt(journey.target)} moving={moving} busy={busy} blocked={blockedId} point={groundPoint} state={bodyState} motion={motion} onMotionDone={onMotionDone} onInspect={inspect} onCancel={cancelTravel}>{contextPanel}</NovaRelayScene>
    {powered&&<div className="nova-world-restored" role="status">{transfer?"Nueva red conectada":"Ciudadela iluminada"}</div>}
   {powered?<div className="nova-feedback" data-relay-outcome="SATISFIED" role="status"><strong>¡Relé restaurado!</strong><p>{transfer?"La energía recorre la fuente, el filtro, el sensor y el terminal.":"El núcleo alimenta ambos canales y el emisor recibe la energía."}</p></div>:
    blockedId&&outcome?<div className="nova-feedback" data-relay-outcome={outcome.outcomeBand} role="status">
-    <strong>{label(blockedId)} aún no funciona.</strong>
-    <p>{revealed&&missing.length?"Antes necesitas: "+missing.map(label).join(" y ")+". Las conexiones correctas se conservan.":"Este dispositivo no recibe la entrada necesaria. Investiga otra máquina. Las conexiones correctas se conservan."}</p>
-   </div>:outcome&&<div className="nova-feedback" data-relay-outcome={outcome.outcomeBand} role="status">Conexión comprobada. La energía avanza por las rutas activadas.</div>}
+    <strong>Cómo corregirlo</strong>
+    <p>{guided&&missing.length?"Antes necesitas: "+missing.map(label).join(" y ")+". ":"Prueba otra máquina y fíjate en qué señal aporta. "}Las conexiones correctas se conservan.</p>
+   </div>:outcome&&<div className="nova-feedback" data-relay-outcome={outcome.outcomeBand} role="status">Conexión guardada.</div>}
+   {change&&<p className="nova-circuit-change" role="status">{change}</p>}
   </div>
   <div className="nova-actions">
-   <button type="button" className="button button--ghost" disabled={busy||moving||!selected.length} onClick={()=>void run({kind:"undo"})}>Deshacer</button>
-   <button type="button" className="button button--ghost" disabled={busy||moving} onClick={()=>void run({kind:"reset"})}>Reiniciar relé</button>
-   <button ref={scanButton} type="button" className="button button--ghost" aria-expanded={scan&&revealed} aria-controls={scan&&revealed?"gx4-nova-scan":undefined} disabled={busy||moving} onClick={()=>scan?closeScan():void run({kind:"help"})}>Pista de Nova · mostrar conexiones</button>
+   <button type="button" className="button button--ghost" disabled={busy||moving||!selected.length} aria-description="Desconecta solo el último dispositivo" onClick={()=>void run({kind:"undo"})}>Deshacer</button>
+   <button type="button" className="button button--ghost" disabled={busy||moving} aria-description="Desconecta todos los dispositivos de esta red" onClick={()=>void run({kind:"reset"})}>Reiniciar relé</button>
+   <button ref={scanButton} type="button" className="button button--ghost" aria-expanded={scan&&revealed} aria-controls={scan&&revealed?"gx4-nova-scan":undefined} disabled={busy||moving} onClick={()=>scan?closeScan():void run({kind:"help"})}>{scan&&revealed?"Pista de Nova · ocultar guía":"Pista de Nova · mostrar conexiones"}</button>
   </div>
-  {scan&&revealed&&<InlineGamePanel id="gx4-nova-scan" label="Conexiones de Nova" closeLabel="Cerrar pista de Nova" onClose={closeScan} className="nova-scan" data={{"data-tech-scan":"true"}}><p><strong>Tech-Scan:</strong> observa las conexiones entre dispositivos.</p><ul>{params.edges.map(e=><li key={e.fromPrecondition+"-"+e.toStep}>{label(e.fromPrecondition)} antes de {label(e.toStep)}</li>)}</ul></InlineGamePanel>}
+  {scan&&revealed&&<InlineGamePanel id="gx4-nova-scan" label="Conexiones de Nova" closeLabel="Cerrar pista de Nova" onClose={closeScan} className="nova-scan" data={{"data-tech-scan":"true"}}><p><strong>Tech-Scan:</strong> estas son las conexiones entre dispositivos. Un trazo apagado en la guía no tiene señal.</p><ul>{params.edges.map(e=><li key={e.fromPrecondition+"-"+e.toStep}>{label(e.fromPrecondition)} antes de {label(e.toStep)}</li>)}</ul></InlineGamePanel>}
   {powered&&<button type="button" className="button button--primary" disabled={busy||moving} onClick={onAdvance}>{transfer?"Volver a la Ciudadela":"Explorar otra red"}</button>}
  </section>;
 }
