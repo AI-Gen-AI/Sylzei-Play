@@ -1,0 +1,10 @@
+# G5 · Primera aventura de Max desde el Campo
+
+Revisar con una partida de prueba sin adelantos y otra ya iniciada. Registrar dispositivo/versión, URL privada y SHA `a3475b4a6fc5c29516933cc2ea02137a9cf21f8d`. La batería del autor usa Chrome y touch CDP, no sustituye PC e iPad físico/Safari.
+
+1. Abrir Mundo → Explorar → Max. Intentar diagonal directa, salida del borde, tocar la mesa fuera de alcance y activar el núcleo durante marcha. Confirmar que todos rechazan con explicación y no hay llegada o crédito anticipado.
+2. Rodear por Sendero, examinar raíz, cruzar a Claro y examinar la mesa. Elegir primero fila inferior y luego hueco de borde: feedback distinto para altura y distancia. Elegir hueco a igual altura y distancia: la pareja encaja y una veta ilumina el suelo hacia el núcleo, sin encenderlo automáticamente. Verificar foco, uso con teclado (Tab/Enter), toque, textos accesibles y movimiento reducido.
+3. Ir al núcleo, activarlo, apagarlo y reactivarlo. Entrar y comprobar que N1 enlaza con lo encontrado, que N2 muestra las piedras de la misma pasarela, y que C03 conserva reconocimiento, diagnóstico y reparación A/B/C. Probar respuesta errónea, guía y reentrada. Comparar con una visita que omita la mesa: el núcleo deja entrar igualmente; no recibe mérito nuevo.
+4. Completar las dos construcciones de N3 y reparar el resonador de N4. Comprobar respuesta visible de la escena y que el avance depende del tablero confirmado. Finalizar N5; comprobar que se restaura el estado vigente al recargar y volver desde Mundo. No saltar un nodo por abrir una animación, una vista o un descubrimiento.
+5. Con otra partida, recargar o cambiar a Nova en el tramo: el estado exploratorio no se conserva ni se transfiere. Restaura la aventura existente sin alterar otro slot. Guardado, recompensas, práctica guiada, evolución y DP-06 se validan con sus expectativas previas, sin resultados adoptados de otros SHA.
+6. Dirección: revisar si el espacio, las señales y la continuidad explican el recorrido sin etiquetas sobre el mapa. El suelo, la mesa y el vector de marcha son provisionales; Muse/EFE y Gemini CLI deben confirmar arte de producción por #22.

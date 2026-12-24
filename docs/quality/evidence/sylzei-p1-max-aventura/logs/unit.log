@@ -1,0 +1,39 @@
+
+> sylzei-play-monorepo@0.1.0-alpha.0 test /tmp/sylzei-p1i
+> pnpm -r test
+
+Scope: 3 of 4 workspace projects
+packages/content-schemas test$ vitest run
+packages/content-schemas test:  RUN  v2.1.9 /tmp/sylzei-p1i/packages/content-schemas
+packages/content-schemas test:  ✓ tests/domain-contracts.test.ts (30 tests) 12ms
+packages/content-schemas test:  ✓ tests/schemas.test.ts (3 tests) 4ms
+packages/content-schemas test:  ✓ tests/max-c03-save.test.ts (3 tests) 6ms
+packages/content-schemas test:  Test Files  3 passed (3)
+packages/content-schemas test:       Tests  36 passed (36)
+packages/content-schemas test:    Start at  10:51:35
+packages/content-schemas test:    Duration  594ms (transform 82ms, setup 0ms, collect 142ms, tests 22ms, environment 0ms, prepare 126ms)
+packages/content-schemas test: Done
+packages/core test$ vitest run
+packages/core test:  RUN  v2.1.9 /tmp/sylzei-p1i/packages/core
+packages/core test:  ✓ tests/exploration-engine.test.ts (16 tests) 28ms
+packages/core test:  ✓ tests/core-invariants.test.ts (3 tests) 6ms
+packages/core test:  ✓ tests/r1-geometry.test.ts (37 tests) 11ms
+packages/core test:  ✓ tests/variants.test.ts (16 tests) 9ms
+packages/core test:  ✓ tests/competency.test.ts (8 tests) 6ms
+packages/core test:  ✓ tests/eligibility.test.ts (21 tests) 10ms
+packages/core test:  ✓ tests/r2-dag.test.ts (12 tests) 5ms
+packages/core test:  ✓ tests/max-c03.test.ts (3 tests) 3ms
+packages/core test:  ✓ tests/exploration-reflection.test.ts (2 tests) 2ms
+packages/core test:  Test Files  9 passed (9)
+packages/core test:       Tests  118 passed (118)
+packages/core test:    Start at  10:51:36
+packages/core test:    Duration  1.79s (transform 200ms, setup 0ms, collect 406ms, tests 79ms, environment 1ms, prepare 380ms)
+packages/core test: Done
+apps/web test$ vitest run tests/max-exploration-session.test.ts
+apps/web test:  RUN  v2.1.9 /tmp/sylzei-p1i/apps/web
+apps/web test:  ✓ tests/max-exploration-session.test.ts (9 tests) 33ms
+apps/web test:  Test Files  1 passed (1)
+apps/web test:       Tests  9 passed (9)
+apps/web test:    Start at  10:51:38
+apps/web test:    Duration  372ms (transform 155ms, setup 0ms, collect 179ms, tests 33ms, environment 0ms, prepare 47ms)
+apps/web test: Done
