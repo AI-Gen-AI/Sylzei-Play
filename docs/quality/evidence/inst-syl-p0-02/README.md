@@ -43,4 +43,11 @@ Adicional: [Max 1280×720](candidate/canvas-1280x720.webp), [reparación N4 1280
 
 ## Estado DP-06
 
-El objetivo técnico de 80 casos queda superado, pero estas son pruebas de autor. QA independiente de Elena, comprobación en iPad físico y aceptación de Producto siguen pendientes. Una captura con viewport de iPad no sustituye un iPad físico. No se ha fusionado ni desplegado a producción.
+El objetivo técnico de 80 casos queda superado, pero estas son pruebas de autor. Revisión independiente de G5, comprobación en iPad físico y aceptación de Producto siguen pendientes. Una captura con viewport de iPad no sustituye un iPad físico. No se ha fusionado ni desplegado a producción.
+
+### Entrega a G5 e IT
+
+- [Guion de QA en iPad físico](Guion-QA-iPad.md) y [manual para IT](Preview-IT.md).
+- [ZIP para G5 e IT](INST-SYL-P0-02-paquete-QA.zip) · [SHA-256 del paquete](PAQUETE-QA-SHA256.txt) · [SHA-256 del build](BUILD-SHA256.txt) · [manifiesto de 41 archivos](FILES-SHA256.txt) · [SHA exacto](CANDIDATE_SHA.txt).
+- [Contrato de P1 y conciliación WBS](../../../project/p1/wbs-y-contrato-tecnico.md). La PR #30 conserva 5db6bd54: la rama documental no cambia su SHA ni su código.
+- GitHub Actions no se ejecutó: la cuenta colaboradora no puede verificar una cuota o un runner sin coste. El ZIP está en esta rama privada, no en un servicio externo.
