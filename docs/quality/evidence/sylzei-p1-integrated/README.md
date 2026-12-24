@@ -33,3 +33,14 @@ Para integrar el atlas: entregar rama/PR y HEAD exacto, SHA base y rutas modific
 ## Entrega a Dirección e IT
 
 No se publica ni se reserva infraestructura en este corte. Para el preview privado, IT recibe el ZIP y el manifiesto y verifica SHA-256 antes de extraer. Debe servir esos bytes por el acceso corporativo que Dirección confirme, con el documento `index.html` como fallback en `/jugar`, MIME correctos para JS/CSS y sin exposición a Internet. No sobrescribir el preview de #30 mientras G5 lo necesite para su validación separada. En PC e iPad físico, G5 debe verificar el SHA servido mediante el manifiesto del build, el acceso privado y la ruta `/jugar`; ninguna de esas comprobaciones se acredita con Chrome de autor.
+
+## Evidencia de autor de este candidato
+
+Código y árbol probados: `a09faa4a59f07a8fe5bb905a6031a1b406fb042c`. El HEAD final de entrega agrega esta documentación, capturas y logs, sin cambios de runtime, dependencias ni pruebas.
+
+- Typecheck, build y verify:no-debug PASS; aviso de tamaño de chunk no bloqueante.
+- 158/158 unitarias y Zod (36 esquemas, 116 núcleo y seis del adaptador; 11 de las 116 son de OpenCode y cinco cierran los gaps del motor).
+- 87/87 en Chrome y 87 nombres únicos en seis tramos disjuntos; 5/5 focales. Un primer pase focal en el volumen de trabajo tuvo un fallo de arranque previo a abrir el juego (`Game entry did not load`); conservado en [`focal-first-startup.log`](logs/focal-first-startup.log). Se ejecutaron y aprobaron todos los tramos y las focales de nuevo desde un checkout limpio. La ejecución de referencia no se basa en reutilizar un resultado de otro SHA ni en excluir el caso de arranque.
+- 46 solicitudes en smoke de producción, todas locales, cero fallos de red o excepciones; prueba P1, Max C03, Nova V01 y recarga. El ensayo de IT en loopback verificó el fallback de `/jugar`, HTML/JS/CSS exactos, MIME y rechazo de otro Host. No prueba Tailscale, VPS, Safari ni acceso independiente.
+- Capturas inspeccionadas: [Max activando el núcleo, 1024 × 768](p1-max-core-1024.webp), [Max con reducción de movimiento, 768 × 1024](p1-max-reduced-768.webp) y [Nova intacta con reducción de movimiento](p1-nova-reduced.webp). Las medidas describen los viewports emulados, no el tamaño del recorte ni un iPad real.
+- [Logs y cobertura](logs/coverage.log), [smoke](logs/production-smoke.log), [comprobación IT local](logs/preview-it-local.log), [manual operativo](Preview-IT.md).
