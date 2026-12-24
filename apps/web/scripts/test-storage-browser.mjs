@@ -20,7 +20,10 @@ try {
   const address=server.httpServer.address();
   if(!address||typeof address==="string")throw Error("No local Vite port");
   const filter=process.env.SYLZEI_TEST_FILTER;
-  const url="http://127.0.0.1:"+address.port+"/tests/storage-browser.html"+(filter?"?filter="+encodeURIComponent(filter):"");
+  const query=new URLSearchParams();
+  if(filter)query.set("filter",filter);
+  if(process.env.SYLZEI_TEST_SHARD)query.set("shard",process.env.SYLZEI_TEST_SHARD);
+  const url="http://127.0.0.1:"+address.port+"/tests/storage-browser.html"+(query.size?"?"+query:"");
   let chromeError="";
   chrome=spawn(process.env.CHROME_BIN||"google-chrome",[
     "--headless=new","--no-first-run","--no-default-browser-check",
@@ -57,7 +60,7 @@ try {
   });
   const call=(method,params={})=>new Promise((resolve,reject)=>{
     const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));
-    setTimeout(()=>{if(pending.delete(id))reject(Error("CDP timeout: "+method));},4000).unref();
+    setTimeout(()=>{if(pending.delete(id))reject(Error("CDP timeout: "+method));},10000).unref();
   });
   await call("Runtime.enable");
   const evidenceDir=process.env.SYLZEI_EVIDENCE_DIR;
@@ -75,11 +78,13 @@ try {
       await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.removeAttribute("data-test-motion-pref")'});
     }
     const keyRequest=await call("Runtime.evaluate",{expression:'(() => {const f=document.querySelector("iframe"),e=f?.contentDocument?.querySelector("[data-test-user-key]");if(!e)return null;f.scrollIntoView({block:"center"});e.scrollIntoView({block:"center"});f.contentWindow.focus();e.focus();return {key:e.getAttribute("data-test-user-key"),focused:f.contentDocument.activeElement===e};})()',returnByValue:true});
-    if(keyRequest.result?.value?.key==="Enter"){
+    if(["Enter","r","Delete"].includes(keyRequest.result?.value?.key)){
+      const key=keyRequest.result.value.key;
+      const code=key==="r"?"KeyR":key, virtualKey=key==="Enter"?13:key==="r"?82:46;
       if(!keyRequest.result.value.focused)throw Error("Test target has no keyboard focus");
       await call("Page.bringToFront");
-      await call("Input.dispatchKeyEvent",{type:"keyDown",key:"Enter",code:"Enter",text:"\r",unmodifiedText:"\r",windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
-      await call("Input.dispatchKeyEvent",{type:"keyUp",key:"Enter",code:"Enter",windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+      await call("Input.dispatchKeyEvent",{type:"keyDown",key,code,...(key==="Delete"?{}:{text:key==="Enter"?"\r":key}),windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey});
+      await call("Input.dispatchKeyEvent",{type:"keyUp",key,code,windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey});
       await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.contentDocument?.querySelector("[data-test-user-key]")?.removeAttribute("data-test-user-key")'});
     }
     const gesture=await call("Runtime.evaluate",{expression:`(() => {
@@ -89,22 +94,29 @@ try {
       frame.scrollIntoView({block:"center",inline:"start"});
       button.scrollIntoView({block:"center",inline:"center"});
       const f=frame.getBoundingClientRect(),b=button.getBoundingClientRect();
-      return {x:f.left+frame.clientLeft+b.left+b.width/2,y:f.top+frame.clientTop+b.top+b.height/2};
+      return {x:f.left+frame.clientLeft+b.left+b.width/2,y:f.top+frame.clientTop+b.top+b.height/2,touch:button.getAttribute("data-test-user-gesture")==="touch"};
     })()`,returnByValue:true});
     const point=gesture.result?.value;
     if(point){
-      await call("Input.dispatchMouseEvent",{type:"mousePressed",button:"left",clickCount:1,...point});
-      await call("Input.dispatchMouseEvent",{type:"mouseReleased",button:"left",clickCount:1,...point});
+      if(point.touch){
+        await call("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:point.x,y:point.y}]});
+        await call("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      }else{
+        const {x,y}=point;
+        await call("Input.dispatchMouseEvent",{type:"mousePressed",x,y,button:"left",clickCount:1});
+        await call("Input.dispatchMouseEvent",{type:"mouseReleased",x,y,button:"left",clickCount:1});
+      }
       await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.contentDocument?.querySelector("[data-test-user-gesture]")?.removeAttribute("data-test-user-gesture")'});
     }
     const capture=await call("Runtime.evaluate",{expression:`(() => {
       const frame=document.querySelector("iframe"),target=frame?.contentDocument?.querySelector("[data-test-capture]");
       if(!target)return null;
       frame.setAttribute("data-test-frame-height",frame.height);
-      frame.height="1000";
+      if(target!==frame.contentDocument?.documentElement)frame.height="1000";
       frame.scrollIntoView({block:"center",inline:"start"});
-      target.scrollIntoView({block:"center",inline:"center"});
-      const f=frame.getBoundingClientRect(),r=target.getBoundingClientRect();
+      if(target===frame.contentDocument?.documentElement)frame.contentWindow.scrollTo(0,0);
+      else target.scrollIntoView({block:"center",inline:"center"});
+      const f=frame.getBoundingClientRect(),r=target===frame.contentDocument?.documentElement?{left:0,top:0,width:frame.clientWidth,height:frame.clientHeight}:target.getBoundingClientRect();
       return {name:target.getAttribute("data-test-capture"),clip:{x:f.left+frame.clientLeft+r.left+window.scrollX,y:f.top+frame.clientTop+r.top+window.scrollY,width:r.width,height:r.height,scale:1}};
     })()`,returnByValue:true});
     const scene=capture.result?.value;

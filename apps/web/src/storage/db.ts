@@ -23,6 +23,8 @@ import {
   type CoreTurnResolution, type EvaluationSubmissionInput,
 } from "@sylzei/core";
 
+type ReplayCheckpoint={slotId:SlotId;adventureId:string;step:string};
+
 export class SylzeiPlayDatabase extends Dexie {
   saveSlots!: Table<SaveSlot, SlotId>;
   narrativeProgress!: Table<NarrativeProgressState, [SlotId, string]>;
@@ -30,6 +32,7 @@ export class SylzeiPlayDatabase extends Dexie {
   competencyProgress!: Table<CompetencyProgressState, [SlotId, string]>;
   variantLedger!: Table<VariantAttemptLedger, [SlotId, string]>;
   evidenceRecords!: Table<EvidenceRecord, string>;
+  replayCheckpoints!: Table<ReplayCheckpoint, [SlotId, string]>;
   pendingPresentations!: Table<PendingPresentation, string>;
 
   constructor(dbName: string) {
@@ -43,6 +46,8 @@ export class SylzeiPlayDatabase extends Dexie {
       evidenceRecords: "eventId, [slotId+competencyId], [slotId+protagonistCharacterId]",
       pendingPresentations: "presentationId, [slotId+status]",
     });
+    // One replaceable replay checkpoint per slot and adventure. Never learning evidence.
+    this.version(2).stores({replayCheckpoints:"[slotId+adventureId]"});
   }
 }
 

@@ -5,6 +5,7 @@ import type {CompanionState} from "./SceneCompanion.js";
 import {type NovaMotion} from "./NovaAnimatedCompanion.js";
 import {evaluateRelayActivation,NOVA_CONTENT_VERSION} from "../content/nova-adventure.js";
 import "./nova-relay.css";
+import {gameCue} from "../utils/gameAudio.js";
 import {NovaRelayScene,matchesRelayScene,planWalk,support,walkPoint,type WalkPlan} from "./NovaN2Scene.js";
 import type {Point} from "./scene-contract/scene-contract.mjs";
 
@@ -15,6 +16,7 @@ export interface CausalRelayCanvasProps {
  revealed:boolean;
  transfer:boolean;
  busy:boolean;
+ muted?:boolean;
  onAction:(action:NovaAction)=>Promise<boolean|null>;
  onAdvance:()=>void;
 }
@@ -22,7 +24,7 @@ const deviceDescriptions:Record<string,string>={
  stabilize_core:"El núcleo inicia la conexión.",channel_a:"Este canal transmite la energía del núcleo.",
  channel_b:"Este canal abre otra ruta de energía.",calibrate_emitter:"El emisor ilumina la Ciudadela.",source:"Una fuente de energía para esta red.",filter:"El filtro prepara la conexión.",sensor:"El sensor comprueba que la conexión está lista.",terminal:"El terminal permite completar la red."
 };
-export function CausalRelayCanvas({params,selected,revealed,transfer,busy,onAction,onAdvance}:CausalRelayCanvasProps){
+export function CausalRelayCanvas({params,selected,revealed,transfer,busy,muted=true,onAction,onAdvance}:CausalRelayCanvasProps){
  const [journey,setJourney]=useState<{position:number;target:number|null;revision:number}>({position:-1,target:null,revision:0});
  const journeyRef=useRef(journey);
  const [groundPoint,setGroundPoint]=useState<Point>(()=>support(null,transfer));
@@ -134,6 +136,7 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,onActi
     const evaluation=evaluateRelayActivation(params,selected,action.id).evaluation;
     setOutcome(evaluation);setBlockedId(result?action.id:null);
     animate(result?"idle":"activate");
+    gameCue(result?"error":evaluation.outcomeBand==="SATISFIED"?"success":"place",muted);
    }else if(action.kind==="help"){setScan(true);}
    else{
     animate("idle");setOutcome(null);setBlockedId(null);
