@@ -1685,6 +1685,48 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    if(JSON.stringify(await db.variantLedger.get(["slot_1","var.nova.relay_initial"]))!==ledger||await db.evidenceRecords.count()||await db.characterProgress.count())throw Error("Presentation modified assistance history or gave unapproved merit");
   }finally{await mediaPreference(frame,false);}
  }));
+ await test("GX04 P1c exploration: mobile orientation, optional signs, valid entry and unchanged save",()=>withPlay(async(frame,doc)=>{
+  await newExploration(doc);
+  await trustedTouch(button(doc(),/^Cerrar controles$/)!);
+  const terrain=()=>maxScene(doc);
+  const objective=()=>terrain().querySelector<HTMLElement>("[data-campo-next]")!;
+  const progress=async()=>JSON.stringify([await db.narrativeProgress.toArray(),await db.evidenceRecords.toArray(),await db.characterProgress.toArray(),await db.variantLedger.toArray()]);
+  const before=await progress();
+  for(const [width,height] of [[320,568],[390,844],[667,375],[768,1024],[1280,800]]){
+   frame.width=String(width);frame.height=String(height);await delay(130);
+   const d=doc(),r=objective().getBoundingClientRect();
+   if(!r.width||r.left<0||r.top<0||r.right>width||r.bottom>height||d.defaultView!.getComputedStyle(objective()).pointerEvents!=="none")throw Error("Max objective is off-screen or obstructs touch at "+width+"x"+height);
+   if(objective().dataset.campoNext!=="Sendero"||!objective().textContent?.includes("abrir la aventura de Max")||button(d,/Entrar en aventura de Max/))throw Error("Max entry has no goal or an early portal");
+   if(width===390&&!objective().querySelector('[data-campo-direction="derecha"]'))throw Error("Max narrowed viewport lacks off-screen direction");
+   for(const label of terrain().querySelectorAll(".gx4-trail-marker b")){
+    const marker=label.getBoundingClientRect();if(marker.left<0||marker.right>width||marker.top<0||marker.bottom>height)throw Error("Campo waypoint label is clipped");
+   }
+   if(width===390||width===667)await captureViewport(frame,doc,"gx04-p1c-campo-orientation",width!,height!);
+  }
+  await reachMax(doc,"Sendero","150.000,155.000");
+  await waitFor(()=>objective().dataset.campoNext==="Claro","Terrain guide did not follow confirmed progress");
+  await reachMax(doc,"Claro","228.000,144.000");
+  await waitFor(()=>objective().dataset.campoNext==="Núcleo","Terrain guide missed the nucleus");
+  await reachMax(doc,"Núcleo","250.000,83.000");
+  await waitFor(()=>objective().dataset.campoNext==="Activar el núcleo","Terrain guide offered no local action");
+  await trustedTouch(button(doc(),/^Activar núcleo$/)!);
+  await waitFor(()=>objective().dataset.campoNext==="Entrar en la aventura"&&button(doc(),/Entrar en aventura de Max/),"Existing portal did not open at the nucleus");
+  if(await progress()!==before)throw Error("World guidance gave durable progress");
+  frame.width="390";frame.height="844";await delay(150);
+  await trustedTouch(button(doc(),/^Elegir a Nova$/)!);
+  const nova=()=>doc().querySelector<HTMLElement>('[data-exploration-companion="Nova"]')!;
+  await waitFor(()=>nova()?.querySelector(".gx4-nova-exploration-objective")?.textContent?.includes("Encuentra el relé"),"Nova entered without a goal");
+  if(nova().querySelectorAll('[data-gx4-route-suggestion="true"]').length!==2||button(doc(),/^Investigar relé$/))throw Error("Nova orientation forces a path or shows an unusable action");
+  await captureViewport(frame,doc,"gx04-p1c-nova-orientation",390,844);
+  await goToTarget(doc);
+  await trustedTouch(button(doc(),/^Investigar relé$/)!);
+  const open=await waitFor(()=>button(doc(),/^Abrir relé de Nova$/),"Existing relay portal did not become available");
+  if(button(doc(),/^Investigar relé$/)||await progress()!==before)throw Error("Nova left duplicate action or granted progress");
+  await trustedTouch(open);
+  await waitFor(()=>doc().querySelector('[data-nova-node="N1"]'),"Relay story entrance missing");
+  await trustedTouch(button(doc(),/^Volver a la Ciudadela$/)!);
+  await waitFor(()=>nova()?.querySelector('[data-exploration-origin="2,0"]')&&button(doc(),/^Abrir relé de Nova$/),"Returned to the wrong site or lost interaction context");
+ }));
  await test("P0-02 AC-01: direct piece placement, native click rotation and R, drag, removal and Undo",()=>withPlay(async(frame,doc)=>{
   await prepareCanvas(doc);
   const cell=()=>doc().querySelector<HTMLButtonElement>('[data-direct-cell="6,1"]');

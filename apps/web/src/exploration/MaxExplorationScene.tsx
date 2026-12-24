@@ -28,6 +28,11 @@ const direction=(key:string)=>directions.find(d=>d.letter===key||d.key===key);
 const positionStyle=(p:Point):CSSProperties=>({left:`${100*p.x/SCENE_SIZE.width}%`,top:`${100*p.y/SCENE_SIZE.height}%`});
 const nearest=(p:Point)=>WAYPOINTS.find(w=>Math.hypot(w.position.x-p.x,w.position.y-p.y)<16)?.label;
 
+const restorationMessage:Partial<Record<CampoRestorationStage,string>>={
+ lit:'Luz local, solo durante esta exploración',insight:'Primer indicio confirmado',span:'Primer tramo restaurado',crossing:'Pasarela iluminada',relay:'Resonador restaurado',restored:'Campo restaurado',
+};
+const trailStations=WAYPOINTS.filter(w=>w.label==='Sendero'||w.label==='Claro'||w.label==='Núcleo');
+
 export function MaxExplorationScene({art,evolved,earned,savedRestoration,returnTo,onOpenMax}:{art:string;evolved:boolean;earned:boolean;savedRestoration:CampoRestorationStage;returnTo?:Point;onOpenMax:(entry:CampoEntry)=>void}) {
  const [state,setState]=useState(()=>initialExploration(returnTo?{...geometry,spawn:{...returnTo}}:geometry));
  const confirmed=useRef(state);
@@ -99,6 +104,12 @@ export function MaxExplorationScene({art,evolved,earned,savedRestoration,returnT
  const canUseAmulet=earned&&!moving&&place==='Mirador';
  const depths=renderDepths(geometry,state);
  const restoration=savedRestoration!=='dormant'?savedRestoration:state.reflectionAligned&&active?'lit':'dormant';
+ // A visual suggestion, not a rule: walking/interaction still run through the existing engine.
+ const nextStation=trailStations[state.engine.position.x<131?0:state.engine.position.x<198?1:2]!;
+ const nextStep=canInteract?(active?'Entrar en la aventura':'Activar el núcleo'):nextStation.label;
+ const relativeX=nextStation.position.x-state.engine.position.x;
+ const offScreenDirection=pad.onScreen(nextStation.position,42)?null:relativeX>3?'derecha':relativeX<-3?'izquierda':nextStation.position.y<state.engine.position.y?'arriba':'abajo';
+ const routeLabel=earned?'Vuelve al núcleo para entrar de nuevo.':'Llega al núcleo para abrir la aventura de Max.';
  const actionFrame=state.result==='activated'||state.result==='reflectionAligned'?'activate':undefined;
  const showSceneMessage=!inspect;
  const msg=state.result==='blocked'?'El borde o la raíz corta el paso. Sigue el sendero firme.':
@@ -168,14 +179,15 @@ export function MaxExplorationScene({art,evolved,earned,savedRestoration,returnT
    <CampoForeground z={depths.get('pastos-del-sendero')??1} />
    <CampoReflection z={depths.get(reflectionId)??1} seen={state.reflectionDiscovered} aligned={state.reflectionAligned} selected={state.reflectionSelected}/>
    <CampoRestoration stage={restoration} />
+   {trailStations.filter(station=>pad.onScreen(station.position,42)).map(station=><span key={station.label} className="gx4-trail-marker" aria-hidden="true" data-next={station===nextStation&&!canInteract} style={positionStyle(station.position)}><b>{station.label}</b><i/></span>)}
    <CampoCore z={depths.get(coreId)??1} lit={active} restored={earned} />
    <button type="button" aria-label={active?'Apagar el núcleo en el mapa':'Activar el núcleo en el mapa'}
-    aria-pressed={active} className="p1-map-target" tabIndex={pad.onScreen({x:core.position.x,y:core.position.y-7},22)?0:-1} data-core-active={active} style={positionStyle({x:core!.position.x,y:core!.position.y-7})}
+    aria-pressed={active} className="p1-map-target" tabIndex={pad.onScreen({x:core.position.x,y:core.position.y-7},22)?0:-1} data-core-active={active} data-gx4-in-range={canInteract} style={positionStyle({x:core!.position.x,y:core!.position.y-7})}
     onClick={e=>useObject(coreId,e.currentTarget)}><span aria-hidden="true">✦</span></button>
    <button type="button" aria-label="Examinar la raíz en el mapa" className="p1-map-target" style={positionStyle({x:145,y:115})}
-    data-examined={state.rootExamined} tabIndex={pad.onScreen({x:145,y:115},22)?0:-1} onClick={e=>useObject(rootId,e.currentTarget)}><span aria-hidden="true">◇</span></button>
+    data-examined={state.rootExamined} data-gx4-in-range={canExamine} tabIndex={pad.onScreen({x:145,y:115},22)?0:-1} onClick={e=>useObject(rootId,e.currentTarget)}><span aria-hidden="true">◇</span></button>
    <button type="button" aria-label="Examinar la mesa de los reflejos en el mapa" className="p1-map-target" style={positionStyle({x:208,y:121})}
-    data-reflection-aligned={state.reflectionAligned} tabIndex={pad.onScreen({x:208,y:121},22)?0:-1} onClick={e=>useObject(reflectionId,e.currentTarget)}><span aria-hidden="true">║</span></button>
+    data-reflection-aligned={state.reflectionAligned} data-gx4-in-range={canReadRelief} tabIndex={pad.onScreen({x:208,y:121},22)?0:-1} onClick={e=>useObject(reflectionId,e.currentTarget)}><span aria-hidden="true">║</span></button>
    {canUseAmulet&&amulet&&<span aria-hidden="true" data-amulet-active="true" className="p1-amulet" style={positionStyle({x:66,y:118})}/>}
    <div className="p1-actor" role="img" aria-label={place?`Max en ${place}`:"Max en el Campo de los Ensayos"}
     style={{...positionStyle(state.engine.position),zIndex:depths.get('actor'),width:`${8.5+state.engine.position.y/60}%`}}>
@@ -183,6 +195,11 @@ export function MaxExplorationScene({art,evolved,earned,savedRestoration,returnT
    </div>
   </div>
   </div>
+  {!inspect&&<div className="gx4-trail-objective" data-campo-next={nextStep} role="group" aria-label="Objetivo del Campo">
+   <strong>Campo de los Ensayos</strong><p>{routeLabel}</p>
+   <span className="gx4-trail-next">{canInteract?nextStep:`Sigue las señales: ${nextStep}`}{!canInteract&&offScreenDirection&&<span className="gx4-trail-bearing" data-campo-direction={offScreenDirection} aria-label={"Dirección: "+offScreenDirection}>{directions.find(d=>d.name.toLowerCase()===offScreenDirection)?.symbol}</span>}</span>
+   {restorationMessage[restoration]&&<span className="gx4-trail-restoration" data-campo-status={restoration}>{restorationMessage[restoration]}</span>}
+  </div>}
   <div className="p1-context-hud">
    {showSceneMessage&&<p className="exploration-status" role="status" aria-live="polite">{msg}</p>}
    <div className="p1-context-actions" aria-label="Acciones del Campo">
