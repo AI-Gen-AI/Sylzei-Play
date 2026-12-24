@@ -4,6 +4,7 @@ import { ArtworkFrame } from "./CharacterGallery.js";
 import { CHARACTERS } from "../content/characters.js";
 import { db } from "../storage/db.js";
 import { loadMaxStoryContent } from "../storage/max-story.js";
+import {maxLearningActivities} from "../exploration/campo-journey.js";
 import {CampoLearning} from "../exploration/CampoLearning.js";
 import "./living-collection.css";
 
@@ -41,7 +42,7 @@ async function readCollection(slotId: SlotId) {
       narrative.visitedNodeIds.includes(bundle.adventure.closureNodeId);
     return {form,tier,capabilities,manifestations,
       stage:competency?.accreditedStage??"NONE",
-      exposed:competency?.exposureRecorded??false,transfer:competency?.transferVerified??false,
+      activities:maxLearningActivities(narrative,competency?.exposureRecorded??false),transfer:competency?.transferVerified??false,
       storyStatus:narrative?.status??"NOT_STARTED",
       earned:!!earned,pending:pending.length>0};
   });
@@ -84,7 +85,7 @@ export function MisSylzeiCollection({slotId,onBackToHub,onOpenMax,onPracticeMax}
             <span className="status-pill">Tu forma actual</span>
           </div>
           <div className="living-discoveries">
-            <CampoLearning expanded reading={{stage:data.stage,transfer:data.transfer,formTier:data.tier,formLabel:data.form.canonicalDisplayName,discovered:data.exposed,experimented:false,storyStatus:data.storyStatus,pending:data.pending}}/>
+            <CampoLearning expanded reading={{stage:data.stage,transfer:data.transfer,formTier:data.tier,formLabel:data.form.canonicalDisplayName,...data.activities,storyStatus:data.storyStatus,pending:data.pending}}/>
             <h3>Capacidades</h3>
             <div className="living-cards">{data.capabilities.map(cap=>
               <div key={cap.id} className="living-item" data-capability-id={cap.id} data-unlocked={cap.unlocked}>

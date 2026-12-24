@@ -105,7 +105,7 @@ try {
   const until=async(expression,description)=>{const end=Date.now()+10000;while(Date.now()<end){if(await evaluate(expression))return;await sleep(100);}throw Error("Recording step failed: "+description);};
   const bySel=s=> "document.querySelector("+JSON.stringify(s)+")";
   const byText=t=> "Array.from(document.querySelectorAll('button')).find(b=>!b.disabled&&b.getClientRects().length&&b.textContent.includes("+JSON.stringify(t)+"))";
-  async function click(expr,label,pause=650){
+  async function click(expr,label,pause=420){
     await until("!!("+expr+")&&!("+expr+").disabled",label);
     const pt=await evaluate("(()=>{const e="+expr+";e.scrollIntoView({block:'nearest',inline:'nearest'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()");
     await call("Input.dispatchMouseEvent",{type:"mouseMoved",...pt});
@@ -324,12 +324,30 @@ try {
   await evaluate(bySel(learning)+".scrollIntoView({block:'center'});true");
   await sleep(recordingDir?2200:250);
   await snapshotLearning('gx04-p1d-campo-after-c03-desktop');
+  const zei=()=>bySel(learning+' [data-learning-dimension="zei"] dd strong');
+  const finalZei=await evaluate(zei()+"?.textContent");
+  if(finalZei!=="Aplicación en práctica")throw Error("Unexpected stored practice state at Max closure");
   await click(byText("Cerrar aprendizaje"),"P1d close the confirmed learning panel",170);
   await click(byText("Volver al Campo"),"Return to the same spot in Campo after N5");
   await until("!!"+bySel('[data-exploration-position='+JSON.stringify(returnPosition)+']')+"&&!!"+bySel('[data-campo-restoration="restored"]'),"Confirmed terrain restored at the entry coordinates");
   await until("!!"+bySel('[data-campo-status="restored"]'),"Saved restoration is visible from exploration");
   await sleep(1800);
   await click(byText("Volver al mundo"),"Exit adventure view through its compact HUD");
+  const compareZei=async(label)=>{
+    await click(bySel('[data-nav="collection"]'),label);
+    await until(verifyLearning(1,'apply')+"&&"+zei()+"?.textContent==="+JSON.stringify(finalZei),"Mis Sylzei and the Max closure agree for the new C03 save");
+    await evaluate(bySel(learning)+".scrollIntoView({block:'center'});true");
+  };
+  await compareZei("P1e Mis Sylzei agrees with the saved Campo closure");
+  await snapshotLearning('gx04-p1e-zei-collection-desktop');
+  await call("Page.reload");
+  await until("!!"+bySel('[data-world-slot]'),"Saved world reopened to check Zei");
+  await compareZei("P1e Mis Sylzei shows the same Zei after a reload");
+  await click(bySel('[data-nav="map"]'),"Open the saved Max closure after reloading");
+  await selectAdventure("max");
+  await until("!!"+bySel('[data-story-completed="true"]'),"Max closure must still be completed after reopening");
+  await click(bySel(learning+' summary'),"P1e Max closure agrees with Mis Sylzei after reload",190);
+  await until(verifyLearning(1,'apply')+"&&"+zei()+"?.textContent==="+JSON.stringify(finalZei),"Same saved Zei in the direct closure and Mis Sylzei after reloading");
   if(!await evaluate("!!"+bySel('[data-ux3-screen="map"]')))await click(bySel('[data-nav="map"]'),"Open world map to explore with Nova");
   await click(bySel('[data-world-explore]'),"Reenter through the single exploration entry");
   await touch(bySel('[aria-label="Elegir a Nova"]'),"Choose Nova to find the relay");
@@ -404,6 +422,33 @@ try {
   await selectAdventure("nova");
   await until("!!"+bySel('[data-world-powered="true"]'),"Reload restores committed relay");
   await sleep(500);
+  await click(byText("Volver a la Ciudadela"),"Complete the solved N3 narrative path");
+  await click(byText("Finalizar aventura de Nova"),"Save the Nova narrative closure before starting practice");
+  await until("!!"+bySel('[data-nova-completed="true"]'),"Canonical Nova completed");
+  async function catalogReplay(){
+    await click(bySel('[data-nav="map"]'),"P1e map before opening a saved adventure practice");
+    await click(byText("Mis aventuras"),"P1e open the adventure catalog");
+    await click(bySel('[data-adventure-replay="nova"]'),"P1e open Nova practice");
+  }
+  await catalogReplay();
+  await click(byText("Investigar la conexión"),"P1e begin a new Nova practice");
+  await nova("stabilize_core");
+  await nova("channel_b");
+  await until(edgeCount(1),"The practice point has a single live connection");
+  await click(byText("Pista de Nova"),"P1e show and save the practice hint");
+  await until("!!"+bySel('[data-tech-scan]'),"Practice hint made visible after save");
+  await evaluate(bySel('.nova-network')+".scrollIntoView({block:'center'});true");
+  await sleep(recordingDir?1300:150);
+  await click(byText("Volver a Mis aventuras"),"P1e leave practice without changing the original story");
+  await call("Page.reload");
+  await until("!!"+bySel('[data-world-slot]'),"Local save identified after reload");
+  await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
+  await catalogReplay();
+  await until("!!"+bySel('[data-replay-resume="resumed"]')+"&&"+edgeCount(1)+"&&document.querySelectorAll('[data-relay-wire]').length===4","The exact saved signal and available guide are visible after a reload");
+  await snapshotLearning('gx04-p1e-nova-replay-mobile');
+  await evaluate(bySel('.nova-network')+".scrollIntoView({block:'start'});true");
+  await sleep(recordingDir?1900:150);
+  await snapshotLearning('gx04-p1e-nova-replay-signal');
   if(recordingDir){
     await sleep(950);
     await call("Page.stopScreencast");
@@ -419,7 +464,7 @@ try {
   await Promise.all(intercepts);
   const local=requests.filter(r=>r.origin==="local");
   if(!local.some(r=>r.path.includes("/assets/")&&r.path.endsWith(".js"))||!local.some(r=>r.path==="/content/max-adventure.alpha.json"))throw Error("Expected production bundle and Max content not observed");
-  const report={scenario:"P1d three qualitative milestones and independent Syn, touch close and focus, fresh Inicio to Retos and Mis Sylzei, preserved GX03 Campo, GX04 P1c field orientation and Nova world-to-story return, GX04 Max board help and P1a native touch hold/rotate/drag/undo, help/settings trusted touch in Nova landscape, five restoration beats, contextual return, Nova N2 native touch, faults, confirmed signal, undo/reset, A2 close, N3 transfer and reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
+  const report={scenario:"P1e same Zei across Campo and collection after reload, Nova practice cursor and saved signal restored from production storage, P1d three qualitative milestones and independent Syn, touch close and focus, fresh Inicio to Retos and Mis Sylzei, preserved GX03 Campo, GX04 P1c field orientation and Nova world-to-story return, GX04 Max board help and P1a native touch hold/rotate/drag/undo, help/settings trusted touch in Nova landscape, five restoration beats, contextual return, Nova N2 native touch, faults, confirmed signal, undo/reset, A2 close, N3 transfer and reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
   console.log("NETWORK "+JSON.stringify(report));
   if(violations.length||errors.length)throw Error("Production network or runtime gate failed");
   console.log("PRODUCTION_NETWORK PASS");

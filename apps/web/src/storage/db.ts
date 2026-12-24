@@ -1,6 +1,9 @@
 import Dexie, { type Table } from "dexie";
 import {
   SlotBackupPackageSchema,
+  SlotBackupPayloadV2Schema,
+  ReplayCheckpointSchema,
+  type ReplayCheckpoint,
   SaveSlotSchema,
   SlotIdSchema,
   CompetencyProgressStateSchema,
@@ -23,7 +26,7 @@ import {
   type CoreTurnResolution, type EvaluationSubmissionInput,
 } from "@sylzei/core";
 
-type ReplayCheckpoint={slotId:SlotId;adventureId:string;step:string};
+type LegacyReplayMarker={slotId:SlotId;adventureId:string;step:string};
 
 export class SylzeiPlayDatabase extends Dexie {
   saveSlots!: Table<SaveSlot, SlotId>;
@@ -32,7 +35,7 @@ export class SylzeiPlayDatabase extends Dexie {
   competencyProgress!: Table<CompetencyProgressState, [SlotId, string]>;
   variantLedger!: Table<VariantAttemptLedger, [SlotId, string]>;
   evidenceRecords!: Table<EvidenceRecord, string>;
-  replayCheckpoints!: Table<ReplayCheckpoint, [SlotId, string]>;
+  replayCheckpoints!: Table<ReplayCheckpoint | LegacyReplayMarker, [SlotId, string]>;
   pendingPresentations!: Table<PendingPresentation, string>;
 
   constructor(dbName: string) {
@@ -202,13 +205,13 @@ function computeSimpleChecksum(rawJson: string): string {
 export async function exportSlotBackup(
   slotId: SlotId,
   exportedAtIso: string
-): Promise<SlotBackupPackage> {
+): Promise<Extract<SlotBackupPackage,{saveSchemaVersion:2}>> {
   // A concurrent learning turn may update several tables atomically. Export
   // must see one committed state, not an interleaving of independent reads.
-  const payload = await db.transaction("r", [
+  const rows = await db.transaction("r", [
     db.saveSlots, db.narrativeProgress, db.characterProgress,
     db.competencyProgress, db.variantLedger, db.evidenceRecords,
-    db.pendingPresentations,
+    db.pendingPresentations, db.replayCheckpoints,
   ], async () => {
     const slot = await db.saveSlots.get(slotId);
     if (!slot) {
@@ -226,17 +229,18 @@ export async function exportSlotBackup(
       pendingPresentations: await db.pendingPresentations
         .filter((p) => p.slotId === slotId)
         .toArray(),
+      replayCheckpoints:(await db.replayCheckpoints.filter(row=>row.slotId===slotId).toArray()).flatMap(row=>{
+        if("step" in row)return []; // Old markers did not contain a rehydratable cursor.
+        return [ReplayCheckpointSchema.parse(row)];
+      }),
     };
   });
 
+  const payload=SlotBackupPayloadV2Schema.parse(rows);
   const checksumHex = computeSimpleChecksum(JSON.stringify(payload));
-  return SlotBackupPackageSchema.parse({
-    format: "sylzei-play-slot-backup",
-    saveSchemaVersion: 1,
-    exportedAtIso,
-    checksumHex,
-    payload,
-  });
+  const packageV2={format:"sylzei-play-slot-backup",saveSchemaVersion:2,exportedAtIso,checksumHex,payload} as const;
+  SlotBackupPackageSchema.parse(packageV2);
+  return packageV2;
 }
 
 export async function importSlotBackupSafely(
@@ -260,6 +264,7 @@ export async function importSlotBackupSafely(
       db.variantLedger,
       db.evidenceRecords,
       db.pendingPresentations,
+      db.replayCheckpoints,
     ],
     async () => {
       // Global primary keys must not be overwritten in another slot. Check
@@ -280,6 +285,7 @@ export async function importSlotBackupSafely(
       await db.variantLedger.where("slotId").equals(targetSlotId).delete();
       await db.evidenceRecords.filter((e) => e.slotId === targetSlotId).delete();
       await db.pendingPresentations.filter((p) => p.slotId === targetSlotId).delete();
+      await db.replayCheckpoints.filter(row=>row.slotId===targetSlotId).delete();
 
       await db.saveSlots.put({ ...parsed.payload.slot, slotId: targetSlotId });
       await db.narrativeProgress.bulkPut(
@@ -300,6 +306,7 @@ export async function importSlotBackupSafely(
       await db.pendingPresentations.bulkPut(
         parsed.payload.pendingPresentations.map((r) => ({ ...r, slotId: targetSlotId }))
       );
+      if(parsed.saveSchemaVersion===2)await db.replayCheckpoints.bulkPut(parsed.payload.replayCheckpoints.map(row=>({...row,slotId:targetSlotId})));
     }
   );
 }
