@@ -1935,6 +1935,164 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(doc().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==1||JSON.stringify(await cp(nova.adventureId))!==JSON.stringify(point))throw Error("Backup restored a different practice state");
   if((await db.narrativeProgress.get([slot,c.bundle.adventure.id]))?.visitedNodeIds?.filter(x=>x==="N2").length!==1)throw Error("C03 credit is not unique");
  }));
+ async function enterReplay(doc:()=>Document,hero:"max"|"nova"){
+  if(!doc().querySelector('[data-ux3-screen="adventures"]')){await ensureMap(doc);click(doc(),/Mis aventuras/);}
+  await waitFor(()=>doc().querySelector('[data-adventure-card="'+hero+'"]')?.textContent?.includes("Completada"),"Completed seal absent for "+hero);
+  const entry=await waitFor(()=>{const b=doc().querySelector<HTMLButtonElement>('[data-adventure-replay="'+hero+'"]');return b&&!b.disabled?b:null;},"Completed replay absent: "+hero);
+  entry.click();
+  await waitFor(()=>doc().querySelector('[data-adventure-practice="'+hero+'"]'),"Replay did not reopen "+hero);
+ }
+ async function exitReplay(doc:()=>Document){
+  click(doc(),/^Volver a Mis aventuras$/);
+  await waitFor(()=>doc().querySelector('[data-ux3-screen="adventures"]'),"Replay exit lost the catalog");
+ }
+ async function completeBothAdventures(){
+  const {loadMaxStoryContent,openMaxStory,advanceMaxIntro,actMaxC03}=await import("../src/storage/max-story");
+  const {openNovaStory}=await import("../src/storage/nova-story");
+  const c=await loadMaxStoryContent(),at="2026-12-24T07:00:00Z",slot="slot_1";
+  await openMaxStory(c,slot,at);await advanceMaxIntro(c,slot,at);
+  for(const answer of [{step:"A",choice:0},{step:"B",point:{x:3,y:0}},{step:"C",point:{x:4,y:0}}] as const){
+   const earned=await actMaxC03(c,{slotId:slot,timestampIso:at,replay:false,replayRound:0,action:{kind:"answer",answer,eventId:crypto.randomUUID()}});
+   if(!earned.accepted)throw Error("Fixture did not earn C03 credit");
+  }
+  const saved=(await openMaxStory(c,slot,at)).narrative;
+  await db.narrativeProgress.put({...saved,status:"COMPLETED",currentNodeId:"N5",visitedNodeIds:[...new Set([...(saved.visitedNodeIds??[]),"N3","N4"])]});
+  const nova=(await openNovaStory(slot)).narrative;
+  await db.narrativeProgress.put({...nova,status:"COMPLETED",currentNodeId:"N4",visitedNodeIds:["N1","N2","N3","N4"]});
+  return c;
+ }
+ async function openMaxAtC(doc:()=>Document){
+  await enterReplay(doc,"max");
+  const press=async(q:string)=>{const b=await waitFor(()=>doc().querySelector<HTMLButtonElement>(q),"Missing replay control "+q);b.click();};
+  // A second page may already resume the prefix the first one saved.
+  if(doc().querySelector('[data-max-c03-step="C"]'))return press;
+  const entry=await waitFor(()=>button(doc(),/Activar Visión de Patrones/),"Replay entry missing: "+(doc().querySelector("[data-adventure-practice]")?.textContent??"no practice"),20000);
+  entry.click();
+  await press('[data-c03-choice="1"]');await waitFor(()=>button(doc(),/^Siguiente$/),"A replay failed");click(doc(),/^Siguiente$/);
+  await press('[data-c03-piece="3:0"]');await waitFor(()=>button(doc(),/^Siguiente$/),"B replay failed");click(doc(),/^Siguiente$/);
+  await waitFor(()=>doc().querySelector('[data-max-c03-step="C"]'),"C phase not committed");
+  return press;
+ }
+ async function novaCheckpoint(){const {REPLAY_STORIES}=await import("../src/storage/adventure-replay");const row=await db.replayCheckpoints.get(["slot_1",REPLAY_STORIES.Nova]);return row&&"cursor" in row?row:null;}
+ async function openNovaPractice(doc:()=>Document){
+  await enterReplay(doc,"nova");
+  const entry=await waitFor(()=>button(doc(),/Investigar la conexión/),"Nova replay entry missing: "+(doc().querySelector("[data-adventure-practice]")?.textContent??"no practice"),20000);
+  entry.click();
+  await waitFor(()=>doc().querySelector('[data-nova-module="stabilize_core"]'),"Nova practice did not open");
+ }
+ async function storedTables(){
+  return JSON.stringify(await Promise.all(db.tables.map(table=>table.toArray().then(rows=>rows.map(row=>{
+   if(table.name!=="saveSlots")return row;
+   const {lastActiveAtIso:_,...saved}=row as {lastActiveAtIso?:string};return saved;
+  })))));
+ }
+ await test("GX04 P1e2 UI: a stale practice tab and a page open across an import cannot overwrite the confirmed point",()=>withPlay(async(frame,doc)=>{
+  click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
+  const c=await completeBothAdventures();
+  const {exportSlotBackup,importSlotBackupSafely}=await import("../src/storage/db");
+  const maxPoint=async()=>{const row=await db.replayCheckpoints.get(["slot_1",c.bundle.adventure.id]);return row&&"cursor" in row?row:null;};
+  const pressFirst=await openMaxAtC(doc);
+  const second=document.createElement("iframe");
+  second.src="/jugar";second.width="1024";second.height="768";document.body.append(second);
+  const secondDoc=()=>second.contentDocument!;
+  try{
+   await waitFor(()=>secondDoc().querySelector("[data-world-slot]")||secondDoc().querySelector(".choice-card"),"Second tab did not load",18000);
+   const pressSecond=await openMaxAtC(secondDoc);
+   if(!secondDoc().querySelector('[data-replay-resume="resumed"]'))throw Error("Second tab did not resume the shared prefix");
+   await pressFirst('[data-c03-movable]');await pressFirst('[data-c03-cell="4:0"]');
+   click(doc(),/^Comprobar reflejo$/);
+   await waitFor(()=>doc().querySelector('[data-practice-saved="C"]'),"First tab did not confirm C");
+   const confirmed=await maxPoint();
+   if(confirmed?.cursor.kind!=="c03"||!confirmed.cursor.confirmed)throw Error("First confirmation was not stored");
+   await pressSecond('[data-c03-movable]');await pressSecond('[data-c03-cell="4:0"]');
+   click(secondDoc(),/^Comprobar reflejo$/);
+   await waitFor(()=>secondDoc().querySelector("[data-replay-conflict]"),"A stale practice tab overwrote the confirmed point");
+   if(JSON.stringify(await maxPoint())!==JSON.stringify(confirmed))throw Error("Stale tab changed the confirmed practice");
+   if(secondDoc().querySelector("[data-practice-saved]"))throw Error("Stale tab reported a saved result");
+   click(secondDoc(),/^Abrir el punto guardado$/);
+   await waitFor(()=>secondDoc().querySelector('[data-practice-saved="C"]')&&secondDoc().querySelector('[data-replay-resume="resumed"]'),"Explicit recovery did not reopen the confirmed point");
+   if(secondDoc().querySelector("[data-replay-conflict]"))throw Error("Recovery left the conflict blocking the practice");
+  }finally{second.remove();}
+  await exitReplay(doc);
+  await openNovaPractice(doc);
+  click(doc(),/Pista de Nova/);
+  await waitFor(()=>doc().querySelector("[data-tech-scan]"),"Nova guidance was not saved");
+  const guided=await novaCheckpoint();
+  if(!guided||guided.cursor.kind!=="nova"||!guided.cursor.guided)throw Error("Guidance was not committed before the import");
+  const backup=await exportSlotBackup("slot_1","2026-12-24T08:00:00Z");
+  await importSlotBackupSafely(backup,"slot_1");
+  await inspectNova(doc,"Estabilizar núcleo","stabilize_core");
+  click(doc(),/Activar dispositivo/);
+  await waitFor(()=>doc().querySelector("[data-replay-conflict]"),"A page open across an import overwrote the restored slot");
+  const restored=await novaCheckpoint();
+  if(!restored||JSON.stringify(restored.cursor)!==JSON.stringify(guided.cursor))throw Error("Import conflict changed the restored practice: "+JSON.stringify(restored));
+  await captureScene(doc(),"[data-replay-conflict]","gx04-p1e2-conflicto-importacion");
+  click(doc(),/^Abrir el punto guardado$/);
+  await waitFor(()=>doc().querySelector('[data-replay-resume="resumed"]')&&doc().querySelectorAll("[data-relay-wire]").length===4,"Recovery did not reopen the imported practice");
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+  await waitFor(()=>doc().querySelector('[data-nova-selected="stabilize_core"]'),"Recovered practice could not continue");
+  const resumed=await novaCheckpoint();
+  if(!resumed||resumed.cursor.kind!=="nova"||resumed.cursor.sequence.join()!=="stabilize_core")throw Error("Recovered practice did not save the new step");
+  const prior=doc();frame.contentWindow!.location.reload();
+  await waitFor(()=>doc()!==prior,"Reload did not replace the practice page");
+  await resumeWorld(doc);await enterReplay(doc,"nova");
+  await waitFor(()=>doc().querySelector('[data-replay-resume="resumed"]')&&doc().querySelector('[data-nova-selected="stabilize_core"]'),"Reload lost the confirmed practice");
+ }));
+ await test("GX04 P1e2 UI: Max C survives real reloads before and after confirming without restoring the draft",()=>withPlay(async(frame,doc)=>{
+  click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
+  const c=await completeBothAdventures();
+  const point=async()=>{const row=await db.replayCheckpoints.get(["slot_1",c.bundle.adventure.id]);return row&&"cursor" in row?row:null;};
+  const press=await openMaxAtC(doc);
+  const startC=await point();
+  if(!startC||startC.cursor.kind!=="c03"||startC.cursor.step!=="C"||startC.cursor.confirmed)throw Error("C starting cursor not persisted");
+  await press('[data-c03-movable]');await press('[data-c03-cell="4:0"]');
+  if(doc().querySelector("[data-practice-saved]"))throw Error("An unchecked C draft was presented as saved");
+  const firstPage=doc();frame.contentWindow!.location.reload();
+  await waitFor(()=>doc()!==firstPage,"Reload did not replace the page");
+  await resumeWorld(doc);await enterReplay(doc,"max");
+  await waitFor(()=>doc().querySelector('[data-max-c03-step="C"]')&&doc().querySelector('[data-replay-resume="resumed"]'),"Reload lost the durable C pointer");
+  if(doc().querySelector("[data-practice-saved]"))throw Error("Reload restored an unconfirmed draft as a saved result");
+  const movable=doc().querySelector("[data-c03-movable]");
+  if(!movable||movable.getAttribute("data-c03-cell")==="4:0")throw Error("Reload restored the unconfirmed draft placement");
+  if(JSON.stringify(await point())!==JSON.stringify(startC))throw Error("Reload rewrote the practice checkpoint");
+  await press('[data-c03-movable]');await press('[data-c03-cell="4:0"]');
+  click(doc(),/^Comprobar reflejo$/);
+  await waitFor(()=>doc().querySelector('[data-practice-saved="C"]'),"C was not confirmed");
+  const confirmed=await point();
+  const secondPage=doc();frame.contentWindow!.location.reload();
+  await waitFor(()=>doc()!==secondPage,"Second reload did not replace the page");
+  await resumeWorld(doc);await enterReplay(doc,"max");
+  await waitFor(()=>doc().querySelector('[data-practice-saved="C"]')&&doc().querySelector('[data-replay-resume="resumed"]'),"Reload lost the confirmed C result");
+  if(JSON.stringify(await point())!==JSON.stringify(confirmed))throw Error("Reload changed the confirmed C checkpoint");
+  await captureViewport(frame,doc,"gx04-p1e2-max-c-reanudada",390,844);
+ }));
+ await test("GX04 P1e2 UI: a failed A2 in a saved replay reveals no guide and changes none of the eight tables",()=>withPlay(async(frame,doc)=>{
+  click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
+  await completeBothAdventures();
+  await openNovaPractice(doc);
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+  await waitFor(()=>doc().querySelector('[data-nova-selected="stabilize_core"]'),"Saved prefix missing");
+  const before=await novaCheckpoint();
+  if(!before||before.cursor.kind!=="nova"||before.cursor.guided)throw Error("Fixture checkpoint missing or already guided: "+JSON.stringify(before));
+  const frameDb=await (frame.contentWindow as Window & typeof globalThis).eval('import("/src/storage/db.ts").then(m=>m.db)') as typeof db;
+  const fail=()=>{throw Error("Synthetic guidance failure");};
+  frameDb.replayCheckpoints.hook("updating",fail);
+  const tablesBefore=await storedTables();
+  try{
+   click(doc(),/Pista de Nova/);
+   await waitFor(()=>doc().querySelector('[role="alert"]')?.textContent?.includes("No se ha podido guardar la práctica"),"Failed guidance write not reported");
+   if(doc().querySelector("[data-tech-scan]"))throw Error("A failed A2 still revealed the guide");
+  }finally{frameDb.replayCheckpoints.hook("updating").unsubscribe(fail);}
+  if(JSON.stringify(await novaCheckpoint())!==JSON.stringify(before))throw Error("Failed guidance changed the stored cursor or revision");
+  const prior=doc();frame.contentWindow!.location.reload();
+  await waitFor(()=>doc()!==prior,"Reload did not replace the page");
+  await resumeWorld(doc);await enterReplay(doc,"nova");
+  await waitFor(()=>doc().querySelector('[data-replay-resume="resumed"]'),"Replay did not reopen after the failed guidance");
+  if(doc().querySelector("[data-tech-scan]"))throw Error("A failed A2 guide appeared after reopen");
+  if(!doc().querySelector('[data-nova-selected="stabilize_core"]')||doc().querySelectorAll("[data-relay-wire]").length)throw Error("Reopen restored a different circuit or revealed the guide");
+  if(JSON.stringify(await novaCheckpoint())!==JSON.stringify(before))throw Error("Reopen changed the cursor or its local revision");
+  if(await storedTables()!==tablesBefore)throw Error("Failed guidance or reopen changed one of the eight tables");
+ }));
  await test("P0-02 AC-03: full game board, Max, palette and actions in desktop/iPad viewports; mobile unobscured",()=>withPlay(async(frame,doc)=>{
   await prepareCanvas(doc);
   const sizes=[[1280,800],[1280,720],[1024,768],[768,1024],[390,844],[320,844]];
