@@ -1,3 +1,4 @@
+import type {CampoEntry} from "../exploration/MaxJourneyVista.js";
 import React,{useCallback,useEffect,useState} from "react";
 import type {SlotId} from "@sylzei/content-schemas";
 import {ENVIRONMENT_ART} from "../content/media.js";
@@ -6,12 +7,13 @@ import {maxSceneBody} from "../mechanics/SceneCompanion.js";
 import {NovaAnimatedCompanion,NOVA_WALK_MS} from "../mechanics/NovaAnimatedCompanion.js";
 import {db} from "../storage/db.js";
 import {loadMaxStoryContent} from "../storage/max-story.js";
+import {campoRestoration} from "../exploration/campo-journey.js";
 import {MaxExplorationScene} from "../exploration/MaxExplorationScene.js";
 import "./exploration-preview.css";
 
 type Companion="Max"|"Nova";
 type Point={x:number;y:number};
-type Props={slotId:SlotId;onBack:()=>void;onOpenMax:(reflectionAligned:boolean)=>void;onOpenNova:()=>void};
+type Props={slotId:SlotId;onBack:()=>void;onOpenMax:(entry:CampoEntry)=>void;onOpenNova:()=>void;returnTo?:CampoEntry["returnTo"]};
 const novaLocations=[["Mirador","Conductos","Relé"],["Entrada","Sendero","Taller"]] as const;
 const start:Point={x:0,y:1};
 const inside=(p:Point)=>p.x>=0&&p.x<3&&p.y>=0&&p.y<2;
@@ -25,7 +27,7 @@ const directions=[
 
 async function readExploration(slotId:SlotId){
  const {bundle,max}=await loadMaxStoryContent();
- return db.transaction("r",[db.saveSlots,db.characterProgress,db.narrativeProgress,db.pendingPresentations],async()=>{
+ return db.transaction("r",[db.saveSlots,db.characterProgress,db.narrativeProgress,db.pendingPresentations,db.evidenceRecords],async()=>{
   if(!await db.saveSlots.get(slotId))throw Error("Partida no disponible");
   const character=await db.characterProgress.get([slotId,max.id]);
   const narrative=await db.narrativeProgress.get([slotId,bundle.adventure.id]);
@@ -35,12 +37,14 @@ async function readExploration(slotId:SlotId){
   if(!form)throw Error("Forma no disponible");
   const earned=narrative?.status==="COMPLETED"&&narrative.currentNodeId===bundle.adventure.closureNodeId&&
    narrative.visitedNodeIds.includes(bundle.adventure.closureNodeId);
-  return {maxArt:form.assetPath,maxBody:maxSceneBody(tier),tier,earned:!!earned,formLabel:form.canonicalDisplayName};
+  const first=bundle.variants.find(v=>v.id===bundle.storyRoute.N3[0]);
+  const firstSpan=narrative?.currentNodeId==='N3'&&!!first&&!!(await db.evidenceRecords.where('[slotId+competencyId]').equals([slotId,bundle.competency.id]).filter(ev=>ev.adventureId===bundle.adventure.id&&ev.protagonistCharacterId===max.id&&ev.variantId===first.id&&ev.contentVersion===first.contentVersion&&ev.rubricVersion===first.rubricVersion&&ev.outcomeBand==='SATISFIED').first());
+  return {maxArt:form.assetPath,maxBody:maxSceneBody(tier),tier,earned:!!earned,restoration:campoRestoration(narrative,firstSpan),formLabel:form.canonicalDisplayName};
  });
 }
 type Profile=Awaited<ReturnType<typeof readExploration>>;
 
-export function ExplorationScreen({slotId,onBack,onOpenMax,onOpenNova}:Props){
+export function ExplorationScreen({slotId,onBack,onOpenMax,onOpenNova,returnTo}:Props){
  const [profile,setProfile]=useState<Profile|null>(null);
  const [failed,setFailed]=useState(false);
  const [retry,setRetry]=useState(0);
@@ -55,20 +59,21 @@ export function ExplorationScreen({slotId,onBack,onOpenMax,onOpenNova}:Props){
   <h1 id="exploration-title">Explora con tu Sylzei</h1>
   {failed?<><p role="alert">No se pudo leer tu partida. No mostraremos objetos o formas sin verificar.</p>
    <button type="button" className="button button--primary" onClick={()=>setRetry(x=>x+1)}>Reintentar</button></>:
-   profile?<ExplorationWithCompanion key={slotId} profile={profile} onBack={onBack} onOpenMax={onOpenMax} onOpenNova={onOpenNova}/>:<p role="status">Abriendo tu escenario…</p>}
+   profile?<ExplorationWithCompanion key={slotId} profile={profile} returnTo={returnTo} onBack={onBack} onOpenMax={onOpenMax} onOpenNova={onOpenNova}/>:<p role="status">Abriendo tu escenario…</p>}
  </section>;
 }
-function ExplorationWithCompanion({profile,onBack,onOpenMax,onOpenNova}:{profile:Profile;onBack:()=>void;onOpenMax:(reflectionAligned:boolean)=>void;onOpenNova:()=>void}){
+function ExplorationWithCompanion({profile,onBack,onOpenMax,onOpenNova,returnTo}:{profile:Profile;onBack:()=>void;onOpenMax:(entry:CampoEntry)=>void;onOpenNova:()=>void;returnTo?:CampoEntry["returnTo"]}){
  const [companion,setCompanion]=useState<Companion>("Max");
+ const [entry,setEntry]=useState(returnTo);
  const portraits:Record<Companion,string>={Max:profile.maxArt,Nova:CHARACTERS.find(c=>c.id==="nova")!.forms[0].assetPath};
  if(companion==='Max')return <div data-exploration-companion="Max" data-active-max-world>
   <header className="p1-immersive-top" aria-label="Cabecera de aventura">
    <button className="button button--ghost" type="button" onClick={onBack}>Volver al mundo</button>
    <button className="p1-companion-chip" type="button" aria-label="Elegir a Max" aria-pressed="true" onClick={e=>e.currentTarget.closest('[data-active-max-world]')?.querySelector<HTMLElement>('[data-immersive-campo]')?.focus({preventScroll:true})}><img src={portraits.Max} alt=""/><span>Max · Campo de los Ensayos</span></button>
    <span className="p1-prototype-badge">Arte provisional</span>
-   <button className="p1-companion-chip" type="button" aria-label="Elegir a Nova" onClick={()=>setCompanion('Nova')}><img src={portraits.Nova} alt=""/><span>Nova</span></button>
+   <button className="p1-companion-chip" type="button" aria-label="Elegir a Nova" onClick={()=>{setEntry(undefined);setCompanion('Nova');}}><img src={portraits.Nova} alt=""/><span>Nova</span></button>
   </header>
-  <MaxExplorationScene art={profile.maxBody} evolved={profile.tier===2} earned={profile.earned} onOpenMax={onOpenMax}/>
+  <MaxExplorationScene art={profile.maxBody} evolved={profile.tier===2} earned={profile.earned} savedRestoration={profile.restoration} returnTo={entry} onOpenMax={onOpenMax}/>
  </div>;
  return <div data-exploration-companion={companion}>
   <p>Elige a Max o Nova para explorar su escenario y encontrar el acceso a su reto.</p>

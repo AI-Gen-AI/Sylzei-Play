@@ -1,3 +1,4 @@
+import type {CampoRestorationStage} from "./campo-journey.js";
 import React,{memo,useId} from 'react';
 import {ENVIRONMENT_ART} from '../content/media.js';
 import {CAMPO_NUCLEO as scene,CAMPO_REFLECTION as reflection} from './campo-scene.js';
@@ -159,19 +160,29 @@ export function CampoReflection({z,seen,aligned,selected}:{z:number;seen:boolean
  </svg>;
 }
 
-/** Exterior span and a non-persistent manifestation. Saved restoration is read, not inferred from light. */
-export const CampoRestoration=memo(function CampoRestoration({stage}:{stage:'dormant'|'lit'|'restored'}){
+/** Progressive geometry and light. No persistence or action authority lives in a layer. */
+export const CampoRestoration=memo(function CampoRestoration({stage}:{stage:CampoRestorationStage}){
  const uid=useId();
- const visibly=stage!=='dormant';
+ const temporary=stage==='lit';
+ const completed=stage==='restored';
+ const built=stage==='span'?1:stage==='crossing'?2:stage==='relay'||completed?3:0;
+ const segments=[{d:'M255 85q8-8 16-13',point:[269,73]},{d:'M271 72q8-8 17-12',point:[283,63]},{d:'M288 60q12-8 20-12',point:[296,54]}] as const;
  return <svg className="p1-world-layer p1-restoration" data-campo-restoration={stage} viewBox={size} aria-hidden="true" focusable="false">
-  <defs><radialGradient id={uid}><stop stopColor="#ffe6a1" stopOpacity=".38"/><stop offset="1" stopColor="#ffdf9a" stopOpacity="0"/></radialGradient></defs>
-  <path d="M271 69q9-8 16-9t17-10m-30 25q10-9 18-11t12-8" stroke={visibly?'#ac9b63':'#665d4b'} strokeWidth="2.1" fill="none"/>
-  <path d="M277 71l2 4m2-8 1 4m4-7 2 4m2-5 1 4m4-6 1 4m3-6 1 4" stroke="#a59366" strokeWidth=".75" opacity={visibly?.85:.35}/>
-  {visibly&&<>
-   <ellipse cx="264" cy="72" rx="47" ry="37" fill={`url(#${uid})`}/>
-   <path d="M254 83q11-9 19-12 7-8 18-11l16-9" stroke={stage==='restored'?'#c7fff3':'#ffe4a2'} strokeWidth="1.6" fill="none"/>
-   {[{x:275,y:69},{x:284,y:62},{x:295,y:57}].map((p,i)=><path key={p.x} className="p1-mote" style={{animationDelay:`${i*.37}s`}} d={`M${p.x} ${p.y-4}l1.8 2.6-1.8 2.6-1.8-2.6Z`} fill={stage==='restored'?'#aaf5e5':'#ffedae'}/>)}
+  <defs><radialGradient id={uid}><stop stopColor={temporary?'#ffe6a1':'#c2f9dc'} stopOpacity=".43"/><stop offset="1" stopColor="#b6f3d7" stopOpacity="0"/></radialGradient></defs>
+  <path d="M251 88q13-12 23-18l9-8 11-7 14-9m-54 44q15-11 21-17l13-10 9-6 11-7" stroke={built?'#adac76':'#665d4b'} strokeWidth="1.85" fill="none"/>
+  <path d="M258 83l2 4m4-8 2 4m6-10 2 4m4-9 2 4m5-9 2 4m5-9 2 4m5-10 2 4m4-8 2 4" stroke="#a59366" strokeWidth=".85" opacity={built?.85:.45}/>
+  {(temporary||stage==='insight'||built>0)&&<ellipse cx={stage==='insight'?250:267} cy="73" rx={built>0?42:24} ry={built>0?34:24} fill={`url(#${uid})`}/>}
+  {temporary&&<path d="M250 83q9-9 17-11" stroke="#ffe4a2" strokeWidth="2.4" fill="none" strokeDasharray="2 1.5"/>}
+  {stage==='insight'&&<path className="gx3-restoration-mark" d="M249 77l3.3 4-3.3 4-3.3-4Z" fill="#e9f5ae" stroke="#fdf2c3" strokeWidth=".55"/>}
+  {segments.slice(0,built).map(({d,point:[x,y]},i)=><g key={i}>
+   <path d={d} stroke="#a3ead1" strokeWidth="5" opacity=".24" fill="none"/>
+   <path className="gx3-restoration-thread" d={d} stroke={completed?'#defff4':'#a5e9d1'} strokeWidth={completed?2.4:1.6} fill="none"/>
+   <path className="p1-mote" style={{animationDelay:`${i*.37}s`}} d={`M${x} ${y-4}l1.8 2.6-1.8 2.6-1.8-2.6Z`} fill="#eeffe1"/>
+  </g>)}
+  {(built>=2)&&<path d="M263 83q4-6 8-6-1 6-8 8m12-12q3-6 7-6-1 5-7 7m14-9q2-5 8-6-2 5-8 7" fill="#bbd785" stroke="#44694b" strokeWidth=".45"/>}
+  {completed&&<>
+   <path d="M252 87q9-3 12-11m8 1q7-3 10-10m3 1q6-4 8-9m2 3q4-3 8-10" fill="none" stroke="#c4e792" strokeWidth="1.05"/>
+   <path d="M254 87q-4-7-1-10 4 2 3 7m10-5q0-7 4-8 4 3 0 7m15-8q-2-5 2-9 4 3 0 8m11-5q1-7 6-9-1 5-6 9" fill="#dcf8b0" stroke="#526c3e" strokeWidth=".45"/>
   </>}
-  {stage==='restored'&&<path d="M267 79q3-5 7-5-1 5-7 7m17-11q2-5 7-5-2 4-7 6m8-3q3-5 7-5-1 5-7 6" fill="#c6f59e" stroke="#44694b" strokeWidth=".45"/>}
  </svg>;
 });

@@ -80,6 +80,7 @@ export const SylzeiPlayApp: React.FC = () => {
   const [mapPos,setMapPos]=useState<Position>(START_POSITION);
   const [adventureOrigin,setAdventureOrigin]=useState<Origin>("home");
   const [campoEntry,setCampoEntry]=useState<CampoEntry|null>(null);
+  const [campoReturn,setCampoReturn]=useState<CampoEntry["returnTo"]>();
   const [maxC03Replay,setMaxC03Replay]=useState(false);
   const [replay,setReplay]=useState<ReplayScope|null>(null);
   useEffect(()=>{
@@ -113,6 +114,7 @@ export const SylzeiPlayApp: React.FC = () => {
   function leave(target:LeaveTarget){
     if(busy||adventureSaving)return;
     leaveTrigger.current=null;setPendingLeave(null);setMaxDraftDirty(false);setSettingsOpen(false);
+    setCampoReturn(target==="UX_EXPLORATION"&&screen==="UX_06_MAX_ADVENTURE"?campoEntry?.returnTo:undefined);
     if(target==="slots")void openSlots();
     else setScreen(target);
   }
@@ -355,13 +357,13 @@ export const SylzeiPlayApp: React.FC = () => {
         save={activeSave} scope={replay} onBack={()=>requestLeave(adventureOrigin==="games"?"UX_RETOS":"UX_ADVENTURES")} onSavingChange={setAdventureSaving} onDraftChange={setMaxDraftDirty}/>}
       {screen === "UX_06_MAX_ADVENTURE" && activeSave && !replay && (
         <MaxStoryScreen key={activeSave.slotId} save={activeSave} initialPractice={maxPracticeRequested} initialC03Replay={maxC03Replay} campoEntry={campoEntry}
-          onBack={()=>requestLeave(maxC03Replay?"UX_RETOS":"UX_03_NEXO_HUB")} onReplay={()=>openReplay("Max",adventureOrigin)} onDraftChange={setMaxDraftDirty} onSavingChange={setAdventureSaving} />
+          onReturnCampo={trigger=>requestLeave("UX_EXPLORATION",trigger)} onBack={()=>requestLeave(maxC03Replay?"UX_RETOS":"UX_03_NEXO_HUB")} onReplay={()=>openReplay("Max",adventureOrigin)} onDraftChange={setMaxDraftDirty} onSavingChange={setAdventureSaving} />
       )}
 
       {screen === "UX_EXPLORATION" && activeSave && (
         <ExplorationScreen key={activeSave.slotId} slotId={activeSave.slotId}
-          onBack={()=>setScreen("UX_03_NEXO_HUB")}
-          onOpenMax={reflectionAligned=>openAdventure("Max",false,"map",false,{reflectionAligned})}
+          onBack={()=>{setCampoReturn(undefined);setScreen("UX_03_NEXO_HUB");}} returnTo={campoReturn}
+          onOpenMax={entry=>openAdventure("Max",false,"map",false,entry)}
           onOpenNova={()=>openAdventure("Nova",false,"map")} />
       )}
 

@@ -162,8 +162,9 @@ try {
   await click(byText("Apagar núcleo"),"Extinguish local core");
   await until("!!"+bySel('[data-core-active="false"]'),"Unlit core");
   await click(byText("Activar núcleo"),"Light local core again");
+  const returnPosition=await evaluate(bySel(maxScene)+".dataset.explorationPosition");
   await click(byText("Entrar en aventura de Max"),"Enter the existing Max adventure");
-  await until("!!"+bySel('[data-story-node="N1"] [data-campo-journey="N1"]'),"Max N1 continues from the world");
+  await until("!!"+bySel('[data-gx3-campo][data-story-node="N1"] [data-gx3-station="N1"]'),"Max N1 continues from the world");
   await click(byText("Activar Visión de Patrones"),"Max N2");
   await until("!!"+bySel('[data-max-c03-step="A"]'),"Recognition board");
   await click(bySel('[data-c03-choice="2"]'),"Incorrect asymmetric figure");
@@ -182,6 +183,7 @@ try {
   await click(byText("Comprobar reflejo"),"Confirm repaired reflection");
   await click(byText("Continuar aventura"),"Resume saved story");
   await until("!!"+bySel('[data-story-node="N3"]'),"Max persisted N3");
+  await until("!!"+bySel('[data-gx3-station="N3"] [data-campo-restoration="insight"]'),"Insight lights only the first station");
   const aria=label=>bySel('button[aria-label="'+label+'"]');
   const confirm=()=>click(byText("Comprobar equilibrio"),"Check the confirmed construction",240);
   const place=async(kind,face,x,y,repair=false)=>{
@@ -201,26 +203,28 @@ try {
   await place("Anclaje","abajo",6,3);
   await confirm();
   await until("!!"+bySel('[data-story-variant="var.max.construction_2"]'),"Second construction");
+  await until("!!"+bySel('[data-campo-restoration="span"]'),"Only the first constructed section lights");
   await place("Cristal","abajo",1,5);
   await place("Filamento","derecha",3,4);
   await place("Anclaje","izquierda",4,5);
   await confirm();
   await until("!!"+bySel('[data-campo-journey="N4"]'),"Resonator within the same journey");
+  await until("!!"+bySel('[data-campo-restoration="crossing"]'),"Both spans now carry light");
   await click(aria("Casilla 5,2"),"Inspect the discordant shard",100);
   await click(aria("Retirar pieza"),"Move the broken shard out of the circuit",100);
   await place("Filamento","derecha",5,2,true);
   await place("Anclaje","izquierda",4,1,true);
   await confirm();
-  await until("!!"+bySel('[data-campo-journey="N5"]')+"&&!!"+bySel('[data-max-world-restored="true"]'),"Restored bridge confirmed");
+  await until("!!"+bySel('[data-campo-journey="N5"]')+"&&!!"+bySel('[data-max-world-restored="true"]'),"Restored resonator confirmed");
+  await until("!!"+bySel('[data-campo-restoration="relay"]')+"&&!"+bySel('[data-campo-restoration="restored"]'),"Restoration awaits final narrative confirmation");
   await click(byText("Finalizar aventura"),"Finish the existing Max journey");
-  await until("!!"+bySel('[data-story-completed="true"]'),"Max adventure persisted as complete");
-  await click(bySel('[data-nav="map"]'),"Return to the world after N5");
-  await until("!!"+bySel('[data-world-alternative="max"][data-world-status="COMPLETADA"]'),"Max restored state is durable");
-  await click(bySel('[data-world-explore]'),"Revisit the same enclave instead of creating a new scene");
-  await until("!!"+bySel('[data-campo-restoration="restored"]'),"Enclave visually restored from confirmed adventure state");
-  await toward(150,155,"Sendero restaurado");
-  await toward(228,144,"Claro restaurado");
-  await toward(250,83,"Pasarela restaurada");
+  await until("!!"+bySel('[data-story-completed="true"] [data-campo-restoration="restored"]'),"Max adventure persisted as complete");
+  await click(bySel('[data-gx3-learning] summary'),"Read qualitative Syl, Zei and separate Syn");
+  await until("document.querySelector('[data-gx3-learning][open]')?.textContent.includes('No interviene en la evolución')","Syn is independent from the evolution conditions");
+  await sleep(1300);
+  await click(byText("Volver al Campo"),"Return to the same spot in Campo after N5");
+  await until("!!"+bySel('[data-exploration-position='+JSON.stringify(returnPosition)+']')+"&&!!"+bySel('[data-campo-restoration="restored"]'),"Confirmed terrain restored at the entry coordinates");
+  await sleep(1800);
   if(recordingDir){
     await sleep(950);
     await call("Page.stopScreencast");
@@ -259,7 +263,7 @@ try {
   await Promise.all(intercepts);
   const local=requests.filter(r=>r.origin==="local");
   if(!local.some(r=>r.path.includes("/assets/")&&r.path.endsWith(".js"))||!local.some(r=>r.path==="/content/max-adventure.alpha.json"))throw Error("Expected production bundle and Max content not observed");
-  const report={scenario:"fresh slot, GX02 camera, P1 obstacle/reflection/detour/reversible core, Max N1–N5 and enclave restoration, Nova relay blocked/success, reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
+  const report={scenario:"fresh slot, GX03 in-world reflection and pedagogical projection, five restoration beats, same-position return, Nova relay blocked/success, reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
   console.log("NETWORK "+JSON.stringify(report));
   if(violations.length||errors.length)throw Error("Production network or runtime gate failed");
   console.log("PRODUCTION_NETWORK PASS");

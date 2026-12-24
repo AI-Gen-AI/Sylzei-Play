@@ -447,6 +447,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(await snapshot()!==before)throw Error("Exploration mutated persisted data in either slot");
  }));
  await test("P1 Campo aventura: real discovery, recoverable reflection, keyboard, unchanged ledger and C03 continuity",()=>withPlay(async(frame,doc)=>{
+  frame.width="768";frame.height="1024";
+  await waitFor(()=>doc().documentElement.clientWidth===768,"Tablet viewport setup failed");
   await newExploration(doc);
   const scene=()=>maxScene(doc);
   const ledger=async()=>JSON.stringify(await Promise.all([db.evidenceRecords.toArray(),db.competencyProgress.toArray(),db.characterProgress.toArray(),db.narrativeProgress.toArray(),db.pendingPresentations.toArray()]));
@@ -456,7 +458,6 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(scene().querySelector('[data-reflection-seen]'))throw Error("Far interaction revealed sockets");
   await reachMax(doc,"Sendero","150.000,155.000");
   await reachMax(doc,"Claro","228.000,144.000");
-  frame.width="768";frame.height="1024";
   const discovery=await waitFor(()=>{
    if(doc().documentElement.clientWidth!==768)return null;
    const target=scene().querySelector<HTMLButtonElement>('[aria-label="Examinar la mesa de los reflejos en el mapa"]');
@@ -488,6 +489,19 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(!doc().querySelector('.c03-scene--campo[data-max-c03-step="A"]'))throw Error("Existing C03 not contextualized");
   if(await db.evidenceRecords.count())throw Error("Arrival in C03 granted evidence before response");
   await captureScene(doc(),".c03-scene","p1-aventura-c03-768");
+  await captureScene(doc(),'html','p1-gx03-tablet-c03');
+  const stage=doc().querySelector<HTMLElement>('[data-gx3-campo]')!;
+  if(!stage.querySelector('[data-gx3-station="N2"]')||stage.querySelector('[data-campo-restoration]')?.getAttribute('data-campo-restoration')!=='dormant')throw Error("Recognition does not share the unlit station");
+  const learning=stage.querySelector<HTMLDetailsElement>('[data-gx3-learning]')!;
+  learning.open=true;
+  if(learning.querySelector('[data-accredited="true"]')||!learning.textContent?.includes('No interviene en la evolución'))throw Error("Exploration or mere exposure changed certified progression");
+  frame.width='390';frame.height='844';
+  await waitFor(()=>doc().documentElement.clientWidth===390,"Phone viewport did not apply");
+  await captureScene(doc(),'html','p1-gx03-mobile-c03');
+  const back=button(doc(),/^Volver al Campo$/)!;
+  back.setAttribute('data-test-user-key','Enter');
+  await waitFor(()=>maxScene(doc)?.dataset.explorationPosition==='250.000,83.000'&&maxScene(doc).dataset.explorationTravel==='idle',"Returned to a different position after the in-world challenge");
+  if(await db.evidenceRecords.count())throw Error("Opening the learning panel or returning awarded evidence");
  }));
  async function startNova(doc:()=>Document){
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");

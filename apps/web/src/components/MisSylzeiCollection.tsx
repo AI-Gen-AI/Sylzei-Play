@@ -4,6 +4,7 @@ import { ArtworkFrame } from "./CharacterGallery.js";
 import { CHARACTERS } from "../content/characters.js";
 import { db } from "../storage/db.js";
 import { loadMaxStoryContent } from "../storage/max-story.js";
+import {CampoLearning} from "../exploration/CampoLearning.js";
 import "./living-collection.css";
 
 export interface MisSylzeiCollectionProps {
@@ -40,7 +41,7 @@ async function readCollection(slotId: SlotId) {
       narrative.visitedNodeIds.includes(bundle.adventure.closureNodeId);
     return {form,tier,capabilities,manifestations,
       stage:competency?.accreditedStage??"NONE",
-      exposed:competency?.exposureRecorded??false,
+      exposed:competency?.exposureRecorded??false,transfer:competency?.transferVerified??false,
       storyStatus:narrative?.status??"NOT_STARTED",
       earned:!!earned,pending:pending.length>0};
   });
@@ -103,6 +104,7 @@ export function MisSylzeiCollection({slotId,onBackToHub,onOpenMax,onPracticeMax}
               </div>)}</div>
           </div>
         </div>
+        <CampoLearning expanded reading={{stage:data.stage,transfer:data.transfer,formTier:data.tier,formLabel:data.form.canonicalDisplayName,discovered:data.exposed,experimented:false,storyStatus:data.storyStatus,pending:data.pending}}/>
         {data.pending&&<p className="feedback" data-evolution-pending="true" role="status">Tienes una presentación de evolución pendiente. Vuelve a la aventura para verla.</p>}
         <button type="button" className="button button--primary" onClick={onOpenMax}>
           {data.storyStatus==="NOT_STARTED"?"Comenzar aventura de Max":"Continuar aventura de Max"}

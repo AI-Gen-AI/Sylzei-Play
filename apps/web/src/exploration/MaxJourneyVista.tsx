@@ -1,7 +1,7 @@
 import React,{useId} from 'react';
 import './max-journey-vista.css';
 
-export type CampoEntry=Readonly<{reflectionAligned:boolean}>;
+export type CampoEntry=Readonly<{reflectionAligned:boolean;returnTo:Readonly<{x:number;y:number}>}>;
 const place:Record<string,{title:string;cue:string}>={
  N1:{title:'Pie de la pasarela',cue:'El núcleo ilumina el sendero, pero al otro lado aún faltan parejas de cristales. Aquí empieza la investigación.'},
  N2:{title:'Piedras de la pasarela',cue:'Sus grabados guardan el mismo eje que la mesa del Campo. Compara los dos lados antes de mover el cristal.'},
@@ -26,6 +26,7 @@ export function MaxJourneyVista({node,entry}:{node:string;entry:CampoEntry|null}
   </svg>
   <div><p className="p1-vista__area">Campo de los Ensayos</p><h2 id={uid}>{at.title}</h2>
    <p>{node==='N1'&&entry?.reflectionAligned?'El reflejo de la mesa encendió la veta hasta este lugar. Al cruzar, Max ve que faltan parejas en la pasarela.':at.cue}</p>
+   <span className="gx3-station-identity">{node==="N1"||node==="N2"?"Syl · Comprender el reflejo":node==="N3"||node==="N4"?"Zei · Aplicar lo aprendido":"Campo · Restauración"}</span>
   </div>
  </aside>;
 }
