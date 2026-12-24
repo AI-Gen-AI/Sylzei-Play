@@ -84,6 +84,22 @@ try {
   await call("Fetch.enable",{patterns:[{urlPattern:"*",requestStage:"Request"}]});
   await call("Page.enable");
   await call("Emulation.setDeviceMetricsOverride",{width:1280,height:720,deviceScaleFactor:1,mobile:false});
+  const recordingDir=process.env.SYLZEI_CAPTURE_DIR;
+  const captures=[];
+  const frameWrites=[];
+  if(recordingDir){
+    await mkdir(recordingDir,{recursive:true});
+    await call("Emulation.setDeviceMetricsOverride",{width:1200,height:1040,deviceScaleFactor:1,mobile:false});
+    ws.addEventListener("message",({data})=>{
+      const message=JSON.parse(data);
+      if(message.method!=="Page.screencastFrame")return;
+      const {metadata,data:jpeg,sessionId}=message.params;
+      const name=`frame-${String(captures.length).padStart(5,"0")}.jpg`;
+      captures.push({time:metadata.timestamp,name});
+      frameWrites.push(writeFile(join(recordingDir,name),Buffer.from(jpeg,"base64")));
+      void call("Page.screencastFrameAck",{sessionId});
+    });
+  }
   await call("Page.navigate",{url});
   const evaluate=async(expression)=>{const r=await call("Runtime.evaluate",{expression,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result?.value;};
   const until=async(expression,description)=>{const end=Date.now()+10000;while(Date.now()<end){if(await evaluate(expression))return;await sleep(100);}throw Error("Recording step failed: "+description);};
@@ -112,15 +128,23 @@ try {
   if(!await evaluate("!!"+bySel('[data-ux3-screen="map"]')))await click(bySel('[data-nav="map"]'),"Open map");
   await click(bySel('[data-world-explore]'),"Open Max exploration on the production build");
   const maxScene='[aria-label="Campo de los Ensayos"][data-exploration-position]';
+  if(recordingDir){
+    await evaluate(bySel(maxScene)+".scrollIntoView({block:'center'});true");
+    await call("Page.startScreencast",{format:"jpeg",quality:87,maxWidth:1200,maxHeight:1040,everyNthFrame:1});
+    await sleep(950);
+  }
+  await click(bySel(maxScene+" summary"),"Show accessible route guide");
   const reachMax=async(label,point)=>{
     await click(bySel(maxScene+' button[aria-label="'+label+'"]'),"Move toward "+label,120);
     await until("!!"+bySel(maxScene+'[data-exploration-position="'+point+'"][data-exploration-travel="idle"]'),"Confirmed "+label);
   };
   await click(bySel(maxScene+' button[aria-label="Núcleo"]'),"Diagonal blocked by the rock");
   await until("!!"+bySel(maxScene+'[data-exploration-travel="blocked"][data-exploration-position="50.000,151.000"]'),"Blocked route does not move Max");
-  await reachMax("Sendero","150.000,151.000");
-  await reachMax("Claro","250.000,151.000");
-  await reachMax("Núcleo","250.000,46.000");
+  await reachMax("Sendero","150.000,155.000");
+  await click(bySel('[aria-label="Examinar la raíz en el mapa"]'),"Examine the obstacle on the trail");
+  await until("!!"+bySel('[data-examined="true"]'),"Visible root discovery");
+  await reachMax("Claro","228.000,144.000");
+  await reachMax("Núcleo","250.000,83.000");
   await click(byText("Activar núcleo"),"Light local core");
   await until("!!"+bySel('[data-core-active="true"]'),"Lit core");
   await click(byText("Apagar núcleo"),"Extinguish local core");
@@ -128,6 +152,18 @@ try {
   await click(byText("Activar núcleo"),"Light local core again");
   await click(byText("Entrar en aventura de Max"),"Enter the existing Max adventure");
   await until("!!"+bySel('[data-story-node="N1"]'),"Max N1");
+  if(recordingDir){
+    await sleep(950);
+    await call("Page.stopScreencast");
+    await Promise.all(frameWrites);
+    if(captures.length<35)throw Error("Recording did not capture gameplay movement");
+    const concat=captures.map((frame,i)=>{
+      const d=i===captures.length-1?1:Math.min(4,Math.max(1/30,captures[i+1].time-frame.time));
+      return `file '${frame.name}'\nduration ${d.toFixed(4)}`;
+    });
+    concat.push(`file '${captures.at(-1).name}'`);
+    await writeFile(join(recordingDir,"frames.ffconcat"),"ffconcat version 1.0\n"+concat.join("\n")+"\n");
+  }
   await click(byText("Activar Visión de Patrones"),"Max N2");
   await until("!!"+bySel('[data-max-c03-step="A"]'),"Recognition board");
   await click(bySel('[data-c03-choice="2"]'),"Incorrect asymmetric figure");

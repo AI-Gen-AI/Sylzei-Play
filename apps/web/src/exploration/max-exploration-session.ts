@@ -8,35 +8,20 @@ export type ExplorationIntent=
  | {type:'moveVector';vector:Point}
  | {type:'moveTo';position:Point}
  | {type:'cancel'}
+ | {type:'settleInteraction'}
  | {type:'interact';objectId:string};
 export type MaxExplorationSession=Readonly<{
  engine:ExplorationState;
  phase:'idle'|'moving'|'blocked'|'interacting';
  destination:Point|null;
- result:'blocked'|'outOfRange'|'activated'|'deactivated'|null;
+ result:'blocked'|'outOfRange'|'activated'|'deactivated'|'rootExamined'|null;
  coreLit:boolean;
+ rootExamined:boolean;
+ requested?:string;
 }>;
 
-// The integrator's first-cut scene, expressed in OpenCode's scene and geometry contract.
-export const SCENE_SIZE={width:300,height:200} as const;
-const rectangle=(x1:number,y1:number,x2:number,y2:number)=>[
- {x:x1,y:y1},{x:x2,y:y1},{x:x2,y:y2},{x:x1,y:y2},
-] as const;
-export const CAMPO_NUCLEO:ExplorationScene={
- id:'campo-ensayos-local',name:'Campo de los Ensayos',bounds:SCENE_SIZE,
- walkablePolygons:[rectangle(7,36,293,192)],
- obstacles:[{id:'roca',kind:'STATIC',polygon:rectangle(137,57,175,123)}],
- spawn:{x:50,y:151},actor:{radius:7,speed:210},barriers:[],occluders:[],
- interactables:[{
-  id:'nucleo',kind:'MECHANISM',label:'Núcleo',actionLabel:'Activar núcleo',position:{x:267,y:46},proximityRadius:22,once:false,
- }],
-};
-export const WAYPOINTS=[
- {label:'Mirador',position:{x:50,y:46}},{label:'Núcleo',position:{x:250,y:46}},
- {label:'Entrada',position:{x:50,y:151}},{label:'Sendero',position:{x:150,y:151}},{label:'Claro',position:{x:250,y:151}},
-] as const;
 export const initialExploration=(scene:ExplorationScene):MaxExplorationSession=>({
- engine:createExplorationState(scene),phase:'idle',destination:null,result:null,coreLit:false,
+ engine:createExplorationState(scene),phase:'idle',destination:null,result:null,coreLit:false,rootExamined:false,
 });
 const MAX_FRAME_MS=40;
 const ARRIVAL_EPSILON=1e-7;
@@ -64,10 +49,13 @@ export function advanceExploration(scene:ExplorationScene,s:MaxExplorationSessio
  const engine=s.engine;
  if(intent?.type==='cancel')return s.phase==='idle'&&!s.destination&&!s.result?s:
   revise(s,{engine:quiet(engine),phase:'idle',destination:null,result:null});
+ if(intent?.type==='settleInteraction')return s.phase==='interacting'?revise(s,{phase:'idle'}):s;
  if(intent?.type==='interact'){
-  if(s.phase==='moving')return revise(s,{result:'outOfRange'});
+  if(s.phase==='moving')return revise(s,{result:'outOfRange',requested:intent.objectId});
   const action=interactExploration(scene,engine,intent.objectId);
-  if(action.event.type!=='ACTIVATED')return revise(s,{result:'outOfRange'});
+  if(action.event.type!=='ACTIVATED')return revise(s,{result:'outOfRange',requested:intent.objectId});
+  if(action.event.targetId==='huella-raiz')return revise(s,{engine:action.state,phase:'interacting',destination:null,rootExamined:true,result:'rootExamined'});
+  if(action.event.targetId!=='nucleo')return s;
   // Only this local display toggles; the engine response authorizes it once per request.
   return revise(s,{engine:action.state,phase:'interacting',destination:null,coreLit:!s.coreLit,result:s.coreLit?'deactivated':'activated'});
  }
@@ -99,3 +87,5 @@ export function advanceExploration(scene:ExplorationScene,s:MaxExplorationSessio
  return revise(s,{engine:arrived?{...quiet(next),position:{...dest}}:next,
   phase:arrived?'idle':'moving',destination:arrived?null:dest,result:null});
 }
+
+export {CAMPO_NUCLEO,SCENE_SIZE,WAYPOINTS} from './campo-scene.js';

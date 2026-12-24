@@ -1,12 +1,14 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import type {CSSProperties} from 'react';
-import {ENVIRONMENT_ART} from '../content/media.js';
+import {CAMPO_NUCLEO,SCENE_SIZE,WAYPOINTS} from './campo-scene.js';
+import {CampoCore,CampoForeground,CampoRoot,CampoTerrain,scenePoint} from './CampoTerrain.js';
 import {MaxExplorationActor} from './MaxExplorationActor.js';
-import {advanceExploration,CAMPO_NUCLEO,initialExploration,objectInRange,renderDepths,SCENE_SIZE,WAYPOINTS} from './max-exploration-session.js';
+import {advanceExploration,initialExploration,objectInRange,renderDepths} from './max-exploration-session.js';
 import type {ExplorationIntent,Point} from './max-exploration-session.js';
 
 const geometry=CAMPO_NUCLEO;
-const core=geometry.interactables[0]!;
+const [core,root]=geometry.interactables;
+const coreId=core!.id,rootId=root!.id;
 const directions=[
  {name:'Arriba',symbol:'↑',key:'ArrowUp',letter:'w',x:0,y:-1},
  {name:'Izquierda',symbol:'←',key:'ArrowLeft',letter:'a',x:-1,y:0},
@@ -65,13 +67,21 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
  },[cancel,stopFrame]);
  const moving=state.phase==='moving';
  const active=state.coreLit;
- const canInteract=objectInRange(geometry,state,core.id);
+ const canInteract=objectInRange(geometry,state,coreId);
+ const canExamine=objectInRange(geometry,state,rootId);
  const place=nearest(state.engine.position);
  const canUseAmulet=earned&&!moving&&place==='Mirador';
  const depths=renderDepths(geometry,state);
- const msg=state.result==='blocked'?'No se puede pasar por ahí. Rodea la roca o elige otro punto.':
-  state.result==='outOfRange'?'Acércate al núcleo para activarlo.':active?'Núcleo iluminado. El cambio solo dura en esta exploración.':
+ const msg=state.result==='blocked'?'El borde o la raíz corta el paso. Sigue el sendero firme.':
+  state.result==='outOfRange'?(state.requested==='huella-raiz'?'Acércate al lado del sendero para examinar la raíz.':'Acércate al pedestal para activar el núcleo.'):
+  state.result==='rootExamined'?'Max encontró el paso libre por debajo de la raíz. Las marcas señalan el rodeo.':
+  state.result==='activated'?'Núcleo iluminado. La luz solo dura durante esta exploración.':
   state.result==='deactivated'?'Núcleo apagado.':moving?'Max se está desplazando.':canInteract?'Max está junto al núcleo. Puedes activarlo.':place?`Max está en ${place}.`:'Max puede seguir explorando.';
+ useEffect(()=>{
+  if(state.phase!=='interacting')return;
+  const timer=window.setTimeout(()=>update({type:'settleInteraction'}),450);
+  return()=>window.clearTimeout(timer);
+ },[state.engine.revision,state.phase,update]);
  function go(p:Point){
   stopFrame();
   if(update({type:'moveTo',position:p}).destination)runFrame();
@@ -100,27 +110,21 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
    held.current.add(e.key.length===1?e.key.toLowerCase():e.key);
    runFrame();
   }}>
-  <p className="exploration-note">Toca el terreno o un destino, usa las flechas en pantalla o muévete con las teclas WASD o las flechas.</p>
+  <p className="exploration-note">Toca el sendero para mover a Max. Usa las flechas o WASD, o abre la guía de puntos.</p>
   <div ref={map} className="exploration-map exploration-map--p1" onPointerCancel={cancel}
-   style={{backgroundImage:`linear-gradient(0deg,#091323bb,#09132333),url(${ENVIRONMENT_ART.campoEnsayos})`}}
-   onClick={e=>{
-    if(e.target!==e.currentTarget||!map.current)return;
-    const rect=map.current.getBoundingClientRect();
-    const {clientLeft,clientTop,clientWidth,clientHeight}=map.current;
-    go({x:(e.clientX-rect.left-clientLeft)*SCENE_SIZE.width/clientWidth,y:(e.clientY-rect.top-clientTop)*SCENE_SIZE.height/clientHeight});
-   }}>
-   {geometry.obstacles.map(obstacle=>{
-    const xs=obstacle.polygon.map(p=>p.x),ys=obstacle.polygon.map(p=>p.y);
-    const x=Math.min(...xs),y=Math.min(...ys);
-    return <span key={obstacle.id} className="p1-rock" aria-hidden="true" style={{...positionStyle({x,y}),zIndex:depths.get(obstacle.id),
-     width:`${(Math.max(...xs)-x)/SCENE_SIZE.width*100}%`,height:`${(Math.max(...ys)-y)/SCENE_SIZE.height*100}%`}}><span>Roca</span></span>;
-   })}
-   {WAYPOINTS.map(w=><button key={w.label} type="button" className="exploration-waypoint p1-waypoint" aria-label={w.label}
-    aria-current={place===w.label?'location':undefined} style={positionStyle({x:w.position.x,y:w.position.y+16})}
-    onClick={()=>go(w.position)}>{w.label}</button>)}
-   <span className="p1-core" data-core-active={active} aria-hidden="true" style={{...positionStyle(core.position),zIndex:depths.get(core.id)}}><span/></span>
-   {canUseAmulet&&amulet&&<span aria-hidden="true" data-amulet-active="true" className="p1-amulet" style={positionStyle({x:50,y:46})}/>}
-   <div className="p1-actor" role="img" aria-label={place?`Max en ${place}`:"Max en el Campo de los Ensayos"} style={{...positionStyle(state.engine.position),zIndex:depths.get("actor")}}>
+   onClick={e=>{if(e.target===e.currentTarget&&map.current)go(scenePoint(e,map.current));}}>
+   <CampoTerrain />
+   <CampoRoot z={depths.get('raiz')??1} examined={state.rootExamined} />
+   <CampoForeground z={depths.get('pastos-del-sendero')??1} />
+   <CampoCore z={depths.get(coreId)??1} lit={active} />
+   <button type="button" aria-label={active?'Apagar el núcleo en el mapa':'Activar el núcleo en el mapa'}
+    aria-pressed={active} className="p1-map-target" data-core-active={active} style={positionStyle({x:core!.position.x,y:core!.position.y-7})}
+    onClick={()=>update({type:'interact',objectId:coreId})}/>
+   <button type="button" aria-label="Examinar la raíz en el mapa" className="p1-map-target" style={positionStyle({x:145,y:115})}
+    data-examined={state.rootExamined} onClick={()=>update({type:'interact',objectId:rootId})}/>
+   {canUseAmulet&&amulet&&<span aria-hidden="true" data-amulet-active="true" className="p1-amulet" style={positionStyle({x:66,y:118})}/>}
+   <div className="p1-actor" role="img" aria-label={place?`Max en ${place}`:"Max en el Campo de los Ensayos"}
+    style={{...positionStyle(state.engine.position),zIndex:depths.get('actor'),width:`${8.5+state.engine.position.y/60}%`}}>
     <MaxExplorationActor key={state.phase==='interacting'?state.engine.revision:'locomotion'} art={art} evolved={evolved} facing={state.engine.facing} phase={state.phase} />
    </div>
   </div>
@@ -130,11 +134,17 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
    </div>
    <button type="button" className="button button--ghost" onClick={cancel}>Cancelar desplazamiento</button>
    <button type="button" className="button button--primary" aria-pressed={active}
-    onClick={()=>update({type:'interact',objectId:core.id})}>{active?'Apagar núcleo':'Activar núcleo'}</button>
+    onClick={()=>update({type:'interact',objectId:coreId})}>{active?'Apagar núcleo':'Activar núcleo'}</button>
+   <button type="button" className="button button--ghost" onClick={()=>update({type:'interact',objectId:rootId})}>
+    {canExamine?'Examinar raíz':'Buscar la raíz'}</button>
    {active&&canInteract&&<button type="button" className="button button--primary" onClick={()=>{cancel();onOpenMax();}}>Entrar en aventura de Max</button>}
    {canUseAmulet&&<button type="button" className="button button--ghost" aria-pressed={amulet} onClick={()=>setAmulet(x=>!x)}>
     {amulet?'Desactivar Amuleto del Equilibrio':'Usar Amuleto del Equilibrio'}</button>}
   </div>
+  <details className="p1-route-guide"><summary>Guía de puntos</summary>
+   <p>Si la ruta directa está cortada, elige primero un punto intermedio.</p>
+   <div className="p1-route-guide__choices">{WAYPOINTS.map(w=><button key={w.label} type="button" className="exploration-waypoint" aria-label={w.label} aria-current={place===w.label?'location':undefined} onClick={()=>go(w.position)}>{w.label}</button>)}</div>
+  </details>
   <p className="exploration-status" role="status" aria-live="polite">{msg}</p>
   <p className="exploration-note">Max: animación provisional de uso interno. Explorar no cambia tu progreso ni tu partida.</p>
  </section>;
