@@ -27,6 +27,7 @@ import {
 } from "@sylzei/core";
 
 type LegacyReplayMarker={slotId:SlotId;adventureId:string;step:string};
+export type LocalReplayCheckpoint=(ReplayCheckpoint & {localRevision?:string}) | LegacyReplayMarker;
 
 export class SylzeiPlayDatabase extends Dexie {
   saveSlots!: Table<SaveSlot, SlotId>;
@@ -35,7 +36,7 @@ export class SylzeiPlayDatabase extends Dexie {
   competencyProgress!: Table<CompetencyProgressState, [SlotId, string]>;
   variantLedger!: Table<VariantAttemptLedger, [SlotId, string]>;
   evidenceRecords!: Table<EvidenceRecord, string>;
-  replayCheckpoints!: Table<ReplayCheckpoint | LegacyReplayMarker, [SlotId, string]>;
+  replayCheckpoints!: Table<LocalReplayCheckpoint, [SlotId, string]>;
   pendingPresentations!: Table<PendingPresentation, string>;
 
   constructor(dbName: string) {
@@ -287,7 +288,9 @@ export async function importSlotBackupSafely(
       await db.pendingPresentations.filter((p) => p.slotId === targetSlotId).delete();
       await db.replayCheckpoints.filter(row=>row.slotId===targetSlotId).delete();
 
-      await db.saveSlots.put({ ...parsed.payload.slot, slotId: targetSlotId });
+      // Even a restore with no replay point or an identical cursor invalidates open views.
+      // This revision is local metadata, deliberately omitted from portable backups.
+      await db.saveSlots.put({ ...parsed.payload.slot, slotId: targetSlotId, replayImportRevision:crypto.randomUUID() });
       await db.narrativeProgress.bulkPut(
         parsed.payload.narrativeProgress.map((r) => ({ ...r, slotId: targetSlotId }))
       );

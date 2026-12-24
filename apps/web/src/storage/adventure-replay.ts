@@ -1,5 +1,5 @@
-import {NarrativeProgressStateSchema,ReplayCheckpointSchema,SlotIdSchema,type ReplayCheckpoint,type ReplayCursor,type SlotId} from "@sylzei/content-schemas";
-import {db} from "./db.js";
+import {NarrativeProgressStateSchema,ReplayCheckpointSchema,SlotIdSchema,type ReplayCheckpoint,type ReplayCursor,type SaveSlot,type SlotId} from "@sylzei/content-schemas";
+import {db,type LocalReplayCheckpoint} from "./db.js";
 import type {MaxStoryContent} from "./max-story.js";
 import {novaVariant} from "./nova-story.js";
 import {NOVA_ADVENTURE_CANDIDATE,evaluateRelayActivation} from "../content/nova-adventure.js";
@@ -8,10 +8,13 @@ export const REPLAY_STORIES={Max:"adv.max.symmetry_core",Nova:"adv.nova.ciudadel
 export type ReplayHero=keyof typeof REPLAY_STORIES;
 export const FINISHED_BY_NODE={Max:{N1:0,N2:0,N3:1,N4:2,N5:2},Nova:{N1:0,N2:1,N3:2,N4:3}} as const;
 export type ReplayScope={hero:ReplayHero;destination?:number};
-export async function validateReplay(slotId:SlotId,{hero,destination}:ReplayScope){
- const id=SlotIdSchema.parse(slotId),adventureId=REPLAY_STORIES[hero];
- if(!await db.saveSlots.get(id))throw Error("La partida ya no existe");
- const saved=NarrativeProgressStateSchema.parse(await db.narrativeProgress.get([id,adventureId]));
+async function checkedSlot(slotId:SlotId){
+ const slot=await db.saveSlots.get(SlotIdSchema.parse(slotId));
+ if(!slot)throw Error("La partida ya no existe");
+ return slot;
+}
+async function validateReplay(slotId:SlotId,{hero,destination}:ReplayScope){
+ const saved=NarrativeProgressStateSchema.parse(await db.narrativeProgress.get([slotId,REPLAY_STORIES[hero]]));
  if(destination!==undefined&&(!Number.isInteger(destination)||destination<0||destination>=(hero==="Max"?3:4)))throw Error("Reto desconocido");
  if(saved.status!=="COMPLETED"){
   const done=(FINISHED_BY_NODE[hero] as Record<string,number>)[saved.currentNodeId]??0;
@@ -61,29 +64,57 @@ function validCursor(cursor:ReplayCursor,scope:ReplayScope,content:MaxStoryConte
  }
  return true;
 }
+export type ReplayExpectation=Readonly<{
+ slotId:SlotId;
+ adventureId:ReplayCheckpoint["adventureId"];
+ destination:number|null;
+ importRevision:string|null;
+ pointRevision:string|null;
+}>;
+export class ReplayConflictError extends Error {
+ constructor(){super("El punto de práctica cambió después de abrirlo");this.name="ReplayConflictError";}
+}
+function replayExpectation(slot:SaveSlot,scope:ReplayScope,raw:LocalReplayCheckpoint|undefined):ReplayExpectation{
+ // Pre-revision rows already exist. Their whole prior state is the starting
+ // token until this client writes a new revision. A missing row is distinct.
+ const pointRevision=raw===undefined?null:("localRevision" in raw&&raw.localRevision?"revision:"+raw.localRevision:"previous:"+JSON.stringify(raw));
+ return {slotId:slot.slotId,adventureId:REPLAY_STORIES[scope.hero],destination:scope.destination??null,
+  importRevision:slot.replayImportRevision??null,pointRevision};
+}
+function sameExpectation(a:ReplayExpectation,b:ReplayExpectation){
+ return a.slotId===b.slotId&&a.adventureId===b.adventureId&&a.destination===b.destination&&
+  a.importRevision===b.importRevision&&a.pointRevision===b.pointRevision;
+}
 export async function openReplay(slotId:SlotId,scope:ReplayScope,content:MaxStoryContent|null){
  return db.transaction("r",[db.saveSlots,db.narrativeProgress,db.replayCheckpoints],async()=>{
-  const saved=await validateReplay(slotId,scope);
+  const slot=await checkedSlot(slotId);
+  const saved=await validateReplay(slot.slotId,scope);
   const usesC03=!!saved.maxC03;
   const fallback=replayCursorAt(replayEntry(scope),scope,content,usesC03);
   const raw=await db.replayCheckpoints.get([saved.slotId,saved.adventureId]);
-  if(!raw)return {cursor:fallback,status:"fresh" as const,usesC03};
+  const expected=replayExpectation(slot,scope,raw);
+  if(!raw)return {cursor:fallback,status:"fresh" as const,usesC03,expected};
   const row=ReplayCheckpointSchema.safeParse(raw);
-  if(row.success&&row.data.destination!==(scope.destination??null))return {cursor:fallback,status:"fresh" as const,usesC03};
+  if(row.success&&row.data.destination!==(scope.destination??null))return {cursor:fallback,status:"fresh" as const,usesC03,expected};
   if(!row.success||row.data.slotId!==saved.slotId||row.data.adventureId!==saved.adventureId||
       row.data.contentVersion!==contentVersion(scope,content)||!validCursor(row.data.cursor,scope,content,usesC03)){
-   return {cursor:fallback,status:"incompatible" as const,usesC03};
+   return {cursor:fallback,status:"incompatible" as const,usesC03,expected};
   }
-  return {cursor:row.data.cursor,status:"resumed" as const,usesC03};
+  return {cursor:row.data.cursor,status:"resumed" as const,usesC03,expected};
  });
 }
-export async function saveReplayCheckpoint(slotId:SlotId,scope:ReplayScope,content:MaxStoryContent|null,cursor:ReplayCursor){
+export async function saveReplayCheckpoint(slotId:SlotId,scope:ReplayScope,content:MaxStoryContent|null,cursor:ReplayCursor,expected:ReplayExpectation){
  return db.transaction("rw",[db.saveSlots,db.narrativeProgress,db.replayCheckpoints],async()=>{
-  const saved=await validateReplay(slotId,scope);
+  const slot=await checkedSlot(slotId);
+  const current=await db.replayCheckpoints.get([slot.slotId,REPLAY_STORIES[scope.hero]]);
+  if(!sameExpectation(replayExpectation(slot,scope,current),expected))throw new ReplayConflictError();
+  const saved=await validateReplay(slot.slotId,scope);
   const next:ReplayCheckpoint=ReplayCheckpointSchema.parse({version:1,slotId:saved.slotId,adventureId:saved.adventureId,
    destination:scope.destination??null,contentVersion:contentVersion(scope,content),cursor});
   if(!validCursor(next.cursor,scope,content,!!saved.maxC03))throw Error("Punto de práctica incompatible");
-  // Replay never enters the learning pipeline, edits the canonical save, or appends a ledger entry.
-  await db.replayCheckpoints.put(next);
+  // Compare, validate and write in one transaction. No learning or canonical writes.
+  const committed={...next,localRevision:crypto.randomUUID()};
+  await db.replayCheckpoints.put(committed);
+  return replayExpectation(slot,scope,committed);
  });
 }

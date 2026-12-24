@@ -18,6 +18,7 @@ export const SaveSlotSchema = z.object({
   subtitlesEnabled: z.boolean().default(true),
   audioMuted: z.boolean().default(false),
   saveSchemaVersion: z.literal(1),
+  replayImportRevision: z.string().uuid().optional(),
 });
 export type SaveSlot = z.infer<typeof SaveSlotSchema>;
 
@@ -180,7 +181,7 @@ export type ReplayCheckpoint = z.infer<typeof ReplayCheckpointSchema>;
 export type ReplayCursor = ReplayCheckpoint["cursor"];
 
 const backupPayloadV1 = z.object({
-  slot: SaveSlotSchema,
+  slot: SaveSlotSchema.omit({replayImportRevision:true}),
   narrativeProgress: z.array(NarrativeProgressStateSchema),
   characterProgress: z.array(CharacterProgressStateSchema),
   competencyProgress: z.array(CompetencyProgressStateSchema),
