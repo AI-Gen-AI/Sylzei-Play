@@ -11,7 +11,7 @@
 | Primer corte Instinct | `ab65dd199e83fa6960f4c6f0754be031224d5e2b` | Primer padre del merge local. Reutiliza la ruta, interacción y presentación de respaldo. |
 | [OpenCode #31](https://github.com/AI-Gen-AI/Sylzei-Play/pull/31) | `9e61d92b06fbde1f82c8aa3bac03a161186a65e0` | Segundo padre, hijo de `3f95aa911817c7106f114cc584613f940fadc9c2`; importados núcleo y sus 11 pruebas. |
 
-**Alcance de la prueba:** la referencia de OpenCode probada aquí es `9e61d92…`. La PR #31 avanzó a `47dc5f252a6de5b068272f2e5e3db8fe1926ce9b` sobre #30 después de preparar este build. Las pruebas y hashes de esta entrega no acreditan ese HEAD posterior.
+**Alcance de la prueba:** la referencia de OpenCode probada aquí es `9e61d92…`. La PR #31 avanzó a `47dc5f252a6de5b068272f2e5e3db8fe1926ce9b` sobre #30 después de preparar este build. Las pruebas y hashes de esta entrega no acreditan ese HEAD posterior. El merge intermedio `522ad004` incorpora #30, ya presente en nuestro candidato. El siguiente commit modifica solo `apps/web/tests/play-ui-browser.ts` (+39/−15): espera controles de rejugado habilitados, observa la transición/cancelación de Nova N3 y sincroniza movimiento reducido. No cambia motor, geometría, escena ni presentación, no cierra los gaps de barrido, línea de visión, paso acotado o pose de interacción y no retira la demo paralela. Se mantiene el build `5f30d4d5` para no cambiar innecesariamente el SHA preparado para G5; no se transfieren resultados de QA entre HEADs.
 
 ## Qué entra y qué no entra
 
