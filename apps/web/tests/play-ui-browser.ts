@@ -1228,8 +1228,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>button(doc(),/^Volver a Mis Sylzei$/),"Practice return unavailable");
   click(doc(),/^Volver a Mis Sylzei$/);await waitFor(()=>doc().querySelector('[data-ux3-screen-id="UX_04_MIS_SYLZEI"]'),"Practice did not return to collection");await worldStatus(doc,"max","COMPLETADA");
   await reload();await openWorldAdventure(doc,"max");await waitNode(doc,"N5");
-  await waitFor(()=>button(doc(),/^Seguir practicando con Max$/),"Closure practice entry missing");
-  click(doc(),/^Seguir practicando con Max$/);
+  await waitFor(()=>button(doc(),/^Probar otro reto$/),"Closure practice entry missing");
+  click(doc(),/^Probar otro reto$/);
   await waitFor(()=>doc().querySelector("[data-max-practice]"),"Closure practice scene missing");
   await solve("var.max.construction_4");await solve("var.max.repair_1");
   await waitFor(()=>doc().querySelector("[data-practice-evolution]"),"Practice evolution presentation missing");
@@ -1240,8 +1240,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await reload();await openWorldAdventure(doc,"max");await waitNode(doc,"N5");
   await waitFor(()=>button(doc(),/Continuar con Max Aprendiz/),"Pending evolution not resumed");
   click(doc(),/Continuar con Max Aprendiz/);
-  await waitFor(()=>button(doc(),/^Seguir practicando con Max$/),"Practice unavailable after presentation");
-  click(doc(),/^Seguir practicando con Max$/);
+  await waitFor(()=>button(doc(),/^Probar otro reto$/),"Practice unavailable after presentation");
+  click(doc(),/^Probar otro reto$/);
   await waitFor(()=>doc().querySelector("[data-max-practice]"),"Practice not restored after presentation");
   if(doc().querySelector('[data-practice-choice="var.max.diagnosis_2"]')?.getAttribute("data-practice-fresh")!=="false")throw Error("Reopen recycled credited group");
   const old=await db.competencyProgress.get([slotId,c.bundle.competency.id]);
@@ -1253,7 +1253,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>button(doc(),/Nueva travesía.*Cometa/i),"Slot 2 missing");
   click(doc(),/Nueva travesía.*Cometa/i);await worldStatus(doc,"max","DISPONIBLE");
   await openCollection(doc);
-  if(button(doc(),/^Seguir practicando con Max$/))throw Error("Other slot inherited completed practice");
+  if(button(doc(),/^Probar otro reto$/))throw Error("Other slot inherited completed practice");
   if(JSON.stringify(await db.narrativeProgress.get([slotId,c.bundle.adventure.id]))!==closed)throw Error("Slot switch modified closed story");
   if(await db.pendingPresentations.count()!==1)throw Error("Duplicate presentation");
  }));
@@ -2137,6 +2137,29 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().querySelector('[data-adventure-practice="nova"]')&&!doc().querySelector("[data-replay-conflict]"),"Start here did not reopen the practice");
   if(doc().defaultView!.document.activeElement!==doc().querySelector("[data-adventure-practice]"))throw Error("Focus did not move after starting here");
   if(doc().querySelector("[data-nova-selected]"))throw Error("Start here inherited a point that was not saved");
+ }));
+ await test("GX04 P1f UI: closure separates world, credit and next step, and the catalog offers three distinct actions",()=>withPlay(async(frame,doc)=>{
+  click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
+  await completeBothAdventures();
+  await ensureMap(doc);click(doc(),/Mis aventuras/);
+  const card=await waitFor(()=>doc().querySelector('[data-adventure-card="max"]'),"Completed card missing");
+  if(!card.textContent?.includes("Completada"))throw Error("Completion seal missing");
+  if(!card.querySelector('[data-adventure-replay="max"]')||!card.querySelector('[data-adventure-other="max"]'))throw Error("Catalog does not separate practicing again from another challenge");
+  if(!button(doc(),/^Ver el cierre$/))throw Error("Catalog lost the closure view");
+  click(doc(),/^Ver el cierre$/);
+  const summary=await waitFor(()=>doc().querySelector("[data-closure-summary]"),"Closure summary missing");
+  const world=summary.querySelector("[data-closure-world]")?.textContent??"";
+  const practiced=summary.querySelector("[data-closure-practiced]")?.textContent??"";
+  const next=summary.querySelector("[data-closure-next]")?.textContent??"";
+  if(!/En la historia/.test(world))throw Error("Closure does not say what changed in the story");
+  if(!/C03 narrativo con 3 de 3 pasos comprobados/.test(practiced))throw Error("Closure credit does not come from the saved state: "+practiced);
+  if(!/Siguiente paso/.test(next))throw Error("Closure lost the existing next step");
+  const practiceAgain=summary.querySelector<HTMLButtonElement>('[data-closure-action="practicar"]');
+  const other=summary.querySelector<HTMLButtonElement>('[data-closure-action="otro-reto"]');
+  if(!practiceAgain||!other||practiceAgain.textContent?.trim()==="Practicar de nuevo"&&other.textContent?.trim()!=="Probar otro reto")throw Error("Closure actions are not distinct");
+  other.click();
+  await waitFor(()=>doc().querySelector("[data-max-practice]"),"Another challenge did not open the existing selector");
+  await waitFor(()=>doc().querySelector("[data-practice-choice]"),"Existing selector has no eligible challenge");
  }));
  await test("P0-02 AC-03: full game board, Max, palette and actions in desktop/iPad viewports; mobile unobscured",()=>withPlay(async(frame,doc)=>{
   await prepareCanvas(doc);

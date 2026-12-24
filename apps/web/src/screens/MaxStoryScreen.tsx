@@ -277,10 +277,14 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
     muted={save.audioMuted} subtitles={save.subtitlesEnabled}/>
  <p>{node.summaryText}</p>
  {!complete?<button className="button button--primary" disabled={busy} onClick={()=>void perform(async()=>{update(await finishMaxStory(c,save.slotId,clock()));setFeedback("");})}>Finalizar aventura</button>:
- <div className="story-finish"><span className="adventure-seal">✓ Completada</span><h3>¡Misterio resuelto!</h3><p>Tu aventura está guardada. {displayTier===2?"Max ha adquirido una nueva forma.":"Max conserva su forma y podéis seguir aprendiendo juntos."}</p>
+ <div className="story-finish" data-closure-summary="">
+ <span className="adventure-seal">✓ Completada</span><h3>¡Misterio resuelto!</h3>
+ <p data-closure-world>En la historia, la pasarela vuelve a brillar. {displayTier===2?"Max ha adquirido una nueva forma.":"Max conserva su forma."}</p>
+ <p data-closure-practiced>Acreditado en esta partida: C03 narrativo con {s.narrative.maxC03?.steps.length??0} de 3 pasos comprobados{(s.narrative.maxC03?.guided.length??0)>0?" y ayuda registrada":""}. Repetir no añade mérito.</p>
+ <p data-closure-next>Siguiente paso: ver el cierre, practicar de nuevo o probar otro reto.</p>
  {pending?<button className="button button--primary" disabled={busy} onClick={()=>void perform(async()=>{await confirmMaxPresentation(save.slotId,pending.presentationId);update(await openMaxStory(c,save.slotId,clock()));})}>Continuar con Max Aprendiz</button>:
- <><button className="button button--primary" disabled={busy} onClick={onReplay}>Volver a jugar</button>
- <button className="button button--ghost" disabled={busy} onClick={onPractice}>Seguir practicando con Max</button></>}
+ <><button className="button button--primary" data-closure-action="practicar" disabled={busy} onClick={onReplay}>Practicar de nuevo</button>
+ <button className="button button--ghost" data-closure-action="otro-reto" disabled={busy} onClick={onPractice}>Probar otro reto</button></>}
  </div>}
  </>}
  { (inCampo || node?.nodeKind!=="CHALLENGE_STAGE") && learning() }

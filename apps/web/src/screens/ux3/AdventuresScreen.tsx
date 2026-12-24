@@ -20,8 +20,9 @@ export function AdventuresScreen({slotId,onBack,onOpen,onReview,onReplay}:{slotI
            <div className="row"><span className={"tag"+(completed?" adventure-seal":"")}>{completed&&<Icon name="check"/>}{p?STATUS_LABEL[p.status]:"Comprobando…"}</span><span className="muted">{p?p.done+" de "+p.total+" hitos":""}</span></div></>;
           return completed?<article key={h} className="gamecard replay-card" data-adventure-card={info.id}>
             {cover}<div className="replay-card-actions">
-             <button type="button" className="primary" data-adventure-replay={info.id} onClick={()=>onReplay(h)}>Volver a jugar <Icon name="arrow"/></button>
+             <button type="button" className="primary" data-adventure-replay={info.id} onClick={()=>onReplay(h)}>Practicar de nuevo <Icon name="arrow"/></button>
              <button type="button" className="secondary" onClick={()=>onReview(h)}>Ver el cierre</button>
+             {(p?.done??0)>0&&<button type="button" className="secondary" data-adventure-other={info.id} onClick={()=>onOpen(h)}>Probar otro reto</button>}
             </div>
           </article>:<button key={h} type="button" className="gamecard" data-adventure-card={info.id} onClick={()=>onOpen(h)}>
             {cover}<span>{p?.status==="NOT_STARTED"?"Comenzar":"Continuar"} con {h} <Icon name="arrow"/></span>
