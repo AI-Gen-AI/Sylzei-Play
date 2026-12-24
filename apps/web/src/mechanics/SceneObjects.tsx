@@ -2,12 +2,12 @@ import React from "react";
 import type {GridPiece} from "@sylzei/content-schemas";
 
 // Deterministic game objects for the internal scene, not new character canon.
-export function CorePieceArt({piece}:{piece:GridPiece}){
+export function CorePieceArt({piece,angle}:{piece:GridPiece;angle?:number}){
  const discordant=piece.kind==="CORRUPTED_SHARD";
  const fill=discordant?"#c45169":piece.kind==="FILAMENT_GOLD"?"#ffc76e":piece.kind==="ANCHOR_NODE"?"#c4b5fd":"#53dacf";
  return <svg className="core-piece-art" data-piece-kind={piece.kind} viewBox="0 0 64 64" aria-hidden="true">
   <ellipse cx="32" cy="50" rx="23" ry="7" fill="#06151d" opacity=".8"/>
-  <g transform={`rotate(${piece.orientationDeg} 32 30)`}>
+  <g transform={angle===undefined?`rotate(${piece.orientationDeg} 32 30)`:undefined} style={angle===undefined?undefined:{transform:`rotate(${angle}deg)`,transformOrigin:"32px 30px"}}>
    {piece.kind==="FILAMENT_GOLD"?<><path d="M32 6V51" stroke="#794d23" strokeWidth="13" strokeLinecap="round"/><path d="M32 6V51" stroke={fill} strokeWidth="7" strokeLinecap="round"/><path d="M28 9V48" stroke="#fff1bc" strokeWidth="2"/></>:
     piece.kind==="ANCHOR_NODE"?<><path d="M32 6 54 19 54 42 32 55 10 42 10 19Z" fill="#302b53" stroke={fill} strokeWidth="3"/><path d="M32 13 46 22 46 39 32 47 18 39 18 22Z" fill={fill} opacity=".7"/></>:
     <><path d="M32 4 52 21 45 45 32 56 13 43 12 21Z" fill={fill} stroke={discordant?"#fda4af":"#a8fff2"} strokeWidth="2"/>

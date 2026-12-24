@@ -6,17 +6,16 @@ import {LOCAL_PATHS} from "./cartography.js";
 import {HEROES,HERO_KEYS,routeState} from "./hero-data.js";
 import {useWorldProgress,type Hero} from "./progress.js";
 
-type Props={slotId:SlotId;onTravel:(hero:Hero,destination:number,practice:boolean)=>void};
+type Props={slotId:SlotId;onTravel:(hero:Hero,destination:number,practice:boolean)=>void;onRepeatC03:()=>void;onReplay:(hero:Hero,index:number)=>void};
 const SUBJECTS=["Geometría","Tecnología"] as const;
 const UPCOMING=["Matemáticas","Lengua","Historia","Naturaleza","Astronomía","Arte","Música","Otras especialidades"];
 
-export function RetosScreen({slotId,onTravel}:Props){
+export function RetosScreen({slotId,onTravel,onRepeatC03,onReplay}:Props){
   const {progress,failed,retry}=useWorldProgress(slotId);
   const [subject,setSubject]=useState<"all"|typeof SUBJECTS[number]>("all");
   const [open,setOpen]=useState<Hero|null>(null);
   if(open){
     const info=HEROES[open],path=LOCAL_PATHS[open],p=progress?.[open];
-    const completed=p?.status==="COMPLETED",practice=completed&&open==="Max";
     return <div className="ux3 ux3-screen" data-ux3-screen="retos-levels" data-retos-hero={info.id}>
       <div className="ux3-content stack">
         <BackLink onClick={()=>setOpen(null)}>Todas las materias</BackLink>
@@ -24,13 +23,14 @@ export function RetosScreen({slotId,onTravel}:Props){
         <section className="card pad stack">
           <p className="muted">Entras en el mismo reto que en tu aventura: tu avance y tu mérito se guardan una sola vez. No necesitas completar la historia para visitar el territorio.</p>
           {path.names.map((name,i)=>{
-            const state=p?routeState(i,p):"locked",usable=state==="ready"||(state==="done"&&practice);
-            return <button key={name} type="button" className="level" data-reto={i} data-reto-hero={info.id} disabled={!usable||failed}
-              onClick={()=>onTravel(open,i,practice)}>
+            const state=p?routeState(i,p):"locked",replay=i===0&&open==="Max"&&p?.c03Completed===true;
+            const usable=replay||state==="ready"||state==="done";
+            return <button key={name} type="button" className="level" data-reto={i} data-reto-hero={info.id} data-c03-repeat={replay||undefined} disabled={!usable||failed}
+              onClick={()=>replay?onRepeatC03():state==="done"?onReplay(open,i):onTravel(open,i,false)}>
               <span className="num">{i+1}</span>
               <span className="label"><strong>{name}</strong>
-                <span className="muted">{state==="done"?practice?"Superado · practicar":"Completado":state==="ready"?"Disponible · Viajar al reto "+(i+1):"Completa el reto anterior"}</span></span>
-              <Icon name={state==="done"&&!practice?"check":usable?"arrow":"lock"}/>
+                <span className="muted">{replay||state==="done"?"Completada · Practicar":state==="ready"?"Disponible · Viajar al reto "+(i+1):"Completa el reto anterior"}</span></span>
+              <Icon name={state==="done"||replay?"check":usable?"arrow":"lock"}/>
             </button>;
           })}
         </section>

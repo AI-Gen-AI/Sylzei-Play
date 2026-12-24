@@ -1,6 +1,8 @@
 /* Integration layer between the UX-V03 port (ux3.css) and the product shell. */
 body.ux3-body{margin:0;background:radial-gradient(ellipse at 68% -12%,#284b59 0%,transparent 35%),radial-gradient(ellipse at 2% 68%,#1d3346 0%,transparent 40%),#081424;}
 .ux3-root{min-height:100dvh;}
+/* Keep focused content out from under the fixed navigation and home indicator. */
+html:has(.ux3-has-nav){scroll-padding-block-end:calc(88px + env(safe-area-inset-bottom));}
 .play-main.game-shell{width:min(calc(100% - 24px),1180px);margin-inline:auto;padding:0 0 24px;gap:12px;}
 .play-main.ux3-has-nav{padding-bottom:calc(104px + env(safe-area-inset-bottom));}
 .ux3 .top{height:auto;min-height:64px;gap:10px;padding:8px 0;flex-wrap:nowrap;}

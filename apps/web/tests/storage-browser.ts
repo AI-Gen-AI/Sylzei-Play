@@ -12,6 +12,11 @@ const slot=(slotId:SaveSlot["slotId"],emblemId:SaveSlot["emblemId"]="CRYSTAL")=>
 const tests:{name:string;ok:boolean;error?:string}[]=[];
 // Test-only selector for focal regression; the default remains the full suite.
 const filter=new URLSearchParams(location.search).get("filter");
+// Optional deterministic partitions for independent workers, covering every registered case once.
+const shardParam=new URLSearchParams(location.search).get("shard");
+const [shardIndex,shardCount]=(shardParam??"1/1").split("/").map(Number) as [number,number];
+if(!Number.isInteger(shardIndex)||!Number.isInteger(shardCount)||shardIndex<1||shardIndex>shardCount)throw Error("Invalid suite shard (use index/count)");
+let registered=0;
 const selectedTest=filter?new RegExp(filter,"i"):null;
 const assert=(condition:unknown,message:string)=>{if(!condition)throw Error(message);};
 const equal=(actual:unknown,expected:unknown,message:string)=>assert(JSON.stringify(actual)===JSON.stringify(expected),message+": "+JSON.stringify(actual)+" != "+JSON.stringify(expected));
@@ -19,7 +24,7 @@ async function rejects(fn:()=>Promise<unknown>,message:string){
  let rejected=false;try{await fn();}catch{rejected=true;}assert(rejected,message);
 }
 async function test(name:string,fn:()=>Promise<void>){
- if(selectedTest&&!selectedTest.test(name))return;
+ if(registered++%shardCount!==shardIndex-1||(selectedTest&&!selectedTest.test(name)))return;
  try{await db.delete();await db.open();await fn();tests.push({name,ok:true});}
  catch(e){tests.push({name,ok:false,error:String(e)});}
 }

@@ -9,14 +9,14 @@ import {useWorldProgress,type Hero} from "./progress.js";
 export type Origin="home"|"games"|"map";
 type Phase="IDLE"|"TRAVELLING"|"ARRIVED"|"CANCELLED";
 type Props={slotId:SlotId;hero:Hero;position:number;origin:Origin;autoTravel:{destination:number;practice:boolean}|null;
-  onPosition:(index:number)=>void;onBack:()=>void;onArrive:(hero:Hero,destination:number,practice:boolean)=>void};
+  onPosition:(index:number)=>void;onBack:()=>void;onArrive:(hero:Hero,destination:number,practice:boolean)=>void;onReplay:(hero:Hero,index?:number)=>void};
 
 const BACK_LABEL:Record<Origin,string>={home:"Volver a Inicio",games:"Volver a Retos",map:"Volver al mapa del Nexo"};
 const MIN_MS=500,MAX_MS=2100,MS_PER_UNIT=3;
 const prefersReducedMotion=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const at=(a:number[][],i:number):[number,number]=>[a[i]![0]!,a[i]![1]!];
 
-export function TerritoryScreen({slotId,hero,position,origin,autoTravel,onPosition,onBack,onArrive}:Props){
+export function TerritoryScreen({slotId,hero,position,origin,autoTravel,onPosition,onBack,onArrive,onReplay}:Props){
   const {progress,failed,retry}=useWorldProgress(slotId);
   const info=HEROES[hero],path=LOCAL_PATHS[hero],p=progress?.[hero];
   const [phase,setPhase]=useState<Phase>("IDLE");
@@ -82,7 +82,7 @@ export function TerritoryScreen({slotId,hero,position,origin,autoTravel,onPositi
   },[p,failed,total,travelTo]);
 
   const status=travelling?hero+" está recorriendo el camino…":phase==="CANCELLED"?hero+" sigue en su última posición confirmada.":phase==="ARRIVED"?hero+" ha llegado.":hero+" · ruta disponible";
-  const canPractice=completed&&hero==="Max"&&!pendingEvolution;
+  const canPractice=!failed&&!travelling;
   const launchTarget=completed?total-1:next;
   const launchLabel=pendingEvolution?"Retomar presentación de Max":completed?"Ver aventura completada":"Viajar al reto "+(next+1);
   const doneText=done+" de "+total+" hitos";
@@ -106,7 +106,8 @@ export function TerritoryScreen({slotId,hero,position,origin,autoTravel,onPositi
             <p className="muted">{completed?hero==="Max"?"Puedes practicar cada reto de este territorio sin repetir el mérito.":"La aventura de Nova está guardada.":"Observa el camino. "+hero+" se desplazará hasta el siguiente reto."}</p>
             <div id="routeStatus" role="status" className="route-status">{status}</div>
           </div>
-          <button type="button" className="primary wide" data-world-launch={info.id} data-v3-travel={next} disabled={!p||failed||travelling}
+          {completed&&<button type="button" className="primary wide" disabled={!canPractice} onClick={()=>onReplay(hero)}>Volver a jugar</button>}
+          <button type="button" className={completed?"secondary wide":"primary wide"} data-world-launch={info.id} data-v3-travel={next} disabled={!p||failed||travelling}
             onClick={()=>travelTo(launchTarget)}>{launchLabel}<Icon name="arrow"/></button>
         </div>
         <div className="v3-stage-play">
@@ -124,7 +125,7 @@ export function TerritoryScreen({slotId,hero,position,origin,autoTravel,onPositi
                 return <button key={name} type="button" className={"local-node "+state} data-node={i} data-world-destination={i}
                   style={{left:(100*x/800)+"%",top:(100*y/550)+"%"}} disabled={!usable||travelling||failed}
                   aria-label={name+", "+(state==="done"?canPractice?"completado, practicar":"completado":state==="ready"?"disponible":"por desbloquear")}
-                  onClick={()=>travelTo(i,canPractice)}>{state==="done"?"✓":state==="locked"?<Icon name="lock"/>:String(i+1)}</button>;
+                  onClick={()=>state==="done"?onReplay(hero,i):travelTo(i)}>{state==="done"?"✓":state==="locked"?<Icon name="lock"/>:String(i+1)}</button>;
               })}
             </div>
           </div>
@@ -142,7 +143,7 @@ export function TerritoryScreen({slotId,hero,position,origin,autoTravel,onPositi
       <details className="v3-route-list"><summary>Lista accesible de destinos</summary>
         <div className="stack">{path.names.map((name,i)=>{
           const state=stateOf(i),usable=state==="ready"||(state==="done"&&canPractice);
-          return <button key={name} type="button" className="level" data-route-item={i} disabled={!usable||travelling||failed} onClick={()=>travelTo(i,canPractice)}>
+          return <button key={name} type="button" className="level" data-route-item={i} disabled={!usable||travelling||failed} onClick={()=>state==="done"?onReplay(hero,i):travelTo(i)}>
             <span className="num">{i+1}</span>
             <span className="label"><strong>{name}</strong><span className="muted">{state==="done"?canPractice?"Superado · practicar":"Completado":state==="ready"?"Disponible":"Por desbloquear"}</span></span>
             <Icon name={state==="done"?"check":state==="ready"?"arrow":"lock"}/>

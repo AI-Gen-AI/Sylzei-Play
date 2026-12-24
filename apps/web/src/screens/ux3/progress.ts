@@ -2,27 +2,25 @@ import {liveQuery} from "dexie";
 import {useEffect,useState} from "react";
 import {CharacterProgressStateSchema,CompetencyProgressStateSchema,NarrativeProgressStateSchema,PendingPresentationSchema,type SlotId} from "@sylzei/content-schemas";
 import {db} from "../../storage/db.js";
+import {FINISHED_BY_NODE,REPLAY_STORIES} from "../../storage/adventure-replay.js";
 
 export type Hero="Max"|"Nova";
 export type HeroStatus="NOT_STARTED"|"IN_PROGRESS"|"COMPLETED";
-export interface HeroProgress{status:HeroStatus;nodeId:string;done:number;total:number;next:number}
+export interface HeroProgress{status:HeroStatus;nodeId:string;done:number;total:number;next:number;c03Completed?:boolean}
 export interface WorldProgress{Max:HeroProgress;Nova:HeroProgress;maxPending:boolean;maxTier:number;maxStage:string}
 
-export const ADVENTURE_IDS={Max:"adv.max.symmetry_core",Nova:"adv.nova.ciudadela_relay"} as const;
+export const ADVENTURE_IDS=REPLAY_STORIES;
 const MAX_COMPETENCY_ID="comp.logizei.axial_reflection";
-// Route milestones per saved story node. Only committed narrative state advances them;
-// travelling or opening a screen never does.
-const MAX_DONE:Record<string,number>={N1:0,N2:0,N3:1,N4:2,N5:2};
-const NOVA_DONE:Record<string,number>={N1:0,N2:1,N3:2,N4:3};
 export const ROUTE_TOTAL:Record<Hero,number>={Max:3,Nova:4};
-const NODE_DONE:Record<Hero,Record<string,number>>={Max:MAX_DONE,Nova:NOVA_DONE};
+const NODE_DONE:Record<Hero,Record<string,number>>=FINISHED_BY_NODE;
 
 function heroProgress(hero:Hero,raw:unknown):HeroProgress{
   const total=ROUTE_TOTAL[hero];
   if(!raw)return {status:"NOT_STARTED",nodeId:"N1",done:0,total,next:0};
   const saved=NarrativeProgressStateSchema.parse(raw);
   const done=saved.status==="COMPLETED"?total:Math.min(total,NODE_DONE[hero][saved.currentNodeId]??0);
-  return {status:saved.status,nodeId:saved.currentNodeId,done,total,next:Math.min(done,total-1)};
+  return {status:saved.status,nodeId:saved.currentNodeId,done,total,next:Math.min(done,total-1),
+    ...(hero==="Max"&&saved.maxC03?{c03Completed:saved.maxC03.steps.length===3}:{})};
 }
 
 export async function loadWorldProgress(slotId:SlotId):Promise<WorldProgress>{
