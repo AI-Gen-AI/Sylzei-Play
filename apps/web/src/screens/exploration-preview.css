@@ -209,3 +209,32 @@ body:has([data-active-max-world]){overflow:hidden;overscroll-behavior:none;}
 .p1-help-panel,.p1-cinematic .p1-reflection{overscroll-behavior:contain;scroll-padding-top:76px;max-width:calc(100% - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right)));}
 .p1-panel-heading{position:sticky;top:0;z-index:2;display:flex;gap:6px;align-items:center;justify-content:space-between;padding:3px 0;background:#172f34;}
 .p1-panel-heading>.button{min-width:44px;min-height:44px;}
+
+/* GX04 world orientation uses existing world coordinates and never captures scene input. */
+.gx4-trail-objective{position:absolute;top:max(62px,calc(env(safe-area-inset-top) + 55px));left:max(10px,env(safe-area-inset-left));right:auto;z-index:22;pointer-events:none;max-width:min(410px,calc(100% - 30px));padding:8px 11px;background:#122a32ee;border-inline-start:3px solid #e7ce8b;border-radius:9px;color:#faf0d3;font-size:clamp(.8rem,1.2vw,.97rem);line-height:1.3;}
+.gx4-trail-objective strong{display:block;font-size:1.04em;}
+.gx4-trail-objective p{margin:2px 0 4px;}
+.gx4-trail-next,.gx4-trail-restoration{display:inline-block;font-size:.85em;}
+.gx4-trail-next{color:#ffe9a3;font-weight:700;}
+.gx4-trail-bearing{margin-inline-start:5px;font-size:1.2em;line-height:.8;}
+.gx4-trail-restoration{margin-inline-start:8px;color:#bcf0dd;}
+.gx4-trail-marker{position:absolute;z-index:2;transform:translate(-50%,-88%);display:grid;justify-items:center;gap:3px;pointer-events:none;color:#fcefc6;opacity:.82;}
+.gx4-trail-marker b{padding:3px 7px;border-radius:5px;background:#213831ee;border:1px solid #d8c688;font-size:clamp(.69rem,1.2vw,.86rem);}
+.gx4-trail-marker i{width:8px;height:8px;border:1px solid #e8d79e;background:#4a604f;transform:rotate(45deg);}
+.gx4-trail-marker[data-next="true"]{opacity:1;}
+.gx4-trail-marker[data-next="true"] i{background:#f6d27a;box-shadow:0 0 10px #f3c66e;}
+.p1-map-target[data-gx4-in-range="true"] span{opacity:1;}
+.gx4-nova-exploration-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-block:8px;}
+.gx4-nova-exploration-top .button{min-height:44px;padding-inline:10px;font-size:.85rem;}
+.gx4-nova-exploration-top .p1-companion-chip span{display:inline;}
+.gx4-nova-exploration-top .p1-companion-chip{width:auto;padding-inline:8px;}
+.gx4-nova-active{border-color:#ffe9a3;}
+.gx4-nova-exploration-objective{padding:6px 4px 10px;color:#f2ecda;}
+.gx4-nova-exploration-objective p{margin:3px 0 0;line-height:1.3;font-size:.9rem;}
+.gx4-nova-map .exploration-cell{border-color:#e2e8f025;}
+.gx4-nova-map .exploration-waypoint{min-height:44px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;}
+.gx4-nova-map .exploration-waypoint:disabled:not([aria-current]){background:#17263be5;color:#ebeff5;}
+.gx4-nova-map [data-gx4-route-suggestion="true"] .exploration-waypoint,.gx4-nova-map [data-gx4-relay-site="true"] .exploration-waypoint{border-color:#f4d386;}
+.gx4-nova-beacon{color:#ffe49a;line-height:1;font-size:1.12em;}
+.gx4-nova-map + .exploration-controls{margin-block:10px;}
+@media(max-height:440px){.gx4-trail-objective{padding:5px 8px;}}

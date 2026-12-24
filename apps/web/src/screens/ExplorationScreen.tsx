@@ -56,7 +56,7 @@ export function ExplorationScreen({slotId,onBack,onOpenMax,onOpenNova,returnTo,n
  },[slotId,retry]);
  return <section className="exploration-preview" aria-labelledby="exploration-title">
   {!profile&&<button type="button" className="button button--ghost" onClick={onBack}>Volver al mundo</button>}
-  <p className="exploration-kicker">Exploración 2.5D · Logizei</p>
+  <p className="exploration-kicker">Mundo · Exploración</p>
   <h1 id="exploration-title">Explora con tu Sylzei</h1>
   {failed?<><p role="alert">No se pudo leer tu partida. No mostraremos objetos o formas sin verificar.</p>
    <button type="button" className="button button--primary" onClick={()=>setRetry(x=>x+1)}>Reintentar</button></>:
@@ -78,14 +78,11 @@ function ExplorationWithCompanion({profile,onBack,onOpenMax,onOpenNova,returnTo,
   <MaxExplorationScene art={profile.maxBody} evolved={profile.tier===2} earned={profile.earned} savedRestoration={profile.restoration} returnTo={entry} onOpenMax={onOpenMax}/>
  </div>;
  return <div data-exploration-companion={companion}>
-  <button type="button" className="button button--ghost" onClick={onBack}>Volver al mundo</button>
-  <p>Elige a Max o Nova para explorar su escenario y encontrar el acceso a su reto.</p>
-  <div className="exploration-choices" role="group" aria-label="Elige tu personaje">
-   {(["Max","Nova"] as const).map(name=><button key={name} type="button" className="exploration-choice" aria-label={"Elegir a "+name}
-    aria-pressed={name===companion} onClick={()=>{if(name==="Max")setNovaEntry(undefined);setCompanion(name);}}>
-    <img src={portraits[name]} alt=""/><span>{name}<small>{name==="Max"?profile.formLabel:"Concepto visual"}</small></span>
-   </button>)}
-  </div>
+  <header className="gx4-nova-exploration-top" aria-label="Cabecera de exploración">
+   <button type="button" className="button button--ghost" onClick={onBack}>Volver al mundo</button>
+   <button type="button" className="p1-companion-chip" aria-label="Elegir a Max" onClick={()=>{setNovaEntry(undefined);setCompanion("Max");}}><img src={portraits.Max} alt=""/><span>Max</span></button>
+   <span className="p1-companion-chip gx4-nova-active"><img src={portraits.Nova} alt=""/>Nova</span>
+  </header>
   <NovaWalkableScene onOpenNova={onOpenNova} entry={novaEntry}/>
  </div>;
 }
@@ -121,6 +118,8 @@ function NovaWalkableScene({onOpenNova,entry}:{onOpenNova:Props["onOpenNova"];en
  const ignoreSpriteDone=useCallback((_id:number)=>{/* presentation cannot grant arrival */},[]);
  const map=novaLocations,place=map[point.y]![point.x]!;
  const atTarget=!moving&&place==="Relé";
+ const relay={x:2,y:0};
+ const relayDistance=(p:Point)=>Math.abs(p.x-relay.x)+Math.abs(p.y-relay.y);
  const destinationName=destination?map[destination.y]![destination.x]!:null;
  function moveTo(p:Point){
   setWalk(s=>{
@@ -143,13 +142,18 @@ function NovaWalkableScene({onOpenNova,entry}:{onOpenNova:Props["onOpenNova"];en
    const d=directions.find(d=>d.key===(alias[event.key.toLowerCase()]??event.key));if(!d)return;
    event.preventDefault();if(!event.repeat)move(d.dx,d.dy);
   }}>
-   <div className="exploration-map" style={{backgroundImage:"linear-gradient(0deg,#091323b3,#09132333), url("+ENVIRONMENT_ART.ciudadela+")"}}>
+   <div className="gx4-nova-exploration-objective" role="group" aria-label="Objetivo de la Ciudadela">
+    <strong>Ciudadela Central</strong><p>{atTarget?(investigated?"El relé está listo para abrir.":"Investiga el relé para abrir la aventura."):"Encuentra el relé de la Ciudadela. Los puntos marcados te acercan."}</p>
+   </div>
+   <div className="exploration-map gx4-nova-map" style={{backgroundImage:"linear-gradient(0deg,#091323b3,#09132333), url("+ENVIRONMENT_ART.ciudadela+")"}}>
     {map.flatMap((row,y)=>row.map((name,x)=>{
      const here=point.x===x&&point.y===y;
      const goal=destination?.x===x&&destination?.y===y;
-     return <div key={name} className={"exploration-cell"+(here?" exploration-cell--here":"")+(goal?" exploration-cell--destination":"")}>
+     const toward=!moving&&near(point,{x,y})&&relayDistance({x,y})<relayDistance(point);
+     const isRelay=name==="Relé";
+     return <div key={name} data-gx4-route-suggestion={toward||undefined} data-gx4-relay-site={isRelay||undefined} className={"exploration-cell"+(here?" exploration-cell--here":"")+(goal?" exploration-cell--destination":"")}>
       <button type="button" className="exploration-waypoint" aria-label={name} aria-current={here?"location":undefined}
-       disabled={moving||!near(point,{x,y})} onClick={()=>moveTo({x,y})}>{name}{goal&&<span className="exploration-destination-mark"> · destino</span>}</button>
+       disabled={moving||!near(point,{x,y})} onClick={()=>moveTo({x,y})}>{(toward||isRelay)&&<span className="gx4-nova-beacon" aria-hidden="true">{isRelay?"✦":"›"}</span>}{name}{goal&&<span className="exploration-destination-mark"> · destino</span>}</button>
      </div>;
     }))}
     <div className="exploration-avatar" role="img" aria-label={"Nova en "+place} data-walking={moving}
@@ -163,7 +167,7 @@ function NovaWalkableScene({onOpenNova,entry}:{onOpenNova:Props["onOpenNova"];en
       onClick={()=>move(d.dx,d.dy)}>{d.symbol}</button>)}
     </div>
     {moving&&<button type="button" className="button button--ghost" onClick={cancel}>Cancelar desplazamiento</button>}
-    <button type="button" className="button button--primary" disabled={!atTarget} onClick={investigate}>Investigar relé</button>
+    {atTarget&&!investigated&&<button type="button" className="button button--primary" onClick={investigate}>Investigar relé</button>}
     {investigated&&atTarget&&<button type="button" className="button button--primary" onClick={()=>onOpenNova({point,investigated})}>Abrir relé de Nova</button>}
    </div>
    <p className="exploration-status" role="status" aria-live="polite">
@@ -171,6 +175,6 @@ function NovaWalkableScene({onOpenNova,entry}:{onOpenNova:Props["onOpenNova"];en
      "Nova ha encontrado el acceso al relé técnico.":"Nova está en "+place+(atTarget?". Ya puedes investigar.":".")}
    </p>
   </section>
-  <p className="exploration-note">Explorar no concede conocimientos ni cambia tu forma. La aventura de Nova conserva su propio progreso.</p>
+  <p className="exploration-note">La Ciudadela conserva tu progreso en la aventura de Nova. Caminar o investigar aquí no cambia tu forma.</p>
  </div>;
 }

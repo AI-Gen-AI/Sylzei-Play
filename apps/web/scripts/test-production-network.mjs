@@ -135,7 +135,7 @@ try {
   }
   async function nova(id,touching=false){
     const device=bySel('[data-nova-module="'+id+'"]');
-    if(touching)await touch(device,"Touch to inspect "+id);else await click(device,"Inspect "+id,800);
+    if(touching)await touch(device,"Touch to inspect "+id);else await click(bySel('[data-station-option="'+id+'"]'),"Inspect from accessible device list: "+id,800);
     await until("!!"+bySel('[data-nova-travel="ARRIVED"] [data-nova-position="'+id+'"]'),"Arrival "+id);
     if(touching)await touch(bySel(".nova-check"),"Touch to activate "+id);else await click(bySel(".nova-check"),"Activate "+id,900);
   }
@@ -144,6 +144,8 @@ try {
   if(!await evaluate("!!"+bySel('[data-ux3-screen="map"]')))await click(bySel('[data-nav="map"]'),"Open map");
   await click(bySel('[data-world-explore]'),"Open Max exploration on the production build");
   const maxScene='[aria-label="Campo de los Ensayos"][data-exploration-position]';
+  const obj=step=>bySel('[data-campo-next='+JSON.stringify(step)+']');
+  await until("!!"+obj("Sendero")+"&&!"+byText("Entrar en aventura de Max"),"New Max sees the goal without an early portal");
   if(recordingDir){
     await evaluate(bySel(maxScene)+".scrollIntoView({block:'center'});true");
     await call("Page.startScreencast",{format:"jpeg",quality:87,maxWidth:1200,maxHeight:1040,everyNthFrame:1});
@@ -182,9 +184,11 @@ try {
   await click(bySel(maxScene+' button[aria-label="Núcleo"]'),"Diagonal blocked by the rock");
   await until("!!"+bySel(maxScene+'[data-exploration-travel="blocked"][data-exploration-position="50.000,151.000"]'),"Blocked route does not move Max");
   await toward(150,155,"Sendero");
+  await until("!!"+obj("Claro"),"Route tells the player to continue toward Claro");
   await click(bySel('[aria-label="Examinar la raíz en el mapa"]'),"Examine the obstacle on the trail");
   await until("!!"+bySel('[data-examined="true"]'),"Visible root discovery");
   await toward(228,144,"Claro");
+  await until("!!"+obj("Núcleo"),"Route tells the player what to find next");
   await click(bySel('[aria-label="Examinar la mesa de los reflejos en el mapa"]'),"Discover the reflection table in the world");
   await click(bySel('[data-socket="hacia-el-sendero"]'),"Try a socket at a different height");
   await until("document.body.textContent.includes('no está a la misma altura')","Explain the mismatch");
@@ -192,6 +196,7 @@ try {
   await until("!!"+bySel('[data-reflection-aligned="true"]'),"Light the vein from the table to the core");
   await click(byText("Volver al sendero"),"Close the in-world inspection");
   await toward(250,83,"Núcleo");
+  await until("!!"+obj("Activar el núcleo"),"Only arrival reveals a local activation action");
   await click(byText("Activar núcleo"),"Light local core");
   await until("!!"+bySel('[data-core-active="true"]')+"&&!!"+bySel('[data-campo-restoration="lit"]'),"Temporary manifestation in the scene");
   await click(byText("Apagar núcleo"),"Extinguish local core");
@@ -287,9 +292,24 @@ try {
   await sleep(1300);
   await click(byText("Volver al Campo"),"Return to the same spot in Campo after N5");
   await until("!!"+bySel('[data-exploration-position='+JSON.stringify(returnPosition)+']')+"&&!!"+bySel('[data-campo-restoration="restored"]'),"Confirmed terrain restored at the entry coordinates");
+  await until("!!"+bySel('[data-campo-status="restored"]'),"Saved restoration is visible from exploration");
   await sleep(1800);
   await click(byText("Volver al mundo"),"Exit adventure view through its compact HUD");
-  await selectAdventure("nova");
+  if(!await evaluate("!!"+bySel('[data-ux3-screen="map"]')))await click(bySel('[data-nav="map"]'),"Open world map to explore with Nova");
+  await click(bySel('[data-world-explore]'),"Reenter through the single exploration entry");
+  await touch(bySel('[aria-label="Elegir a Nova"]'),"Choose Nova to find the relay");
+  await until("!!"+bySel('[data-exploration-companion="Nova"] .gx4-nova-exploration-objective')+"&&document.querySelectorAll('[data-gx4-route-suggestion=true]').length===2","Nova has two walkable approaches and a clear goal");
+  await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
+  for(const [label,point] of [["Sendero","1,1"],["Conductos","1,0"],["Relé","2,0"]]){
+    await touch(bySel('.gx4-nova-map [aria-label='+JSON.stringify(label)+']'),"Follow the world signal: "+label);
+    await until("!!"+bySel('[data-exploration-travel="ARRIVED"][data-exploration-origin='+JSON.stringify(point)+']'),"Confirmed arrival at "+label);
+  }
+  await touch(byText("Investigar relé"),"Investigate at the actual relay");
+  await until("!"+byText("Investigar relé")+"&&!!"+byText("Abrir relé de Nova"),"Investigation reveals one action, not duplicate controls");
+  await touch(byText("Abrir relé de Nova"),"Enter the existing Nova adventure from the physical relay");
+  await touch(byText("Volver a la Ciudadela"),"Leave the narrative and retain the actual exploration point");
+  await until("!!"+bySel('[data-exploration-companion="Nova"] [data-exploration-origin="2,0"]')+"&&!!"+byText("Abrir relé de Nova"),"Correct point and investigation after the return");
+  await touch(byText("Abrir relé de Nova"),"Resume at the same relay");
   await click(byText("Investigar la conexión"),"Enter Nova laboratory");
   await until("!!"+bySel('[data-nova-module="calibrate_emitter"]'),"Nova N2");
   await call("Emulation.setDeviceMetricsOverride",{width:667,height:375,deviceScaleFactor:1,mobile:false});
@@ -325,6 +345,7 @@ try {
   await touch(byText("Reiniciar relé"),"Reset only the current circuit");
   await until("!"+bySel("[data-nova-selected]")+"&&"+edgeCount(0)+"&&"+bySel(".nova-circuit-change")+"?.textContent.includes('apagados')","Confirmed reset does not display signal");
   await call("Emulation.setDeviceMetricsOverride",{width:recordingDir?1200:1280,height:recordingDir?1040:720,deviceScaleFactor:1,mobile:false});
+  await sleep(250);
   await nova("stabilize_core");
   await nova("channel_b");
   await nova("channel_a");
@@ -363,7 +384,7 @@ try {
   await Promise.all(intercepts);
   const local=requests.filter(r=>r.origin==="local");
   if(!local.some(r=>r.path.includes("/assets/")&&r.path.endsWith(".js"))||!local.some(r=>r.path==="/content/max-adventure.alpha.json"))throw Error("Expected production bundle and Max content not observed");
-  const report={scenario:"fresh slot, preserved GX03 Campo, GX04 Max board help and P1a native touch hold/rotate/drag/undo, help/settings trusted touch in Nova landscape, five restoration beats, contextual return, Nova N2 native touch, faults, confirmed signal, undo/reset, A2 close, N3 transfer and reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
+  const report={scenario:"fresh slot, preserved GX03 Campo, GX04 P1c field orientation and Nova world-to-story return, GX04 Max board help and P1a native touch hold/rotate/drag/undo, help/settings trusted touch in Nova landscape, five restoration beats, contextual return, Nova N2 native touch, faults, confirmed signal, undo/reset, A2 close, N3 transfer and reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
   console.log("NETWORK "+JSON.stringify(report));
   if(violations.length||errors.length)throw Error("Production network or runtime gate failed");
   console.log("PRODUCTION_NETWORK PASS");
