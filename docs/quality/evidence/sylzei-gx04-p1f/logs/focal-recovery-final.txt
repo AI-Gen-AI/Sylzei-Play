@@ -1,0 +1,18 @@
+CAPTURE max-practice-choices
+CAPTURE max-practice-evolution
+CAPTURE gx04-p1e2-conflicto-importacion
+CAPTURE gx04-p1e2-max-c-reanudada-390x844
+CAPTURE gx04-p1f-cierre-max-1280x800
+CAPTURE gx04-p1f-ciudadela-libre-390x844
+FOCAL_BROWSER_FILTER GX04 P1f UI|GX04 P1e2|G5 P07
+PASS GX04 P1e2 storage: imports invalidate even empty or identical replay points without exporting local revisions
+PASS G5 P07/P12/P13: guided closure, real practice cap, fresh evidence, later evolution and safe replay
+PASS G5 P07: exhausted approved practice bank offers safe pause without false autonomous variants
+PASS G5 P07/P12/P13 UI: voluntary practice from collection and closure, real cap, reload and slot isolation
+PASS GX04 P1e2 UI: a stale practice tab and a page open across an import cannot overwrite the confirmed point
+PASS GX04 P1e2 UI: Max C survives real reloads before and after confirming without restoring the draft
+PASS GX04 P1e2 UI: a failed A2 in a saved replay reveals no guide and changes none of the eight tables
+PASS GX04 P1f UI: recovery opens the journey that is really saved and moves focus into it
+PASS GX04 P1f UI: closure separates world, credit and next step, and the catalog offers three distinct actions
+PASS GX04 P1f UI: free Ciudadela exploration preserves all eight tables after navigation and reload
+STORAGE_BROWSER 10/10

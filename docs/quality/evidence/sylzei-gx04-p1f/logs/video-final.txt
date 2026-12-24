@@ -1,0 +1,6 @@
+STEP P1e Max closure agrees with Mis Sylzei after reload 4.0
+STEP Open Nova Tech-Scan 6.875
+STEP P1e open Nova practice 5.958333333333333
+838 34.92
+duration=34.916667
+size=1718991

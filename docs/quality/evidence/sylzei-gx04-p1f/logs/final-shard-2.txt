@@ -1,0 +1,19 @@
+PASS WBS 3.2.1.01/.02: activate existing slot preserves emblem and creation time
+PASS WBS 3.2.3.02: presentation ID collision with another slot is rejected atomically
+PASS GX04 P1e2 storage: imports invalidate even empty or identical replay points without exporting local revisions
+PASS WBS 3.2.4.02: concurrent distinct turns retain both groups and same event is only counted once
+PASS WBS 2.2.1.03: reject an unreachable or cyclic node and foreign variant link
+PASS MAX-UX-C03 checkpoint: A2 is durable practice, replay is idempotent and three slots isolate
+PASS N1-N5: autonomous complete story evolves only on eligible evidence
+PASS Nova checkpoint: slot backup restores actual prefix and irreversible A2 without new evidence
+PASS UX intermediate: preferences saved per slot, not copied between slots
+PASS P1 caminos vivos: confirmed travel, cancellation, companion switch and Nova reduced motion
+PASS G5 Qwen arrival: immediate destination activation must not commit during WALK
+PASS UX Nova mobile: at 390 and 320 CSS px all four actions are visible, large enough and check close to board
+PASS G5 P07/P12/P13 UI: voluntary practice from collection and closure, real cap, reload and slot isolation
+PASS DP05 Max scene: inspect three physical seals, contextual diagnosis, visible controls and recoverable error
+PASS GX04 P1c exploration: mobile orientation, optional signs, valid entry and unchanged save
+PASS GX04 P1e2 UI: a stale practice tab and a page open across an import cannot overwrite the confirmed point
+PASS P0-02 AC-03: full game board, Max, palette and actions in desktop/iPad viewports; mobile unobscured
+PASS DP05 Nova scene: contextual console, visible action, explicit activation and committed restoration
+STORAGE_BROWSER 18/18

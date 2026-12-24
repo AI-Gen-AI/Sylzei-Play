@@ -1,0 +1,10 @@
+file:///tmp/sylzei-p1f2/apps/web/scripts/test-storage-browser.mjs:63
+    setTimeout(()=>{if(pending.delete(id))reject(Error("CDP timeout: "+method));},10000).unref();
+                                                 ^
+
+Error: CDP timeout: Runtime.evaluate
+    at Timeout._onTimeout (file:///tmp/sylzei-p1f2/apps/web/scripts/test-storage-browser.mjs:63:50)
+    at listOnTimeout (node:internal/timers:585:17)
+    at process.processTimers (node:internal/timers:521:7)
+
+Node.js v22.24.0

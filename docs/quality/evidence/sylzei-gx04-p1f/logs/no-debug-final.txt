@@ -1,0 +1,5 @@
+
+> sylzei-play-monorepo@0.1.0-alpha.0 verify:no-debug /tmp/sylzei-p1f2
+> node apps/web/scripts/verify-no-debug.mjs
+
+OK [S9]: Bundle de producción verificado sin rutas ni bases de depuración.
