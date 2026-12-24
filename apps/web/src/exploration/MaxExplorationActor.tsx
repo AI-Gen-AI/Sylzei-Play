@@ -1,8 +1,9 @@
 import React,{useState} from 'react';
-import type {ExplorationState} from './local-exploration.js';
+import type {ExplorationFacing} from '@sylzei/core';
+import type {MaxExplorationSession} from './max-exploration-session.js';
 
 /** Original vector stand-in for internal QA. The existing Max pose is the still fallback. */
-export function MaxExplorationActor({art,evolved,facing,phase}:{art:string;evolved:boolean;facing:ExplorationState['facing'];phase:ExplorationState['phase']}) {
+export function MaxExplorationActor({art,evolved,facing,phase}:{art:string;evolved:boolean;facing:ExplorationFacing;phase:MaxExplorationSession['phase']}) {
  const [failedArt,setFailedArt]=useState<string|null>(null);
  const animation=phase==='moving'?'walk':phase==='interacting'?'interact':'idle';
  return <div className="p1-max" data-animation={animation} data-facing={facing} data-still-unavailable={failedArt===art} data-evolved={evolved}>

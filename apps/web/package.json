@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run tests/local-exploration.test.ts"
+    "test": "vitest run tests/max-exploration-session.test.ts"
   },
   "dependencies": {
     "@fontsource/lato": "^5.3.1",

@@ -101,7 +101,7 @@
 .p1-amulet {transform:translate(-50%,-50%);width:100px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#e8d29499,transparent 70%);}
 .p1-actor { z-index:3; transform:translate(-50%,-95%); width:clamp(38px,7vw,62px); }
 .p1-max { position:relative; aspect-ratio:78/72; }
-.p1-max[data-facing="left"] {transform:scaleX(-1);}
+.p1-max[data-facing="LEFT"] {transform:scaleX(-1);}
 .p1-max svg,.p1-max-still {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
 .p1-max-still {display:none;}
 .p1-max[data-animation="idle"][data-still-unavailable="false"] .p1-max-still {display:block;}

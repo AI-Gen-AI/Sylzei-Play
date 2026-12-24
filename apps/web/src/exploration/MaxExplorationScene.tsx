@@ -2,11 +2,11 @@ import React,{useCallback,useEffect,useRef,useState} from 'react';
 import type {CSSProperties} from 'react';
 import {ENVIRONMENT_ART} from '../content/media.js';
 import {MaxExplorationActor} from './MaxExplorationActor.js';
-import {advanceExploration,CAMPO_NUCLEO,initialExploration,objectInRange,SCENE_SIZE} from './local-exploration.js';
-import type {ExplorationIntent,Point} from './local-exploration.js';
+import {advanceExploration,CAMPO_NUCLEO,initialExploration,objectInRange,renderDepths,SCENE_SIZE,WAYPOINTS} from './max-exploration-session.js';
+import type {ExplorationIntent,Point} from './max-exploration-session.js';
 
 const geometry=CAMPO_NUCLEO;
-const core=geometry.objects[0]!;
+const core=geometry.interactables[0]!;
 const directions=[
  {name:'Arriba',symbol:'↑',key:'ArrowUp',letter:'w',x:0,y:-1},
  {name:'Izquierda',symbol:'←',key:'ArrowLeft',letter:'a',x:-1,y:0},
@@ -15,7 +15,7 @@ const directions=[
 ] as const;
 const direction=(key:string)=>directions.find(d=>d.letter===key||d.key===key);
 const positionStyle=(p:Point):CSSProperties=>({left:`${100*p.x/SCENE_SIZE.width}%`,top:`${100*p.y/SCENE_SIZE.height}%`});
-const nearest=(p:Point)=>geometry.waypoints.find(w=>Math.hypot(w.position.x-p.x,w.position.y-p.y)<16)?.label;
+const nearest=(p:Point)=>WAYPOINTS.find(w=>Math.hypot(w.position.x-p.x,w.position.y-p.y)<16)?.label;
 
 export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;evolved:boolean;earned:boolean;onOpenMax:()=>void}) {
  const [state,setState]=useState(()=>initialExploration(geometry));
@@ -64,11 +64,11 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
   };
  },[cancel,stopFrame]);
  const moving=state.phase==='moving';
- const active=state.activeObject===core.id;
+ const active=state.coreLit;
  const canInteract=objectInRange(geometry,state,core.id);
- const place=nearest(state.position);
+ const place=nearest(state.engine.position);
  const canUseAmulet=earned&&!moving&&place==='Mirador';
- const actorDepth=geometry.obstacles.some(r=>state.position.y<r.y+r.height)?1:3;
+ const depths=renderDepths(geometry,state);
  const msg=state.result==='blocked'?'No se puede pasar por ahí. Rodea la roca o elige otro punto.':
   state.result==='outOfRange'?'Acércate al núcleo para activarlo.':active?'Núcleo iluminado. El cambio solo dura en esta exploración.':
   state.result==='deactivated'?'Núcleo apagado.':moving?'Max se está desplazando.':canInteract?'Max está junto al núcleo. Puedes activarlo.':place?`Max está en ${place}.`:'Max puede seguir explorando.';
@@ -77,12 +77,12 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
   if(update({type:'moveTo',position:p}).destination)runFrame();
  }
  function tapStep(d:Point){
-  const p=confirmed.current.position;
+  const p=confirmed.current.engine.position;
   go({x:p.x+d.x*24,y:p.y+d.y*24});
  }
  return <section className="exploration-scene" aria-label="Campo de los Ensayos" tabIndex={0}
-  data-exploration-travel={state.phase} data-exploration-position={`${state.position.x.toFixed(3)},${state.position.y.toFixed(3)}`}
-  data-exploration-revision={state.revision}
+  data-exploration-travel={state.phase} data-exploration-position={`${state.engine.position.x.toFixed(3)},${state.engine.position.y.toFixed(3)}`}
+  data-exploration-revision={state.engine.revision}
   onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))cancel();}}
   onKeyUp={e=>{
    const d=direction(e.key.length===1?e.key.toLowerCase():e.key);
@@ -109,14 +109,19 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
     const {clientLeft,clientTop,clientWidth,clientHeight}=map.current;
     go({x:(e.clientX-rect.left-clientLeft)*SCENE_SIZE.width/clientWidth,y:(e.clientY-rect.top-clientTop)*SCENE_SIZE.height/clientHeight});
    }}>
-   {geometry.obstacles.map((r,i)=><span key={i} className="p1-rock" aria-hidden="true" style={{...positionStyle(r),width:`${r.width/SCENE_SIZE.width*100}%`,height:`${r.height/SCENE_SIZE.height*100}%`}}><span>Roca</span></span>)}
-   {geometry.waypoints.map(w=><button key={w.label} type="button" className="exploration-waypoint p1-waypoint" aria-label={w.label}
+   {geometry.obstacles.map(obstacle=>{
+    const xs=obstacle.polygon.map(p=>p.x),ys=obstacle.polygon.map(p=>p.y);
+    const x=Math.min(...xs),y=Math.min(...ys);
+    return <span key={obstacle.id} className="p1-rock" aria-hidden="true" style={{...positionStyle({x,y}),zIndex:depths.get(obstacle.id),
+     width:`${(Math.max(...xs)-x)/SCENE_SIZE.width*100}%`,height:`${(Math.max(...ys)-y)/SCENE_SIZE.height*100}%`}}><span>Roca</span></span>;
+   })}
+   {WAYPOINTS.map(w=><button key={w.label} type="button" className="exploration-waypoint p1-waypoint" aria-label={w.label}
     aria-current={place===w.label?'location':undefined} style={positionStyle({x:w.position.x,y:w.position.y+16})}
     onClick={()=>go(w.position)}>{w.label}</button>)}
-   <span className="p1-core" data-core-active={active} aria-hidden="true" style={positionStyle(core.position)}><span/></span>
+   <span className="p1-core" data-core-active={active} aria-hidden="true" style={{...positionStyle(core.position),zIndex:depths.get(core.id)}}><span/></span>
    {canUseAmulet&&amulet&&<span aria-hidden="true" data-amulet-active="true" className="p1-amulet" style={positionStyle({x:50,y:46})}/>}
-   <div className="p1-actor" role="img" aria-label={place?`Max en ${place}`:"Max en el Campo de los Ensayos"} style={{...positionStyle(state.position),zIndex:actorDepth}}>
-    <MaxExplorationActor key={state.phase==='interacting'?state.revision:'locomotion'} art={art} evolved={evolved} facing={state.facing} phase={state.phase} />
+   <div className="p1-actor" role="img" aria-label={place?`Max en ${place}`:"Max en el Campo de los Ensayos"} style={{...positionStyle(state.engine.position),zIndex:depths.get("actor")}}>
+    <MaxExplorationActor key={state.phase==='interacting'?state.engine.revision:'locomotion'} art={art} evolved={evolved} facing={state.engine.facing} phase={state.phase} />
    </div>
   </div>
   <div className="exploration-controls">
