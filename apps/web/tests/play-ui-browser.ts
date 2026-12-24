@@ -1016,7 +1016,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   const idleForm=explorer?.querySelector<HTMLImageElement>('.p1-max[data-animation="idle"] img[src="'+expectedArt+'"]');
   if(!idleForm||doc().defaultView!.getComputedStyle(idleForm).display==="none")throw Error("Exploration ignored saved form");
   const before=JSON.stringify(await db.characterProgress.toArray());
-  await reachMax(doc,"Mirador","50.000,46.000");
+  await reachMax(doc,"Mirador","66.000,119.000");
   click(doc(),/Usar Amuleto del Equilibrio/);
   await waitFor(()=>doc().querySelector('[data-amulet-active="true"]'),"Earned amulet did not activate");
   if(await db.evidenceRecords.count()!==4||JSON.stringify(await db.characterProgress.toArray())!==before)throw Error("Amulet granted learning");
@@ -1034,7 +1034,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await openCollection(doc);
   assertCollection(doc(),1,false);
   await openExploration(doc);
-  await reachMax(doc,"Mirador","50.000,46.000");
+  await reachMax(doc,"Mirador","66.000,119.000");
   if(button(doc(),/Usar Amuleto del Equilibrio/)||doc().querySelector('[data-amulet-active="true"]'))throw Error("Other slot inherited amulet");
   if((await db.evidenceRecords.count())!==4)throw Error("Collection modified evidence");
  }
