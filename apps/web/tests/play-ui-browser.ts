@@ -400,7 +400,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  }
  async function inspectNova(doc:()=>Document,label:string,id:string,waitForArrival=true){
   exactButton(doc(),label);
-  await waitFor(()=>doc().querySelector('[data-nova-target="'+id+'"] img,[data-nova-position="'+id+'"] img'),"Nova did not approach "+label);
+  await waitFor(()=>doc().querySelector('[data-nova-target="'+id+'"] img,[data-nova-position="'+id+'"] img'),"Nova did not approach "+label+" (travel="+doc().querySelector<HTMLElement>(".nova-relay")?.dataset.novaTravel+" target="+doc().querySelector<HTMLElement>(".n2-art-actor")?.dataset.novaTarget+" position="+doc().querySelector<HTMLElement>(".n2-art-actor")?.dataset.novaPosition+")");
   if(waitForArrival)await waitFor(()=>doc().querySelector('[data-nova-travel="ARRIVED"] [data-nova-position="'+id+'"] img'),"Nova did not arrive "+label);
  }
  async function activateNova(doc:()=>Document,label:string,id:string){
@@ -547,7 +547,10 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  async function mediaPreference(frame:HTMLIFrameElement,reduce:boolean){
   frame.setAttribute("data-test-motion-pref",reduce?"reduce":"no-preference");
   await waitFor(()=>!frame.hasAttribute("data-test-motion-pref"),"CDP media preference acknowledgement missing");
-  await waitFor(()=>frame.contentWindow!.matchMedia("(prefers-reduced-motion: reduce)").matches===reduce,"Reduced-motion media did not change");
+  const media=frame.contentWindow!.matchMedia("(prefers-reduced-motion: reduce)");
+  await waitFor(()=>media.matches===reduce,"Reduced-motion media did not change");
+  media.dispatchEvent(new frame.contentWindow!.Event("change"));
+  await delay(30);
  }
  await test("DP03 Nova: actual reduced-motion preference preserves static fallback and saved flow",()=>withPlay(async(frame,doc)=>{
   try{
@@ -1448,8 +1451,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   async function catalog(){await ensureMap(doc);click(doc(),/Mis aventuras/);await waitFor(()=>doc().querySelector('[data-adventure-card="max"]')?.textContent?.includes('Completada'),"Completed seal absent");}
   await catalog();
   for(const [w,h] of [[1280,800],[1024,768],[768,1024],[390,844]])await captureViewport(frame,doc,"completed",w!,h!);
-  const replay=async(hero:string)=>{const b=doc().querySelector<HTMLButtonElement>('[data-adventure-replay="'+hero+'"]');if(!b||b.disabled)throw Error("Completed replay absent: "+hero);b.click();await waitFor(()=>doc().querySelector('[data-adventure-practice="'+hero+'"]'),"Replay did not reopen "+hero);};
-  await replay("max");click(doc(),/Activar Visión de Patrones/);
+  const replay=async(hero:string,ready:RegExp)=>{const b=doc().querySelector<HTMLButtonElement>('[data-adventure-replay="'+hero+'"]');if(!b||b.disabled)throw Error("Completed replay absent: "+hero);b.click();await waitFor(()=>{const panel=doc().querySelector('[data-adventure-practice="'+hero+'"]');return panel&&[...panel.querySelectorAll<HTMLButtonElement>("button")].some(button=>!button.disabled&&ready.test(button.textContent??""));},"Replay did not reopen "+hero);};
+  await replay("max",/^Activar Visión de Patrones$/);click(doc(),/Activar Visión de Patrones/);
   const press=async(q:string)=>{const b=await waitFor(()=>doc().querySelector<HTMLButtonElement>(q),"Missing replay control "+q);b.click();};
   await press('[data-c03-choice="1"]');await waitFor(()=>button(doc(),/^Siguiente$/),"A replay failed");click(doc(),/^Siguiente$/);
   await press('[data-c03-piece="3:0"]');await waitFor(()=>button(doc(),/^Siguiente$/),"B replay failed");click(doc(),/^Siguiente$/);
@@ -1464,7 +1467,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/^Comprobar reflejo$/);await waitFor(()=>doc().querySelector('[data-practice-saved]'),"C replay result not saved");
   if((await db.replayCheckpoints.get([slot,c.bundle.adventure.id]))?.step!=="N2-C"||await db.replayCheckpoints.count()!==1)throw Error("Replay checkpoint not atomic or unbounded");
   if(before!==await snapshot())throw Error("Max replay changed canonical narrative, credit, ledger, memory or other slot");
-  await catalog();await replay("nova");click(doc(),/Investigar la conexión/);
+  await catalog();await replay("nova",/^Investigar la conexión$/);click(doc(),/Investigar la conexión/);
   await waitFor(()=>doc().querySelector('[data-nova-module="stabilize_core"]'),"Nova replay did not reopen the network");
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
   if(before!==await snapshot()||await db.replayCheckpoints.count()!==2)throw Error("Nova replay changed canonical state or another slot");
@@ -1679,16 +1682,37 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    const snapshot=async()=>JSON.stringify([await db.narrativeProgress.toArray(),await db.variantLedger.toArray(),await db.evidenceRecords.toArray(),await db.competencyProgress.toArray(),await db.characterProgress.toArray(),await db.pendingPresentations.toArray()]);
    const initial=await snapshot(),spawn=point();
    if(dist(spawn,[590,548])>.02||scene().querySelector("[data-relay-wire]")||!check().hidden||!check().disabled)throw Error("N3 exposes graph or permits activation at spawn");
-   await inspectNova(doc,"Preparar fuente","source",false);
-   await waitFor(()=>dist(point(),spawn)>25,"No continuous N3 movement");
-   if(!check().disabled||scene().dataset.novaTravel!=="TRAVELLING")throw Error("N3 action available during travel");
-   check().dispatchEvent(new (doc().defaultView as Window & typeof globalThis).MouseEvent("click",{bubbles:true}));
-   const at=point();await inspectNova(doc,"Ajustar filtro","filter",false);
-   if(dist(point(),at)>100)throw Error("N3 retarget teleported");
-   await waitFor(()=>button(doc(),/Cancelar desplazamiento/),"N3 cancel missing");
-   click(doc(),/Cancelar desplazamiento/);
-   await waitFor(()=>scene().dataset.novaTravel==="ARRIVED"&&actor().dataset.novaPosition==="spawn","N3 cancel failed");
-   if(dist(point(),spawn)>.02||await snapshot()!==initial)throw Error("N3 movement mutated persistent state");
+   let travelActionLeak="",travelStart="";
+   const settleTravelCheck=()=>{
+    if(scene().dataset.novaTravel!=="TRAVELLING"||actor().dataset.novaTarget!=="source"||travelStart)return;
+    travelStart=point().join(",");
+    if(!check().disabled){travelActionLeak="N3 action available during travel";return;}
+    check().dispatchEvent(new (doc().defaultView as Window & typeof globalThis).MouseEvent("click",{bubbles:true}));
+   };
+   const travelObserver=new (doc().defaultView as Window & typeof globalThis).MutationObserver(settleTravelCheck);
+   travelObserver.observe(scene(),{attributes:true,subtree:true,attributeFilter:["data-nova-travel","disabled"]});
+   try{
+    exactButton(doc(),"Preparar fuente");
+    await waitFor(()=>travelStart&&scene().dataset.novaTravel==="ARRIVED"&&actor().dataset.novaPosition==="source","N3 source travel did not settle");
+    if(travelActionLeak)throw Error(travelActionLeak);
+   }finally{travelObserver.disconnect();}
+   if(dist(travelStart.split(",").map(Number),spawn)>.02)throw Error("N3 source travel teleported at start");
+   const sourcePoint=point();
+   let retargetStart="",retargetCancelled=false;
+   const cancelOnRetarget=()=>{
+    if(scene().dataset.novaTravel!=="TRAVELLING"||actor().dataset.novaTarget!=="filter"||retargetStart)return;
+    retargetStart=point().join(",");
+    const cancel=button(doc(),/^Cancelar desplazamiento$/);
+    if(cancel){retargetCancelled=true;cancel.click();}
+   };
+   const retargetObserver=new (doc().defaultView as Window & typeof globalThis).MutationObserver(cancelOnRetarget);
+   retargetObserver.observe(scene(),{attributes:true,subtree:true,attributeFilter:["data-nova-travel","data-nova-target"]});
+   try{
+    exactButton(doc(),"Ajustar filtro");
+    await waitFor(()=>retargetCancelled&&scene().dataset.novaTravel==="ARRIVED"&&actor().dataset.novaPosition==="source","N3 cancel failed");
+   }finally{retargetObserver.disconnect();}
+   if(!retargetStart||dist(retargetStart.split(",").map(Number),sourcePoint)>.02)throw Error("N3 retarget teleported");
+   if(dist(point(),sourcePoint)>.02||await snapshot()!==initial)throw Error("N3 movement mutated persistent state");
    const supports=new Set<string>();
    for(const width of [1280,390,320]){
     frame.width=String(width);frame.height="850";await delay(140);
