@@ -47,10 +47,6 @@ async function readCollection(slotId: SlotId) {
   });
 }
 type Collection = Awaited<ReturnType<typeof readCollection>>;
-const stages:Record<string,string> = {
-  NONE:"Por descubrir", COMPREHENDED:"Comprendido",
-  APPLIED:"Aplicado", CONSOLIDATED:"Consolidado",
-};
 
 export function MisSylzeiCollection({slotId,onBackToHub,onOpenMax,onPracticeMax}:MisSylzeiCollectionProps) {
   const [data,setData] = useState<Collection|null>(null);
@@ -88,8 +84,7 @@ export function MisSylzeiCollection({slotId,onBackToHub,onOpenMax,onPracticeMax}
             <span className="status-pill">Tu forma actual</span>
           </div>
           <div className="living-discoveries">
-            <h3>Descubrimientos</h3>
-            <p className="living-skill-status">Reflexión axial: <strong>{data.stage==="NONE"&&data.exposed?"En exploración":stages[data.stage]??"Por descubrir"}</strong></p>
+            <CampoLearning expanded reading={{stage:data.stage,transfer:data.transfer,formTier:data.tier,formLabel:data.form.canonicalDisplayName,discovered:data.exposed,experimented:false,storyStatus:data.storyStatus,pending:data.pending}}/>
             <h3>Capacidades</h3>
             <div className="living-cards">{data.capabilities.map(cap=>
               <div key={cap.id} className="living-item" data-capability-id={cap.id} data-unlocked={cap.unlocked}>
@@ -104,7 +99,6 @@ export function MisSylzeiCollection({slotId,onBackToHub,onOpenMax,onPracticeMax}
               </div>)}</div>
           </div>
         </div>
-        <CampoLearning expanded reading={{stage:data.stage,transfer:data.transfer,formTier:data.tier,formLabel:data.form.canonicalDisplayName,discovered:data.exposed,experimented:false,storyStatus:data.storyStatus,pending:data.pending}}/>
         {data.pending&&<p className="feedback" data-evolution-pending="true" role="status">Tienes una presentación de evolución pendiente. Vuelve a la aventura para verla.</p>}
         <button type="button" className="button button--primary" onClick={onOpenMax}>
           {data.storyStatus==="NOT_STARTED"?"Comenzar aventura de Max":"Continuar aventura de Max"}

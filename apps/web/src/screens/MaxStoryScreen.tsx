@@ -93,7 +93,7 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
   <h1 id={id} className="play-heading">{c.bundle.adventure.title}</h1>
  </header>;
  const scenery=(at:string)=><CampoStoryBackdrop node={at} stage={at==='N1'?'lit':stage} art={presentedArt} evolved={displayTier===2} aligned={!!campoEntry?.reflectionAligned} flash={stageFlash}/>;
- const learning=()=>inCampo&&<CampoLearning reading={{stage:s.competency.accreditedStage,transfer:s.competency.transferVerified,formTier:s.character.currentFormTier,formLabel:c.max.forms.find(f=>f.formTier===s.character.currentFormTier)?.canonicalDisplayName??form.canonicalDisplayName,discovered,experimented,pending:!!pending,storyStatus:s.narrative.status,capabilities:c.max.capabilities.filter(cap=>cap.unlockMode!=="INNATE_INITIAL"&&cap.requiredFormTier<=s.character.currentFormTier&&s.character.unlockedCapabilityIds.includes(cap.id)).map(cap=>cap.name)}}/>;
+ const learning=()=>!initialC03Replay&&!practiceMode&&<CampoLearning reading={{stage:s.competency.accreditedStage,transfer:s.competency.transferVerified,formTier:s.character.currentFormTier,formLabel:c.max.forms.find(f=>f.formTier===s.character.currentFormTier)?.canonicalDisplayName??form.canonicalDisplayName,discovered,experimented,pending:!!pending,storyStatus:s.narrative.status,capabilities:c.max.capabilities.filter(cap=>cap.unlockMode!=="INNATE_INITIAL"&&cap.requiredFormTier<=s.character.currentFormTier&&s.character.unlockedCapabilityIds.includes(cap.id)).map(cap=>cap.name)}}/>;
 
  const storyGuided=guided||(step==="N2"&&s.previouslyRevealedA2);
  const title=node?.nodeKind==="CHALLENGE_STAGE"?v?.title:node?.title;
@@ -284,6 +284,6 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
  <button className="button button--ghost" disabled={busy} onClick={onPractice}>Seguir practicando con Max</button></>}
  </div>}
  </>}
- {learning()}
+ { (inCampo || node?.nodeKind!=="CHALLENGE_STAGE") && learning() }
  </div></section>;
 }
