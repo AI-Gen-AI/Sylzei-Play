@@ -94,7 +94,9 @@ try {
       frame.scrollIntoView({block:"center",inline:"start"});
       button.scrollIntoView({block:"center",inline:"center"});
       const f=frame.getBoundingClientRect(),b=button.getBoundingClientRect();
-      return {x:f.left+frame.clientLeft+b.left+b.width/2,y:f.top+frame.clientTop+b.top+b.height/2,touch:button.getAttribute("data-test-user-gesture")==="touch"};
+      const mode=button.getAttribute("data-test-user-gesture");
+      const tap=mode?.startsWith("touch:")?mode.slice(6).split(",").map(Number):null;
+      return {x:f.left+frame.clientLeft+b.left+b.width*(tap?.[0]??.5),y:f.top+frame.clientTop+b.top+b.height*(tap?.[1]??.5),touch:mode?.startsWith("touch")};
     })()`,returnByValue:true});
     const point=gesture.result?.value;
     if(point){
@@ -112,7 +114,7 @@ try {
       const frame=document.querySelector("iframe"),target=frame?.contentDocument?.querySelector("[data-test-capture]");
       if(!target)return null;
       frame.setAttribute("data-test-frame-height",frame.height);
-      if(target!==frame.contentDocument?.documentElement)frame.height="1000";
+      if(target!==frame.contentDocument?.documentElement&&!target.getAttribute("data-test-capture")?.startsWith("p1-"))frame.height="1000";
       frame.scrollIntoView({block:"center",inline:"start"});
       if(target===frame.contentDocument?.documentElement)frame.contentWindow.scrollTo(0,0);
       else target.scrollIntoView({block:"center",inline:"center"});

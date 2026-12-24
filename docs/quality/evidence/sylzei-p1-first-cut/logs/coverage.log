@@ -1,0 +1,88 @@
+PASS: 87 cases, 87 distinct names, across six disjoint shards (15 / 15 / 15 / 14 / 14 / 14).
+DP01 G2: versioned Nova graph, distinct transfer and rejected forbidden/duplicate/unknown prefix
+DP01 Nova journey: failed activation write stays dark; A2 survives reset and reentry
+DP01 Nova journey: resume verified partial flow, transfer, close and retain Max independently
+DP01 Nova: blocked emitter explains missing prerequisites, corrects without resetting working devices
+DP01 Nova: inspecting moves companion without activation, valid prefixes light only verified links, both orders accepted
+DP02 separate adventures: warn before losing an unconfirmed Max draft; preserve saved story and Nova
+DP03 Nova: actual reduced-motion preference preserves static fallback and saved flow
+DP03 Nova: actual sprite frames, walking ends, accepted action animates once
+DP03 Nova: failed atlas uses visible fallback and retries on next idle; rapid actions settle
+DP04 World: canonical map, native touch and keyboard, actual statuses, direct resume and missing pointer
+DP05 Max scene: inspect three physical seals, contextual diagnosis, visible controls and recoverable error
+DP05 Nova arrival gate: no premature activation, retarget, cancel and reentry
+DP05 Nova scene: contextual console, visible action, explicit activation and committed restoration
+DP05 shared HUD: dedicated game route, compact controls, accessible help and no redundant Nova backdrop
+DP06 B N3: distinct supports, safe travel, hidden dependencies, A2 and failed commits
+DP06 B Nova: physical route retarget and cancel, no jump or save, actual light and retoma
+DP06 C1 Max: arrival, retarget, cancel, preserved draft and no travel credit
+G5 AC-WORLD-01: read error cannot reopen stale slot or create a save; retry preserves progress
+G5 P07/P12/P13 UI: voluntary practice from collection and closure, real cap, reload and slot isolation
+G5 P07/P12/P13: guided closure, real practice cap, fresh evidence, later evolution and safe replay
+G5 P07: exhausted approved practice bank offers safe pause without false autonomous variants
+G5 Qwen arrival: immediate destination activation must not commit during WALK
+G5 backup atomic snapshot across concurrent evolution
+MAX-UX-C01: failed final write, A1/A2, reentry and one confirmed story event
+MAX-UX-C01: three real seal permutations, explicit two-step draft and single R1 response
+MAX-UX-C03 checkpoint: A2 is durable practice, replay is idempotent and three slots isolate
+MAX-UX-C03 primary scene: independent responses, drag and keyboard, reload and replay across both entries
+N1-N5: A2 guided complete story unlocks region without mastery or evolution
+N1-N5: autonomous complete story evolves only on eligible evidence
+N1: exposure saves N2 and reopens without mastery or evidence
+N2 restored guide: one practice event after re-entry and idempotent retry
+N2/N3: incorrect response, stale variant and duplicate event cannot advance twice
+N2: correct seal alone cannot accredit diagnosis without correct discordant piece
+N3: failed narrative write rolls back learning and retry resumes at second variant
+Nova V01: fresh N2 hides graph; explicit A2 reveal is atomic and persists
+Nova checkpoint: slot backup restores actual prefix and irreversible A2 without new evidence
+Nova checkpoint: stale concurrent actions cannot overwrite valid prefix
+Nova checkpoint: transfer reveal is saved before any dependency disclosure; reset cannot erase A2
+P0-02 AC-01: direct piece placement, native click rotation and R, drag, removal and Undo
+P0-02 AC-02: completed adventures reopen and replay with one durable merit and three isolated slots
+P0-02 AC-03: full game board, Max, palette and actions in desktop/iPad viewports; mobile unobscured
+P1 AC-01: keyboard and tablet touch, swept collision, focus and suspension
+P1 AC-02: reversible core, vector and static fallback, reload and all slots unchanged
+P1 caminos vivos: confirmed travel, cancellation, companion switch and Nova reduced motion
+UX 3.3.4: fresh slot shows only Explorer, innate capability, latent symbols and no reward; read-only
+UX Max control: move, protect fixed pieces, act on the board and preserve learning boundaries
+UX N1-N5: autonomous complete journey, reload at second construction and acknowledge evolution
+UX N1-N5: guided complete journey keeps Max Explorer
+UX N2: failed assistance write must never reveal the guide
+UX Nova mobile: at 390 and 320 CSS px all four actions are visible, large enough and check close to board
+UX exploration: Max blocked by geometry; detour opens and resumes the actual Max adventure
+UX exploration: Nova enters the existing relay without awarding competence or modifying saved Max
+UX intermediate: create slot, return to selector, reload and reopen
+UX intermediate: entry cannot bypass saved-slot selection
+UX intermediate: failed IndexedDB save cannot enter the hub
+UX intermediate: permission denial warns but does not prevent saving
+UX intermediate: preferences saved per slot, not copied between slots
+UX media: captions disabled and media failure never blocks the story
+UX media: optional illustrated opening plays on demand with saved audio/subtitle preferences
+UX sound: optional challenge bed plays only on request, successful turn cues once, and exit stops audio
+UX sound: saved mute prevents challenge audio without blocking visual interaction
+WBS 2.2.1.02/.04: internal policy validation and catalog identity
+WBS 2.2.1.03: load the actual five-node graph with five independent authored variants per challenge
+WBS 2.2.1.03: reject an unreachable or cyclic node and foreign variant link
+WBS 2.2.1.03: reject false role/family and undersized pool
+WBS 2.2.4.01: distinguish a distance defect from an unreflected translation
+WBS 2.2.4.01: every authored solution works; false seal labels are rejected
+WBS 2.2.4.01: reject duplicate ID, semantic alias and fake repair
+WBS 3.2.1.01/.02: activate existing slot preserves emblem and creation time
+WBS 3.2.1.03: storage persistence outcomes never prevent saving
+WBS 3.2.1.04: switching slots retains distinct saved narrative progress and preferences
+WBS 3.2.2.02: failure on presentation rolls back the entire learning turn
+WBS 3.2.2.02: repeated event remains idempotent and cannot cross slots
+WBS 3.2.2.03: automatic rescue persists the A2 ledger before returning
+WBS 3.2.2.03: failed hint write never resolves as a saved reveal
+WBS 3.2.2.03: manual A2 survives reopen and never grants independent application
+WBS 3.2.3.01: a same-slot full restore preserves pending presentation and evidence
+WBS 3.2.3.01: backup includes only selected slot ledger and restores
+WBS 3.2.3.02: corrupted checksum or unsupported version does not modify any slot
+WBS 3.2.3.02: evidence ID collision with another slot is rejected atomically
+WBS 3.2.3.02: invalid destination cannot create a fourth slot
+WBS 3.2.3.02: presentation ID collision with another slot is rejected atomically
+WBS 3.2.4.01/.03: pending evolution recovered after reopen and acknowledgement is idempotent
+WBS 3.2.4.02: concurrent distinct turns retain both groups and same event is only counted once
+WBS 3.2.4.02: independent browser contexts share the committed ledger and serialize turns
+WBS 3.2.4.03: failed presentation acknowledgement remains recoverable
+native IndexedDB smoke: create three separate slots and reopen

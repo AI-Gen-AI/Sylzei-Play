@@ -110,7 +110,23 @@ try {
   await click(byText("Nueva travesía"),"Fresh local slot");
   await until("!!"+bySel("[data-world-slot]"),"World");
   if(!await evaluate("!!"+bySel('[data-ux3-screen="map"]')))await click(bySel('[data-nav="map"]'),"Open map");
-  await selectAdventure("max");
+  await click(bySel('[data-world-explore]'),"Open Max exploration on the production build");
+  const maxScene='[aria-label="Campo de los Ensayos"][data-exploration-position]';
+  const reachMax=async(label,point)=>{
+    await click(bySel(maxScene+' button[aria-label="'+label+'"]'),"Move toward "+label,120);
+    await until("!!"+bySel(maxScene+'[data-exploration-position="'+point+'"][data-exploration-travel="idle"]'),"Confirmed "+label);
+  };
+  await click(bySel(maxScene+' button[aria-label="Núcleo"]'),"Diagonal blocked by the rock");
+  await until("!!"+bySel(maxScene+'[data-exploration-travel="blocked"][data-exploration-position="50.000,151.000"]'),"Blocked route does not move Max");
+  await reachMax("Sendero","150.000,151.000");
+  await reachMax("Claro","250.000,151.000");
+  await reachMax("Núcleo","250.000,46.000");
+  await click(byText("Activar núcleo"),"Light local core");
+  await until("!!"+bySel('[data-core-active="true"]'),"Lit core");
+  await click(byText("Apagar núcleo"),"Extinguish local core");
+  await until("!!"+bySel('[data-core-active="false"]'),"Unlit core");
+  await click(byText("Activar núcleo"),"Light local core again");
+  await click(byText("Entrar en aventura de Max"),"Enter the existing Max adventure");
   await until("!!"+bySel('[data-story-node="N1"]'),"Max N1");
   await click(byText("Activar Visión de Patrones"),"Max N2");
   await until("!!"+bySel('[data-max-c03-step="A"]'),"Recognition board");
@@ -157,7 +173,7 @@ try {
   await Promise.all(intercepts);
   const local=requests.filter(r=>r.origin==="local");
   if(!local.some(r=>r.path.includes("/assets/")&&r.path.endsWith(".js"))||!local.some(r=>r.path==="/content/max-adventure.alpha.json"))throw Error("Expected production bundle and Max content not observed");
-  const report={scenario:"fresh slot, Max diagnosis error/recovery, Nova relay blocked/success, reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
+  const report={scenario:"fresh slot, P1 obstacle/detour/reversible core, Max C03 error/recovery, Nova relay blocked/success, reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
   console.log("NETWORK "+JSON.stringify(report));
   if(violations.length||errors.length)throw Error("Production network or runtime gate failed");
   console.log("PRODUCTION_NETWORK PASS");
