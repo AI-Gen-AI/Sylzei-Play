@@ -1,0 +1,43 @@
+1798149556.652027	STEP Fresh local slot
+1798149557.148962	STEP Open world map
+1798149557.588788	STEP Select nova
+1798149558.017674	STEP Enter nova
+1798149558.616819	STEP Open the original story
+1798149559.049237	STEP Inspect from accessible device list: stabilize_core
+1798149559.866105	STEP Activate stabilize_core
+1798149560.782771	STEP Inspect from accessible device list: channel_a
+1798149561.599945	STEP Activate channel_a
+1798149562.516614	STEP Inspect from accessible device list: channel_b
+1798149563.333340	STEP Activate channel_b
+1798149564.249406	STEP Inspect from accessible device list: calibrate_emitter
+1798149565.066695	STEP Activate calibrate_emitter
+1798149565.982638	STEP Move to transfer practice
+1798149566.415388	STEP Inspect from accessible device list: source
+1798149567.231103	STEP Activate source
+1798149568.149199	STEP Inspect from accessible device list: filter
+1798149569.165946	STEP Activate filter
+1798149570.085513	STEP Inspect from accessible device list: sensor
+1798149570.897936	STEP Activate sensor
+1798149571.815743	STEP Inspect from accessible device list: terminal
+1798149572.632270	STEP Activate terminal
+1798149573.549293	STEP Visit the closure
+1798149573.977031	STEP Save the story first
+1798149574.406957	STEP A: map
+1798149574.854409	STEP A: adventures
+1798149575.283804	STEP A: open practice
+1798149575.712131	STEP A: start the common practice
+1798149576.148536	STEP Inspect from accessible device list: stabilize_core
+1798149576.964898	STEP Activate stabilize_core
+1798149578.095894	STEP B: map
+1798149578.557634	STEP B: adventures
+1798149579.022392	STEP B: same stored practice
+1798149579.481416	STEP B: inspect channel A
+1798149579.942559	STEP B: confirm channel A
+1798149580.690599	STEP A: inspect channel B from old prefix
+1798149581.441559	STEP A: attempt confirmation from stale prefix
+1798149581.912907	STEP A: open the stored point
+1798149582.665925	STEP A: map
+1798149583.111794	STEP A: adventures
+1798149583.543041	STEP A: open practice
+1798149585.024152	NETWORK {"scenario":"GX04 P1e2 independent same-origin play contexts, conflicting confirmations, recovery and reload","browser":"Chrome headless","bundle":"Vite production preview on loopback","totalRequests":66,"localRequests":66,"externalRequests":0,"violations":[],"uncaughtErrors":[],"paths":["GET /assets/brand/SYL-MARCA-01_Logotipo_Principal_APROBADO.png","GET /assets/characters/NOVA-EXPLORER.webp","GET /assets/companions/max-explorer.png","GET /assets/companions/nova-explorer.png","GET /assets/companions/nova-runtime-v02/activate-mobile.webp","GET /assets/companions/nova-runtime-v02/fallback.png","GET /assets/companions/nova-runtime-v02/idle-mobile.webp","GET /assets/companions/nova-runtime-v02/walk-mobile.webp","GET /assets/environments/SYL-CIU-01_Ciudadela_Central.webp","GET /assets/environments/SYL-LLA-01_Campo_Ensayos.webp","GET /assets/environments/SYL-LLA-02_Llanuras_Practica_Metamorfosis_Convergencia.webp","GET /assets/environments/SYL-NEX-01_Nexo_del_Saber_Panoramica.webp","GET /assets/environments/dp06-nova-n2-v01/channel-inactive.webp","GET /assets/environments/dp06-nova-n2-v01/ciudadela-n2-v03.webp","GET /assets/environments/dp06-nova-n2-v01/core-inactive.webp","GET /assets/environments/dp06-nova-n2-v01/emitter-inactive.webp","GET /assets/index-CUbs5rkS.css","GET /assets/index-kvUiBDX_.js","GET /assets/lato-latin-400-normal-BEhtfm5r.woff2","GET /assets/lato-latin-700-normal-BUGMgin4.woff2","GET /assets/lato-latin-900-normal-C3uaq3BA.woff2","GET /favicon.ico","GET /jugar"]}
+1798149585.024205	PRODUCTION_NETWORK PASS

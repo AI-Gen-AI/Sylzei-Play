@@ -1,0 +1,49 @@
+1798149521.452850	STEP Fresh local slot
+1798149521.920024	STEP Open world map
+1798149522.356888	STEP Select nova
+1798149522.785570	STEP Enter nova
+1798149523.380757	STEP Open the original story
+1798149523.817847	STEP Inspect from accessible device list: stabilize_core
+1798149524.634545	STEP Activate stabilize_core
+1798149525.550672	STEP Inspect from accessible device list: channel_a
+1798149526.367585	STEP Activate channel_a
+1798149527.285259	STEP Inspect from accessible device list: channel_b
+1798149528.100558	STEP Activate channel_b
+1798149529.017381	STEP Inspect from accessible device list: calibrate_emitter
+1798149529.834117	STEP Activate calibrate_emitter
+1798149530.750753	STEP Move to transfer practice
+1798149531.185288	STEP Inspect from accessible device list: source
+1798149531.999782	STEP Activate source
+1798149532.917041	STEP Inspect from accessible device list: filter
+1798149533.932359	STEP Activate filter
+1798149534.854501	STEP Inspect from accessible device list: sensor
+1798149535.666631	STEP Activate sensor
+1798149536.584259	STEP Inspect from accessible device list: terminal
+1798149537.400981	STEP Activate terminal
+1798149538.316470	STEP Visit the closure
+1798149538.743234	STEP Save the story first
+1798149539.173533	STEP A: map
+1798149539.623996	STEP A: adventures
+1798149540.053564	STEP A: open practice
+1798149540.483057	STEP A: start the common practice
+1798149540.915848	STEP Inspect from accessible device list: stabilize_core
+1798149541.732943	STEP Activate stabilize_core
+1798149542.883446	STEP B: map
+1798149543.346166	STEP B: adventures
+1798149543.812222	STEP B: same stored practice
+1798149544.270654	STEP B: inspect channel A
+1798149544.727233	STEP B: confirm channel A
+1798149545.458556	STEP A: inspect channel B from old prefix
+1798149546.202829	STEP A: attempt confirmation from stale prefix
+1798149546.664676	STEP A: open the stored point
+1798149547.516904	STEP A: map
+1798149547.963600	STEP A: adventures
+1798149548.394592	STEP A: open practice
+1798149549.956557	file:///tmp/sylzei-p1e2/apps/web/scripts/.record-p1e2-followup.mjs:218
+1798149549.956598	  if(!local.some(r=>r.path.includes("/assets/")&&r.path.endsWith(".js"))||!local.some(r=>r.path==="/content/max-adventure.alpha.json"))throw Error("Expected production bundle and Max content not observed");
+1798149549.956602	                                                                                                                                             ^
+1798149549.956605	
+1798149549.956607	Error: Expected production bundle and Max content not observed
+1798149549.956609	    at file:///tmp/sylzei-p1e2/apps/web/scripts/.record-p1e2-followup.mjs:218:142
+1798149549.956623	
+1798149549.956625	Node.js v22.24.0

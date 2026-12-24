@@ -40,3 +40,7 @@ La revisión interna de #42 encontró una pérdida de práctica confirmada: dos 
 - No se publicó rama ni PR desde este entorno: falta la credencial de GitHub que usó P1e. El commit local es `892dfa4b6696c044dd9814835a681216fc42680c`.
 
 [Guion G5](Guion-QA-G5.md) · [Procedimiento IT](Preview-IT.md) · [ZIP](SYLZEI-GX04-P1E2-QA-892dfa4.zip) · [Ficheros](FILES-SHA256.txt)
+
+## Vídeo del conflicto entre pestañas
+
+[Ver vídeo de 35 s](SYLZEI-GX04-P1E2-Conflicto-892dfa4.mp4). Build de producción exacto `892dfa4b6696c044dd9814835a681216fc42680c`. Dos contextos de Chrome del mismo origen abren la práctica desde un núcleo guardado. B confirma el canal A. A intenta confirmar el canal B desde un punto anterior, ve el conflicto y abre el punto confirmado. El canal A reaparece y sigue guardado tras recargar. El ensayo registra 66 peticiones locales, ninguna externa y 0 excepciones. El primer intento de captura tenía una comprobación heredada de contenido de Max que no aplica a este ensayo de Nova; se conserva la traza junto a la repetición válida.

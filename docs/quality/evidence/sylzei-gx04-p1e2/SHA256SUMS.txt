@@ -3,11 +3,14 @@ d1615dec2680b2857127e8d0f17c4d3f01313468d832fafef00eaee7d25ee23a  ./CANDIDATE_SH
 e731ebbbf64661fdf5cddc81ac6c7258ba22199c2428789fe62ccfc31663f930  ./FILES-SHA256.txt
 585c354bca30c130256aaa8a016182f5dac5ee2b8f23ed913399d5bf710ed072  ./Guion-QA-G5.md
 41f52e84c4407d4df522df74bbc3055743ba39153ad70cf47f47ee6f07f8d4a2  ./Preview-IT.md
-a24340ed3cca74e93694176a9ab55719a4c50153ea9fcb3b51ef620b70731b06  ./README.md
+b3b1de7488c91c2860e2ad129296020e9f95248ad9137d8fc5c9b31b0ef302ef  ./README.md
+0fd5c87abaee906b3536f235e022105f16fe23ee1fc14a6219f73f4630cceb4e  ./SYLZEI-GX04-P1E2-Conflicto-892dfa4.mp4
 faa5dec5f286a15bb83c03a09a40bebfec7dca87ba2bc6904dbc060c69f371b5  ./SYLZEI-GX04-P1E2-QA-892dfa4.zip
 8efdcb08128f195dbcfd38102decb06c73455031585e9ba6b65be1ea42f3deda  ./gx04-p1e2-conflicto-importacion.webp
 6c98ed375788c99942ac907014a2af5be0769f5669a497f54b52c5aee6241585  ./gx04-p1e2-max-c-reanudada-390x844.webp
 dea55a499a1878ae0ab2f10dabf6d5e1877db54051f26ccabc689c0344f82fde  ./logs/build.txt
+31fe191470263ddc2b8d779303a017aedce6e39c67852efe8621809cbe68d76f  ./logs/conflict-video-capture-probe.txt
+580c9fc214d45e438364d26f74f8e9f37e4cf9bdc3fe0d91b5e7d2fe97949e51  ./logs/conflict-video-capture.txt
 d3b54bf8cd84bcc7c3f3ccf9c03def50b2b27dda1bf90f2fbf8efa2d31e8ff8d  ./logs/no-debug.txt
 4666e699482c8ba3df1774fb6487992d0d910bf3c4a8570d5c805d9fdb059480  ./logs/production-network.txt
 bc14ad228885b7d4e5e23fb737833831e31e5d1c43784b2325ffa30df9d298e2  ./logs/shard-1.txt
