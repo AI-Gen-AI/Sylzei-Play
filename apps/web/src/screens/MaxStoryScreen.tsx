@@ -13,6 +13,7 @@ import {confirmMaxPresentation} from "../storage/db.js";
 import {loadMaxStoryContent,openMaxStory,advanceMaxIntro,actMaxC03,recordStoryAssistance,submitStoryTurn,finishMaxStory,
  readMaxPractice,recordPracticeAssistance,submitPracticeTurn,type MaxPracticeSnapshot,
  type MaxStoryContent,type MaxStorySnapshot} from "../storage/max-story.js";
+import {CampoStoryBackdrop} from "../exploration/CampoStoryBackdrop.js";
 import {MaxJourneyVista,type CampoEntry} from "../exploration/MaxJourneyVista.js";
 import "./max-story.css";
 import {gameCue} from "../utils/gameAudio.js";
@@ -157,7 +158,8 @@ export function MaxStoryScreen({save,onBack,onReplay,onDraftChange,onSavingChang
   });
  }
  if(c03Active){
-  return <section className="play-stage play-stage--challenge" data-game-canvas="true" data-max-c03="true" data-c03-replay={initialC03Replay} data-story-node="N2" aria-labelledby="max-c03-title">
+  return <section className="play-stage play-stage--challenge" data-game-canvas="true" data-max-c03="true" data-c03-replay={initialC03Replay} data-campo-adventure={campoEntry&&!initialC03Replay?true:undefined} data-story-node="N2" aria-labelledby="max-c03-title">
+   {campoEntry&&!initialC03Replay&&<CampoStoryBackdrop />}
    <div className="play-stage__content max-story">
     <p className="eyebrow">{initialC03Replay?"Práctica de simetría":"Aventura de Max · Logizei"}</p>
     <h1 id="max-c03-title" className="play-heading">{c.bundle.adventure.title}</h1>
@@ -209,8 +211,9 @@ export function MaxStoryScreen({save,onBack,onReplay,onDraftChange,onSavingChang
    </div>
   </section>;
  }
- return <section className="play-stage play-stage--challenge" aria-labelledby="max-story-title" data-game-canvas={node?.nodeKind==="CHALLENGE_STAGE"&&!!v?true:undefined} data-story-node={step} data-story-variant={v?.id} data-story-completed={complete}>
- {(step==="N3")&&<ImmersiveBackdrop src={ENVIRONMENT_ART.campoEnsayos}/>}
+ return <section className="play-stage play-stage--challenge" aria-labelledby="max-story-title" data-game-canvas={node?.nodeKind==="CHALLENGE_STAGE"&&!!v?true:undefined} data-campo-adventure={campoEntry?true:undefined} data-story-node={step} data-story-variant={v?.id} data-story-completed={complete}>
+ {campoEntry?<CampoStoryBackdrop restored={step==="N5"}/>:null}
+ {(!campoEntry&&step==="N3")&&<ImmersiveBackdrop src={ENVIRONMENT_ART.campoEnsayos}/>}
  <div className="immersive-content play-stage__content max-story">
  <p className="eyebrow">Aventura de Max · Logizei</p>
  <h1 id="max-story-title" className="play-heading">{c.bundle.adventure.title}</h1>

@@ -92,7 +92,7 @@ try {
       const button=frame?.contentDocument?.querySelector("[data-test-user-gesture]");
       if(!button)return null;
       frame.scrollIntoView({block:"center",inline:"start"});
-      button.scrollIntoView({block:"center",inline:"center"});
+      if(!button.closest("[data-immersive-campo]"))button.scrollIntoView({block:"center",inline:"center"});
       const f=frame.getBoundingClientRect(),b=button.getBoundingClientRect();
       const mode=button.getAttribute("data-test-user-gesture");
       const tap=mode?.startsWith("touch:")?mode.slice(6).split(",").map(Number):null;

@@ -1,7 +1,8 @@
-import React,{useCallback,useEffect,useRef,useState} from 'react';
+import React,{useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {CSSProperties} from 'react';
 import {CAMPO_NUCLEO,CAMPO_REFLECTION,SCENE_SIZE,WAYPOINTS} from './campo-scene.js';
-import {CampoCore,CampoForeground,CampoRoot,CampoTerrain,CampoReflection,scenePoint} from './CampoTerrain.js';
+import {CampoCore,CampoForeground,CampoRoot,CampoTerrain,CampoReflection,CampoRestoration,scenePoint} from './CampoTerrain.js';
+import {frameCampo} from './campo-camera.js';
 import {MaxExplorationActor} from './MaxExplorationActor.js';
 import {advanceExploration,initialExploration,objectInRange,renderDepths} from './max-exploration-session.js';
 import type {ExplorationIntent,Point} from './max-exploration-session.js';
@@ -32,6 +33,19 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
  const last=useRef<number|null>(null);
  const [amulet,setAmulet]=useState(false);
  const map=useRef<HTMLDivElement>(null);
+ const viewport=useRef<HTMLDivElement>(null);
+ const sceneRef=useRef<HTMLElement>(null);
+ const guideButton=useRef<HTMLButtonElement>(null);
+ const [view,setView]=useState({width:1,height:1});
+ const [inspect,setInspect]=useState(false);
+ const [assistance,setAssistance]=useState(false);
+ const openRelief=useRef<HTMLElement|null>(null);
+ useLayoutEffect(()=>{
+  const element=viewport.current;if(!element)return;
+  const measure=()=>{const {clientWidth:width,clientHeight:height}=element;setView(current=>current.width===width&&current.height===height?current:{width,height});};
+  measure();sceneRef.current?.focus({preventScroll:true});const observer=new ResizeObserver(measure);observer.observe(element);
+  return()=>observer.disconnect();
+ },[]);
  const reflectionHeading=useRef<HTMLHeadingElement>(null);
  const update=useCallback((intent:ExplorationIntent|null,dt=0)=>{
   const next=advanceExploration(geometry,confirmed.current,intent,dt);
@@ -71,7 +85,8 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
    document.removeEventListener('visibilitychange',visibility);
   };
  },[cancel,stopFrame]);
- useEffect(()=>{if(state.reflectionDiscovered)reflectionHeading.current?.focus();},[state.reflectionDiscovered]);
+ useEffect(()=>{if(inspect)reflectionHeading.current?.focus();},[inspect]);
+ const pad=frameCampo(view,state.engine.position);
  const moving=state.phase==='moving';
  const active=state.coreLit;
  const canInteract=objectInRange(geometry,state,coreId);
@@ -80,6 +95,9 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
  const place=nearest(state.engine.position);
  const canUseAmulet=earned&&!moving&&place==='Mirador';
  const depths=renderDepths(geometry,state);
+ const restoration=earned?'restored':state.reflectionAligned&&active?'lit':'dormant';
+ const actionFrame=state.result==='activated'||state.result==='reflectionAligned'?'activate':undefined;
+ const showSceneMessage=!inspect;
  const msg=state.result==='blocked'?'El borde o la raíz corta el paso. Sigue el sendero firme.':
   state.result==='outOfRange'?(state.requested===rootId?'Acércate al lado del sendero para examinar la raíz.':state.requested===reflectionId?'Acércate al claro para examinar la mesa de los reflejos.':'Acércate al pedestal para activar el núcleo.'):
   state.result==='reflectionRange'?'Vuelve a la mesa para mover el cristal.':
@@ -89,13 +107,27 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
   state.result==='reflectionAligned'?'Los dos cristales están a la misma altura y distancia del eje. La mesa ha iluminado la veta hacia el núcleo.':
   state.result==='rootExamined'?'Max encontró el paso libre por debajo de la raíz. Las marcas señalan el rodeo.':
   state.result==='activated'?'Núcleo iluminado. La luz solo dura durante esta exploración.':
-  state.result==='deactivated'?'Núcleo apagado.':moving?'Max se está desplazando.':canInteract?'Max está junto al núcleo. Puedes activarlo.':place?`Max está en ${place}.`:'Max puede seguir explorando.';
+  state.result==='deactivated'?'Núcleo apagado.':moving?'Max se está desplazando.':canInteract?'Max está junto al núcleo. Puedes activarlo.':earned&&place==='Entrada'?'El enclave conserva la restauración de tu aventura.':place?`Max está en ${place}.`:'Max puede seguir explorando.';
  useEffect(()=>{
   if(state.phase!=='interacting')return;
   const timer=window.setTimeout(()=>update({type:'settleInteraction'}),450);
   return()=>window.clearTimeout(timer);
  },[state.engine.revision,state.phase,update]);
+ function useObject(id:string,from?:HTMLElement){
+  const next=update({type:'interact',objectId:id});
+  if(id===reflectionId&&next.reflectionDiscovered&&objectInRange(geometry,next,id)){
+   setAssistance(false);
+   if(!inspect)openRelief.current=from??null;
+   setInspect(true);
+  }
+ }
+ function closeGuide(){guideButton.current?.focus({preventScroll:true});setAssistance(false);}
+ function closeRelief(restoreFocus:boolean){
+  setInspect(false);
+  if(restoreFocus)window.requestAnimationFrame(()=>openRelief.current?.isConnected?openRelief.current.focus({preventScroll:true}):viewport.current?.closest<HTMLElement>('.exploration-scene')?.focus({preventScroll:true}));
+ }
  function go(p:Point){
+  if(inspect)closeRelief(false);
   stopFrame();
   if(update({type:'moveTo',position:p}).destination)runFrame();
  }
@@ -103,7 +135,7 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
   const p=confirmed.current.engine.position;
   go({x:p.x+d.x*24,y:p.y+d.y*24});
  }
- return <section className="exploration-scene" aria-label="Campo de los Ensayos" tabIndex={0}
+ return <section ref={sceneRef} className="exploration-scene p1-cinematic" data-immersive-campo="true" aria-label="Campo de los Ensayos" tabIndex={0}
   data-exploration-travel={state.phase} data-exploration-position={`${state.engine.position.x.toFixed(3)},${state.engine.position.y.toFixed(3)}`}
   data-exploration-revision={state.engine.revision}
   onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))cancel();}}
@@ -112,7 +144,8 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
    if(d&&held.current.delete(e.key.length===1?e.key.toLowerCase():e.key)&&!held.current.size)cancel();
   }}
   onKeyDown={e=>{
-   if(e.key==='Escape'){cancel();return;}
+   if(e.key==='Escape'){if(inspect)closeRelief(true);else if(assistance)closeGuide();cancel();return;}
+   if(inspect&&(e.target as HTMLElement).closest('.p1-reflection'))return;
    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)return;
    const d=direction(e.key.length===1?e.key.toLowerCase():e.key);
    if(!d)return;
@@ -123,47 +156,64 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
    held.current.add(e.key.length===1?e.key.toLowerCase():e.key);
    runFrame();
   }}>
-  <p className="exploration-note">Toca el sendero para mover a Max. Usa las flechas o WASD, o abre la guía de puntos.</p>
+  <div ref={viewport} className="p1-viewport" data-campo-viewport>
   <div ref={map} className="exploration-map exploration-map--p1" onPointerCancel={cancel}
+   style={{width:pad.width,height:pad.height,left:pad.x,top:pad.y}}
    onClick={e=>{if(e.target===e.currentTarget&&map.current)go(scenePoint(e,map.current));}}>
    <CampoTerrain />
    <CampoRoot z={depths.get('raiz')??1} examined={state.rootExamined} />
    <CampoForeground z={depths.get('pastos-del-sendero')??1} />
    <CampoReflection z={depths.get(reflectionId)??1} seen={state.reflectionDiscovered} aligned={state.reflectionAligned} selected={state.reflectionSelected}/>
-   <CampoCore z={depths.get(coreId)??1} lit={active} />
+   <CampoRestoration stage={restoration} />
+   <CampoCore z={depths.get(coreId)??1} lit={active} restored={earned} />
    <button type="button" aria-label={active?'Apagar el núcleo en el mapa':'Activar el núcleo en el mapa'}
-    aria-pressed={active} className="p1-map-target" data-core-active={active} style={positionStyle({x:core!.position.x,y:core!.position.y-7})}
-    onClick={()=>update({type:'interact',objectId:coreId})}/>
+    aria-pressed={active} className="p1-map-target" tabIndex={pad.onScreen({x:core.position.x,y:core.position.y-7},22)?0:-1} data-core-active={active} style={positionStyle({x:core!.position.x,y:core!.position.y-7})}
+    onClick={e=>useObject(coreId,e.currentTarget)}><span aria-hidden="true">✦</span></button>
    <button type="button" aria-label="Examinar la raíz en el mapa" className="p1-map-target" style={positionStyle({x:145,y:115})}
-    data-examined={state.rootExamined} onClick={()=>update({type:'interact',objectId:rootId})}/>
+    data-examined={state.rootExamined} tabIndex={pad.onScreen({x:145,y:115},22)?0:-1} onClick={e=>useObject(rootId,e.currentTarget)}><span aria-hidden="true">◇</span></button>
    <button type="button" aria-label="Examinar la mesa de los reflejos en el mapa" className="p1-map-target" style={positionStyle({x:208,y:121})}
-    data-reflection-aligned={state.reflectionAligned} onClick={()=>update({type:'interact',objectId:reflectionId})}/>
+    data-reflection-aligned={state.reflectionAligned} tabIndex={pad.onScreen({x:208,y:121},22)?0:-1} onClick={e=>useObject(reflectionId,e.currentTarget)}><span aria-hidden="true">║</span></button>
    {canUseAmulet&&amulet&&<span aria-hidden="true" data-amulet-active="true" className="p1-amulet" style={positionStyle({x:66,y:118})}/>}
    <div className="p1-actor" role="img" aria-label={place?`Max en ${place}`:"Max en el Campo de los Ensayos"}
     style={{...positionStyle(state.engine.position),zIndex:depths.get('actor'),width:`${8.5+state.engine.position.y/60}%`}}>
-    <MaxExplorationActor key={state.phase==='interacting'?state.engine.revision:'locomotion'} art={art} evolved={evolved} facing={state.engine.facing} phase={state.phase} />
+    <MaxExplorationActor key={state.phase==='interacting'?state.engine.revision:'locomotion'} art={art} evolved={evolved} facing={state.engine.facing} phase={state.phase} effect={actionFrame} />
    </div>
   </div>
-  <div className="exploration-controls">
+  </div>
+  <div className="p1-context-hud">
+   {showSceneMessage&&<p className="exploration-status" role="status" aria-live="polite">{msg}</p>}
+   <div className="p1-context-actions" aria-label="Acciones del Campo">
+    {active&&canInteract&&<button type="button" className="button button--primary" onClick={()=>{cancel();onOpenMax(state.reflectionAligned);}}>Entrar en aventura de Max</button>}
+    {canInteract&&<button type="button" className="button button--ghost" aria-pressed={active} onClick={e=>useObject(coreId,e.currentTarget)}>{active?'Apagar núcleo':'Activar núcleo'}</button>}
+    {canReadRelief&&!inspect&&<button type="button" className="button button--primary" onClick={e=>useObject(reflectionId,e.currentTarget)}>Examinar mesa de los reflejos</button>}
+    {canExamine&&!state.rootExamined&&<button type="button" className="button button--ghost" onClick={e=>useObject(rootId,e.currentTarget)}>Examinar raíz</button>}
+    {canUseAmulet&&<button type="button" className="button button--ghost" aria-pressed={amulet} onClick={()=>setAmulet(x=>!x)}>{amulet?'Desactivar Amuleto del Equilibrio':'Usar Amuleto del Equilibrio'}</button>}
+    {moving&&<button type="button" className="button button--ghost" onClick={cancel}>Cancelar desplazamiento</button>}
+    <button type="button" ref={guideButton} className="button button--ghost p1-a11y-toggle" aria-expanded={assistance} onClick={()=>setAssistance(v=>!v)}>Guía y controles</button>
+   </div>
+  </div>
+  <div className="p1-help-panel" hidden={!assistance}>
+   <h2>Controles del Campo</h2>
+   <p>Toca el sendero o usa flechas o WASD. Escape cancela el movimiento.</p>
+   <div className="exploration-controls">
    <div className="exploration-direction" role="group" aria-label="Dirección">
     {directions.map(d=><button key={d.key} type="button" aria-label={d.name} onPointerCancel={cancel} onClick={()=>tapStep(d)}>{d.symbol}</button>)}
    </div>
-   <button type="button" className="button button--ghost" onClick={cancel}>Cancelar desplazamiento</button>
-   <button type="button" className="button button--primary" aria-pressed={active}
-    onClick={()=>update({type:'interact',objectId:coreId})}>{active?'Apagar núcleo':'Activar núcleo'}</button>
-   <button type="button" className="button button--ghost" onClick={()=>update({type:'interact',objectId:rootId})}>
-    {canExamine?'Examinar raíz':'Buscar la raíz'}</button>
-   <button type="button" className="button button--ghost" onClick={()=>update({type:'interact',objectId:reflectionId})}>Examinar mesa de los reflejos</button>
-   {active&&canInteract&&<button type="button" className="button button--primary" onClick={()=>{cancel();onOpenMax(state.reflectionAligned);}}>Entrar en aventura de Max</button>}
-   {canUseAmulet&&<button type="button" className="button button--ghost" aria-pressed={amulet} onClick={()=>setAmulet(x=>!x)}>
-    {amulet?'Desactivar Amuleto del Equilibrio':'Usar Amuleto del Equilibrio'}</button>}
-  </div>
+    <button type="button" className="button button--ghost" onClick={cancel}>Detener a Max</button>
+    {!canInteract&&<button type="button" className="button button--ghost" onClick={e=>useObject(coreId,e.currentTarget)}>Activar núcleo</button>}
+    {!canExamine&&<button type="button" className="button button--ghost" onClick={e=>useObject(rootId,e.currentTarget)}>Buscar la raíz</button>}
+    {!canReadRelief&&<button type="button" className="button button--ghost" onClick={e=>useObject(reflectionId,e.currentTarget)}>Examinar mesa de los reflejos</button>}
+   </div>
   <details className="p1-route-guide"><summary>Guía de puntos</summary>
    <p>Si la ruta directa está cortada, elige primero un punto intermedio.</p>
-   <div className="p1-route-guide__choices">{WAYPOINTS.map(w=><button key={w.label} type="button" className="exploration-waypoint" aria-label={w.label} aria-current={place===w.label?'location':undefined} onClick={()=>go(w.position)}>{w.label}</button>)}</div>
+   <div className="p1-route-guide__choices">{WAYPOINTS.map(w=><button key={w.label} type="button" className="exploration-waypoint" aria-label={w.label} aria-current={place===w.label?'location':undefined} onClick={e=>{e.currentTarget.closest<HTMLElement>('.p1-cinematic')?.focus({preventScroll:true});setAssistance(false);go(w.position);}}>{w.label}</button>)}</div>
   </details>
-  {state.reflectionDiscovered&&<section className="p1-reflection" aria-label="Mesa de los reflejos" data-reflection-seen="true" data-reflection-solved={state.reflectionAligned}>
-   <h3 ref={reflectionHeading} tabIndex={-1}>Mesa de los reflejos</h3>
+   <p className="exploration-note">Arte y animación provisionales. Explorar no modifica tu partida.</p>
+   <button type="button" className="button button--ghost" onClick={closeGuide}>Cerrar controles</button>
+  </div>
+  {inspect&&state.reflectionDiscovered&&<section className="p1-reflection" aria-label="Mesa de los reflejos" data-reflection-seen="true" data-reflection-solved={state.reflectionAligned}>
+   <div className="p1-reflection__header"><h3 ref={reflectionHeading} tabIndex={-1}>Mesa de los reflejos</h3>
+    <button type="button" className="button button--ghost" onClick={()=>closeRelief(true)}>Volver al sendero</button></div>
    <p>Hay un cristal fijo a la izquierda, en la fila de arriba. Pon su pareja al otro lado de la línea, a la misma altura y distancia.</p>
    <div className="p1-relief" role="group" aria-label="Huecos de la mesa">
     <span className="p1-relief__fixed" title="Cristal fijo" aria-hidden="true">◆</span>
@@ -175,9 +225,9 @@ export function MaxExplorationScene({art,evolved,earned,onOpenMax}:{art:string;e
      <span aria-hidden="true">{state.reflectionSelected===socket.id?'◆':'◇'}</span></button>)}
    </div>
    {!canReadRelief&&!state.reflectionAligned&&<p>Acércate al claro para mover el cristal.</p>}
+   <p className="p1-reflection__result" role="status" aria-live="polite">{msg}</p>
    <p className="p1-reflection__note">Es un descubrimiento del Campo. No modifica tu partida ni es necesario para entrar en la aventura.</p>
   </section>}
-  <p className="exploration-status" role="status" aria-live="polite">{msg}</p>
-  <p className="exploration-note">Max: animación provisional de uso interno. Explorar no cambia tu progreso ni tu partida.</p>
+
  </section>;
 }

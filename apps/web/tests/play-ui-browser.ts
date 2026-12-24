@@ -257,8 +257,14 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  }
  const maxScene=(doc:()=>Document)=>doc().querySelector<HTMLElement>('[aria-label="Campo de los Ensayos"][data-exploration-position]')!;
  const pos=(doc:()=>Document)=>maxScene(doc).dataset.explorationPosition;
+ async function openMaxGuide(doc:()=>Document){
+  const toggle=maxScene(doc).querySelector<HTMLButtonElement>('.p1-a11y-toggle')!;
+  if(toggle.getAttribute('aria-expanded')!=='true')toggle.click();
+  await waitFor(()=>!maxScene(doc).querySelector('.p1-help-panel')?.hasAttribute('hidden'),"Adventure accessibility controls did not open");
+  maxScene(doc).querySelector('details')!.open=true;
+ }
  async function reachMax(doc:()=>Document,label:string,xy:string){
-  maxScene(doc).querySelector("details")!.open=true;
+  await openMaxGuide(doc);
   exactButton(doc(),label);
   await waitFor(()=>pos(doc)===xy&&maxScene(doc).dataset.explorationTravel==="idle","Max did not reach "+label);
  }
@@ -277,7 +283,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/Nueva travesía.*Espiral/i);
   await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
   await openExploration(doc);
-  const guide=maxScene(doc).querySelector("details")!;guide.open=true;
+  await openMaxGuide(doc);
  }
  await test("UX exploration: Max blocked by geometry; detour opens and resumes the actual Max adventure",()=>withPlay(async(_,doc)=>{
   await newExploration(doc);
@@ -321,10 +327,10 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  await test("P1 caminos vivos: confirmed travel, cancellation, companion switch and Nova reduced motion",()=>withPlay(async(frame,doc)=>{
   await newExploration(doc);
   exactButton(doc(),"Sendero");
-  const stride=await waitFor(()=>doc().querySelector<SVGElement>('[data-animation="walk"] .p1-max-back-near'),"No movement animation");
+  const stride=await waitFor(()=>doc().querySelector<HTMLImageElement>('[data-animation="walk"] .p1-max-still'),"No movement animation");
   const pose=doc().defaultView!.getComputedStyle(stride).transform;
-  await waitFor(()=>doc().defaultView!.getComputedStyle(stride).transform!==pose,"Vector feet never moved during locomotion");
-  click(doc(),/^Activar núcleo$/);
+  await waitFor(()=>doc().defaultView!.getComputedStyle(stride).transform!==pose,"Provisional travel pose never changed");
+  maxScene(doc).querySelector<HTMLButtonElement>('[data-core-active="false"]')!.click();
   if(button(doc(),/Entrar en aventura de Max/))throw Error("Movement granted arrival or interaction early");
   click(doc(),/Cancelar desplazamiento/);
   await waitFor(()=>maxScene(doc).dataset.explorationTravel==="idle","Cancel unavailable");
@@ -383,11 +389,13 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await touch(".70,.74");
   await waitFor(()=>x()>200&&scene().dataset.explorationTravel==="idle","Clear terrain tap did not move Max");
   await reachMax(doc,"Sendero","150.000,155.000");
+  await openMaxGuide(doc);
   const right=doc().querySelector<HTMLButtonElement>('[aria-label="Derecha"]')!;
   right.setAttribute("data-test-user-gesture","touch");
   await waitFor(()=>!right.hasAttribute("data-test-user-gesture"),"No trusted tablet touch received");
   await waitFor(()=>x()>170,"Touch direction did not move Max");
   // A resize while moving preserves the same foot coordinates and never resolves arrival.
+  await openMaxGuide(doc);
   exactButton(doc(),"Claro");await waitFor(()=>scene().dataset.explorationTravel==="moving","No movement for interruption");
   frame.width="1024";frame.height="768";
   win().dispatchEvent(new (win().Event)("pagehide"));
@@ -395,11 +403,12 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   const stopped=pos(doc);await delay(550);if(pos(doc)!==stopped||stopped==="228.000,144.000")throw Error("Suspension granted stale arrival");
   for(const [width,height] of [[1280,800],[1024,768],[768,1024],[390,844],[320,844]] as const){
    frame.width=String(width);frame.height=String(height);await delay(120);
-   const area=doc().querySelector(".exploration-map")!.getBoundingClientRect();
+   const area=doc().querySelector("[data-campo-viewport]")!.getBoundingClientRect();
+   if(area.width<width-3||area.height<height-3)throw Error("World did not fill the viewport at "+width);
    const actor=doc().querySelector(".p1-actor")!.getBoundingClientRect();
    if(actor.left<area.left||actor.right>area.right||actor.top<area.top||actor.bottom>area.bottom)throw Error("Body clipped at "+width);
    for(const b of doc().querySelectorAll(".exploration-waypoint,.exploration-direction button,.p1-map-target")){
-    const r=b.getBoundingClientRect();if(r.height<43.5||r.width<43.5)throw Error("Control too small at "+width);
+    const r=b.getBoundingClientRect();if(r.width&&r.height&&(r.height<43.5||r.width<43.5))throw Error("Control too small at "+width);
    }
    if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+2)throw Error("Exploration overflow "+width);
   }
@@ -414,7 +423,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   const before=await snapshot();
   await goToMaxCore(doc);
   click(doc(),/^Activar núcleo$/);
-  await waitFor(()=>doc().querySelector('[data-animation="interact"] [focusable="false"]')&&doc().querySelector('[data-core-active="true"]'),"No action pose or visible illuminated core");
+  await waitFor(()=>doc().querySelector('[data-animation="activate"] .p1-activation-ring')&&doc().querySelector('[data-core-active="true"]'),"No action pose or visible illuminated core");
   await captureScene(doc(),".exploration-scene","p1-max-core-1024");
   click(doc(),/^Apagar núcleo$/);
   await waitFor(()=>doc().querySelector('[data-core-active="false"]'),"Core not reversible");
@@ -448,7 +457,13 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await reachMax(doc,"Sendero","150.000,155.000");
   await reachMax(doc,"Claro","228.000,144.000");
   frame.width="768";frame.height="1024";
-  const discovery=scene().querySelector<HTMLButtonElement>('[aria-label="Examinar la mesa de los reflejos en el mapa"]')!;
+  const discovery=await waitFor(()=>{
+   if(doc().documentElement.clientWidth!==768)return null;
+   const target=scene().querySelector<HTMLButtonElement>('[aria-label="Examinar la mesa de los reflejos en el mapa"]');
+   if(!target)return null;
+   const {left,top,width,height}=target.getBoundingClientRect();
+   return target.contains(doc().elementFromPoint(left+width/2,top+height/2))?target:null;
+  },"Tablet camera did not place the reflection within reach of touch");
   discovery.setAttribute("data-test-user-gesture","touch");
   await waitFor(()=>!discovery.hasAttribute("data-test-user-gesture")&&scene().querySelector('[data-reflection-seen="true"]'),"Trusted touch did not reveal the reflection");
   const choice=(id:string)=>scene().querySelector<HTMLButtonElement>('[data-socket="'+id+'"]')!;
@@ -461,8 +476,10 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>!correct.hasAttribute("data-test-user-key")&&scene().querySelector('[data-reflection-aligned="true"]'),"Keyboard did not light the vein");
   if(scene().querySelector('[data-core-active="true"]')||await ledger()!==before)throw Error("Local observation granted activation, progress or credit");
   await captureScene(doc(),".p1-reflection","p1-aventura-mesa-ipad");
+  click(doc(),/Volver al sendero/);
   await reachMax(doc,"Núcleo","250.000,83.000");
   click(doc(),/^Activar núcleo$/);
+  await waitFor(()=>scene().querySelector('[data-campo-restoration="lit"]'),"Workshop and core did not manifest local energy together");
   await waitFor(()=>button(doc(),/Entrar en aventura de Max/),"Lit core did not open the existing portal");
   click(doc(),/Entrar en aventura de Max/);
   await waitNode(doc,"N1");

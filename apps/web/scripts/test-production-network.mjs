@@ -104,7 +104,7 @@ try {
   const evaluate=async(expression)=>{const r=await call("Runtime.evaluate",{expression,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result?.value;};
   const until=async(expression,description)=>{const end=Date.now()+10000;while(Date.now()<end){if(await evaluate(expression))return;await sleep(100);}throw Error("Recording step failed: "+description);};
   const bySel=s=> "document.querySelector("+JSON.stringify(s)+")";
-  const byText=t=> "Array.from(document.querySelectorAll('button')).find(b=>!b.disabled&&b.textContent.includes("+JSON.stringify(t)+"))";
+  const byText=t=> "Array.from(document.querySelectorAll('button')).find(b=>!b.disabled&&b.getClientRects().length&&b.textContent.includes("+JSON.stringify(t)+"))";
   async function click(expr,label,pause=650){
     await until("!!("+expr+")&&!("+expr+").disabled",label);
     const pt=await evaluate("(()=>{const e="+expr+";e.scrollIntoView({block:'nearest',inline:'nearest'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()");
@@ -133,25 +133,32 @@ try {
     await call("Page.startScreencast",{format:"jpeg",quality:87,maxWidth:1200,maxHeight:1040,everyNthFrame:1});
     await sleep(950);
   }
-  await click(bySel(maxScene+" summary"),"Show accessible route guide");
-  const reachMax=async(label,point)=>{
-    await click(bySel(maxScene+' button[aria-label="'+label+'"]'),"Move toward "+label,120);
-    await until("!!"+bySel(maxScene+'[data-exploration-position="'+point+'"][data-exploration-travel="idle"]'),"Confirmed "+label);
+  const terrain=bySel('.exploration-map--p1');
+  const toward=async(x,y,label)=>{
+    const pt=await evaluate(`(()=>{const e=${terrain},r=e.getBoundingClientRect();return {x:r.left+r.width*${x}/300,y:r.top+r.height*${y}/200};})()`);
+    await call("Input.dispatchMouseEvent",{type:"mouseMoved",...pt});
+    await call("Input.dispatchMouseEvent",{type:"mousePressed",button:"left",clickCount:1,...pt});
+    await call("Input.dispatchMouseEvent",{type:"mouseReleased",button:"left",clickCount:1,...pt});
+    await until(`(()=>{const s=${bySel(maxScene)},p=s.dataset.explorationPosition.split(',').map(Number);return s.dataset.explorationTravel==='idle'&&Math.hypot(p[0]-${x},p[1]-${y})<1;})()`,"Reached terrain "+label);
+    console.log("STEP Walked on the world toward "+label);
   };
+  await click(byText("Guía y controles"),"Show accessible controls");
+  await click(bySel(maxScene+" summary"),"Show accessible route guide");
   await click(bySel(maxScene+' button[aria-label="Núcleo"]'),"Diagonal blocked by the rock");
   await until("!!"+bySel(maxScene+'[data-exploration-travel="blocked"][data-exploration-position="50.000,151.000"]'),"Blocked route does not move Max");
-  await reachMax("Sendero","150.000,155.000");
+  await toward(150,155,"Sendero");
   await click(bySel('[aria-label="Examinar la raíz en el mapa"]'),"Examine the obstacle on the trail");
   await until("!!"+bySel('[data-examined="true"]'),"Visible root discovery");
-  await reachMax("Claro","228.000,144.000");
+  await toward(228,144,"Claro");
   await click(bySel('[aria-label="Examinar la mesa de los reflejos en el mapa"]'),"Discover the reflection table in the world");
   await click(bySel('[data-socket="hacia-el-sendero"]'),"Try a socket at a different height");
   await until("document.body.textContent.includes('no está a la misma altura')","Explain the mismatch");
   await click(bySel('[data-socket="junto-al-surco"]'),"Align height and distance");
   await until("!!"+bySel('[data-reflection-aligned="true"]'),"Light the vein from the table to the core");
-  await reachMax("Núcleo","250.000,83.000");
+  await click(byText("Volver al sendero"),"Close the in-world inspection");
+  await toward(250,83,"Núcleo");
   await click(byText("Activar núcleo"),"Light local core");
-  await until("!!"+bySel('[data-core-active="true"]'),"Lit core");
+  await until("!!"+bySel('[data-core-active="true"]')+"&&!!"+bySel('[data-campo-restoration="lit"]'),"Temporary manifestation in the scene");
   await click(byText("Apagar núcleo"),"Extinguish local core");
   await until("!!"+bySel('[data-core-active="false"]'),"Unlit core");
   await click(byText("Activar núcleo"),"Light local core again");
@@ -207,6 +214,13 @@ try {
   await until("!!"+bySel('[data-campo-journey="N5"]')+"&&!!"+bySel('[data-max-world-restored="true"]'),"Restored bridge confirmed");
   await click(byText("Finalizar aventura"),"Finish the existing Max journey");
   await until("!!"+bySel('[data-story-completed="true"]'),"Max adventure persisted as complete");
+  await click(bySel('[data-nav="map"]'),"Return to the world after N5");
+  await until("!!"+bySel('[data-world-alternative="max"][data-world-status="COMPLETADA"]'),"Max restored state is durable");
+  await click(bySel('[data-world-explore]'),"Revisit the same enclave instead of creating a new scene");
+  await until("!!"+bySel('[data-campo-restoration="restored"]'),"Enclave visually restored from confirmed adventure state");
+  await toward(150,155,"Sendero restaurado");
+  await toward(228,144,"Claro restaurado");
+  await toward(250,83,"Pasarela restaurada");
   if(recordingDir){
     await sleep(950);
     await call("Page.stopScreencast");
@@ -219,8 +233,7 @@ try {
     concat.push(`file '${captures.at(-1).name}'`);
     await writeFile(join(recordingDir,"frames.ffconcat"),"ffconcat version 1.0\n"+concat.join("\n")+"\n");
   }
-  await click(bySel('[data-nav="map"]'),"Return to world");
-  await until("!!"+bySel('[data-world-alternative="max"][data-world-status="COMPLETADA"]'),"Max resumed state");
+  await click(byText("Volver al mundo"),"Exit adventure view through its compact HUD");
   await selectAdventure("nova");
   await click(byText("Investigar la conexión"),"Enter Nova laboratory");
   await until("!!"+bySel('[data-nova-module="calibrate_emitter"]'),"Nova N2");
@@ -246,7 +259,7 @@ try {
   await Promise.all(intercepts);
   const local=requests.filter(r=>r.origin==="local");
   if(!local.some(r=>r.path.includes("/assets/")&&r.path.endsWith(".js"))||!local.some(r=>r.path==="/content/max-adventure.alpha.json"))throw Error("Expected production bundle and Max content not observed");
-  const report={scenario:"fresh slot, P1 obstacle/reflection/detour/reversible core, Max C03 and N1–N5, Nova relay blocked/success, reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
+  const report={scenario:"fresh slot, GX02 camera, P1 obstacle/reflection/detour/reversible core, Max N1–N5 and enclave restoration, Nova relay blocked/success, reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
   console.log("NETWORK "+JSON.stringify(report));
   if(violations.length||errors.length)throw Error("Production network or runtime gate failed");
   console.log("PRODUCTION_NETWORK PASS");

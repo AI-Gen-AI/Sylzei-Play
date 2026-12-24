@@ -44,7 +44,7 @@ export function MaxC03Board({slotId,step,busy,guided,onSubmit,onGuide,onDraftCha
  }
  function reset(){setPoint(puzzle.movable);setPicked(false);setNotice('Pieza devuelta a su posición inicial.');}
  return <section className={"c03-scene"+(inCampo?" c03-scene--campo":"")} data-max-c03-step={step} aria-labelledby="c03-goal"
-  style={{backgroundImage:`linear-gradient(180deg,#0b203777,#09202abf),url(${ENVIRONMENT_ART.campoEnsayos})`}}>
+  style={inCampo?undefined:{backgroundImage:`linear-gradient(180deg,#0b203777,#09202abf),url(${ENVIRONMENT_ART.campoEnsayos})`}}>
   <div className="c03-brief"><h3 id="c03-goal">{title[step]}</h3><p>{copy[step]}</p></div>
   {step==='A'?<div className="c03-choices" role="group" aria-label="Figuras para comparar">{puzzle.figures.map((figure,i)=><button key={i} type="button" data-c03-choice={i+1} disabled={busy} aria-label={`Figura ${i+1}. ${figureText(figure)}`} data-choice-error={failed&&lastChoice===String(i)||undefined} onClick={()=>{setLastChoice(String(i));onSubmit({step:'A',choice:i});}}>
    <Figure pieces={figure}/><strong>Figura {i+1}</strong>
