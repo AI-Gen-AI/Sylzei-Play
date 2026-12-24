@@ -113,7 +113,7 @@
 
 .nova-intro .nova-help-note{color:#d5e9f1;}
 @media(max-width:350px){
- [data-game-canvas] .nova-relay{padding-block:3px;row-gap:4px;}
- .nova-intro{row-gap:2px;}
+ [data-game-canvas] .nova-relay{padding-block:2px;row-gap:3px;}
+ .nova-intro{row-gap:0;}
  .nova-actions .button{flex:1 1 0;min-width:0;padding-inline:4px;}
 }
