@@ -1,0 +1,6 @@
+200 / text/html e9135d77d15094339d5eabeb3e727b4592df0278601af813ba1de986581a68c4
+200 /jugar text/html e9135d77d15094339d5eabeb3e727b4592df0278601af813ba1de986581a68c4
+200 /assets/index-CKXgNHnh.js text/javascript d72584f230e0e611547dee1548793d1e83a9958fde57644192fb84ec0dad8062
+200 /assets/index-CUbs5rkS.css text/css 341c59eec4148a4eb9b64a4e9b43987afd870f3a92ef0ce5ffbdfc197f9ad33c
+403 unrelated Host
+PASS ZIP exact, no VPS or Tailnet access tested

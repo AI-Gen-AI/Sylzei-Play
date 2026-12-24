@@ -1,0 +1,163 @@
+1798144366.919	STEP Fresh local slot
+1798144367.368	STEP P1d view Retos before starting
+1798144367.586	STEP P1d initial collection
+1798144370.736	STEP P1d close the initial learning panel by touch
+1798144371.337	STEP Open map
+1798144371.790	STEP Open Max exploration on the production build
+1798144373.325	STEP Show accessible controls
+1798144373.808	STEP Show accessible route guide
+1798144374.294	STEP Diagonal blocked by the rock
+1798144376.398	STEP Walked on the world toward Sendero
+1798144376.423	STEP Examine the obstacle on the trail
+1798144378.372	STEP Walked on the world toward Claro
+1798144378.414	STEP Discover the reflection table in the world
+1798144378.921	STEP Try a socket at a different height
+1798144379.540	STEP Align height and distance
+1798144380.077	STEP Close the in-world inspection
+1798144381.314	STEP Walked on the world toward Núcleo
+1798144381.360	STEP Light local core
+1798144381.842	STEP Extinguish local core
+1798144382.353	STEP Light local core again
+1798144382.820	STEP Enter the existing Max adventure
+1798144383.275	STEP Max N2
+1798144383.728	STEP P1d read the learning panel inside Campo before evidence
+1798144385.342	STEP P1d close learning and continue the same challenge
+1798144385.587	STEP Incorrect asymmetric figure
+1798144386.078	STEP Confirm independent A
+1798144386.530	STEP Open independent B
+1798144387.076	STEP Open independent C
+1798144387.553	STEP Select movable crystal
+1798144387.998	STEP Move crystal to its reflection
+1798144388.446	STEP Confirm repaired reflection
+1798144388.965	STEP Resume saved story
+1798144389.443	STEP Open Max board help
+1798144389.921	STEP Close Max board help without replacing the board
+1798144390.670	STEP P1a select a crystal with touch
+1798144391.255	STEP P1a place a crystal without guidance
+1798144392.368	STEP P1a hold to open local actions without rotating
+1798144393.846	STEP P1a explicitly rotate from the local action bar
+1798144394.752	STEP P1a native drag preserves the rotated crystal
+1798144395.339	STEP P1a Undo restores the crystal to the original cell
+1798144395.905	STEP Undo the context rotation
+1798144396.344	STEP Undo initial placement before continuing the same puzzle
+1798144397.103	STEP Select Cristal
+1798144397.225	STEP Rotate Cristal
+1798144397.341	STEP Rotate Cristal
+1798144397.469	STEP Rotate Cristal
+1798144397.599	STEP Place Cristal
+1798144397.723	STEP Select Filamento
+1798144397.828	STEP Rotate Filamento
+1798144397.951	STEP Place Filamento
+1798144398.091	STEP Select Anclaje
+1798144398.184	STEP Rotate Anclaje
+1798144398.320	STEP Rotate Anclaje
+1798144398.456	STEP Place Anclaje
+1798144398.582	STEP Check the confirmed construction
+1798144398.836	STEP Select Cristal
+1798144399.004	STEP Rotate Cristal
+1798144399.106	STEP Rotate Cristal
+1798144399.218	STEP Place Cristal
+1798144399.376	STEP Select Filamento
+1798144399.538	STEP Rotate Filamento
+1798144399.639	STEP Rotate Filamento
+1798144399.746	STEP Rotate Filamento
+1798144399.844	STEP Place Filamento
+1798144399.985	STEP Select Anclaje
+1798144400.083	STEP Rotate Anclaje
+1798144400.206	STEP Rotate Anclaje
+1798144400.318	STEP Place Anclaje
+1798144400.456	STEP Check the confirmed construction
+1798144400.730	STEP Inspect the discordant shard
+1798144400.881	STEP Move the broken shard out of the circuit
+1798144401.039	STEP Select Filamento
+1798144401.169	STEP Rotate Filamento
+1798144401.294	STEP Place Filamento
+1798144401.446	STEP Select Anclaje
+1798144401.544	STEP Rotate Anclaje
+1798144401.682	STEP Rotate Anclaje
+1798144401.796	STEP Place Anclaje
+1798144401.919	STEP Check the confirmed construction
+1798144402.221	STEP Finish the existing Max journey
+1798144402.688	STEP Read qualitative Syl, Zei and separate Syn
+1798144405.550	STEP P1d close the confirmed learning panel
+1798144405.780	STEP Return to the same spot in Campo after N5
+1798144408.083	STEP Exit adventure view through its compact HUD
+1798144408.512	STEP P1e Mis Sylzei agrees with the saved Campo closure
+1798144409.199	STEP P1e Mis Sylzei shows the same Zei after a reload
+1798144409.652	STEP Open the saved Max closure after reloading
+1798144410.102	STEP Select max
+1798144410.530	STEP Enter max
+1798144412.739	STEP P1e Max closure agrees with Mis Sylzei after reload
+1798144412.953	STEP Open world map to explore with Nova
+1798144413.386	STEP Reenter through the single exploration entry
+1798144413.913	STEP Choose Nova to find the relay
+1798144414.504	STEP Follow the world signal: Sendero
+1798144415.183	STEP Follow the world signal: Conductos
+1798144415.867	STEP Follow the world signal: Relé
+1798144416.550	STEP Investigate at the actual relay
+1798144417.137	STEP Enter the existing Nova adventure from the physical relay
+1798144417.702	STEP Leave the narrative and retain the actual exploration point
+1798144418.284	STEP Resume at the same relay
+1798144418.841	STEP Enter Nova laboratory
+1798144419.537	STEP Open help
+1798144420.869	STEP Closed help and restored focus by touch
+1798144421.436	STEP Open settings
+1798144422.752	STEP Closed settings and restored focus by touch
+1798144423.636	STEP Touch to inspect calibrate_emitter
+1798144424.518	STEP Touch to activate calibrate_emitter
+1798144425.101	STEP Touch to inspect channel_b
+1798144425.702	STEP Touch to activate channel_b
+1798144426.284	STEP Touch to inspect stabilize_core
+1798144426.968	STEP Touch to activate stabilize_core
+1798144427.585	STEP Touch to inspect channel_b
+1798144428.300	STEP Touch to activate channel_b
+1798144429.488	STEP Disconnect only the last activated device
+1798144430.101	STEP Touch to inspect channel_a
+1798144430.718	STEP Touch to activate channel_a
+1798144431.334	STEP Touch to inspect calibrate_emitter
+1798144431.950	STEP Touch to activate calibrate_emitter
+1798144432.567	STEP Open Nova Tech-Scan
+1798144433.184	STEP Close Tech-Scan and return to the relay
+1798144433.807	STEP Reset only the current circuit
+1798144434.665	STEP Inspect from accessible device list: stabilize_core
+1798144435.710	STEP Activate stabilize_core
+1798144436.672	STEP Inspect from accessible device list: channel_b
+1798144437.484	STEP Activate channel_b
+1798144438.426	STEP Inspect from accessible device list: channel_a
+1798144439.280	STEP Activate channel_a
+1798144440.225	STEP Inspect from accessible device list: calibrate_emitter
+1798144441.058	STEP Activate calibrate_emitter
+1798144441.980	STEP Continue to the distinct N3 circuit
+1798144442.418	STEP Inspect from accessible device list: terminal
+1798144443.234	STEP Activate terminal
+1798144444.151	STEP Inspect from accessible device list: source
+1798144444.968	STEP Activate source
+1798144445.910	STEP Inspect from accessible device list: filter
+1798144446.934	STEP Activate filter
+1798144447.889	STEP Inspect from accessible device list: sensor
+1798144448.713	STEP Activate sensor
+1798144449.668	STEP Inspect from accessible device list: terminal
+1798144450.487	STEP Activate terminal
+1798144452.802	STEP Return to world
+1798144453.248	STEP Select nova
+1798144453.683	STEP Enter nova
+1798144456.295	STEP Open map after reload
+1798144456.758	STEP Select nova
+1798144457.197	STEP Enter nova
+1798144459.159	STEP Complete the solved N3 narrative path
+1798144459.588	STEP Save the Nova narrative closure before starting practice
+1798144460.019	STEP P1e map before opening a saved adventure practice
+1798144460.458	STEP P1e open the adventure catalog
+1798144460.889	STEP P1e open Nova practice
+1798144461.320	STEP P1e begin a new Nova practice
+1798144461.758	STEP Inspect from accessible device list: stabilize_core
+1798144462.567	STEP Activate stabilize_core
+1798144463.490	STEP Inspect from accessible device list: channel_b
+1798144464.299	STEP Activate channel_b
+1798144465.215	STEP P1e show and save the practice hint
+1798144467.001	STEP P1e leave practice without changing the original story
+1798144467.636	STEP P1e map before opening a saved adventure practice
+1798144468.089	STEP P1e open the adventure catalog
+1798144468.518	STEP P1e open Nova practice
+1798144471.914	NETWORK {"scenario":"P1e same Zei across Campo and collection after reload, Nova practice cursor and saved signal restored from production storage, P1d three qualitative milestones and independent Syn, touch close and focus, fresh Inicio to Retos and Mis Sylzei, preserved GX03 Campo, GX04 P1c field orientation and Nova world-to-story return, GX04 Max board help and P1a native touch hold/rotate/drag/undo, help/settings trusted touch in Nova landscape, five restoration beats, contextual return, Nova N2 native touch, faults, confirmed signal, undo/reset, A2 close, N3 transfer and reload/resume","browser":"Chrome headless","bundle":"Vite production preview on loopback","totalRequests":128,"localRequests":128,"externalRequests":0,"violations":[],"uncaughtErrors":[],"paths":["GET /assets/brand/SYL-MARCA-01_Logotipo_Principal_APROBADO.png","GET /assets/characters/NOVA-EXPLORER.webp","GET /assets/characters/SYL-MAX-05.webp","GET /assets/companions/max-explorer.png","GET /assets/companions/nova-explorer.png","GET /assets/companions/nova-runtime-v02/activate-mobile.webp","GET /assets/companions/nova-runtime-v02/fallback.png","GET /assets/companions/nova-runtime-v02/idle-mobile.webp","GET /assets/companions/nova-runtime-v02/walk-mobile.webp","GET /assets/environments/SYL-CIU-01_Ciudadela_Central.webp","GET /assets/environments/SYL-LLA-01_Campo_Ensayos.webp","GET /assets/environments/SYL-LLA-02_Llanuras_Practica_Metamorfosis_Convergencia.webp","GET /assets/environments/SYL-NEX-01_Nexo_del_Saber_Panoramica.webp","GET /assets/environments/dp06-nova-n2-v01/channel-inactive.webp","GET /assets/environments/dp06-nova-n2-v01/ciudadela-n2-v03.webp","GET /assets/environments/dp06-nova-n2-v01/core-inactive.webp","GET /assets/environments/dp06-nova-n2-v01/emitter-inactive.webp","GET /assets/index-CKXgNHnh.js","GET /assets/index-CUbs5rkS.css","GET /assets/lato-latin-400-normal-BEhtfm5r.woff2","GET /assets/lato-latin-700-normal-BUGMgin4.woff2","GET /assets/lato-latin-900-normal-C3uaq3BA.woff2","GET /content/catalog.seed.json","GET /content/max-adventure.alpha.json","GET /favicon.ico","GET /jugar"]}
+1798144471.914	PRODUCTION_NETWORK PASS

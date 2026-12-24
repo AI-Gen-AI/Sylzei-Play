@@ -1,0 +1,25 @@
+CAPTURE gx04-p1b-nova-390-blocked
+CAPTURE gx04-p1b-nova-390-flow
+CAPTURE completed-1280x800
+CAPTURE completed-1024x768
+CAPTURE completed-768x1024
+CAPTURE completed-390x844
+CAPTURE gx04-p1e-max-reanudado-1280x800
+CAPTURE gx04-p1e-nova-reanudada-390x844
+PASS WBS 3.2.3.02: corrupted checksum or unsupported version does not modify any slot
+PASS GX04 P1e backup V2: every table owns its rows and rejects duplicate keys before any write
+PASS WBS 3.2.2.02: repeated event remains idempotent and cannot cross slots
+PASS WBS 2.2.1.03: load the actual five-node graph with five independent authored variants per challenge
+PASS WBS 2.2.1.02/.04: internal policy validation and catalog identity
+PASS N1: exposure saves N2 and reopens without mastery or evidence
+PASS Nova checkpoint: stale concurrent actions cannot overwrite valid prefix
+PASS UX intermediate: create slot, return to selector, reload and reopen
+PASS UX exploration: Nova enters the existing relay without awarding competence or modifying saved Max
+PASS G5 AC-WORLD-01: read error cannot reopen stale slot or create a save; retry preserves progress
+PASS DP01 Nova: blocked emitter explains missing prerequisites, corrects without resetting working devices
+PASS UX N1-N5: guided complete journey keeps Max Explorer
+PASS UX media: captions disabled and media failure never blocks the story
+PASS GX04 P1b Nova: direct touch, distinct faults, confirmed signal, undo/reset and contextual A2
+PASS P0-02 AC-02 / GX04 P1e: replay resumes validated Max and Nova without changing merit or other slots
+FAIL DP06 B N3: distinct supports, safe travel, hidden dependencies, A2 and failed commits — Error: N3 action available during travel
+STORAGE_BROWSER 15/16

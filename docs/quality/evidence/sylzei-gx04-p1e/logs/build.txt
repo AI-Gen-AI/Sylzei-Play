@@ -1,0 +1,33 @@
+
+> sylzei-play-monorepo@0.1.0-alpha.0 build /tmp/sylzei-p1e
+> pnpm -r build
+
+Scope: 3 of 4 workspace projects
+packages/content-schemas build$ tsc -p tsconfig.json
+packages/content-schemas build: Done
+packages/core build$ tsc -p tsconfig.json
+packages/core build: Done
+apps/web build$ tsc --noEmit && vite build
+apps/web build: vite v6.4.6 building for production...
+apps/web build: transforming...
+apps/web build: ✓ 146 modules transformed.
+apps/web build: rendering chunks...
+apps/web build: computing gzip size...
+apps/web build: dist/index.html                                         0.65 kB │ gzip:   0.39 kB
+apps/web build: dist/assets/lato-latin-ext-700-normal-C6gwlRgY.woff2    5.55 kB
+apps/web build: dist/assets/lato-latin-ext-400-normal-CK4GAP86.woff2    5.61 kB
+apps/web build: dist/assets/lato-latin-ext-900-normal-BhetttCG.woff2    5.64 kB
+apps/web build: dist/assets/lato-latin-900-normal-CZBfLiEO.woff        17.19 kB
+apps/web build: dist/assets/lato-latin-400-normal-B11PyLys.woff        17.45 kB
+apps/web build: dist/assets/lato-latin-700-normal-DAdL7O4w.woff        17.62 kB
+apps/web build: dist/assets/lato-latin-900-normal-C3uaq3BA.woff2       22.50 kB
+apps/web build: dist/assets/lato-latin-700-normal-BUGMgin4.woff2       23.04 kB
+apps/web build: dist/assets/lato-latin-400-normal-BEhtfm5r.woff2       23.58 kB
+apps/web build: dist/assets/index-CUbs5rkS.css                        152.76 kB │ gzip:  40.78 kB
+apps/web build: dist/assets/index-CKXgNHnh.js                         680.35 kB │ gzip: 213.67 kB
+apps/web build: ✓ built in 2.07s
+apps/web build: (!) Some chunks are larger than 500 kB after minification. Consider:
+apps/web build: - Using dynamic import() to code-split the application
+apps/web build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+apps/web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+apps/web build: Done
