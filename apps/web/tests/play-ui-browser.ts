@@ -1006,7 +1006,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(!cell(5,2)?.getAttribute("aria-description")?.includes("derecha"))throw Error("Undo did not restore orientation");
   exactButton(doc(),"Casilla 5,2");await delay(60);
   click(doc(),/^Mover pieza$/);await delay(60);
-  click(doc(),/Cancelar selección/);await delay(60);
+  click(doc(),/^Cancelar movimiento$/);await delay(60);
   if(!cell(5,2)?.getAttribute("aria-description")?.includes("derecha"))throw Error("Cancel moved piece");
   exactButton(doc(),"Casilla 5,2");await delay(60);
   click(doc(),/^Mover pieza$/);await delay(60);
@@ -1514,6 +1514,12 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await press('[data-c03-piece="3:0"]');await confirmed("B");
   if((await read())?.maxC03?.steps.at(-1)?.role!=="PRACTICE")throw Error("Restored guidance not recorded as practice");
   click(doc(),/^Siguiente$/);await mode("C");
+  const from=get('[data-c03-movable]')!;
+  await trustedKey(from,"Shift+F10");
+  const c03Tools=await waitFor(()=>doc().querySelector('[aria-label="Acciones del cristal"][data-shown="true"]'),"C03 contextual actions missing");
+  await waitFor(()=>c03Tools.contains(doc().activeElement),"C03 keyboard did not enter actions");
+  await trustedKey(doc().activeElement as HTMLElement,"Escape");
+  await waitFor(()=>!c03Tools.isConnected&&doc().activeElement===from,"C03 keyboard did not return to the crystal");
   const win=doc().defaultView as Window & typeof globalThis;
   const transfer=new win.DataTransfer();
   get('[data-c03-movable]')!.dispatchEvent(new win.DragEvent('dragstart',{bubbles:true,cancelable:true,dataTransfer:transfer}));
@@ -1646,8 +1652,11 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   for(const [w,h] of [[1280,800],[1024,768],[768,1024],[390,844]])await captureViewport(frame,doc,"rotate",w!,h!);
   const key=async(k:string)=>{const b=cell()!;b.setAttribute("data-test-user-key",k);await waitFor(()=>!b.hasAttribute("data-test-user-key"),"Native key not delivered: "+k);};
   await key("r");await waitFor(()=>cell()?.getAttribute("aria-description")?.endsWith("abajo"),"R did not rotate 90 degrees");
-  cell()!.setAttribute("data-test-user-gesture","touch");
-  await waitFor(()=>cell()?.getAttribute("aria-description")?.endsWith("izquierda"),"Native touch did not rotate 90 degrees");
+  await trustedTouch(cell()!);
+  const tools=await waitFor(()=>doc().querySelector<HTMLElement>('.gx4-piece-tools[data-shown="true"]'),"Native touch did not open piece actions");
+  if(!cell()?.getAttribute("aria-description")?.endsWith("abajo"))throw Error("Touch selection changed piece orientation");
+  await trustedTouch(tools.querySelector<HTMLButtonElement>('[aria-label="Girar pieza 90 grados"]')!);
+  await waitFor(()=>cell()?.getAttribute("aria-description")?.endsWith("izquierda"),"Context rotate did not turn the selected piece");
   await key("Delete");await waitFor(()=>cell()?.getAttribute("aria-description")==="Casilla libre","Delete did not remove");
   click(doc(),/Deshacer pieza/);await waitFor(()=>cell()?.getAttribute("aria-description")?.endsWith("izquierda"),"Undo lost orientation");
   const win=doc().defaultView as Window & typeof globalThis,dt=new win.DataTransfer();
@@ -1657,8 +1666,70 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   free.dispatchEvent(new win.DragEvent("drop",{bubbles:true,cancelable:true,dataTransfer:dt}));
   await waitFor(()=>free.getAttribute("aria-description")?.startsWith("Filamento"),"Palette drag did not place");
   free.dispatchEvent(new win.MouseEvent("contextmenu",{bubbles:true,cancelable:true}));
-  await waitFor(()=>free.getAttribute("aria-description")==="Casilla libre","Right click did not remove");
+  await waitFor(()=>doc().querySelector('.gx4-piece-tools')&&free.getAttribute("aria-pressed")==="true","Right click did not open non-destructive actions");
+  click(doc(),/^Retirar pieza$/);await waitFor(()=>free.getAttribute("aria-description")==="Casilla libre","Explicit removal did not remove");
   if(await db.evidenceRecords.count()||await db.variantLedger.count())throw Error("Direct edits wrote learning records");
+ }));
+ await test("GX04 P1 Max: native hold and drag keep course state, with explicit movement and Undo",()=>withPlay(async(frame,doc)=>{
+  frame.width="768";frame.height="1024";await delay(130);
+  await prepareCanvas(doc);
+  const cell=(id:string)=>doc().querySelector<HTMLButtonElement>('[data-direct-cell="'+id+'"]')!;
+  async function gesture(target:HTMLElement,value:string){target.setAttribute("data-test-user-gesture",value);await waitFor(()=>!target.hasAttribute("data-test-user-gesture"),"No touch: "+value);}
+  click(doc(),/^Pieza Cristal$/);await trustedTouch(cell("6,1"));
+  await waitFor(()=>cell("6,1").getAttribute("aria-description")?.endsWith("arriba"),"Initial touch did not place piece");
+  await gesture(cell("6,1"),"touch-hold");
+  await waitFor(()=>doc().querySelector('.gx4-piece-tools[data-shown="true"]'),"Hold did not open actions");
+  const box=doc().querySelector('.gx4-piece-tools')!.getBoundingClientRect(),item=cell("6,1").getBoundingClientRect();
+  if(box.bottom>item.top&&box.top<item.bottom)throw Error("Context actions cover their own piece");
+  await gesture(cell("6,1"),"touch-move:6,2");
+  await waitFor(()=>cell("6,2").getAttribute("aria-description")?.endsWith("arriba")&&cell("6,1").getAttribute("aria-description")==="Casilla libre","Drag lost orientation or failed to move");
+  await trustedTouch(button(doc(),/^Deshacer desde la pieza$/)!);
+  await waitFor(()=>cell("6,1").getAttribute("aria-description")?.endsWith("arriba"),"Context Undo lost original position");
+  await trustedTouch(cell("6,1"));await trustedTouch(button(doc(),/^Mover pieza$/)!);
+  await trustedTouch(cell("6,2"));
+  await waitFor(()=>cell("6,2").getAttribute("aria-description")?.endsWith("arriba"),"Alternative tap-to-move failed");
+  await trustedTouch(cell("5,2"));await waitFor(()=>cell("5,2").hasAttribute("aria-pressed"),"Occupied fixture missing");
+  const snapshot=()=>[cell("6,2").getAttribute("aria-description"),cell("5,2").getAttribute("aria-description")].join("|");
+  const before=snapshot();await gesture(cell("6,2"),"touch-move:5,2");
+  await waitFor(()=>doc().querySelector('.gx4-piece-status')&&snapshot()===before,"Invalid drop changed an occupied cell or its source");
+  for(const [width,height] of [[390,844],[667,375],[768,1024],[1024,768],[1280,800]]){
+   frame.width=String(width);frame.height=String(height);await delay(155);
+   await trustedKey(cell("6,2"),"Shift+F10");
+   const selected=await waitFor(()=>doc().querySelector<HTMLElement>('.gx4-piece-tools[data-shown="true"]'),"Keyboard menu was hidden at "+width);
+   await waitFor(()=>selected.contains(doc().activeElement),"Keyboard did not enter piece actions at "+width);
+   const active=doc().activeElement as HTMLElement;
+   if(!visibleHit(doc(),active))throw Error("Piece action is clipped or blocked at "+width);
+   const a=selected.getBoundingClientRect(),b=cell("6,2").getBoundingClientRect();
+   if(a.top<b.bottom&&a.bottom>b.top&&a.left<b.right&&a.right>b.left)throw Error("Menu intersects its own piece at "+width);
+   if(width===667||width===768)await captureScene(doc(),'.gx4-piece-tools','p1-gx04-context-'+width+'x'+height);
+   await trustedKey(active,"Escape");
+   await waitFor(()=>!selected.isConnected&&doc().activeElement===cell("6,2"),"Escape did not restore the piece focus");
+  }
+  if(await db.evidenceRecords.count()||await db.variantLedger.count())throw Error("A0 manipulation wrote learning state");
+  frame.width="768";frame.height="1024";await delay(160);
+  await trustedKey(cell("6,2"),"Shift+F10");
+  await waitFor(()=>doc().querySelector('.gx4-piece-tools[data-shown="true"]'),"Menu missing for tablet evidence");
+  await captureViewport(frame,doc,"gx04-p1-max-context",768,1024);
+ }));
+ await test("GX04 P1 Max: context hints use saved R1 diagnostics without revealing A2",()=>withPlay(async(frame,doc)=>{
+  frame.width="390";frame.height="844";await delay(140);
+  await prepareCanvas(doc);
+  click(doc(),/^Comprobar equilibrio$/);
+  await waitFor(()=>doc().querySelector('.feedback--primary')?.textContent?.includes('aún no tenga pareja'),"A0 missed-piece feedback unavailable");
+  const entry=()=>db.variantLedger.get(["slot_1","var.max.construction_1"]);
+  const ledger=await entry();if(ledger?.activeRunMaxAssistance!=="A0"||ledger.everRevealedA2)throw Error("A0 feedback wrote an aid or revealed the answer");
+  const summary=Array.from(doc().querySelectorAll<HTMLElement>('.direct-utilities summary')).find(e=>e.textContent==='Ayuda de Max')!;
+  await trustedTouch(summary);
+  const guide=button(doc(),/^Pista de Max$/)!;
+  await trustedTouch(guide);
+  await waitFor(()=>doc().querySelector('.direct-help [role="status"]')?.textContent?.includes('aún no tenga pareja'),"A1 did not reuse the committed diagnostic");
+  if((await entry())?.activeRunMaxAssistance!=="A1"||(await entry())?.everRevealedA2||doc().querySelector('.story-guide-ghost'))throw Error("A1 had wrong assistance or showed answers");
+  await trustedTouch(button(doc(),/^Mostrar guía de Max$/)!);
+  await waitFor(()=>doc().querySelector('.story-guide-ghost'),"A2 did not reveal the existing render guide");
+  if(!(await entry())?.everRevealedA2)throw Error("A2 solution appeared before the write");
+  await trustedTouch(button(doc(),/^Ocultar marcas de la guía$/)!);
+  await waitFor(()=>!doc().querySelector('.story-guide-ghost'),"Hiding A2 left marks visible");
+  if(!(await entry())?.everRevealedA2)throw Error("Hiding A2 cleared its learning consequences");
  }));
  await test("P0-02 AC-02: completed adventures reopen and replay with one durable merit and three isolated slots",()=>withPlay(async(frame,doc)=>{
   click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");

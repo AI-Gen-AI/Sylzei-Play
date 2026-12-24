@@ -21,3 +21,4 @@
 .c03-world{display:flex;align-items:center;gap:8px;color:#fff4cd;font-size:.82rem}.c03-world .scene-companion{width:46px}.c03-world .scene-companion img{max-height:42px}
 .c03-next{padding:10px;border:1px solid #769a94;background:#102631;border-radius:9px}.c03-next p{margin:0 0 5px}.c03-next .button{min-height:44px}
 [data-max-c03] .max-story{min-width:0}[data-max-c03] .max-story [role=status]{overflow-wrap:anywhere}
+.c03-piece-surface{position:relative;}

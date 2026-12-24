@@ -114,6 +114,21 @@ try {
     console.log("STEP "+label);
     await sleep(pause);
   }
+  async function touchPoint(expr,scroll=true){
+    await until("!!("+expr+")&&!("+expr+").disabled","Touch target");
+    return evaluate(`(()=>{const e=${expr};if(${scroll})e.scrollIntoView({block:'nearest',inline:'nearest'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);
+  }
+  async function touch(expr,label,hold=0,end){
+    const pt=await touchPoint(expr),destination=end?await touchPoint(end,false):null;
+    await call("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[pt]});
+    if(hold)await sleep(hold);
+    if(destination)for(let i=1;i<=8;i++){
+      await call("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:pt.x+(destination.x-pt.x)*i/8,y:pt.y+(destination.y-pt.y)*i/8}]});
+      await sleep(24);
+    }
+    await call("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    console.log("STEP "+label);await sleep(recordingDir?550:120);
+  }
   async function selectAdventure(id){
     await click(bySel('[data-world-alternative="'+id+'"]'),"Select "+id);
     await click(bySel('[data-world-launch="'+id+'"]'),"Enter "+id);
@@ -206,6 +221,31 @@ try {
   await click(bySel(".direct-utilities .gx4-disclosure:nth-child(2) summary"),"Open Max board help");
   await click(byText("Cerrar ayuda de Max"),"Close Max board help without replacing the board");
   await until("!"+bySel(".direct-utilities .gx4-disclosure:nth-child(2)[open]"),"Max board help closed");
+  await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
+  await sleep(250);
+  const cell=(x,y)=>bySel('[data-direct-cell="'+x+','+y+'"]');
+  const tool=name=>bySel('.gx4-piece-tools[data-shown="true"] [aria-label="'+name+'"]');
+  await touch(bySel('[aria-label="Pieza Cristal"]'),"P1a select a crystal with touch");
+  await touch(cell(6,1),"P1a place a crystal without guidance");
+  await until(cell(6,1)+"?.getAttribute('aria-description')?.endsWith('arriba')","Initial orientation");
+  await touch(cell(6,1),"P1a hold to open local actions without rotating",545);
+  await until("!!"+tool("Girar pieza 90 grados")+"&&"+cell(6,1)+"?.getAttribute('aria-description')?.endsWith('arriba')","Held piece and action bar");
+  if(recordingDir){
+    const still=await call("Page.captureScreenshot",{format:"jpeg",quality:93});
+    await writeFile(join(recordingDir,"gx04-p1-max-touch.jpg"),Buffer.from(still.data,"base64"));
+    await sleep(850);
+  }
+  await touch(tool("Girar pieza 90 grados"),"P1a explicitly rotate from the local action bar");
+  await until(cell(6,1)+"?.getAttribute('aria-description')?.endsWith('derecha')","Context rotation");
+  await touch(cell(6,1),"P1a native drag preserves the rotated crystal",0,cell(6,2));
+  await until(cell(6,2)+"?.getAttribute('aria-description')?.endsWith('derecha')&&"+cell(6,1)+"?.getAttribute('aria-description')==='Casilla libre'","Native touch drop");
+  await touch(tool("Deshacer desde la pieza"),"P1a Undo restores the crystal to the original cell");
+  await until(cell(6,1)+"?.getAttribute('aria-description')?.endsWith('derecha')","Undo preserved orientation");
+  await click(byText("Deshacer pieza"),"Undo the context rotation");
+  await click(byText("Deshacer pieza"),"Undo initial placement before continuing the same puzzle");
+  await until("!!"+bySel('[data-max-draft="false"]'),"P1a untouched learning draft after all operations were undone");
+  await call("Emulation.setDeviceMetricsOverride",{width:recordingDir?1200:1280,height:recordingDir?1040:720,deviceScaleFactor:1,mobile:false});
+  await sleep(250);
   const aria=label=>bySel('button[aria-label="'+label+'"]');
   const confirm=()=>click(byText("Comprobar equilibrio"),"Check the confirmed construction",240);
   const place=async(kind,face,x,y,repair=false)=>{
@@ -295,7 +335,7 @@ try {
   await Promise.all(intercepts);
   const local=requests.filter(r=>r.origin==="local");
   if(!local.some(r=>r.path.includes("/assets/")&&r.path.endsWith(".js"))||!local.some(r=>r.path==="/content/max-adventure.alpha.json"))throw Error("Expected production bundle and Max content not observed");
-  const report={scenario:"fresh slot, preserved GX03 Campo, GX04 Max board help, help/settings trusted touch in Nova landscape, five restoration beats, contextual return, Nova blocked/help/close/success, reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
+  const report={scenario:"fresh slot, preserved GX03 Campo, GX04 Max board help and P1a native touch hold/rotate/drag/undo, help/settings trusted touch in Nova landscape, five restoration beats, contextual return, Nova blocked/help/close/success, reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
   console.log("NETWORK "+JSON.stringify(report));
   if(violations.length||errors.length)throw Error("Production network or runtime gate failed");
   console.log("PRODUCTION_NETWORK PASS");
