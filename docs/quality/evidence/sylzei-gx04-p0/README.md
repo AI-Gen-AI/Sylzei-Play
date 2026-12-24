@@ -1,0 +1,9 @@
+# Sylzei Play · GX04 P0: ayudas que se pueden cerrar y vuelta a la entrada
+
+**Candidato:** `9e3bb2ecfed800f891058d6f17e0de79657b2913`, apilado sobre #36 `e4e8cadcdded017171815511ece5cc91d72cb267`. Sin fusión, despliegue público ni gasto. Esto entrega P0; no adelanta los cambios de jugabilidad y pedagogía de P1.
+
+- Ayuda y Configuración muestran un botón de cierre visible incluso al desplazar el panel; Escape también cierra y el foco vuelve al control que lo abrió. En Max, los controles ya no flotan sobre el tablero. Las guías se pueden cerrar u ocultar sin borrar la ayuda registrada ni el intento en curso. En Nova, cerrar Tech-Scan conserva las conexiones confirmadas.
+- Las salidas usan su origen real: territorio, Retos, Mis Sylzei, Mis aventuras o la aventura desde una práctica. Max vuelve al punto real de entrada en el Campo; Nova vuelve al relé investigado de la Ciudadela. No se duplicaron motores, evaluadores ni progreso; no se tocaron contenido, guardado ni DP-06.
+- [Vídeo del build, 1:27](SYLZEI-GX04-P0.mp4), [Ayuda en horizontal](gx04-help-landscape.jpg), [Configuración en horizontal](gx04-settings-landscape.jpg) y [Max en móvil](gx04-max-movil.webp).
+- [ZIP exacto de QA](SYLZEI-GX04-P0-QA-9e3bb2ec.zip), [sumas](SHA256SUMS.txt), [manifiesto](FILES-SHA256.txt), [guía IT](Preview-IT.md), [guion independiente G5](Guion-QA-G5.md).
+- Autor: 175/175 unitarias y 90/90 en navegador (6 × 15), más build, typecheck y verificación sin debug. El recorrido del build servido en loopback hizo 58 peticiones locales, 0 externas y 0 errores no capturados; `/`, `/jugar`, JS y CSS verificados por hash y MIME, y Host ajeno rechazado con 403. Vite advierte sobre el tamaño del bundle principal. Preview Tailnet y QA G5 en PC/iPhone/iPad físicos siguen pendientes de confirmación; no se afirma haberlos realizado.

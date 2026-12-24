@@ -1,0 +1,97 @@
+STEP Fresh local slot
+STEP Open map
+STEP Open Max exploration on the production build
+STEP Show accessible controls
+STEP Show accessible route guide
+STEP Diagonal blocked by the rock
+STEP Walked on the world toward Sendero
+STEP Examine the obstacle on the trail
+STEP Walked on the world toward Claro
+STEP Discover the reflection table in the world
+STEP Try a socket at a different height
+STEP Align height and distance
+STEP Close the in-world inspection
+STEP Walked on the world toward Núcleo
+STEP Light local core
+STEP Extinguish local core
+STEP Light local core again
+STEP Enter the existing Max adventure
+STEP Max N2
+STEP Incorrect asymmetric figure
+STEP Confirm independent A
+STEP Open independent B
+STEP Open independent C
+STEP Select movable crystal
+STEP Move crystal to its reflection
+STEP Confirm repaired reflection
+STEP Resume saved story
+STEP Open Max board help
+STEP Close Max board help without replacing the board
+STEP Select Cristal
+STEP Rotate Cristal
+STEP Rotate Cristal
+STEP Rotate Cristal
+STEP Place Cristal
+STEP Select Filamento
+STEP Rotate Filamento
+STEP Place Filamento
+STEP Select Anclaje
+STEP Rotate Anclaje
+STEP Rotate Anclaje
+STEP Place Anclaje
+STEP Check the confirmed construction
+STEP Select Cristal
+STEP Rotate Cristal
+STEP Rotate Cristal
+STEP Place Cristal
+STEP Select Filamento
+STEP Rotate Filamento
+STEP Rotate Filamento
+STEP Rotate Filamento
+STEP Place Filamento
+STEP Select Anclaje
+STEP Rotate Anclaje
+STEP Rotate Anclaje
+STEP Place Anclaje
+STEP Check the confirmed construction
+STEP Inspect the discordant shard
+STEP Move the broken shard out of the circuit
+STEP Select Filamento
+STEP Rotate Filamento
+STEP Place Filamento
+STEP Select Anclaje
+STEP Rotate Anclaje
+STEP Rotate Anclaje
+STEP Place Anclaje
+STEP Check the confirmed construction
+STEP Finish the existing Max journey
+STEP Read qualitative Syl, Zei and separate Syn
+STEP Return to the same spot in Campo after N5
+STEP Exit adventure view through its compact HUD
+STEP Select nova
+STEP Enter nova
+STEP Enter Nova laboratory
+STEP Open help
+STEP Closed help and restored focus by touch
+STEP Open settings
+STEP Closed settings and restored focus by touch
+STEP Inspect calibrate_emitter
+STEP Activate calibrate_emitter
+STEP Open Nova Tech-Scan
+STEP Close Tech-Scan and return to the relay
+STEP Inspect stabilize_core
+STEP Activate stabilize_core
+STEP Inspect channel_b
+STEP Activate channel_b
+STEP Inspect channel_a
+STEP Activate channel_a
+STEP Inspect calibrate_emitter
+STEP Activate calibrate_emitter
+STEP Return to world
+STEP Select nova
+STEP Enter nova
+STEP Open map after reload
+STEP Select nova
+STEP Enter nova
+NETWORK {"scenario":"fresh slot, preserved GX03 Campo, GX04 Max board help, help/settings trusted touch in Nova landscape, five restoration beats, contextual return, Nova blocked/help/close/success, reload/resume","browser":"Chrome headless","bundle":"Vite production preview on loopback","totalRequests":58,"localRequests":58,"externalRequests":0,"violations":[],"uncaughtErrors":[],"paths":["GET /assets/brand/SYL-MARCA-01_Logotipo_Principal_APROBADO.png","GET /assets/characters/NOVA-EXPLORER.webp","GET /assets/characters/SYL-MAX-05.webp","GET /assets/companions/max-explorer.png","GET /assets/companions/nova-explorer.png","GET /assets/companions/nova-runtime-v02/activate-mobile.webp","GET /assets/companions/nova-runtime-v02/fallback.png","GET /assets/companions/nova-runtime-v02/idle-mobile.webp","GET /assets/companions/nova-runtime-v02/walk-mobile.webp","GET /assets/environments/SYL-CIU-01_Ciudadela_Central.webp","GET /assets/environments/SYL-LLA-01_Campo_Ensayos.webp","GET /assets/environments/SYL-LLA-02_Llanuras_Practica_Metamorfosis_Convergencia.webp","GET /assets/environments/SYL-NEX-01_Nexo_del_Saber_Panoramica.webp","GET /assets/environments/dp06-nova-n2-v01/channel-inactive.webp","GET /assets/environments/dp06-nova-n2-v01/ciudadela-n2-v03.webp","GET /assets/environments/dp06-nova-n2-v01/core-inactive.webp","GET /assets/environments/dp06-nova-n2-v01/emitter-inactive.webp","GET /assets/index-BczUCZlD.js","GET /assets/index-DQAaL4lO.css","GET /assets/lato-latin-400-normal-BEhtfm5r.woff2","GET /assets/lato-latin-700-normal-BUGMgin4.woff2","GET /assets/lato-latin-900-normal-C3uaq3BA.woff2","GET /content/catalog.seed.json","GET /content/max-adventure.alpha.json","GET /favicon.ico","GET /jugar"]}
+PRODUCTION_NETWORK PASS
