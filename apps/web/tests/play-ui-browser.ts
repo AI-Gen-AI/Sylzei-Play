@@ -542,6 +542,10 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    }
    for(const station of art.stations)if(Math.hypot((x-station.base[0]!)/(31+station.footprint[0]!/2),(y-station.base[1]!)/(11+station.footprint[1]!/2))<=1)throw Error("Ground contact intersects "+station.id);
    const modules=[...board.querySelectorAll("button[data-nova-module]")];
+   for(const tag of board.querySelectorAll(".n2-art-label:not([hidden])")){
+    const tr=tag.getBoundingClientRect();
+    if(tr.left<b.left-.5||tr.right>b.right+.5||tr.top<b.top-.5||tr.bottom>b.bottom+.5)throw Error("Nova label clipped: "+tag.textContent);
+   }
    for(let i=0;i<modules.length;i++)for(let j=i+1;j<modules.length;j++)if(overlaps(modules[i]!.getBoundingClientRect(),modules[j]!.getBoundingClientRect()))throw Error("Nova hit areas overlap");
   }else for(const module of board.querySelectorAll("button[data-nova-module]")){
    if(overlaps(r,module.getBoundingClientRect()))throw Error("Nova overlaps "+module.getAttribute("data-nova-module"));
@@ -789,7 +793,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   const result=await waitFor(()=>doc().querySelector('[data-relay-outcome="INSUFFICIENT"]'),"Premature emitter did not report failure");
   await assertBody(doc,".nova-network","nova","blocked","nova-runtime-v02/fallback.png");
   await assertNovaClear(doc);
-  if(!result.textContent?.includes("entrada necesaria")||result.textContent?.includes("Abrir canal A")||result.textContent?.includes("Abrir canal B"))throw Error("Hidden dependency feedback inaccurate or reveals answer");
+  if(!doc().querySelector(".nova-inspect")?.textContent?.includes("entrada necesaria")||result.textContent?.includes("Abrir canal A")||result.textContent?.includes("Abrir canal B"))throw Error("Hidden dependency feedback inaccurate or reveals answer");
   if(doc().querySelector("[data-relay-wire]"))throw Error("Invalid attempt disclosed unconfirmed connections");
   if(doc().querySelector('[data-nova-selected]')||doc().querySelector('[data-relay-wire][data-powered="true"]'))throw Error("Invalid emitter activated");
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
@@ -1637,6 +1641,49 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(!doc().querySelector('[data-nova-selected="stabilize_core"]')||JSON.stringify(await db.variantLedger.get(["slot_1","var.nova.relay_initial"]))!==ledger)throw Error("Nova closing changed saved action or A2");
   click(doc(),/^Volver a la Ciudadela$/);
   await waitFor(()=>doc().querySelector('[data-exploration-companion="Nova"] [data-exploration-origin="2,0"]')&&button(doc(),/^Abrir relé de Nova$/),"Nova return changed companion, point or investigation");
+ }));
+ await test("GX04 P1b Nova: direct touch, distinct faults, confirmed signal, undo/reset and contextual A2",()=>withPlay(async(frame,doc)=>{
+  frame.width="390";frame.height="844";await delay(130);
+  try{
+   await mediaPreference(frame,true);
+   await startNova(doc);
+   const device=(id:string)=>doc().querySelector<HTMLButtonElement>('[data-nova-module="'+id+'"]')!;
+   const context=()=>doc().querySelector(".nova-inspect")?.textContent??"";
+   const activeEdges=()=>doc().querySelectorAll('[data-relay-wire][data-powered="true"]').length;
+   const station=async(id:string)=>{
+    await trustedTouch(device(id));
+    await waitFor(()=>doc().querySelector('[data-nova-travel="ARRIVED"] [data-device-context="'+id+'"]'),"Touch did not inspect "+id);
+   };
+   const check=async()=>await trustedTouch(button(doc(),/^Activar dispositivo$/)!);
+   const waitFault=async(text:string)=>await waitFor(()=>context().includes(text)&&doc().querySelector('[data-relay-outcome="INSUFFICIENT"]'),"Specific fault missing: "+text);
+   if(!doc().querySelector(".nova-intro")?.textContent?.includes("iluminar la Ciudadela")||!doc().querySelector(".nova-signal-key"))throw Error("Nova goal or signal key missing");
+   const first=JSON.stringify(await novaSaved());
+   await station("calibrate_emitter");await check();await waitFault("entrada necesaria");
+   await captureScene(doc(),".nova-relay","gx04-p1b-nova-390-blocked");
+   await station("channel_b");await check();await waitFault("no recibe señal en su entrada");
+   if(await db.variantLedger.count()||activeEdges()||doc().querySelector("[data-relay-wire]")||JSON.stringify(await novaSaved())!==first)throw Error("Independent attempts revealed the guide or wrote a connection");
+   await station("stabilize_core");await check();await waitFor(()=>device("stabilize_core").dataset.connectionState==="connected","Core touch not committed");
+   await station("channel_b");await check();await waitFor(()=>activeEdges()===1,"Confirmed channel was not lit");
+   const flow=doc().querySelector('[data-relay-wire][data-powered="true"]')!;
+   if(doc().defaultView!.getComputedStyle(flow).animationName!=="none")throw Error("Signal animated with reduced motion");
+   const viewport=doc().querySelector<HTMLElement>(".n2-art-view")!;
+   if(viewport.scrollLeft||viewport.scrollTop)throw Error("Focus scrolled the clipped circuit camera");
+   await assertNovaClear(doc);
+   await captureScene(doc(),".nova-relay","gx04-p1b-nova-390-flow");
+   await trustedTouch(button(doc(),/^Deshacer$/)!);
+   await waitFor(()=>!activeEdges()&&doc().querySelector(".nova-circuit-change")?.textContent?.includes("desconectado"),"Undo did not show which confirmed connection changed");
+   if(device("stabilize_core").dataset.connectionState!=="connected")throw Error("Undo disconnected more than the last confirmed device");
+   await station("calibrate_emitter");await check();await waitFault("entrada necesaria");
+   const scan=button(doc(),/^Pista de Nova/)!;
+   await trustedTouch(scan);await waitFor(()=>doc().querySelector("[data-tech-scan]"),"A2 did not open");
+   const ledger=JSON.stringify(await db.variantLedger.get(["slot_1","var.nova.relay_initial"]));
+   if(!JSON.parse(ledger)?.everRevealedA2||doc().querySelectorAll("[data-relay-wire]").length!==4)throw Error("A2 topology not backed by saved assistance");
+   await trustedTouch(button(doc(),/^Cerrar pista de Nova$/)!);
+   await waitFor(()=>!doc().querySelector("[data-tech-scan],[data-relay-wire]")&&doc().activeElement===scan,"Closing scan did not hide guided-only traces or return focus");
+   await trustedTouch(button(doc(),/^Reiniciar relé$/)!);
+   await waitFor(()=>!doc().querySelector("[data-nova-selected]")&&doc().querySelector(".nova-circuit-change")?.textContent?.includes("Todos los dispositivos están apagados"),"Reset did not turn signals off or explain the change");
+   if(JSON.stringify(await db.variantLedger.get(["slot_1","var.nova.relay_initial"]))!==ledger||await db.evidenceRecords.count()||await db.characterProgress.count())throw Error("Presentation modified assistance history or gave unapproved merit");
+  }finally{await mediaPreference(frame,false);}
  }));
  await test("P0-02 AC-01: direct piece placement, native click rotation and R, drag, removal and Undo",()=>withPlay(async(frame,doc)=>{
   await prepareCanvas(doc);

@@ -105,3 +105,8 @@
 
 .nova-world-frame[data-world-powered="false"] {grid-template-areas:"world context" "world feedback";}
 @media(max-width:760px){.nova-world-frame[data-world-powered="false"]{grid-template-areas:"world" "context" "feedback";}}
+
+/* GX04: signal marks and confirmed action feedback use shape and text as well as color. */
+.nova-signal-key{display:inline-flex;align-items:center;gap:5px;line-height:1.25;}
+.nova-signal-key>span{width:19px;height:4px;flex:none;border-block-start:3px dashed #a1ffc5;}
+.nova-circuit-change{margin:0;padding:6px 9px;background:#13283d;border-inline-start:3px solid #a4dad9;border-radius:4px;font-size:.85rem;}
