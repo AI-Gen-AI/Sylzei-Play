@@ -73,3 +73,59 @@
 .exploration-direction button {min-width:44px;min-height:44px;}
 .exploration-waypoint {min-width:44px;}
 @media(max-width:520px){.exploration-preview{width:100%;margin-top:12px}.exploration-controls,.exploration-choices{gap:8px}.exploration-choice{padding:8px 12px}.exploration-controls>.button{padding:10px 12px}.exploration-direction{gap:5px}}
+
+/* P1: scene coordinates never depend on art or animation. Nova keeps its original styles. */
+.exploration-map--p1 {
+  display:block;
+  aspect-ratio:auto;
+  height:clamp(256px,49dvh,490px);
+  isolation:isolate;
+  cursor:crosshair;
+  box-shadow:inset 0 0 24px #0a1a22b3;
+}
+.p1-waypoint { position:absolute; transform:translate(-50%,-50%); min-height:44px; min-width:44px; font-size:.82rem; z-index:5; }
+.p1-waypoint[aria-current="location"] { border-color:#facc15; }
+.p1-rock,.p1-core,.p1-actor,.p1-amulet {position:absolute;pointer-events:none;}
+.p1-rock {
+  z-index:2; display:grid; align-items:end; justify-items:center;
+  border:1px solid #bcb492; border-radius:47% 34% 21% 26% / 31% 41% 20% 17%;
+  background:linear-gradient(61deg,#263f31,transparent 27%),
+   conic-gradient(from 19deg at 39% 38%,#a99d7a 0 31deg,#697667 31deg 107deg,#45554a 107deg 198deg,#6f7761 198deg 245deg,#918c6e 245deg);
+  box-shadow:inset 0 3px 7px #fff3bf50,inset 3px -7px 8px #182b26b3,0 3px 1px #151c17,2px 5px 8px #07131ec4;
+}
+.p1-rock span {margin:0 0 5px;padding:0 3px;border-radius:3px;background:#121d1d;color:#fff;font-size:.7rem;line-height:1.2;}
+.p1-core {z-index:2;transform:translate(-50%,-50%);width:28px;height:26px;display:grid;place-items:center;border-radius:50%;background:#202f36;}
+.p1-core span {width:13px;height:13px;transform:rotate(45deg);border:2px solid #b4e1d8;background:#285b57;}
+.p1-core[data-core-active="true"] {box-shadow:0 0 13px 6px #f9d26fa6;}
+.p1-core[data-core-active="true"] span {background:#ffe37b;border-color:#fff6d3;}
+.p1-amulet {transform:translate(-50%,-50%);width:100px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#e8d29499,transparent 70%);}
+.p1-actor { z-index:3; transform:translate(-50%,-95%); width:clamp(38px,7vw,62px); }
+.p1-max { position:relative; aspect-ratio:78/72; }
+.p1-max[data-facing="left"] {transform:scaleX(-1);}
+.p1-max svg,.p1-max-still {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
+.p1-max-still {display:none;}
+.p1-max[data-animation="idle"][data-still-unavailable="false"] .p1-max-still {display:block;}
+.p1-max[data-animation="idle"][data-still-unavailable="false"] .p1-max-vector {display:none;}
+.p1-max-limb path {fill:none;stroke:#d36d29;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;}
+.p1-max-back-far path,.p1-max-front-far path {stroke:#8f4828;}
+.p1-max-back-far,.p1-max-back-near {transform-origin:29px 51px;}
+.p1-max-front-far,.p1-max-front-near {transform-origin:47px 50px;}
+.p1-max-tail {transform-origin:28px 48px;}
+.p1-max[data-animation="walk"] .p1-max-back-near,.p1-max[data-animation="walk"] .p1-max-front-far {animation:p1-stride .31s ease-in-out infinite alternate;}
+.p1-max[data-animation="walk"] .p1-max-back-far,.p1-max[data-animation="walk"] .p1-max-front-near {animation:p1-stride .31s ease-in-out infinite alternate-reverse;}
+.p1-max[data-animation="walk"] .p1-max-body {animation:p1-step .31s ease-in-out infinite alternate;}
+.p1-max[data-animation="walk"] .p1-max-tail {animation:p1-tail .31s ease-in-out infinite alternate;}
+.p1-max[data-animation="interact"] .p1-max-front-near {animation:p1-reach .42s ease-out both;}
+@keyframes p1-stride {from {transform:rotate(-28deg);} to {transform:rotate(28deg);}}
+@keyframes p1-step {from {transform:translateY(1px);} to {transform:translateY(-2px);}}
+@keyframes p1-tail {from {transform:rotate(-9deg);} to {transform:rotate(12deg);}}
+@keyframes p1-reach {50% {transform:rotate(-56deg);} 100% {transform:rotate(-22deg);}}
+@media (prefers-reduced-motion:reduce) {
+  .p1-max *, .p1-max[data-animation] * {animation:none!important;}
+  .p1-max-vector {display:none;}
+  .p1-max-still {display:block;}
+  .p1-max[data-still-unavailable="true"] .p1-max-vector {display:block;}
+  .p1-max[data-still-unavailable="true"] .p1-max-still {display:none;}
+.p1-max[data-animation="idle"][data-still-unavailable="false"] .p1-max-still {display:block;}
+.p1-max[data-animation="idle"][data-still-unavailable="false"] .p1-max-vector {display:none;}
+}
