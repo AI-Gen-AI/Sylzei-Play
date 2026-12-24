@@ -1,0 +1,9 @@
+# Sylzei Play · GX04 P1a: la simetría de Max con toque, arrastre y teclado
+
+Candidato `cbfd1c1a7b1d413c074618c2ec29ab0262104530`, sobre P0 #37 exacto `9e3bb2ecfed800f891058d6f17e0de79657b2913`. Este incremento es de Max. Nova, exploración y presentación V2 siguen en otros incrementos. No modifica activos, contenido, evaluadores, guardado, mérito, progresión ni DP-06. Sin fusión, producción, acceso público ni gasto adicional.
+
+- En construcción y reparación, un toque elige la pieza; el giro requiere su botón. Arrastrar a una casilla libre conserva la orientación, y una caída inválida no borra el montaje. Selección o pulsación larga abren acciones junto a la pieza, también accesibles por teclado. C03 conserva su ejercicio de un cristal móvil; ofrece mover, deshacer el movimiento y volver, no acciones que cambien las reglas.
+- Los errores usan el diagnóstico R1 del intento confirmado y A1 da una comprobación relacionada sin mostrar la respuesta. A2 y su efecto pedagógico se conservan aunque se oculten las marcas. Pista conceptual C03 ajustada al paso A, B o C.
+- [Vídeo del build, 1:40](SYLZEI-GX04-P1A-Max.mp4) · [Móvil 390×844](gx04-p1-max-touch.jpg) · [Tableta 768×1024](gx04-p1-max-context-768x1024.webp) · [acciones en horizontal](p1-gx04-context-667x375.webp).
+- [ZIP exacto](SYLZEI-GX04-P1A-QA-cbfd1c1a.zip), [sumas](SHA256SUMS.txt), [manifiesto](FILES-SHA256.txt), [guía IT](Preview-IT.md), [guion QA G5](Guion-QA-G5.md).
+- Autor: 175/175 unitarias, 92/92 navegador (16+16+15+15+15+15), build, typecheck y sin debug. Build real en loopback: Campo, Max C03 y R1, pulsación larga, giro, arrastre y deshacer, retorno a la posición de entrada, guías P0 y Nova, recuperación tras recarga; 57 peticiones locales, 0 externas y 0 errores no capturados. Verificados ZIP, MIME, hash y rechazo de Host ajeno. Tailnet privada y QA G5 en dispositivos físicos no verificados por el autor.

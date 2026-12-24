@@ -1,0 +1,20 @@
+CAPTURE rotate-1280x800
+CAPTURE rotate-1024x768
+CAPTURE rotate-768x1024
+CAPTURE rotate-390x844
+PASS WBS 3.2.1.03: storage persistence outcomes never prevent saving
+PASS WBS 3.2.3.02: invalid destination cannot create a fourth slot
+PASS WBS 3.2.2.02: repeated event remains idempotent and cannot cross slots
+PASS WBS 2.2.1.03: load the actual five-node graph with five independent authored variants per challenge
+PASS WBS 2.2.1.02/.04: internal policy validation and catalog identity
+PASS N1: exposure saves N2 and reopens without mastery or evidence
+PASS Nova checkpoint: stale concurrent actions cannot overwrite valid prefix
+PASS UX intermediate: create slot, return to selector, reload and reopen
+PASS UX exploration: Nova enters the existing relay without awarding competence or modifying saved Max
+PASS G5 AC-WORLD-01: read error cannot reopen stale slot or create a save; retry preserves progress
+PASS DP01 Nova: blocked emitter explains missing prerequisites, corrects without resetting working devices
+PASS UX N1-N5: guided complete journey keeps Max Explorer
+PASS UX media: captions disabled and media failure never blocks the story
+PASS P0-02 AC-01: direct piece placement, native click rotation and R, drag, removal and Undo
+PASS MAX-UX-C01: failed final write, A1/A2, reentry and one confirmed story event
+STORAGE_BROWSER 15/15
