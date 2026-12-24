@@ -9,7 +9,7 @@ import {maxCorrection} from "../../mechanics/max-feedback.js";
 import {MaxStoryBoard,MaxRestoredCore} from "../../mechanics/MaxStoryBoard.js";
 import {CausalRelayCanvas} from "../../mechanics/CausalRelayCanvas.js";
 import {SceneCompanion,SCENE_COMPANIONS,maxSceneBody} from "../../mechanics/SceneCompanion.js";
-import {loadMaxStoryContent,type MaxStoryContent} from "../../storage/max-story.js";
+import {loadMaxStoryContent,readMaxFormName,type MaxStoryContent} from "../../storage/max-story.js";
 import {openReplay,recoverReplay,replayCursorAt,replayEntry,saveReplayCheckpoint,ReplayConflictError,type ReplayExpectation,type ReplayRecovery,type ReplayScope,type ReplayStage} from "../../storage/adventure-replay.js";
 import {novaVariant,type NovaAction} from "../../storage/nova-story.js";
 import {gameCue} from "../../utils/gameAudio.js";
@@ -23,6 +23,7 @@ export function AdventureReplayScreen({save,scope:entryScope,onBack,backLabel,on
  const [cursor,setCursor]=useState<ReplayCursor|null>(null);
  const [content,setContent]=useState<MaxStoryContent|null>(null);
  const [usesC03,setUsesC03]=useState(false);
+ const [currentFormName,setCurrentFormName]=useState<string>();
  const [resumeStatus,setResumeStatus]=useState<"fresh"|"resumed"|"incompatible">("fresh");
  const [ready,setReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(false),[retry,setRetry]=useState(0);
  const [feedback,setFeedback]=useState<{kind:"success"|"error";serial:number;nextCheck?:string}>();
@@ -64,7 +65,8 @@ export function AdventureReplayScreen({save,scope:entryScope,onBack,backLabel,on
      if(active){wantsSavedPoint.current=false;focusPractice.current=false;setConflict(latest);setReady(true);}
      return;
     }
-    if(active&&loaded){wantsSavedPoint.current=false;expected.current=loaded.expected;setContent(content);setUsesC03(loaded.usesC03);setCursor(loaded.cursor);setResumeStatus(loaded.status);setReady(true);}
+    const formName=content?await readMaxFormName(content,save.slotId):undefined;
+    if(active&&loaded){setCurrentFormName(formName);wantsSavedPoint.current=false;expected.current=loaded.expected;setContent(content);setUsesC03(loaded.usesC03);setCursor(loaded.cursor);setResumeStatus(loaded.status);setReady(true);}
    }catch{if(active)setError(true);}
   })();
   return()=>{active=false;};
@@ -133,7 +135,7 @@ export function AdventureReplayScreen({save,scope:entryScope,onBack,backLabel,on
  return <section ref={practice} tabIndex={-1} data-adventure-practice={max?"max":"nova"} data-practice-stage={playable?stage:undefined} data-game-canvas={playable&&(!!c03||!!mechanics||!!maxVariant)?true:undefined}
    className={"play-stage replay-stage "+(max?"play-stage--challenge":"play-stage--nova")} aria-labelledby="practice-title">
   <div className="play-stage__content max-story">
-   <header className="direct-replay-heading"><span className="tag">Práctica · sin nuevos méritos</span><h1 id="practice-title" className="play-heading">{HEROES[scope.hero].story}</h1></header>
+   <header className="direct-replay-heading"><span className="tag">Práctica · sin nuevos méritos</span>{currentFormName&&<span className="tag" data-current-form>Forma actual: {currentFormName}</span>}<h1 id="practice-title" className="play-heading">{HEROES[scope.hero].story}</h1></header>
    {error&&<p className="feedback" role="alert">No se ha podido {ready?"guardar la práctica. Tu aventura original se conserva.":"abrir la práctica."}{!ready&&<button type="button" className="button button--ghost" onClick={()=>setRetry(v=>v+1)}>Reintentar</button>}</p>}
    {!ready&&!error&&!conflict&&<p role="status">Abriendo práctica…</p>}
    {conflict&&<div className="feedback" data-replay-conflict role="alert">

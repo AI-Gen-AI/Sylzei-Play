@@ -36,6 +36,15 @@ export async function loadMaxStoryContent(): Promise<MaxStoryContent> {
       m.requiredCompetencyIds.includes(bundle.competency.id))) throw new Error("Catálogo de Max inválido");
   return { bundle, max };
 }
+/** The V2 catalog supplies the form name; its Roman numeral is display ordering. */
+export function maxFormName(c:MaxStoryContent,tier:number){
+ return c.max.forms.find(f=>f.formTier===tier)?.canonicalDisplayName.replace(/^[IVX]+[.]\s+/u,"");
+}
+export async function readMaxFormName(c:MaxStoryContent,slotId:SlotId){
+ const value=await db.characterProgress.get([slotId,c.max.id]);
+ return value&&maxFormName(c,CharacterProgressStateSchema.parse(value).currentFormTier);
+}
+
 const tables = [db.saveSlots, db.narrativeProgress, db.competencyProgress, db.characterProgress,
   db.variantLedger, db.evidenceRecords, db.pendingPresentations];
 
@@ -43,10 +52,18 @@ function routeFor(c: MaxStoryContent, nodeId: string): string[] {
   return nodeId === "N2" || nodeId === "N3" || nodeId === "N4" ? c.bundle.storyRoute[nodeId] : [];
 }
 
+const initialCompetency=(c:MaxStoryContent,slotId:SlotId)=>CompetencyProgressStateSchema.parse({slotId,competencyId:c.bundle.competency.id});
+const initialCharacter=(c:MaxStoryContent,slotId:SlotId)=>CharacterProgressStateSchema.parse({
+  slotId,characterId:c.max.id,currentFormTier:1,
+  unlockedCapabilityIds:c.max.capabilities.filter(x=>x.unlockMode==="INNATE_INITIAL"&&x.requiredFormTier===1).map(x=>x.id),
+});
+
 async function currentSnapshot(c: MaxStoryContent, slotId: SlotId): Promise<MaxStorySnapshot> {
   const narrative = await db.narrativeProgress.get([slotId,c.bundle.adventure.id]);
-  const competency = await db.competencyProgress.get([slotId,c.bundle.competency.id]);
-  const character = await db.characterProgress.get([slotId,c.max.id]);
+  const archived=narrative?.status==="COMPLETED";
+  // Read legacy completed slots without seeding missing rows or implying accreditation.
+  const competency = await db.competencyProgress.get([slotId,c.bundle.competency.id])??(archived?initialCompetency(c,slotId):null);
+  const character = await db.characterProgress.get([slotId,c.max.id])??(archived?initialCharacter(c,slotId):null);
   if (!narrative || !competency || !character) throw new Error("Abre la aventura antes de continuar");
   const pendingPresentations = await db.pendingPresentations.where("[slotId+status]")
     .equals([slotId,"PENDING"]).filter(p=>p.characterId===c.max.id).toArray();
@@ -69,9 +86,18 @@ async function currentSnapshot(c: MaxStoryContent, slotId: SlotId): Promise<MaxS
 
 export async function openMaxStory(c: MaxStoryContent, slotId: SlotId, timestampIso: string): Promise<MaxStorySnapshot> {
   SlotIdSchema.parse(slotId);
+  const closure=await db.transaction("r",tables,async()=>{
+    if(!await db.saveSlots.get(slotId))throw new Error("No existe la partida");
+    const narrative=await db.narrativeProgress.get([slotId,c.bundle.adventure.id]);
+    return narrative?.status==="COMPLETED"?currentSnapshot(c,slotId):null;
+  });
+  if(closure)return closure;
   return db.transaction("rw", tables, async () => {
     if (!await db.saveSlots.get(slotId)) throw new Error("No existe la partida");
-    if (!await db.narrativeProgress.get([slotId,c.bundle.adventure.id])) {
+    const narrative=await db.narrativeProgress.get([slotId,c.bundle.adventure.id]);
+    // Imports can change the story between transactions. Never initialize from a historical closure.
+    if(narrative?.status==="COMPLETED")return currentSnapshot(c,slotId);
+    if (!narrative) {
       await db.narrativeProgress.add(NarrativeProgressStateSchema.parse({
         slotId, adventureId:c.bundle.adventure.id,status:"IN_PROGRESS",
         currentNodeId:c.bundle.adventure.entryNodeId,updatedAtIso:timestampIso,
@@ -79,13 +105,10 @@ export async function openMaxStory(c: MaxStoryContent, slotId: SlotId, timestamp
       }));
     }
     if (!await db.competencyProgress.get([slotId,c.bundle.competency.id])) {
-      await db.competencyProgress.add(CompetencyProgressStateSchema.parse({slotId,competencyId:c.bundle.competency.id}));
+      await db.competencyProgress.add(initialCompetency(c,slotId));
     }
     if (!await db.characterProgress.get([slotId,c.max.id])) {
-      await db.characterProgress.add(CharacterProgressStateSchema.parse({
-        slotId,characterId:c.max.id,currentFormTier:1,
-        unlockedCapabilityIds:c.max.capabilities.filter(x=>x.unlockMode==="INNATE_INITIAL"&&x.requiredFormTier===1).map(x=>x.id),
-      }));
+      await db.characterProgress.add(initialCharacter(c,slotId));
     }
     return currentSnapshot(c,slotId);
   });

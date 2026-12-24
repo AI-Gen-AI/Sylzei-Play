@@ -12,7 +12,7 @@ import {IllustratedStoryScene} from "../media/IllustratedStoryScene.js";
 import {ChallengeAudio} from "../media/ChallengeAudio.js";
 import {confirmMaxPresentation} from "../storage/db.js";
 import {loadMaxStoryContent,openMaxStory,advanceMaxIntro,actMaxC03,recordStoryAssistance,submitStoryTurn,finishMaxStory,
- readMaxPractice,recordPracticeAssistance,submitPracticeTurn,type MaxPracticeSnapshot,
+ readMaxPractice,maxFormName,recordPracticeAssistance,submitPracticeTurn,type MaxPracticeSnapshot,
  type MaxStoryContent,type MaxStorySnapshot} from "../storage/max-story.js";
 import {CampoLearning} from "../exploration/CampoLearning.js";
 import {campoRestoration,maxLearningActivities} from "../exploration/campo-journey.js";
@@ -44,6 +44,8 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
  const [practiceMode,setPracticeMode]=useState(initialPractice);
  const [practice,setPractice]=useState<MaxPracticeSnapshot|null>(null);
  const [practiceId,setPracticeId]=useState<string|null>(null);
+ // Only this live flow knows which committed turn produced its pending presentation.
+ const triggeredPresentation=useRef<string|undefined>(undefined);
  const practiceSession=useRef("practice_"+crypto.randomUUID());
  const [c03Confirmed,setC03Confirmed]=useState<MaxC03Step|null>(null);
  const c03Continue=useRef<HTMLButtonElement>(null);
@@ -53,7 +55,7 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
  useEffect(()=>()=>onSavingChange(false),[onSavingChange]);
  useEffect(()=>{
   let active=true;
-  setError("");setJourney(null);setBusy(true);
+  triggeredPresentation.current=undefined;setError("");setJourney(null);setBusy(true);
   void (async()=>{
    try{
     const content=await loadMaxStoryContent();const snapshot=await openMaxStory(content,save.slotId,clock());
@@ -80,9 +82,15 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
  const {content:c,snapshot:s}=j;
  const node=c.bundle.adventure.nodes.find(n=>n.id===s.narrative.currentNodeId);
  const v=s.variant, complete=s.narrative.status==="COMPLETED",pending=s.pendingPresentations[0];
+ const actualForm=maxFormName(c,s.character.currentFormTier);
+ const pendingForm=pending?maxFormName(c,pending.toFormTier):undefined;
+ const announceForm=!!pending&&pending.presentationId===triggeredPresentation.current&&!!pendingForm;
+ const presentationLabel=pendingForm?"Continuar con Max "+pendingForm:"Ver la presentación guardada";
+ const currentForm=actualForm?<span data-current-form>Forma actual: {actualForm}</span>:null;
+ const evolutionMessage=announceForm?<p data-new-form role="status">Max ha cambiado de forma: {pendingForm}.</p>:null;
  const displayTier=complete?s.character.currentFormTier:pending?pending.fromFormTier:s.character.currentFormTier;
  const form=c.max.forms.find(f=>f.formTier===displayTier)??c.max.forms[0]!;
- const formLabel=displayTier===2?"Aprendiz":"Explorador";
+ const formLabel=maxFormName(c,displayTier)??form.canonicalDisplayName;
  const step=s.narrative.currentNodeId;
  const inCampo=!!campoEntry&&!initialC03Replay&&!practiceMode;
  const stage=campoRestoration(s.narrative,step==='N3'&&s.variant?.id===c.bundle.storyRoute.N3[1]);
@@ -136,6 +144,9 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
   if(!practiceVariant)return;
   void perform(async()=>{
    const out=await submitPracticeTurn(c,{...practiceContext(),variantId:practiceVariant.id,eventId:crypto.randomUUID(),timestampIso:clock(),playerResponse});
+   if(out.result.kind==="COMMITTED"&&out.result.resolution.pendingPresentationToEnqueue){
+    triggeredPresentation.current=out.result.resolution.pendingPresentationToEnqueue.presentationId;
+   }
    applyPractice(out.practice);
    if(out.result.kind!=="COMMITTED")return;
    const rubric=out.result.resolution.rubricOutcome;
@@ -173,6 +184,7 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
    update(result.snapshot);
    if(changed)setGuided(false);
    if(result.result.kind==="COMMITTED"){
+    triggeredPresentation.current=result.result.resolution.pendingPresentationToEnqueue?.presentationId??triggeredPresentation.current;
     const rubric=result.result.resolution.rubricOutcome;
     reactTo(rubric.outcomeBand==="SATISFIED"?"success":"error",v.id,rubric.diagnosticCodes);
    if(rubric.outcomeBand==="SATISFIED"){setSuccessCount(n=>n+1);setFeedback(step==="N2"?"¡Los dos descubrimientos están guardados! Max ya sabe qué falla. Ahora construye las parejas que faltan.":"¡Equilibrio restaurado! Max ha activado otra parte de la pasarela.");}
@@ -185,7 +197,7 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
   return <section className="play-stage play-stage--challenge" data-game-canvas="true" data-max-c03="true" data-c03-replay={initialC03Replay} data-campo-adventure={inCampo?true:undefined} data-gx3-campo={inCampo?true:undefined} data-story-node="N2" aria-labelledby="max-c03-title">
    {inCampo&&scenery("N2")}
    <div className="play-stage__content max-story">
-    {inCampo?heading('max-c03-title'):<>{back()}<p className="eyebrow">{initialC03Replay?"Práctica de simetría":"Aventura de Max · Logizei"}</p>
+    {inCampo?heading('max-c03-title'):<>{back()}<p className="eyebrow">{initialC03Replay?<>Práctica de simetría · {currentForm}</>:"Aventura de Max · Logizei"}</p>
     <h1 id="max-c03-title" className="play-heading">{c.bundle.adventure.title}</h1></>}
     {!inCampo&&!initialC03Replay&&<div className="story-trail" aria-label="Etapas de la aventura">{["Descubrir","Investigar","Construir","Reparar","Restaurar"].map((label,i)=><span key={label} aria-current={i===1?"step":undefined}>{i+1}. {label}</span>)}</div>}
     {inCampo&&<MaxJourneyVista node="N2" entry={campoEntry}/>}
@@ -213,14 +225,14 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
   const practiceForm=c.max.forms.find(f=>f.formTier===tier)??c.max.forms[0]!;
   return <section className="play-stage play-stage--challenge" data-game-canvas={active?true:undefined} aria-label="Práctica voluntaria de Max" data-max-practice="" data-practice-used={practice.used} data-practice-cap={practice.cap} data-story-completed={complete}>
    <div className="play-stage__content max-story">
-    {back()}<p className="eyebrow">Logizei · Práctica voluntaria</p>
+    {back()}<p className="eyebrow">Logizei · Práctica voluntaria{currentForm&&<> · {currentForm}</>}</p>
     <h1 className="play-heading">Seguir practicando con Max</h1>
     <p>Tu aventura ya está completada. Puedes elegir otro reto o salir de la práctica cuando quieras.</p>
     {error&&<p role="alert" className="feedback">{error}</p>}
     {feedback&&<p role="status" className="feedback">{feedback}</p>}
     <p role="status">{practice.used} de {practice.cap} retos de práctica comprobados en esta sesión.</p>
-    {pending?<div className="story-finish" data-practice-evolution=""><h2>Max ha aprendido algo nuevo</h2><p>Tu nueva forma está guardada. Puedes ver la evolución antes de continuar.</p>
-     <button className="button button--primary" disabled={busy} onClick={acknowledgePractice}>Continuar con Max Aprendiz</button></div>:
+    {pending?<div className="story-finish" data-practice-evolution=""><h2>Presentación guardada</h2>{evolutionMessage}<p>Puedes ver la presentación antes de continuar.</p>
+     <button className="button button--primary" disabled={busy} onClick={acknowledgePractice}>{presentationLabel}</button></div>:
      active&&active.mechanic.mechanicType==="R1_AXIAL_SYMMETRY"?<div data-practice-variant={active.id} data-guided={guided}>
       <h2>{active.title}</h2><p>{active.promptText}</p>
       <ChallengeAudio muted={save.audioMuted} successCount={successCount}/>
@@ -282,10 +294,16 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
  {!complete?<button className="button button--primary" disabled={busy} onClick={()=>void perform(async()=>{update(await finishMaxStory(c,save.slotId,clock()));setFeedback("");})}>Finalizar aventura</button>:
  <div className="story-finish" data-closure-summary="">
  <span className="adventure-seal">✓ Completada</span><h3>¡Misterio resuelto!</h3>
- <p data-closure-world>En la historia, la pasarela vuelve a brillar. {displayTier===2?"Max ha adquirido una nueva forma.":"Max conserva su forma."}</p>
- <p data-closure-practiced>Práctica: {s.narrative.maxC03?<>C03 narrativo con {s.narrative.maxC03.steps.length} de 3 pasos comprobados{s.narrative.maxC03.guided.length>0?" y ayuda registrada":""}.</>:"Construcción y reparación de reflejos."} Acreditación guardada: {creditLabel[s.competency.accreditedStage]}.</p>
- <p data-closure-next>Siguiente paso: {pending?"ver la evolución que ya está guardada.":"practicar de nuevo sin repetir el mérito."}</p>
- {pending?<button className="button button--primary" disabled={busy} onClick={()=>void perform(async()=>{await confirmMaxPresentation(save.slotId,pending.presentationId);update(await openMaxStory(c,save.slotId,clock()));})}>Continuar con Max Aprendiz</button>:
+ <p data-closure-world>En la historia: {stage==="restored"?"el Campo quedó restaurado.":"la aventura quedó completada."}</p>
+ <div data-closure-practiced>
+  <p><strong>Tu progreso</strong></p>
+  {c03&&<><p data-reflections-result>Reto de los reflejos: {c03.guided.length?"Resuelto con guía registrada":"Resuelto"} · {c03.steps.length} de {c03Steps.length} pasos comprobados.</p>
+   <p data-reflections-guide>Guía que muestra la solución: {c03.guided.length?"uso registrado en el reto o al practicarlo.":"no consta que se haya usado."}</p></>}
+  {s.competency.accreditedStage!=="NONE"&&<p data-closure-credit>Acreditación guardada: {creditLabel[s.competency.accreditedStage]}.</p>}
+ </div>
+ <p>{currentForm}</p>{evolutionMessage}
+ <p data-closure-next>Siguiente paso: {pending?"ver la presentación guardada.":"practicar de nuevo sin repetir el mérito."}</p>
+ {pending?<button className="button button--primary" disabled={busy} onClick={()=>void perform(async()=>{await confirmMaxPresentation(save.slotId,pending.presentationId);update(await openMaxStory(c,save.slotId,clock()));})}>{presentationLabel}</button>:
  <><button className="button button--primary" data-closure-action="practicar" disabled={busy} onClick={onReplay}>Practicar de nuevo</button>
  {anotherMax&&<button className="button button--ghost" data-closure-action="otro-reto" disabled={busy} onClick={onPractice}>Probar otro reto</button>}</>}
  </div>}

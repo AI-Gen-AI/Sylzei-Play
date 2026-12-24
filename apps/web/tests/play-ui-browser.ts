@@ -1239,13 +1239,29 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await solve("var.max.construction_4");await solve("var.max.repair_1");
   await waitFor(()=>doc().querySelector("[data-practice-evolution]"),"Practice evolution presentation missing");
   if((await db.characterProgress.get([slotId,"char.max"]))?.currentFormTier!==2)throw Error("Practice did not evolve Max");
+  if(!doc().querySelector('[data-practice-evolution] [data-new-form]')?.textContent?.includes("Max ha cambiado de forma: Aprendiz"))throw Error("Actual saved transformation was not announced in its practice flow");
   await captureScene(doc(),"[data-max-practice]","max-practice-evolution");
   await waitFor(()=>button(doc(),/^Volver a la aventura$/),"Pending return unavailable");
   click(doc(),/^Volver a la aventura$/);await waitNode(doc,"N5");await worldStatus(doc,"max","COMPLETADA");
   await reload();await openWorldAdventure(doc,"max");await waitNode(doc,"N5");
   await waitFor(()=>button(doc(),/Continuar con Max Aprendiz/),"Pending evolution not resumed");
+  if(doc().querySelector('[data-new-form]'))throw Error("Historic closure invented the origin of a pending transformation");
   click(doc(),/Continuar con Max Aprendiz/);
   await waitFor(()=>button(doc(),/^Probar otro reto$/),"Practice unavailable after presentation");
+  if(doc().querySelector('[data-closure-summary] [data-current-form]')?.textContent!=="Forma actual: Aprendiz"||doc().querySelector('[data-new-form]'))throw Error("Closure did not switch to the current form after presentation");
+  const verifyReadOnly=await storedTables();
+  await reload();await ensureMap(doc);
+  if(await storedTables()!==verifyReadOnly)throw Error("Reload changed state beyond last active time");
+  const exactBeforeClosure=await storedTables(true);
+  click(doc(),/Mis aventuras/);
+  const historical=await waitFor(()=>doc().querySelector<HTMLButtonElement>('[data-adventure-card="max"] button.secondary'),"Historic closure entry missing");
+  historical.click();await waitNode(doc,"N5");
+  if(doc().querySelector('[data-closure-summary] [data-current-form]')?.textContent!=="Forma actual: Aprendiz"||doc().querySelector('[data-new-form]'))throw Error("Historic reload reannounced a transformation");
+  if(await storedTables(true)!==exactBeforeClosure)throw Error("Consulting the historic closure wrote to a saved table");
+  await openWorldAdventure(doc,"max");await waitNode(doc,"N5");
+  if(doc().querySelector('[data-closure-summary] [data-current-form]')?.textContent!=="Forma actual: Aprendiz"||doc().querySelector('[data-new-form]'))throw Error("Territory entrance reannounced a transformation");
+  if(await storedTables(true)!==exactBeforeClosure)throw Error("Territory closure wrote to a saved table");
+  await waitFor(()=>button(doc(),/^Probar otro reto$/),"Another challenge did not become eligible after revisiting territory");
   click(doc(),/^Probar otro reto$/);
   await waitFor(()=>doc().querySelector("[data-max-practice]"),"Practice not restored after presentation");
   if(doc().querySelector('[data-practice-choice="var.max.diagnosis_2"]')?.getAttribute("data-practice-fresh")!=="false")throw Error("Reopen recycled credited group");
@@ -1965,17 +1981,21 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/^Volver a Mis aventuras$/);
   await waitFor(()=>doc().querySelector('[data-ux3-screen="adventures"]'),"Replay exit lost the catalog");
  }
- async function completeBothAdventures(){
+ async function completeBothAdventures(guided=false){
   const {loadMaxStoryContent,openMaxStory,advanceMaxIntro,actMaxC03}=await import("../src/storage/max-story");
   const {openNovaStory}=await import("../src/storage/nova-story");
   const c=await loadMaxStoryContent(),at="2026-12-24T07:00:00Z",slot="slot_1";
   await openMaxStory(c,slot,at);await advanceMaxIntro(c,slot,at);
+  if(guided){
+   const hint=await actMaxC03(c,{slotId:slot,timestampIso:at,replay:false,replayRound:0,action:{kind:"hint",step:"A"}});
+   if(!hint.accepted)throw Error("Fixture guide did not save");
+  }
   for(const answer of [{step:"A",choice:0},{step:"B",point:{x:3,y:0}},{step:"C",point:{x:4,y:0}}] as const){
    const earned=await actMaxC03(c,{slotId:slot,timestampIso:at,replay:false,replayRound:0,action:{kind:"answer",answer,eventId:crypto.randomUUID()}});
    if(!earned.accepted)throw Error("Fixture did not earn C03 credit");
   }
   const saved=(await openMaxStory(c,slot,at)).narrative;
-  await db.narrativeProgress.put({...saved,status:"COMPLETED",currentNodeId:"N5",visitedNodeIds:[...new Set([...(saved.visitedNodeIds??[]),"N3","N4"])]});
+  await db.narrativeProgress.put({...saved,status:"COMPLETED",currentNodeId:"N5",visitedNodeIds:[...new Set([...(saved.visitedNodeIds??[]),"N3","N4","N5"])]});
   const nova=(await openNovaStory(slot)).narrative;
   await db.narrativeProgress.put({...nova,status:"COMPLETED",currentNodeId:"N4",visitedNodeIds:["N1","N2","N3","N4"]});
   return c;
@@ -1999,9 +2019,9 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   entry.click();
   await waitFor(()=>doc().querySelector('[data-nova-module="stabilize_core"]'),"Nova practice did not open");
  }
- async function storedTables(){
+ async function storedTables(exact=false){
   return JSON.stringify(await Promise.all(db.tables.map(table=>table.toArray().then(rows=>rows.map(row=>{
-   if(table.name!=="saveSlots")return row;
+   if(exact||table.name!=="saveSlots")return row;
    const {lastActiveAtIso:_,...saved}=row as {lastActiveAtIso?:string};return saved;
   })))));
  }
@@ -2163,8 +2183,9 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   const world=summary.querySelector("[data-closure-world]")?.textContent??"";
   const practiced=summary.querySelector("[data-closure-practiced]")?.textContent??"";
   const next=summary.querySelector("[data-closure-next]")?.textContent??"";
-  if(!/En la historia/.test(world))throw Error("Closure does not say what changed in the story");
-  if(!/C03 narrativo con 3 de 3 pasos comprobados/.test(practiced))throw Error("Closure credit does not come from the saved state: "+practiced);
+  if(!/el Campo quedó restaurado/.test(world)||/Explorador|Aprendiz|mérito/i.test(world))throw Error("Closure blends Campo with form or merit: "+world);
+  if(!/Reto de los reflejos: Resuelto · 3 de 3 pasos comprobados/.test(practiced)||/C03/.test(practiced))throw Error("Closure result does not come from the saved state: "+practiced);
+  if(summary.querySelector('[data-current-form]')?.textContent!=="Forma actual: Explorador"||summary.querySelector('[data-new-form]'))throw Error("Explorer was presented as a transformation");
   if(!/Siguiente paso/.test(next))throw Error("Closure lost the existing next step");
   const practiceAgain=summary.querySelector<HTMLButtonElement>('[data-closure-action="practicar"]');
   const other=await waitFor(()=>summary.querySelector<HTMLButtonElement>('[data-closure-action="otro-reto"]'),"Eligible challenge was not offered");
@@ -2172,6 +2193,21 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   other.click();
   await waitFor(()=>doc().querySelector("[data-max-practice]"),"Another challenge did not open the existing selector");
   await waitFor(()=>doc().querySelector("[data-practice-choice]"),"Existing selector has no eligible challenge");
+ }));
+ await test("GX04 P1f UI: the saved guided reflections result preserves prior credit and never claims autonomy",()=>withPlay(async(_,doc)=>{
+  click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
+  const c=await completeBothAdventures(true);
+  const key=["slot_1",c.bundle.competency.id] as const;
+  const prior=await db.competencyProgress.get([...key]);
+  if(!prior)throw Error("Missing competency fixture");
+  await db.competencyProgress.put({...prior,accreditedStage:"COMPREHENDED",comprehensionChecksPassed:1});
+  const before=await storedTables(true);
+  await ensureMap(doc);click(doc(),/Mis aventuras/);await waitFor(()=>button(doc(),/^Ver el cierre$/),"Historic entry absent");
+  click(doc(),/^Ver el cierre$/);
+  const summary=await waitFor(()=>doc().querySelector("[data-closure-summary]"),"Guided closure did not open");
+  if(!summary.querySelector('[data-reflections-result]')?.textContent?.includes("Resuelto con guía")||!summary.querySelector('[data-reflections-guide]'))throw Error("Saved solution guide not identified");
+  if(!summary.querySelector('[data-closure-credit]')?.textContent?.includes("Comprender")||summary.querySelector('[data-new-form]'))throw Error("Guided closure hid prior credit or announced a new form");
+  if(await storedTables(true)!==before)throw Error("Guided closure wrote to progress, form, ledger or another saved table");
  }));
  await test("GX04 P1f UI: free Ciudadela exploration preserves all eight tables after navigation and reload",()=>withPlay(async(frame,doc)=>{
   click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
