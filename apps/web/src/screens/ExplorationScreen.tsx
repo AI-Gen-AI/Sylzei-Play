@@ -11,7 +11,7 @@ import "./exploration-preview.css";
 
 type Companion="Max"|"Nova";
 type Point={x:number;y:number};
-type Props={slotId:SlotId;onBack:()=>void;onOpenMax:()=>void;onOpenNova:()=>void};
+type Props={slotId:SlotId;onBack:()=>void;onOpenMax:(reflectionAligned:boolean)=>void;onOpenNova:()=>void};
 const novaLocations=[["Mirador","Conductos","Relé"],["Entrada","Sendero","Taller"]] as const;
 const start:Point={x:0,y:1};
 const inside=(p:Point)=>p.x>=0&&p.x<3&&p.y>=0&&p.y<2;
@@ -51,14 +51,14 @@ export function ExplorationScreen({slotId,onBack,onOpenMax,onOpenNova}:Props){
  },[slotId,retry]);
  return <section className="exploration-preview" aria-labelledby="exploration-title">
   <button type="button" className="button button--ghost" onClick={onBack}>Volver al mundo</button>
-  <p className="exploration-kicker">Exploración 2.5D · Primer corte interno</p>
+  <p className="exploration-kicker">Exploración 2.5D · Logizei</p>
   <h1 id="exploration-title">Explora con tu Sylzei</h1>
   {failed?<><p role="alert">No se pudo leer tu partida. No mostraremos objetos o formas sin verificar.</p>
    <button type="button" className="button button--primary" onClick={()=>setRetry(x=>x+1)}>Reintentar</button></>:
    profile?<ExplorationWithCompanion key={slotId} profile={profile} onOpenMax={onOpenMax} onOpenNova={onOpenNova}/>:<p role="status">Abriendo tu escenario…</p>}
  </section>;
 }
-function ExplorationWithCompanion({profile,onOpenMax,onOpenNova}:{profile:Profile;onOpenMax:()=>void;onOpenNova:()=>void}){
+function ExplorationWithCompanion({profile,onOpenMax,onOpenNova}:{profile:Profile;onOpenMax:(reflectionAligned:boolean)=>void;onOpenNova:()=>void}){
  const [companion,setCompanion]=useState<Companion>("Max");
  const portraits:Record<Companion,string>={Max:profile.maxArt,Nova:CHARACTERS.find(c=>c.id==="nova")!.forms[0].assetPath};
  return <div data-exploration-companion={companion}>

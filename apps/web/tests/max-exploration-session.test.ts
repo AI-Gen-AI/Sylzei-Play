@@ -88,4 +88,22 @@ describe('P1 integrated exploration session',()=>{
   expect(renderDepths(g,front).get('actor')).toBeGreaterThan(renderDepths(g,front).get('pastos-del-sendero')!);
  });
 
+ it('checks local reflection only after discoverable arrival, with recoverable feedback and no progress',()=>{
+  let s=start();const inspect={type:'interact' as const,objectId:'mesa-reflejo'};
+  const trySocket=(socketId:string)=>({type:'tryReflection' as const,socketId});
+  expect(next(g,s,trySocket('junto-al-surco'),0)).toBe(s);
+  expect(next(g,s,inspect,0)).toMatchObject({reflectionDiscovered:false,result:'outOfRange'});
+  s=run(to(run(to(s,{x:150,y:155})),{x:228,y:144}));
+  expect(s.engine.position).toEqual({x:228,y:144});
+  s=next(g,s,inspect,0);
+  expect(s).toMatchObject({reflectionDiscovered:true,reflectionAligned:false});
+  expect(next(g,to(s,{x:250,y:83}),trySocket('junto-al-surco'),0)).toMatchObject({reflectionAligned:false,result:'reflectionRange'});
+  expect(next(g,s,trySocket('hacia-el-sendero'),0)).toMatchObject({reflectionAligned:false,result:'reflectionHeight'});
+  expect(next(g,s,trySocket('al-borde'),0)).toMatchObject({reflectionAligned:false,result:'reflectionDistance'});
+  const aligned=next(g,s,trySocket('junto-al-surco'),0);
+  expect(aligned).toMatchObject({reflectionAligned:true,coreLit:false,result:'reflectionAligned',engine:{flags:[],collectedIds:[]}});
+  expect(next(g,aligned,trySocket('al-borde'),0)).toBe(aligned);
+  expect(start()).toMatchObject({reflectionDiscovered:false,reflectionAligned:false});
+ });
+
 });

@@ -10,6 +10,7 @@ import { Icon } from "./ux3/icons.js";
 import { defaultHero } from "./ux3/hero-data.js";
 import { useWorldProgress, type Hero } from "./ux3/progress.js";
 import { LOGO_SRC } from "../content/media.js";
+import type {CampoEntry} from "../exploration/MaxJourneyVista.js";
 import { MaxStoryScreen } from "./MaxStoryScreen.js";
 import { ExplorationScreen } from "./ExplorationScreen.js";
 import { NovaStoryScreen } from "./NovaStoryScreen.js";
@@ -78,6 +79,7 @@ export const SylzeiPlayApp: React.FC = () => {
   const [territory,setTerritory]=useState<{hero:Hero;origin:Origin;autoTravel:{destination:number;practice:boolean}|null}>({hero:"Max",origin:"map",autoTravel:null});
   const [mapPos,setMapPos]=useState<Position>(START_POSITION);
   const [adventureOrigin,setAdventureOrigin]=useState<Origin>("home");
+  const [campoEntry,setCampoEntry]=useState<CampoEntry|null>(null);
   const [maxC03Replay,setMaxC03Replay]=useState(false);
   const [replay,setReplay]=useState<ReplayScope|null>(null);
   useEffect(()=>{
@@ -117,8 +119,8 @@ export const SylzeiPlayApp: React.FC = () => {
   function openTerritory(hero:Hero,origin:Origin,autoTravel:{destination:number;practice:boolean}|null=null){
     setLastHero(hero);setTerritory({hero,origin,autoTravel});setSettingsOpen(false);setScreen("UX_TERRITORY");
   }
-  function openAdventure(hero:Hero,practice:boolean,origin:Origin,c03Replay=false){
-    setReplay(null);setLastHero(hero);setAdventureOrigin(origin);setMaxC03Replay(hero==="Max"&&c03Replay);setMaxPracticeRequested(hero==="Max"&&practice);setSettingsOpen(false);
+  function openAdventure(hero:Hero,practice:boolean,origin:Origin,c03Replay=false,campo:CampoEntry|null=null){
+    setReplay(null);setCampoEntry(hero==="Max"?campo:null);setLastHero(hero);setAdventureOrigin(origin);setMaxC03Replay(hero==="Max"&&c03Replay);setMaxPracticeRequested(hero==="Max"&&practice);setSettingsOpen(false);
     setScreen(hero==="Max"?"UX_06_MAX_ADVENTURE":"UX_10_NOVA_FIXTURE");
   }
   function openReplay(hero:Hero,origin:Origin,destination?:number){
@@ -352,14 +354,14 @@ export const SylzeiPlayApp: React.FC = () => {
       {replay&&activeSave&&(screen==="UX_06_MAX_ADVENTURE"||screen==="UX_10_NOVA_FIXTURE")&&<AdventureReplayScreen key={activeSave.slotId+replay.hero+String(replay.destination)}
         save={activeSave} scope={replay} onBack={()=>requestLeave(adventureOrigin==="games"?"UX_RETOS":"UX_ADVENTURES")} onSavingChange={setAdventureSaving} onDraftChange={setMaxDraftDirty}/>}
       {screen === "UX_06_MAX_ADVENTURE" && activeSave && !replay && (
-        <MaxStoryScreen key={activeSave.slotId} save={activeSave} initialPractice={maxPracticeRequested} initialC03Replay={maxC03Replay}
+        <MaxStoryScreen key={activeSave.slotId} save={activeSave} initialPractice={maxPracticeRequested} initialC03Replay={maxC03Replay} campoEntry={campoEntry}
           onBack={()=>requestLeave(maxC03Replay?"UX_RETOS":"UX_03_NEXO_HUB")} onReplay={()=>openReplay("Max",adventureOrigin)} onDraftChange={setMaxDraftDirty} onSavingChange={setAdventureSaving} />
       )}
 
       {screen === "UX_EXPLORATION" && activeSave && (
         <ExplorationScreen key={activeSave.slotId} slotId={activeSave.slotId}
           onBack={()=>setScreen("UX_03_NEXO_HUB")}
-          onOpenMax={()=>openAdventure("Max",false,"map")}
+          onOpenMax={reflectionAligned=>openAdventure("Max",false,"map",false,{reflectionAligned})}
           onOpenNova={()=>openAdventure("Nova",false,"map")} />
       )}
 
