@@ -22,9 +22,9 @@ function Figure({pieces}:{pieces:GridPiece[]}){
  })}</span>;
 }
 
-export function MaxC03Board({slotId,step,busy,guided,onSubmit,onGuide,onDraftChange,tier,muted=true,failed=false}: {
+export function MaxC03Board({slotId,step,busy,guided,onSubmit,onGuide,onDraftChange,tier,muted=true,failed=false,inCampo=false}: {
  slotId:SlotId;step:MaxC03Step;busy:boolean;guided:boolean;onSubmit:(answer:C03Answer)=>void;onGuide:()=>void;
- onDraftChange:(v:boolean)=>void;tier:number;muted?:boolean;failed?:boolean;
+ onDraftChange:(v:boolean)=>void;tier:number;muted?:boolean;failed?:boolean;inCampo?:boolean;
 }){
  const puzzle=maxC03Content(slotId);
  const [picked,setPicked]=useState(false);
@@ -43,7 +43,7 @@ export function MaxC03Board({slotId,step,busy,guided,onSubmit,onGuide,onDraftCha
   setPoint(cell);setPicked(false);gameCue("place",muted);setNotice(`Cristal movido a ${coordinates(cell)}.`);
  }
  function reset(){setPoint(puzzle.movable);setPicked(false);setNotice('Pieza devuelta a su posición inicial.');}
- return <section className="c03-scene" data-max-c03-step={step} aria-labelledby="c03-goal"
+ return <section className={"c03-scene"+(inCampo?" c03-scene--campo":"")} data-max-c03-step={step} aria-labelledby="c03-goal"
   style={{backgroundImage:`linear-gradient(180deg,#0b203777,#09202abf),url(${ENVIRONMENT_ART.campoEnsayos})`}}>
   <div className="c03-brief"><h3 id="c03-goal">{title[step]}</h3><p>{copy[step]}</p></div>
   {step==='A'?<div className="c03-choices" role="group" aria-label="Figuras para comparar">{puzzle.figures.map((figure,i)=><button key={i} type="button" data-c03-choice={i+1} disabled={busy} aria-label={`Figura ${i+1}. ${figureText(figure)}`} data-choice-error={failed&&lastChoice===String(i)||undefined} onClick={()=>{setLastChoice(String(i));onSubmit({step:'A',choice:i});}}>
@@ -88,7 +88,7 @@ export function MaxC03Board({slotId,step,busy,guided,onSubmit,onGuide,onDraftCha
     <button type="button" className="button button--ghost" disabled={busy||!picked} aria-label="Cancelar selección" onClick={()=>{setPicked(false);setNotice('Selección cancelada.');}}>Cancelar</button>
    </div></>}
   </div>}
-  <div className="c03-world"><SceneCompanion name="Max" art={maxSceneBody(tier)} state={busy?'working':picked?'interacting':'idle'}/><span>Max examina el puente</span></div>
+  <div className="c03-world"><SceneCompanion name="Max" art={maxSceneBody(tier)} state={busy?'working':picked?'interacting':'idle'}/><span>{inCampo?"Max examina las piedras junto a la pasarela":"Max examina el puente"}</span></div>
   <div className="c03-tools">
    <button type="button" className="button button--ghost" aria-expanded={concept} onClick={()=>setConcept(v=>!v)}>Pista de Max</button>
    <button type="button" className="button button--ghost" aria-expanded={guided} disabled={busy||guided} onClick={onGuide}>Mostrar guía de Max</button>

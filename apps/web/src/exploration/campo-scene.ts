@@ -1,4 +1,4 @@
-import type {ExplorationScene,Polygon} from '@sylzei/core';
+import type {ExplorationScene,Polygon,ReflectionMechanism} from '@sylzei/core';
 const polygon=(points:readonly (readonly [number,number])[]):Polygon=>points.map(([x,y])=>({x,y}));
 export const SCENE_SIZE={width:300,height:200} as const;
 // Collision and drawing share these footprints. Only the floor polygon is walkable.
@@ -13,6 +13,7 @@ export const CAMPO_NUCLEO:ExplorationScene={
  occluders:[{id:'pastos-del-sendero',polygon:grasses,depthY:158}],
  interactables:[
   {id:'nucleo',kind:'MECHANISM',label:'Núcleo',actionLabel:'Iluminar núcleo',position:{x:261,y:73},proximityRadius:20,once:false},
+  {id:'mesa-reflejo',kind:'MECHANISM',label:'Mesa de los reflejos',actionLabel:'Examinar mesa de los reflejos',position:{x:211,y:125},proximityRadius:27,once:false},
   {id:'huella-raiz',kind:'MECHANISM',label:'Raíz caída',actionLabel:'Examinar raíz',position:{x:146,y:144},proximityRadius:18,once:false},
  ],
 };
@@ -21,3 +22,10 @@ export const WAYPOINTS=[
  {label:'Sendero',position:{x:150,y:155}}, {label:'Claro',position:{x:228,y:144}},
  {label:'Núcleo',position:{x:250,y:83}},
 ] as const;
+
+// Points of the in-world relief, authored in the same plane used by movement and rendered sockets.
+export const CAMPO_REFLECTION:ReflectionMechanism={id:'mesa-reflejo',axisX:208,reference:{x:199,y:117},sockets:[
+ {id:'al-borde',point:{x:226,y:117}},
+ {id:'junto-al-surco',point:{x:217,y:117}},
+ {id:'hacia-el-sendero',point:{x:217,y:126}},
+]};

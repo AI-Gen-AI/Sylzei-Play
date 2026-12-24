@@ -1,6 +1,6 @@
 import React,{memo,useId} from 'react';
 import {ENVIRONMENT_ART} from '../content/media.js';
-import {CAMPO_NUCLEO as scene} from './campo-scene.js';
+import {CAMPO_NUCLEO as scene,CAMPO_REFLECTION as reflection} from './campo-scene.js';
 import type {Polygon,Vec2} from '@sylzei/core';
 
 const size='0 0 300 200';
@@ -102,4 +102,22 @@ export function CampoCore({z,lit}:{z:number;lit:boolean}){
 export function scenePoint(event:{clientX:number;clientY:number},element:HTMLElement):Vec2{
  const r=element.getBoundingClientRect();
  return {x:(event.clientX-r.left-element.clientLeft)*300/element.clientWidth,y:(event.clientY-r.top-element.clientTop)*200/element.clientHeight};
+}
+
+export function CampoReflection({z,seen,aligned,selected}:{z:number;seen:boolean;aligned:boolean;selected:string|null}){
+ const stone=useId();
+ return <svg className="p1-world-layer" style={{zIndex:z}} viewBox={size} aria-hidden="true" focusable="false">
+  <defs><linearGradient id={stone} x2=".25" y2="1"><stop stopColor="#536b66"/><stop offset="1" stopColor="#263e46"/></linearGradient></defs>
+  {aligned&&<>
+   <path d="M226 120c15-9 18-29 33-42" stroke="#ffda83" strokeWidth="9" opacity=".3" fill="none"/>
+   <path d="M226 120c15-9 18-29 33-42" stroke="#ffe7a7" strokeWidth="1.4" strokeDasharray="3 2" fill="none"/>
+  </>}
+  <path d="M185 128l8-18 31-2 8 10-4 17-30 2Z" fill="#1e3337" opacity=".8"/>
+  <path d="M185 126l8-18 30-2 8 11-4 15-30 2Z" fill={`url(#${stone})`} stroke={aligned?'#ffe4a5':'#a0af92'} strokeWidth=".85"/>
+  <path d="M185 127l12 7 30-2-1 3-30 3-11-7Z" fill="#2d4b4a"/>
+  <path d="M208 109v21" stroke={aligned?'#fff2bb':'#9ecac0'} strokeWidth="1.1" strokeDasharray={seen?undefined:'1 2'}/>
+  <path d={`M${reflection.reference.x} ${reflection.reference.y-3}l2.5 3-2.5 3-2.5-3Z`} fill={aligned?'#ffe5a3':'#8bd9cf'} stroke="#dce3af" strokeWidth=".55"/>
+  {reflection.sockets.map(socket=><circle key={socket.id} cx={socket.point.x} cy={socket.point.y} r={socket.id===selected?2.5:1.8}
+   fill={socket.id===selected?(aligned?'#ffdd8c':'#ce8c6f'):'#293b42'} stroke={seen?'#b9c7aa':'#879885'} strokeWidth=".6" />)}
+ </svg>;
 }
