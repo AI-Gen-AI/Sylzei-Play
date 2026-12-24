@@ -1,0 +1,40 @@
+
+> sylzei-play-monorepo@0.1.0-alpha.0 test /tmp/sylzei-p1i
+> pnpm -r test
+
+Scope: 3 of 4 workspace projects
+packages/content-schemas test$ vitest run
+packages/content-schemas test:  RUN  v2.1.9 /tmp/sylzei-p1i/packages/content-schemas
+packages/content-schemas test:  ✓ tests/domain-contracts.test.ts (30 tests) 11ms
+packages/content-schemas test:  ✓ tests/schemas.test.ts (3 tests) 4ms
+packages/content-schemas test:  ✓ tests/max-c03-save.test.ts (3 tests) 5ms
+packages/content-schemas test:  Test Files  3 passed (3)
+packages/content-schemas test:       Tests  36 passed (36)
+packages/content-schemas test:    Start at  14:04:03
+packages/content-schemas test:    Duration  661ms (transform 118ms, setup 0ms, collect 177ms, tests 21ms, environment 0ms, prepare 137ms)
+packages/content-schemas test: Done
+packages/core test$ vitest run
+packages/core test:  RUN  v2.1.9 /tmp/sylzei-p1i/packages/core
+packages/core test:  ✓ tests/exploration-engine.test.ts (16 tests) 28ms
+packages/core test:  ✓ tests/core-invariants.test.ts (3 tests) 4ms
+packages/core test:  ✓ tests/r1-geometry.test.ts (37 tests) 15ms
+packages/core test:  ✓ tests/variants.test.ts (16 tests) 9ms
+packages/core test:  ✓ tests/competency.test.ts (8 tests) 5ms
+packages/core test:  ✓ tests/eligibility.test.ts (21 tests) 10ms
+packages/core test:  ✓ tests/r2-dag.test.ts (12 tests) 5ms
+packages/core test:  ✓ tests/max-c03.test.ts (3 tests) 3ms
+packages/core test:  ✓ tests/exploration-reflection.test.ts (2 tests) 2ms
+packages/core test:  Test Files  9 passed (9)
+packages/core test:       Tests  118 passed (118)
+packages/core test:    Start at  14:04:04
+packages/core test:    Duration  1.77s (transform 221ms, setup 0ms, collect 428ms, tests 81ms, environment 1ms, prepare 380ms)
+packages/core test: Done
+apps/web test$ vitest run tests/max-exploration-session.test.ts tests/campo-camera.test.ts
+apps/web test:  RUN  v2.1.9 /tmp/sylzei-p1i/apps/web
+apps/web test:  ✓ tests/max-exploration-session.test.ts (9 tests) 37ms
+apps/web test:  ✓ tests/campo-camera.test.ts (6 tests) 3ms
+apps/web test:  Test Files  2 passed (2)
+apps/web test:       Tests  15 passed (15)
+apps/web test:    Start at  14:04:06
+apps/web test:    Duration  500ms (transform 149ms, setup 0ms, collect 182ms, tests 40ms, environment 0ms, prepare 84ms)
+apps/web test: Done
