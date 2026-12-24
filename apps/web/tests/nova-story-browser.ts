@@ -55,9 +55,12 @@ export async function novaStoryCases(test:(name:string,fn:()=>Promise<void>)=>Pr
   const fail=()=>{throw Error("Synthetic transfer hint failure");};
   db.variantLedger.hook("creating",fail);
   try{await rejects(()=>act(s,{kind:"help"}));}finally{db.variantLedger.hook("creating").unsubscribe(fail);}
-  check(!(await openNovaStory("slot_1")).revealed,"Hint survived failed transaction");
-  s=await act(s,{kind:"help"});
-  check(s.revealed,"Saved hint missing");
+  const transfer=await openNovaStory("slot_1");
+  check(!transfer.revealed&&JSON.stringify(transfer.narrative)===JSON.stringify(s.narrative),"Failed hint altered the saved transfer cursor or revision");
+  check(!(await db.variantLedger.get(["slot_1","var.nova.relay_transfer"]))?.everRevealedA2,"Failed transfer hint left a committed reveal");
+  const revision=transfer.narrative.novaRelay?.revision;
+  s=await act(transfer,{kind:"help"});
+  check(s.revealed&&revision!==undefined&&s.narrative.novaRelay?.revision===revision+1,"Saved hint should commit exactly one revision");
   s=await act(s,{kind:"reset"});
   check((await openNovaStory("slot_1")).revealed,"Reset erased A2");
  });

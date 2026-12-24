@@ -15,7 +15,7 @@ import {loadMaxStoryContent,openMaxStory,advanceMaxIntro,actMaxC03,recordStoryAs
  readMaxPractice,recordPracticeAssistance,submitPracticeTurn,type MaxPracticeSnapshot,
  type MaxStoryContent,type MaxStorySnapshot} from "../storage/max-story.js";
 import {CampoLearning} from "../exploration/CampoLearning.js";
-import {campoRestoration} from "../exploration/campo-journey.js";
+import {campoRestoration,maxLearningActivities} from "../exploration/campo-journey.js";
 import {CampoStoryBackdrop} from "../exploration/CampoStoryBackdrop.js";
 import {MaxJourneyVista,type CampoEntry} from "../exploration/MaxJourneyVista.js";
 import "./max-story.css";
@@ -85,15 +85,14 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
  const stage=campoRestoration(s.narrative,step==='N3'&&s.variant?.id===c.bundle.storyRoute.N3[1]);
  const presentedArt=maxSceneBody(displayTier);
  const stageFlash=feel?.kind==='success'?feel.serial:0;
- const discovered=!!campoEntry?.reflectionAligned||step!=='N1';
- const experimented=stage!=='dormant';
+ const activities=maxLearningActivities(s.narrative,s.competency.exposureRecorded,!!campoEntry?.reflectionAligned);
  const heading=(id:string)=><header className="gx3-campo-header">
   {back()}
   <p>Campo de los Ensayos <span className="p1-prototype-badge">Arte provisional</span></p>
   <h1 id={id} className="play-heading">{c.bundle.adventure.title}</h1>
  </header>;
  const scenery=(at:string)=><CampoStoryBackdrop node={at} stage={at==='N1'?'lit':stage} art={presentedArt} evolved={displayTier===2} aligned={!!campoEntry?.reflectionAligned} flash={stageFlash}/>;
- const learning=()=>!initialC03Replay&&!practiceMode&&<CampoLearning reading={{stage:s.competency.accreditedStage,transfer:s.competency.transferVerified,formTier:s.character.currentFormTier,formLabel:c.max.forms.find(f=>f.formTier===s.character.currentFormTier)?.canonicalDisplayName??form.canonicalDisplayName,discovered,experimented,pending:!!pending,storyStatus:s.narrative.status,capabilities:c.max.capabilities.filter(cap=>cap.unlockMode!=="INNATE_INITIAL"&&cap.requiredFormTier<=s.character.currentFormTier&&s.character.unlockedCapabilityIds.includes(cap.id)).map(cap=>cap.name)}}/>;
+ const learning=()=>!initialC03Replay&&!practiceMode&&<CampoLearning reading={{stage:s.competency.accreditedStage,transfer:s.competency.transferVerified,formTier:s.character.currentFormTier,formLabel:c.max.forms.find(f=>f.formTier===s.character.currentFormTier)?.canonicalDisplayName??form.canonicalDisplayName,...activities,pending:!!pending,storyStatus:s.narrative.status,capabilities:c.max.capabilities.filter(cap=>cap.unlockMode!=="INNATE_INITIAL"&&cap.requiredFormTier<=s.character.currentFormTier&&s.character.unlockedCapabilityIds.includes(cap.id)).map(cap=>cap.name)}}/>;
 
  const storyGuided=guided||(step==="N2"&&s.previouslyRevealedA2);
  const title=node?.nodeKind==="CHALLENGE_STAGE"?v?.title:node?.title;

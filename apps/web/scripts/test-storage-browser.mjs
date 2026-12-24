@@ -89,12 +89,20 @@ try {
       await call("Input.dispatchKeyEvent",{type:"keyUp",key,code,modifiers,windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey});
       await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.contentDocument?.querySelector("[data-test-user-key]")?.removeAttribute("data-test-user-key")'});
     }
-    const gesture=await call("Runtime.evaluate",{expression:`(() => {
+    const gesture=await call("Runtime.evaluate",{expression:`(async () => {
       const frame=document.querySelector("iframe");
       const button=frame?.contentDocument?.querySelector("[data-test-user-gesture]");
       if(!button)return null;
-      frame.scrollIntoView({block:"center",inline:"start"});
-      if(!button.closest("[data-immersive-campo]"))button.scrollIntoView({block:"center",inline:"center"});
+      const novaTouch=button.matches('[data-nova-module][data-test-user-gesture="touch"]');
+      frame.scrollIntoView({block:"center",inline:"start",behavior:novaTouch?"instant":"auto"});
+      if(!button.closest("[data-immersive-campo]"))button.scrollIntoView({block:"center",inline:"center",behavior:novaTouch?"instant":"auto"});
+      if(novaTouch){
+        const win=frame.contentWindow;
+        await new Promise(resolve=>win.requestAnimationFrame(()=>win.requestAnimationFrame(resolve)));
+        if(!button.isConnected||button.disabled)return null;
+        const hit=button.getBoundingClientRect();
+        if(!button.contains(frame.contentDocument.elementFromPoint(hit.x+hit.width/2,hit.y+hit.height/2)))return null;
+      }
       const f=frame.getBoundingClientRect(),b=button.getBoundingClientRect();
       const mode=button.getAttribute("data-test-user-gesture");
       const tap=mode?.startsWith("touch:")?mode.slice(6).split(",").map(Number):null;
@@ -103,7 +111,7 @@ try {
       const end=target?.getBoundingClientRect();
       const left=f.left+frame.clientLeft,top=f.top+frame.clientTop;
       return {x:left+b.left+b.width*(tap?.[0]??.5),y:top+b.top+b.height*(tap?.[1]??.5),touch:mode?.startsWith("touch"),hold:mode==="touch-hold",...(end&&{endX:left+end.left+end.width/2,endY:top+end.top+end.height/2})};
-    })()`,returnByValue:true});
+    })()`,awaitPromise:true,returnByValue:true});
     const point=gesture.result?.value;
     if(point){
       if(point.touch){

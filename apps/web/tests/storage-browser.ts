@@ -4,7 +4,7 @@ import {atomicLearningCases} from "./atomic-learning-browser";
 import {playUiCases} from "./play-ui-browser";
 import {novaStoryCases} from "./nova-story-browser";
 import * as storage from "../src/storage/db";
-import {SaveSlotSchema,VariantAttemptLedgerSchema} from "@sylzei/content-schemas";
+import {SaveSlotSchema,SlotBackupPackageSchema,VariantAttemptLedgerSchema,CharacterProgressStateSchema,CompetencyProgressStateSchema} from "@sylzei/content-schemas";
 import type {SaveSlot} from "@sylzei/content-schemas";
 const {db,exportSlotBackup,importSlotBackupSafely}=storage;
 const t1="2026-12-08T10:00:00Z",t2="2026-12-08T11:00:00Z";
@@ -103,7 +103,7 @@ const presentation={
  createdAtIso:t1,status:"PENDING" as const
 };
 async function snapshot(){
- return Promise.all([db.saveSlots,db.narrativeProgress,db.characterProgress,db.competencyProgress,db.variantLedger,db.evidenceRecords,db.pendingPresentations].map(t=>t.toArray()));
+ return Promise.all([db.saveSlots,db.narrativeProgress,db.characterProgress,db.competencyProgress,db.variantLedger,db.evidenceRecords,db.pendingPresentations,db.replayCheckpoints].map(t=>t.toArray()));
 }
 await test("WBS 3.2.3.02: corrupted checksum or unsupported version does not modify any slot",async()=>{
  await db.saveSlots.bulkAdd([slot("slot_1"),slot("slot_2","STAR"),slot("slot_3","LEAF")]);
@@ -148,6 +148,80 @@ await test("WBS 3.2.3.01: a same-slot full restore preserves pending presentatio
  await db.evidenceRecords.delete(evidence.eventId);await db.pendingPresentations.delete(presentation.presentationId);
  await importSlotBackupSafely(backup,"slot_1");
  equal(await snapshot(),before,"full restore changed data");
+});
+const novaAdventure="adv.nova.ciudadela_relay";
+const maxAdventure="adv.max.symmetry_core";
+const narrative=(slotId:SaveSlot["slotId"],adventureId:string)=>({slotId,adventureId,status:"COMPLETED" as const,
+ currentNodeId:adventureId===novaAdventure?"N4":"N5",visitedNodeIds:["N1","N2","N3","N4"],unlockedRegionIds:[],updatedAtIso:t1});
+await test("GX04 P1e backup V2: exact replay round trip, cross-slot remap, legacy restore and rollback",async()=>{
+ const {openReplay,saveReplayCheckpoint}=await import("../src/storage/adventure-replay");
+ const {NOVA_RELAY_VARIANT}=await import("../src/content/nova-adventure");
+ const hero={hero:"Nova" as const};
+ const point={kind:"nova" as const,stage:"N2" as const,variantId:NOVA_RELAY_VARIANT.id,sequence:["stabilize_core","channel_b"],guided:true};
+ await db.saveSlots.bulkAdd([slot("slot_1"),slot("slot_2","STAR"),slot("slot_3","LEAF")]);
+ await db.narrativeProgress.bulkAdd([narrative("slot_1",novaAdventure),narrative("slot_1",maxAdventure),narrative("slot_2",maxAdventure),narrative("slot_3",novaAdventure)]);
+ await saveReplayCheckpoint("slot_1",hero,null,point);
+ await saveReplayCheckpoint("slot_3",hero,null,{...point,sequence:["stabilize_core"]});
+ await db.replayCheckpoints.bulkAdd([{slotId:"slot_1",adventureId:maxAdventure,step:"N2-C"},{slotId:"slot_2",adventureId:maxAdventure,step:"N2-B"}]);
+ const backup=await exportSlotBackup("slot_1",t2);
+ equal(backup.saveSchemaVersion,2,"portable format version");
+ equal(backup.payload.slot.saveSchemaVersion,1,"local save schema is not bumped");
+ equal(backup.payload.replayCheckpoints.map(r=>r.cursor),[point],"only the selected slot's restorable checkpoint is in the file");
+ const before=await snapshot();
+ const fail=()=>{throw Error("synthetic failing checkpoint write");};
+ db.replayCheckpoints.hook("creating",fail);
+ try{await rejects(()=>importSlotBackupSafely(backup,"slot_2"),"failed replay write accepted");}
+ finally{db.replayCheckpoints.hook("creating").unsubscribe(fail);}
+ equal(await snapshot(),before,"failed restore is atomic across all eight tables");
+ await importSlotBackupSafely(JSON.parse(JSON.stringify(backup)),"slot_2");
+ equal(await openReplay("slot_2",hero,null),{cursor:point,status:"resumed",usesC03:false},"restored exact practice after remap");
+ equal(await db.replayCheckpoints.get(["slot_2",maxAdventure]),undefined,"old destination checkpoint must be removed");
+ equal((await openReplay("slot_3",hero,null)).cursor,{...point,sequence:["stabilize_core"]},"untouched third slot");
+ equal((await openReplay("slot_1",{hero:"Nova",destination:1},null)).status,"fresh","whole-adventure checkpoint must not leak into a single challenge");
+ // Historical V1 file with no replay table, exported before P1e.
+ const v1={format:"sylzei-play-slot-backup",saveSchemaVersion:1,exportedAtIso:t2,checksumHex:"a0d8bcf7",payload:{
+  slot:slot("slot_1"),narrativeProgress:[],characterProgress:[],competencyProgress:[],variantLedger:[],evidenceRecords:[],pendingPresentations:[]}};
+ await importSlotBackupSafely(v1,"slot_2");
+ equal((await db.replayCheckpoints.toArray()).filter(r=>r.slotId==="slot_2"),[],"V1 import must clear destination replay state");
+ equal((await openReplay("slot_1",hero,null)).cursor,point,"V1 import must not touch other slots");
+});
+await test("GX04 P1e backup V2: every table owns its rows and rejects duplicate keys before any write",async()=>{
+ const {saveReplayCheckpoint}=await import("../src/storage/adventure-replay");
+ await db.saveSlots.bulkAdd([slot("slot_1"),slot("slot_2","STAR"),slot("slot_3","LEAF")]);
+ await db.narrativeProgress.add(narrative("slot_1",novaAdventure));
+ await db.characterProgress.add(CharacterProgressStateSchema.parse({slotId:"slot_1",characterId:"char.max",currentFormTier:1,unlockedCapabilityIds:[]}));
+ await db.competencyProgress.add(CompetencyProgressStateSchema.parse({slotId:"slot_1",competencyId:"comp.logizei.axial_reflection"}));
+ await db.variantLedger.add(VariantAttemptLedgerSchema.parse({slotId:"slot_1",variantId:"var.max.test_a",semanticGroup:"group_a",lastAttemptSessionId:"test_session"}));
+ await db.evidenceRecords.add(evidence);await db.pendingPresentations.add(presentation);
+ await saveReplayCheckpoint("slot_1",{hero:"Nova"},null,{kind:"at",stage:"N1"});
+ const backup=await exportSlotBackup("slot_1",t2);
+ const before=await snapshot();
+ for(const table of ["narrativeProgress","characterProgress","competencyProgress","variantLedger","evidenceRecords","pendingPresentations","replayCheckpoints"] as const){
+  const row=backup.payload[table][0]!;
+  for(const rows of [[{...row,slotId:"slot_3"}],[row,{...row}]]){
+   const invalid={...backup,payload:{...backup.payload,[table]:rows}};
+   const parsed=SlotBackupPackageSchema.safeParse(invalid);
+   assert(!parsed.success&&parsed.error.issues.some(issue=>issue.path[1]===table),table+" passed structural checks");
+   await rejects(()=>importSlotBackupSafely(invalid,"slot_2"),table+" invalid rows imported");
+   equal(await snapshot(),before,table+" invalid import altered some destination or source table");
+  }
+ }
+});
+await test("GX04 P1e replay: incompatible installed version or causal prefix is never resumed",async()=>{
+ const {openReplay,saveReplayCheckpoint}=await import("../src/storage/adventure-replay");
+ const {NOVA_RELAY_VARIANT}=await import("../src/content/nova-adventure");
+ await db.saveSlots.add(slot("slot_1"));await db.narrativeProgress.add(narrative("slot_1",novaAdventure));
+ const hero={hero:"Nova" as const};
+ await saveReplayCheckpoint("slot_1",hero,null,{kind:"at",stage:"N1"});
+ const point=await db.replayCheckpoints.get(["slot_1",novaAdventure]);
+ if(!point||!("contentVersion" in point))throw Error("Missing valid replay point");
+ const stale={...point,contentVersion:"0.0.0"};
+ await db.replayCheckpoints.put(stale);
+ equal(await openReplay("slot_1",hero,null),{cursor:{kind:"at",stage:"N1"},status:"incompatible",usesC03:false},"stale content must start safely");
+ equal(await db.replayCheckpoints.get(["slot_1",novaAdventure]),stale,"reading a stale point must not rewrite anything");
+ await db.replayCheckpoints.put({...point,cursor:{kind:"nova",stage:"N2",variantId:NOVA_RELAY_VARIANT.id,sequence:["channel_a"],guided:true}});
+ equal((await openReplay("slot_1",hero,null)).status,"incompatible","structurally valid but impossible Nova prefix must not resume");
+ equal(await db.evidenceRecords.count(),0,"replay cursor checks must not write learning");
 });
 await atomicLearningCases(test);
 await maxContentCases(test);
