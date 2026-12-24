@@ -1,0 +1,21 @@
+CAPTURE nova-transfer
+CAPTURE nova-closure
+CAPTURE p1-gx04-context-667x375
+CAPTURE p1-gx04-context-768x1024
+CAPTURE gx04-p1-max-context-768x1024
+PASS WBS 3.2.3.01: backup includes only selected slot ledger and restores
+PASS G5 backup atomic snapshot across concurrent evolution
+PASS WBS 3.2.2.03: automatic rescue persists the A2 ledger before returning
+PASS WBS 2.2.1.03: reject false role/family and undersized pool
+PASS N2 restored guide: one practice event after re-entry and idempotent retry
+PASS N1-N5: A2 guided complete story unlocks region without mastery or evolution
+PASS Nova checkpoint: transfer reveal is saved before any dependency disclosure; reset cannot erase A2
+PASS UX intermediate: permission denial warns but does not prevent saving
+PASS P1 AC-01: keyboard and tablet touch, swept collision, focus and suspension
+PASS DP03 Nova: actual sprite frames, walking ends, accepted action animates once
+PASS DP01 Nova journey: resume verified partial flow, transfer, close and retain Max independently
+PASS UX Max control: move, protect fixed pieces, act on the board and preserve learning boundaries
+PASS DP06 C1 Max: arrival, retarget, cancel, preserved draft and no travel credit
+PASS GX04 P1 Max: native hold and drag keep course state, with explicit movement and Undo
+PASS DP05 Nova arrival gate: no premature activation, retarget, cancel and reentry
+STORAGE_BROWSER 15/15

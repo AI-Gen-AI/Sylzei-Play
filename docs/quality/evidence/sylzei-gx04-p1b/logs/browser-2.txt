@@ -1,0 +1,41 @@
+CAPTURE world-desktop
+CAPTURE world-mobile
+CAPTURE nova-partial
+CAPTURE nova-restored
+CAPTURE max-mobile
+CAPTURE max-repair
+CAPTURE max-restored
+CAPTURE max-apprentice
+CAPTURE canvas-1280x800
+CAPTURE canvas-1280x720
+CAPTURE canvas-1024x768
+CAPTURE canvas-768x1024
+CAPTURE canvas-390x844
+CAPTURE canvas-320x844
+CAPTURE repair-1280x720
+CAPTURE nova-1280x800
+CAPTURE nova-1280x720
+CAPTURE nova-1024x768
+CAPTURE nova-768x1024
+CAPTURE nova-390x844
+CAPTURE nova-320x844
+CAPTURE relay-desktop
+CAPTURE relay-mobile
+CAPTURE relay-success
+PASS WBS 3.2.1.01/.02: activate existing slot preserves emblem and creation time
+PASS WBS 3.2.3.02: presentation ID collision with another slot is rejected atomically
+PASS WBS 3.2.2.02: failure on presentation rolls back the entire learning turn
+PASS WBS 3.2.4.01/.03: pending evolution recovered after reopen and acknowledgement is idempotent
+PASS WBS 2.2.4.01: reject duplicate ID, semantic alias and fake repair
+PASS N2: correct seal alone cannot accredit diagnosis without correct discordant piece
+PASS Nova V01: fresh N2 hides graph; explicit A2 reveal is atomic and persists
+PASS UX intermediate: entry cannot bypass saved-slot selection
+PASS UX exploration: Max blocked by geometry; detour opens and resumes the actual Max adventure
+PASS DP04 World: canonical map, native touch and keyboard, actual statuses, direct resume and missing pointer
+PASS DP01 Nova: inspecting moves companion without activation, valid prefixes light only verified links, both orders accepted
+PASS UX N1-N5: autonomous complete journey, reload at second construction and acknowledge evolution
+PASS UX media: optional illustrated opening plays on demand with saved audio/subtitle preferences
+PASS GX04 P0: native C03 and Nova aid return through their real entry without undoing held state
+PASS P0-02 AC-03: full game board, Max, palette and actions in desktop/iPad viewports; mobile unobscured
+PASS DP05 Nova scene: contextual console, visible action, explicit activation and committed restoration
+STORAGE_BROWSER 16/16

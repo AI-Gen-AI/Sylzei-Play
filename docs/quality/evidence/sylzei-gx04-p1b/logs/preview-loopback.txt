@@ -1,0 +1,6 @@
+200 / text/html eed1c94fb0e30d7ead148f8e21f1479cb84af07a80f4307f630bafdc488eb0d9
+200 /jugar text/html eed1c94fb0e30d7ead148f8e21f1479cb84af07a80f4307f630bafdc488eb0d9
+200 /assets/index-CcO6Ri8Z.css text/css ad706c6adcc672245b1a020e10c4db143263ece7020690c70291c03816934f16
+200 /assets/index-DCW-xruv.js text/javascript fa7f9e50971c6efbb9d10b570330b4d6df1c700b64531831d3b7ca2c45f60053
+403 unrelated Host
+PASS ZIP exact, no VPS or Tailnet access tested
