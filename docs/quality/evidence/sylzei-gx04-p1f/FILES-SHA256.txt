@@ -19,7 +19,7 @@ f01151c1201b3d92035e3826e4928ee85352984073aa483189c4ccb7bdefe9c9  ./assets/envir
 0a1af6e4d3423b5ee3137cab925dc0559452d211afbfb77c2c84067e86b7b1c1  ./assets/environments/dp06-nova-n2-v01/ciudadela-n2-v03.webp
 49050209efdbcddd26324e4bab6c9f52563b8d1d279649036725bd2bc14512a4  ./assets/environments/dp06-nova-n2-v01/core-inactive.webp
 e77d7fcb2f429636189cce0af8cab8acf910e00d18d7b1a074f0f47358de6267  ./assets/environments/dp06-nova-n2-v01/emitter-inactive.webp
-648f926d5ed5859db98f42eed00cf99a05a70e82a814d23e93754182aa7a39f3  ./assets/index-BxsPxXm9.js
+fc0087b87a2d62207894bcb54f53d9cef399da7878a4be1a867017efd34a0bd9  ./assets/index-CjT5Z3dW.js
 152cf5daaf2f3dfa786b1edc1416e86a1b885dabbfc79fab25ae8d6deece761f  ./assets/index-DDbqnYWT.css
 f55abc76e10cc86d799a7189e64e3c6e4cc6ced19b2474b1852a808be46232a8  ./assets/lato-latin-400-normal-B11PyLys.woff
 918b7dc3e2e2d015c16ce08b57bcb64d2253bafc1707658f361e72865498e537  ./assets/lato-latin-400-normal-BEhtfm5r.woff2
@@ -38,4 +38,4 @@ ce279493b57150a8297164452800eaa135bcba673b406b38b1706859ae2e42b8  ./assets/media
 8f0988c10f6438e63b0d27e7cf03b9bd3eac2444aa14890013204a53877f2efc  ./assets/media/max-success-v1.m4a
 7464a72b86d7588351c5e1cc1d428d240a18a763cc33c68bc52b938393fa637c  ./content/catalog.seed.json
 2d03f191d88478f4e0a77ce0859ce5b3f8cfbc3783f4076f13293cf91b7ff33c  ./content/max-adventure.alpha.json
-1e76af9d663c93db27a4a0d0731099872eeed7231e20e297af04e0bcfc1b9142  ./index.html
+8e2f798d78d85e3f406ff2cb1ce7c201fb9b2104778bfac528fd3fd7de57ffe1  ./index.html

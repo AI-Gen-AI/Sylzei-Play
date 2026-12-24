@@ -1,0 +1,25 @@
+CAPTURE max-practice-choices
+CAPTURE max-practice-evolution
+CAPTURE gx04-p1f-cierre-max-1280x800
+CAPTURE gx04-p1f-ciudadela-libre-390x844
+CAPTURE canvas-1280x800
+CAPTURE canvas-1280x720
+CAPTURE canvas-1024x768
+CAPTURE canvas-768x1024
+CAPTURE canvas-390x844
+CAPTURE canvas-320x844
+CAPTURE repair-1280x720
+CAPTURE nova-1280x800
+CAPTURE nova-1280x720
+CAPTURE nova-1024x768
+CAPTURE nova-768x1024
+CAPTURE nova-390x844
+CAPTURE nova-320x844
+FOCAL_BROWSER_FILTER G5 P07/P12/P13 UI|GX04 P1f UI|P0-02 AC-03
+PASS G5 P07/P12/P13 UI: voluntary practice from collection and closure, real cap, reload and slot isolation
+PASS GX04 P1f UI: recovery opens the journey that is really saved and moves focus into it
+PASS GX04 P1f UI: closure separates world, credit and next step, and the catalog offers three distinct actions
+PASS GX04 P1f UI: the saved guided reflections result preserves prior credit and never claims autonomy
+PASS GX04 P1f UI: free Ciudadela exploration preserves all eight tables after navigation and reload
+PASS P0-02 AC-03: full game board, Max, palette and actions in desktop/iPad viewports; mobile unobscured
+STORAGE_BROWSER 6/6
