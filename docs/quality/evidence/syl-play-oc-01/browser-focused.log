@@ -1,0 +1,8 @@
+CAPTURE engine-demo-spawn
+CAPTURE engine-demo-occlusion
+CAPTURE engine-demo-portal
+CAPTURE engine-demo-mobile
+FOCAL_BROWSER_FILTER Motor 2.5D
+PASS Motor 2.5D: polígono, roca, oclusión, objetos por proximidad, compuerta y portal a Max
+PASS P1 motor 2.5D: pausa efectiva, D-pad táctil, cámara móvil y controles sin desbordamiento
+STORAGE_BROWSER 2/2

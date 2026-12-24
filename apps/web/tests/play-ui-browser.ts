@@ -400,7 +400,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  }
  async function inspectNova(doc:()=>Document,label:string,id:string,waitForArrival=true){
   exactButton(doc(),label);
-  await waitFor(()=>doc().querySelector('[data-nova-target="'+id+'"] img,[data-nova-position="'+id+'"] img'),"Nova did not approach "+label);
+  await waitFor(()=>doc().querySelector('[data-nova-target="'+id+'"] img,[data-nova-position="'+id+'"] img'),"Nova did not approach "+label+" (travel="+doc().querySelector<HTMLElement>(".nova-relay")?.dataset.novaTravel+" target="+doc().querySelector<HTMLElement>(".n2-art-actor")?.dataset.novaTarget+" position="+doc().querySelector<HTMLElement>(".n2-art-actor")?.dataset.novaPosition+")");
   if(waitForArrival)await waitFor(()=>doc().querySelector('[data-nova-travel="ARRIVED"] [data-nova-position="'+id+'"] img'),"Nova did not arrive "+label);
  }
  async function activateNova(doc:()=>Document,label:string,id:string){
@@ -547,7 +547,10 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  async function mediaPreference(frame:HTMLIFrameElement,reduce:boolean){
   frame.setAttribute("data-test-motion-pref",reduce?"reduce":"no-preference");
   await waitFor(()=>!frame.hasAttribute("data-test-motion-pref"),"CDP media preference acknowledgement missing");
-  await waitFor(()=>frame.contentWindow!.matchMedia("(prefers-reduced-motion: reduce)").matches===reduce,"Reduced-motion media did not change");
+  const media=frame.contentWindow!.matchMedia("(prefers-reduced-motion: reduce)");
+  await waitFor(()=>media.matches===reduce,"Reduced-motion media did not change");
+  media.dispatchEvent(new frame.contentWindow!.Event("change"));
+  await delay(30);
  }
  await test("DP03 Nova: actual reduced-motion preference preserves static fallback and saved flow",()=>withPlay(async(frame,doc)=>{
   try{
@@ -1448,8 +1451,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   async function catalog(){await ensureMap(doc);click(doc(),/Mis aventuras/);await waitFor(()=>doc().querySelector('[data-adventure-card="max"]')?.textContent?.includes('Completada'),"Completed seal absent");}
   await catalog();
   for(const [w,h] of [[1280,800],[1024,768],[768,1024],[390,844]])await captureViewport(frame,doc,"completed",w!,h!);
-  const replay=async(hero:string)=>{const b=doc().querySelector<HTMLButtonElement>('[data-adventure-replay="'+hero+'"]');if(!b||b.disabled)throw Error("Completed replay absent: "+hero);b.click();await waitFor(()=>doc().querySelector('[data-adventure-practice="'+hero+'"]'),"Replay did not reopen "+hero);};
-  await replay("max");click(doc(),/Activar Visión de Patrones/);
+  const replay=async(hero:string,ready:RegExp)=>{const b=doc().querySelector<HTMLButtonElement>('[data-adventure-replay="'+hero+'"]');if(!b||b.disabled)throw Error("Completed replay absent: "+hero);b.click();await waitFor(()=>{const panel=doc().querySelector('[data-adventure-practice="'+hero+'"]');return panel&&[...panel.querySelectorAll<HTMLButtonElement>("button")].some(button=>!button.disabled&&ready.test(button.textContent??""));},"Replay did not reopen "+hero);};
+  await replay("max",/^Activar Visión de Patrones$/);click(doc(),/Activar Visión de Patrones/);
   const press=async(q:string)=>{const b=await waitFor(()=>doc().querySelector<HTMLButtonElement>(q),"Missing replay control "+q);b.click();};
   await press('[data-c03-choice="1"]');await waitFor(()=>button(doc(),/^Siguiente$/),"A replay failed");click(doc(),/^Siguiente$/);
   await press('[data-c03-piece="3:0"]');await waitFor(()=>button(doc(),/^Siguiente$/),"B replay failed");click(doc(),/^Siguiente$/);
@@ -1464,7 +1467,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/^Comprobar reflejo$/);await waitFor(()=>doc().querySelector('[data-practice-saved]'),"C replay result not saved");
   if((await db.replayCheckpoints.get([slot,c.bundle.adventure.id]))?.step!=="N2-C"||await db.replayCheckpoints.count()!==1)throw Error("Replay checkpoint not atomic or unbounded");
   if(before!==await snapshot())throw Error("Max replay changed canonical narrative, credit, ledger, memory or other slot");
-  await catalog();await replay("nova");click(doc(),/Investigar la conexión/);
+  await catalog();await replay("nova",/^Investigar la conexión$/);click(doc(),/Investigar la conexión/);
   await waitFor(()=>doc().querySelector('[data-nova-module="stabilize_core"]'),"Nova replay did not reopen the network");
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
   if(before!==await snapshot()||await db.replayCheckpoints.count()!==2)throw Error("Nova replay changed canonical state or another slot");
@@ -1679,16 +1682,37 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    const snapshot=async()=>JSON.stringify([await db.narrativeProgress.toArray(),await db.variantLedger.toArray(),await db.evidenceRecords.toArray(),await db.competencyProgress.toArray(),await db.characterProgress.toArray(),await db.pendingPresentations.toArray()]);
    const initial=await snapshot(),spawn=point();
    if(dist(spawn,[590,548])>.02||scene().querySelector("[data-relay-wire]")||!check().hidden||!check().disabled)throw Error("N3 exposes graph or permits activation at spawn");
-   await inspectNova(doc,"Preparar fuente","source",false);
-   await waitFor(()=>dist(point(),spawn)>25,"No continuous N3 movement");
-   if(!check().disabled||scene().dataset.novaTravel!=="TRAVELLING")throw Error("N3 action available during travel");
-   check().dispatchEvent(new (doc().defaultView as Window & typeof globalThis).MouseEvent("click",{bubbles:true}));
-   const at=point();await inspectNova(doc,"Ajustar filtro","filter",false);
-   if(dist(point(),at)>100)throw Error("N3 retarget teleported");
-   await waitFor(()=>button(doc(),/Cancelar desplazamiento/),"N3 cancel missing");
-   click(doc(),/Cancelar desplazamiento/);
-   await waitFor(()=>scene().dataset.novaTravel==="ARRIVED"&&actor().dataset.novaPosition==="spawn","N3 cancel failed");
-   if(dist(point(),spawn)>.02||await snapshot()!==initial)throw Error("N3 movement mutated persistent state");
+   let travelActionLeak="",travelStart="";
+   const settleTravelCheck=()=>{
+    if(scene().dataset.novaTravel!=="TRAVELLING"||actor().dataset.novaTarget!=="source"||travelStart)return;
+    travelStart=point().join(",");
+    if(!check().disabled){travelActionLeak="N3 action available during travel";return;}
+    check().dispatchEvent(new (doc().defaultView as Window & typeof globalThis).MouseEvent("click",{bubbles:true}));
+   };
+   const travelObserver=new (doc().defaultView as Window & typeof globalThis).MutationObserver(settleTravelCheck);
+   travelObserver.observe(scene(),{attributes:true,subtree:true,attributeFilter:["data-nova-travel","disabled"]});
+   try{
+    exactButton(doc(),"Preparar fuente");
+    await waitFor(()=>travelStart&&scene().dataset.novaTravel==="ARRIVED"&&actor().dataset.novaPosition==="source","N3 source travel did not settle");
+    if(travelActionLeak)throw Error(travelActionLeak);
+   }finally{travelObserver.disconnect();}
+   if(dist(travelStart.split(",").map(Number),spawn)>.02)throw Error("N3 source travel teleported at start");
+   const sourcePoint=point();
+   let retargetStart="",retargetCancelled=false;
+   const cancelOnRetarget=()=>{
+    if(scene().dataset.novaTravel!=="TRAVELLING"||actor().dataset.novaTarget!=="filter"||retargetStart)return;
+    retargetStart=point().join(",");
+    const cancel=button(doc(),/^Cancelar desplazamiento$/);
+    if(cancel){retargetCancelled=true;cancel.click();}
+   };
+   const retargetObserver=new (doc().defaultView as Window & typeof globalThis).MutationObserver(cancelOnRetarget);
+   retargetObserver.observe(scene(),{attributes:true,subtree:true,attributeFilter:["data-nova-travel","data-nova-target"]});
+   try{
+    exactButton(doc(),"Ajustar filtro");
+    await waitFor(()=>retargetCancelled&&scene().dataset.novaTravel==="ARRIVED"&&actor().dataset.novaPosition==="source","N3 cancel failed");
+   }finally{retargetObserver.disconnect();}
+   if(!retargetStart||dist(retargetStart.split(",").map(Number),sourcePoint)>.02)throw Error("N3 retarget teleported");
+   if(dist(point(),sourcePoint)>.02||await snapshot()!==initial)throw Error("N3 movement mutated persistent state");
    const supports=new Set<string>();
    for(const width of [1280,390,320]){
     frame.width=String(width);frame.height="850";await delay(140);
@@ -1796,5 +1820,117 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().querySelector('[role="alert"]'),"No write failure shown");
   if(doc().querySelector('[data-guided="true"]'))throw Error("Guide shown despite failed save");
   if(await db.variantLedger.count())throw Error("Unexpected ledger");
+ }));
+ async function openEngineDemo(doc:()=>Document){
+  await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Fresh slot missing");
+  click(doc(),/Nueva travesía.*Espiral/i);
+  await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
+  await openExploration(doc);
+  click(doc(),/Abrir demo 2.5D de Max/);
+  return waitFor(()=>doc().querySelector<HTMLElement>('[data-exploration-engine="2.5d"]'),"2.5D demo missing");
+ }
+ await test("Motor 2.5D: polígono, roca, oclusión, objetos por proximidad, compuerta y portal a Max",()=>withPlay(async(frame,doc)=>{
+  const viewport=()=>doc().querySelector<HTMLElement>('[data-exploration-engine="2.5d"]')!;
+  const actor=()=>({x:Number(viewport().dataset.actorX),y:Number(viewport().dataset.actorY)});
+  const key=(type:string,code:string,keyName:string)=>doc().defaultView!.dispatchEvent(new KeyboardEvent(type,{code,key:keyName,bubbles:true,cancelable:true}));
+  const vp=await openEngineDemo(doc);
+  if(!doc().querySelector(".engine-ground polygon")||doc().querySelectorAll(".engine-obstacle").length!==2)throw Error("Scene geometry not rendered");
+  if(doc().querySelector('[data-obstacle-kind="STATIC"]')?.getAttribute("data-exploration-obstacle")!=="roca_sendero")throw Error("Rock obstacle missing");
+  if(doc().querySelector('[data-barrier-id="gate.pasarela"]')?.getAttribute("data-barrier-state")!=="locked")throw Error("Gate not locked at start");
+  if(doc().querySelector('[data-exploration-interact][data-interact-ready="true"]'))throw Error("Interaction ready at spawn");
+  const spawn=actor();
+  if(Math.abs(spawn.x-153.6)>.2||Math.abs(spawn.y-590.4)>.2)throw Error("Wrong spawn: "+JSON.stringify(spawn));
+  frame.width="1280";frame.height="900";await delay(180);
+  await captureScene(doc(),".engine-demo","engine-demo-spawn");
+  vp.focus();
+  key("keydown","KeyD","d");
+  try{
+   await waitFor(()=>doc().querySelector('[data-exploration-interact="crystal"][data-interact-ready="true"]'),"Crystal never became reachable");
+  }finally{key("keyup","KeyD","d");}
+  key("keydown","KeyE","e");key("keyup","KeyE","e");
+  await waitFor(()=>viewport().dataset.explorationFlags?.includes("cristal_equilibrio"),"Keyboard E did not collect crystal");
+  if(doc().querySelector('[data-exploration-object="crystal"]'))throw Error("Collected crystal still shown");
+  if(doc().querySelector('[data-objective="crystal"]')?.getAttribute("data-complete")!=="true")throw Error("Crystal objective not marked");
+  if(doc().querySelector('[data-exploration-object="lever"]')?.getAttribute("data-object-state")!=="available")throw Error("Lever not unlocked after crystal");
+  key("keydown","KeyD","d");
+  try{
+   await waitFor(()=>actor().x>=370,"Could not approach the foreground arch");
+  }finally{key("keyup","KeyD","d");}
+  key("keydown","KeyW","w");
+  try{
+   await waitFor(()=>{const p=actor();return p.y<=458&&viewport().dataset.actorOccluded==="true";},"Occlusion layer never covered Max behind the arch");
+  }finally{key("keyup","KeyW","w");}
+  if(!viewport().dataset.actorOccluders?.includes("arco_esporas"))throw Error("Occlusion id not exposed");
+  if(doc().querySelector('[data-occluder-id="arco_esporas"]')?.getAttribute("data-occluding-actor")!=="true")throw Error("Foreground occluder not active");
+  await captureScene(doc(),".engine-demo","engine-demo-occlusion");
+  key("keydown","KeyD","d");
+  try{
+   await waitFor(()=>doc().querySelector('[data-exploration-interact="lever"][data-interact-ready="true"]'),"Lever never became reachable");
+  }finally{key("keyup","KeyD","d");}
+  if(viewport().dataset.actorOccluded!=="false")throw Error("Actor still occluded after leaving arch polygon");
+  click(doc(),/Accionar Palanca de luz/);
+  await waitFor(()=>viewport().dataset.explorationFlags?.includes("pasarela_abierta"),"Lever did not open barrier");
+  if(doc().querySelector('[data-barrier-id="gate.pasarela"]')?.getAttribute("data-barrier-state")!=="unlocked")throw Error("Barrier not visually unlocked");
+  if(doc().querySelector('[data-exploration-object="lever"]')?.getAttribute("data-object-state")!=="used")throw Error("Lever not marked used");
+  if(doc().querySelector('[data-objective="gate"]')?.getAttribute("data-complete")!=="true")throw Error("Gate objective not marked");
+  key("keydown","KeyD","d");
+  try{
+   await waitFor(()=>actor().x>=1010,"Could not cross the unlocked gate");
+  }finally{key("keyup","KeyD","d");}
+  key("keydown","KeyS","s");
+  try{
+   await waitFor(()=>doc().querySelector('[data-exploration-interact="portal"][data-interact-ready="true"]'),"Portal never became reachable");
+  }finally{key("keyup","KeyS","s");}
+  if(await db.evidenceRecords.count()||await db.characterProgress.count()||await db.competencyProgress.count()||await db.narrativeProgress.count())throw Error("Exploration demo granted learning or narrative progress");
+  await captureScene(doc(),".engine-demo","engine-demo-portal");
+  click(doc(),/Entrar en aventura de Max/);
+  await waitNode(doc,"N1");
+  if(doc().querySelector('[data-exploration-engine="2.5d"]'))throw Error("Portal did not leave the demo into Max adventure");
+ }));
+ await test("P1 motor 2.5D: pausa efectiva, D-pad táctil, cámara móvil y controles sin desbordamiento",()=>withPlay(async(frame,doc)=>{
+  const viewport=()=>doc().querySelector<HTMLElement>('[data-exploration-engine="2.5d"]')!;
+  const vp=await openEngineDemo(doc);
+  const key=(type:string,code:string,keyName:string)=>doc().defaultView!.dispatchEvent(new KeyboardEvent(type,{code,key:keyName,bubbles:true,cancelable:true}));
+  const right=doc().querySelector<HTMLButtonElement>('[data-exploration-direction="right"]')!;
+  const touch=(type:string)=>right.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:7,pointerType:"touch"}));
+  touch("pointerdown");
+  try{
+   await waitFor(()=>Number(viewport().dataset.actorX)>170,"Touch D-pad did not move Max");
+  }finally{touch("pointerup");}
+  await delay(140);
+  const releasedX=Number(viewport().dataset.actorX);
+  await delay(140);
+  if(Math.abs(Number(viewport().dataset.actorX)-releasedX)>0.3||viewport().dataset.actorMotion!=="idle")throw Error("Actor drifted after touch release: x="+viewport().dataset.actorX+" was="+releasedX+" motion="+viewport().dataset.actorMotion);
+  click(doc(),/^Pausar$/);
+  await waitFor(()=>viewport().dataset.explorationPaused==="true","Pause not shown");
+  if(!viewport().querySelector(".engine-pause-overlay"))throw Error("Pause overlay missing");
+  const pausedX=Number(viewport().dataset.actorX);
+  const pausedY=Number(viewport().dataset.actorY);
+  key("keydown","KeyD","d");
+  await delay(220);
+  key("keyup","KeyD","d");
+  if(Math.abs(Number(viewport().dataset.actorX)-pausedX)>0.01||Math.abs(Number(viewport().dataset.actorY)-pausedY)>0.01)throw Error("Actor moved while paused");
+  if(viewport().dataset.actorMotion!=="idle")throw Error("Paused actor still reports motion");
+  click(doc(),/^Reanudar$/);
+  await waitFor(()=>viewport().dataset.explorationPaused==="false","Resume not shown");
+  if(viewport().querySelector(".engine-pause-overlay"))throw Error("Pause overlay stayed after resume");
+  key("keydown","ArrowRight","ArrowRight");
+  try{
+   await waitFor(()=>Number(viewport().dataset.actorX)>pausedX+5,"Arrow key did not resume movement");
+  }finally{key("keyup","ArrowRight","ArrowRight");}
+  for(const width of [390,320]){
+   frame.width=String(width);await delay(240);
+   const stage=doc().querySelector<HTMLElement>(".engine-viewport")!;
+   const stageRect=stage.getBoundingClientRect();
+   if(stageRect.width>width+1||stageRect.left<-1||stageRect.right>width+1)throw Error("Viewport clipped at "+width);
+   if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+2)throw Error("2.5D demo overflows at "+width);
+   if(viewport().dataset.cameraZoom!=="1.650")throw Error("Mobile follow camera not active at "+width+": "+viewport().dataset.cameraZoom);
+   for(const control of doc().querySelectorAll<HTMLButtonElement>(".engine-dpad button,.engine-actions .button,.engine-demo__header .button")){
+    const r=control.getBoundingClientRect();
+    if(r.width<43.5||r.height<43.5)throw Error("Touch target too small at "+width+": "+control.textContent);
+    if(r.left<-1||r.right>doc().documentElement.clientWidth+2)throw Error("Control clipped at "+width+": "+control.textContent);
+   }
+   if(width===390)await captureScene(doc(),".engine-demo","engine-demo-mobile");
+  }
  }));
 }

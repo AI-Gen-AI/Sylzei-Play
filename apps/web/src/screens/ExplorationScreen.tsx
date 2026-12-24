@@ -3,6 +3,8 @@ import type {SlotId} from "@sylzei/content-schemas";
 import {ENVIRONMENT_ART} from "../content/media.js";
 import {CHARACTERS} from "../content/characters.js";
 import {SceneCompanion,maxSceneBody} from "../mechanics/SceneCompanion.js";
+import {MaxExplorationDemo} from "../mechanics/exploration/MaxExplorationDemo.js";
+import {MAX_EXPLORATION_SCENE} from "../content/max-exploration-scene.js";
 import {NovaAnimatedCompanion,NOVA_WALK_MS} from "../mechanics/NovaAnimatedCompanion.js";
 import {db} from "../storage/db.js";
 import {loadMaxStoryContent} from "../storage/max-story.js";
@@ -46,6 +48,7 @@ export function ExplorationScreen({slotId,onBack,onOpenMax,onOpenNova}:Props){
  const [profile,setProfile]=useState<Profile|null>(null);
  const [failed,setFailed]=useState(false);
  const [retry,setRetry]=useState(0);
+ const [engineDemo,setEngineDemo]=useState(false);
  useEffect(()=>{
   let live=true;setProfile(null);setFailed(false);
   void readExploration(slotId).then(value=>{if(live)setProfile(value);},()=>{if(live)setFailed(true);});
@@ -53,11 +56,18 @@ export function ExplorationScreen({slotId,onBack,onOpenMax,onOpenNova}:Props){
  },[slotId,retry]);
  return <section className="exploration-preview" aria-labelledby="exploration-title">
   <button type="button" className="button button--ghost" onClick={onBack}>Volver al mundo</button>
-  <p className="exploration-kicker">Exploración 2D · Alpha interna</p>
+  <p className="exploration-kicker">{engineDemo?"Exploración 2.5D · Demo privada":"Exploración 2D · Alpha interna"}</p>
   <h1 id="exploration-title">Explora con tu Sylzei</h1>
   {failed?<><p role="alert">No se pudo leer tu partida. No mostraremos objetos o formas sin verificar.</p>
    <button type="button" className="button button--primary" onClick={()=>setRetry(x=>x+1)}>Reintentar</button></>:
-   profile?<WalkableScene profile={profile} onOpenMax={onOpenMax} onOpenNova={onOpenNova}/>:<p role="status">Abriendo tu escenario…</p>}
+   profile?engineDemo?<MaxExplorationDemo scene={MAX_EXPLORATION_SCENE} actorArt={profile.maxBody}
+    onExit={()=>setEngineDemo(false)} onOpenMaxAdventure={onOpenMax}/>:
+   <><div className="exploration-engine-entry">
+    <p>Nueva demo privada del motor 2.5D: polígono transitable, colisiones, objetos por proximidad, compuerta y cámara.</p>
+    <button type="button" className="button button--primary" data-exploration-demo-open onClick={()=>setEngineDemo(true)}>Abrir demo 2.5D de Max</button>
+   </div>
+   <WalkableScene profile={profile} onOpenMax={onOpenMax} onOpenNova={onOpenNova}/></>:
+   <p role="status">Abriendo tu escenario…</p>}
  </section>;
 }
 type TravelPhase="AT_REST"|"TRAVELLING"|"ARRIVED"|"CANCELLED";

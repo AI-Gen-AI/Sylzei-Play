@@ -1,0 +1,36 @@
+Scope: 3 of 4 workspace projects
+
+> @sylzei/content-schemas@0.1.0-alpha.0 test /home/aigenadmin/sylzei-play-p1-exploration-engine/packages/content-schemas
+> vitest run
+
+
+ RUN  v2.1.9 /home/aigenadmin/sylzei-play-p1-exploration-engine/packages/content-schemas
+
+ ✓ tests/schemas.test.ts (3 tests) 19ms
+ ✓ tests/domain-contracts.test.ts (30 tests) 40ms
+
+ Test Files  2 passed (2)
+      Tests  33 passed (33)
+   Start at  00:37:48
+   Duration  2.16s (transform 867ms, setup 0ms, collect 1.48s, tests 59ms, environment 1ms, prepare 700ms)
+
+
+> @sylzei/core@0.1.0-alpha.0 test /home/aigenadmin/sylzei-play-p1-exploration-engine/packages/core
+> vitest run
+
+
+ RUN  v2.1.9 /home/aigenadmin/sylzei-play-p1-exploration-engine/packages/core
+
+ ✓ tests/core-invariants.test.ts (3 tests) 27ms
+ ✓ tests/r2-dag.test.ts (12 tests) 40ms
+ ✓ tests/r1-geometry.test.ts (37 tests) 87ms
+ ✓ tests/competency.test.ts (8 tests) 16ms
+ ✓ tests/exploration-engine.test.ts (11 tests) 138ms
+ ✓ tests/eligibility.test.ts (21 tests) 102ms
+ ✓ tests/variants.test.ts (16 tests) 55ms
+
+ Test Files  7 passed (7)
+      Tests  108 passed (108)
+   Start at  00:37:52
+   Duration  2.24s (transform 2.99s, setup 0ms, collect 7.20s, tests 465ms, environment 3ms, prepare 1.99s)
+

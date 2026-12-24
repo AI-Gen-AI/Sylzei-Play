@@ -1,0 +1,5 @@
+FOCAL_BROWSER_FILTER UX exploration|P1 caminos vivos
+PASS UX exploration: choose either companion, move only between connected points and enter the actual Max adventure
+PASS UX exploration: Nova enters the existing relay without awarding competence or modifying saved Max
+PASS P1 caminos vivos: finite confirmed travel, cancellation, companion switch, reduced motion and no learning writes
+STORAGE_BROWSER 3/3
