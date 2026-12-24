@@ -55,12 +55,21 @@ export function ExplorationScreen({slotId,onBack,onOpenMax,onOpenNova}:Props){
   <h1 id="exploration-title">Explora con tu Sylzei</h1>
   {failed?<><p role="alert">No se pudo leer tu partida. No mostraremos objetos o formas sin verificar.</p>
    <button type="button" className="button button--primary" onClick={()=>setRetry(x=>x+1)}>Reintentar</button></>:
-   profile?<ExplorationWithCompanion key={slotId} profile={profile} onOpenMax={onOpenMax} onOpenNova={onOpenNova}/>:<p role="status">Abriendo tu escenario…</p>}
+   profile?<ExplorationWithCompanion key={slotId} profile={profile} onBack={onBack} onOpenMax={onOpenMax} onOpenNova={onOpenNova}/>:<p role="status">Abriendo tu escenario…</p>}
  </section>;
 }
-function ExplorationWithCompanion({profile,onOpenMax,onOpenNova}:{profile:Profile;onOpenMax:(reflectionAligned:boolean)=>void;onOpenNova:()=>void}){
+function ExplorationWithCompanion({profile,onBack,onOpenMax,onOpenNova}:{profile:Profile;onBack:()=>void;onOpenMax:(reflectionAligned:boolean)=>void;onOpenNova:()=>void}){
  const [companion,setCompanion]=useState<Companion>("Max");
  const portraits:Record<Companion,string>={Max:profile.maxArt,Nova:CHARACTERS.find(c=>c.id==="nova")!.forms[0].assetPath};
+ if(companion==='Max')return <div data-exploration-companion="Max" data-active-max-world>
+  <header className="p1-immersive-top" aria-label="Cabecera de aventura">
+   <button className="button button--ghost" type="button" onClick={onBack}>Volver al mundo</button>
+   <button className="p1-companion-chip" type="button" aria-label="Elegir a Max" aria-pressed="true" onClick={e=>e.currentTarget.closest('[data-active-max-world]')?.querySelector<HTMLElement>('[data-immersive-campo]')?.focus({preventScroll:true})}><img src={portraits.Max} alt=""/><span>Max · Campo de los Ensayos</span></button>
+   <span className="p1-prototype-badge">Arte provisional</span>
+   <button className="p1-companion-chip" type="button" aria-label="Elegir a Nova" onClick={()=>setCompanion('Nova')}><img src={portraits.Nova} alt=""/><span>Nova</span></button>
+  </header>
+  <MaxExplorationScene art={profile.maxBody} evolved={profile.tier===2} earned={profile.earned} onOpenMax={onOpenMax}/>
+ </div>;
  return <div data-exploration-companion={companion}>
   <p>Elige a Max o Nova para explorar su escenario y encontrar el acceso a su reto.</p>
   <div className="exploration-choices" role="group" aria-label="Elige tu personaje">
@@ -69,7 +78,7 @@ function ExplorationWithCompanion({profile,onOpenMax,onOpenNova}:{profile:Profil
     <img src={portraits[name]} alt=""/><span>{name}<small>{name==="Max"?profile.formLabel:"Concepto visual"}</small></span>
    </button>)}
   </div>
-  {companion==="Max"?<MaxExplorationScene art={profile.maxBody} evolved={profile.tier===2} earned={profile.earned} onOpenMax={onOpenMax}/>:<NovaWalkableScene onOpenNova={onOpenNova}/>}
+  <NovaWalkableScene onOpenNova={onOpenNova}/>
  </div>;
 }
 type TravelPhase="AT_REST"|"TRAVELLING"|"ARRIVED"|"CANCELLED";

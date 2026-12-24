@@ -3,12 +3,13 @@ import type {ExplorationFacing} from '@sylzei/core';
 import type {MaxExplorationSession} from './max-exploration-session.js';
 
 /** Original vector stand-in for internal QA. The existing Max pose is the still fallback. */
-export function MaxExplorationActor({art,evolved,facing,phase}:{art:string;evolved:boolean;facing:ExplorationFacing;phase:MaxExplorationSession['phase']}) {
+export function MaxExplorationActor({art,evolved,facing,phase,effect}:{art:string;evolved:boolean;facing:ExplorationFacing;phase:MaxExplorationSession['phase'];effect?:'activate'}) {
  const [failedArt,setFailedArt]=useState<string|null>(null);
- const animation=phase==='moving'?'walk':phase==='interacting'?'interact':'idle';
+ const animation=phase==='moving'?'walk':phase==='interacting'?(effect??'interact'):'idle';
  const stillStyle={objectPosition:'center bottom' as const};
- return <div className="p1-max" data-animation={animation} data-facing={facing} data-still-unavailable={failedArt===art} data-evolved={evolved}>
+ return <div className="p1-max" data-animation={animation} data-max-art="preview-provisional" data-facing={facing} data-still-unavailable={failedArt===art} data-evolved={evolved}>
   <img className="p1-max-still" src={art} style={stillStyle} alt="" draggable={false} onError={()=>setFailedArt(art)} />
+  {animation==='activate'&&<span className="p1-activation-ring" aria-hidden="true"/>}
   <svg className="p1-max-vector" viewBox="0 0 78 72" focusable="false" aria-hidden="true">
    <ellipse cx="39" cy="68" rx="22" ry="3" fill="#101b1f" opacity=".68" />
    <g className="p1-max-tail" stroke="#523125" strokeWidth="1.6" strokeLinejoin="round">
