@@ -133,6 +133,25 @@ try {
     await call("Page.startScreencast",{format:"jpeg",quality:87,maxWidth:1200,maxHeight:1040,everyNthFrame:1});
     await sleep(950);
   }
+  async function closeCheck(marker,closeText,opener,touch=false){
+    await click(bySel(opener),"Open "+marker,200);
+    const dialog=bySel('[data-gx4-sheet="'+marker+'"]:modal');
+    await until("!!"+dialog,"Top layer "+marker);
+    const hit=await evaluate(`(()=>{const d=${dialog},e=d.querySelector('header button');d.scrollTop=d.scrollHeight;const r=e.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,valid:r.width>=44&&r.height>=44&&r.top>=0&&r.bottom<=innerHeight&&document.elementFromPoint(x,y)?.closest('button')===e};})()`);
+    if(!hit.valid)throw Error("Close control outside viewport: "+marker);
+    if(recordingDir){
+      const still=await call("Page.captureScreenshot",{format:"jpeg",quality:91});
+      await writeFile(join(recordingDir,"gx04-"+marker+"-landscape.jpg"),Buffer.from(still.data,"base64"));
+      await sleep(1000);
+    }
+    if(touch){
+      await call("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:hit.x,y:hit.y}]});
+      await call("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    }else await click(byText(closeText),"Close "+marker,250);
+    await until("!"+dialog+"&&document.activeElement==="+bySel(opener),"Close "+marker+" and restore focus");
+    console.log("STEP Closed "+marker+" and restored focus by "+(touch?"touch":"mouse"));
+    if(recordingDir)await sleep(550);
+  }
   const terrain=bySel('.exploration-map--p1');
   const toward=async(x,y,label)=>{
     const pt=await evaluate(`(()=>{const e=${terrain},r=e.getBoundingClientRect();return {x:r.left+r.width*${x}/300,y:r.top+r.height*${y}/200};})()`);
@@ -184,6 +203,9 @@ try {
   await click(byText("Continuar aventura"),"Resume saved story");
   await until("!!"+bySel('[data-story-node="N3"]'),"Max persisted N3");
   await until("!!"+bySel('[data-gx3-station="N3"] [data-campo-restoration="insight"]'),"Insight lights only the first station");
+  await click(bySel(".direct-utilities .gx4-disclosure:nth-child(2) summary"),"Open Max board help");
+  await click(byText("Cerrar ayuda de Max"),"Close Max board help without replacing the board");
+  await until("!"+bySel(".direct-utilities .gx4-disclosure:nth-child(2)[open]"),"Max board help closed");
   const aria=label=>bySel('button[aria-label="'+label+'"]');
   const confirm=()=>click(byText("Comprobar equilibrio"),"Check the confirmed construction",240);
   const place=async(kind,face,x,y,repair=false)=>{
@@ -225,24 +247,22 @@ try {
   await click(byText("Volver al Campo"),"Return to the same spot in Campo after N5");
   await until("!!"+bySel('[data-exploration-position='+JSON.stringify(returnPosition)+']')+"&&!!"+bySel('[data-campo-restoration="restored"]'),"Confirmed terrain restored at the entry coordinates");
   await sleep(1800);
-  if(recordingDir){
-    await sleep(950);
-    await call("Page.stopScreencast");
-    await Promise.all(frameWrites);
-    if(captures.length<35)throw Error("Recording did not capture gameplay movement");
-    const concat=captures.map((frame,i)=>{
-      const d=i===captures.length-1?1:Math.min(4,Math.max(1/30,captures[i+1].time-frame.time));
-      return `file '${frame.name}'\nduration ${d.toFixed(4)}`;
-    });
-    concat.push(`file '${captures.at(-1).name}'`);
-    await writeFile(join(recordingDir,"frames.ffconcat"),"ffconcat version 1.0\n"+concat.join("\n")+"\n");
-  }
   await click(byText("Volver al mundo"),"Exit adventure view through its compact HUD");
   await selectAdventure("nova");
   await click(byText("Investigar la conexión"),"Enter Nova laboratory");
   await until("!!"+bySel('[data-nova-module="calibrate_emitter"]'),"Nova N2");
+  await call("Emulation.setDeviceMetricsOverride",{width:667,height:375,deviceScaleFactor:1,mobile:false});
+  await sleep(260);
+  await closeCheck("help","Cerrar ayuda",'[data-game-hud] button[aria-label="Ayuda"]',true);
+  await closeCheck("settings","Cerrar configuración",'[data-game-hud] button[aria-label="Configuración"]',true);
+  await call("Emulation.setDeviceMetricsOverride",{width:recordingDir?1200:1280,height:recordingDir?1040:720,deviceScaleFactor:1,mobile:false});
+  await sleep(300);
   await nova("calibrate_emitter");
   await until("!!"+bySel('[data-relay-outcome="INSUFFICIENT"]'),"Blocked emitter");
+  await click(byText("Pista de Nova"),"Open Nova Tech-Scan");
+  await until("!!"+bySel("[data-tech-scan]"),"Committed Nova aid");
+  await click(byText("Cerrar pista de Nova"),"Close Tech-Scan and return to the relay");
+  await until("!"+bySel("[data-tech-scan]")+"&&!!"+bySel('[data-relay-outcome="INSUFFICIENT"]'),"The blockage and board remain after closing aid");
   await nova("stabilize_core");
   await nova("channel_b");
   await nova("channel_a");
@@ -260,10 +280,22 @@ try {
   await selectAdventure("nova");
   await until("!!"+bySel('[data-world-powered="true"]'),"Reload restores committed relay");
   await sleep(500);
+  if(recordingDir){
+    await sleep(950);
+    await call("Page.stopScreencast");
+    await Promise.all(frameWrites);
+    if(captures.length<35)throw Error("Recording did not capture gameplay movement");
+    const concat=captures.map((frame,i)=>{
+      const d=i===captures.length-1?1:Math.min(4,Math.max(1/30,captures[i+1].time-frame.time));
+      return `file '${frame.name}'\nduration ${d.toFixed(4)}`;
+    });
+    concat.push(`file '${captures.at(-1).name}'`);
+    await writeFile(join(recordingDir,"frames.ffconcat"),"ffconcat version 1.0\n"+concat.join("\n")+"\n");
+  }
   await Promise.all(intercepts);
   const local=requests.filter(r=>r.origin==="local");
   if(!local.some(r=>r.path.includes("/assets/")&&r.path.endsWith(".js"))||!local.some(r=>r.path==="/content/max-adventure.alpha.json"))throw Error("Expected production bundle and Max content not observed");
-  const report={scenario:"fresh slot, GX03 in-world reflection and pedagogical projection, five restoration beats, same-position return, Nova relay blocked/success, reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
+  const report={scenario:"fresh slot, preserved GX03 Campo, GX04 Max board help, help/settings trusted touch in Nova landscape, five restoration beats, contextual return, Nova blocked/help/close/success, reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
   console.log("NETWORK "+JSON.stringify(report));
   if(violations.length||errors.length)throw Error("Production network or runtime gate failed");
   console.log("PRODUCTION_NETWORK PASS");

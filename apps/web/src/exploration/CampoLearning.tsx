@@ -1,3 +1,4 @@
+import {GameDetails} from "../components/GamePanel.js";
 import React,{useId} from 'react';
 import type {CompetencyProgressState,NarrativeProgressState} from '@sylzei/content-schemas';
 import {learningSignals} from './campo-journey.js';
@@ -11,8 +12,7 @@ export function CampoLearning({reading,expanded=false}:{reading:MaxLearningReadi
  const id=useId();
  const p=learningSignals(reading);
  const capabilities=reading.capabilities??[];
- return <details className="gx3-learning" data-gx3-learning open={expanded||undefined}>
-  <summary>Aprendizaje de Max <span>{reading.formLabel}</span></summary>
+ return <GameDetails className="gx3-learning" markers={{"data-gx3-learning":""}} initiallyOpen={expanded} label={<>Aprendizaje de Max <span>{reading.formLabel}</span></>} closeLabel="Cerrar aprendizaje">
   <div>
    <h3 id={id}>{p.form==='explorer'?'Camino a Aprendiz':'Progreso de aprendizaje'}</h3>
    <ol className="gx3-milestones" aria-labelledby={id}>{band.map(([key,label])=><li key={key} data-accredited={p.confirmed.includes(key)}><span aria-hidden="true">{p.confirmed.includes(key)?'✓':'○'}</span> {label}<span className="visually-hidden">{p.confirmed.includes(key)?': acreditado':': pendiente'}</span></li>)}</ol>
@@ -24,5 +24,5 @@ export function CampoLearning({reading,expanded=false}:{reading:MaxLearningReadi
    <p>Relato: {reading.storyStatus==='COMPLETED'?'completado; territorio disponible según el mapa.':reading.storyStatus==='IN_PROGRESS'?'en curso. Los accesos del mundo se verifican por separado.':'por comenzar. El mapa muestra los accesos disponibles.'}</p>
    <p>Formas de Max: I Explorador, II Aprendiz, III Erudito, IV Maestro y V Axiom.</p>
   </div>
- </details>;
+ </GameDetails>;
 }

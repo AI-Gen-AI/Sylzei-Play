@@ -1,3 +1,4 @@
+import {GameDetails} from "../components/GamePanel.js";
 import type {CampoEntry} from "./MaxJourneyVista.js";
 import type {CampoRestorationStage} from "./campo-journey.js";
 import React,{useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
@@ -191,11 +192,11 @@ export function MaxExplorationScene({art,evolved,earned,savedRestoration,returnT
     {canExamine&&!state.rootExamined&&<button type="button" className="button button--ghost" onClick={e=>useObject(rootId,e.currentTarget)}>Examinar raíz</button>}
     {canUseAmulet&&<button type="button" className="button button--ghost" aria-pressed={amulet} onClick={()=>setAmulet(x=>!x)}>{amulet?'Desactivar Amuleto del Equilibrio':'Usar Amuleto del Equilibrio'}</button>}
     {moving&&<button type="button" className="button button--ghost" onClick={cancel}>Cancelar desplazamiento</button>}
-    <button type="button" ref={guideButton} className="button button--ghost p1-a11y-toggle" aria-expanded={assistance} onClick={()=>setAssistance(v=>!v)}>Guía y controles</button>
+    <button type="button" ref={guideButton} className="button button--ghost p1-a11y-toggle" aria-expanded={assistance} aria-controls="gx4-campo-controls" onClick={()=>{if(assistance)closeGuide();else{if(inspect)closeRelief(false);setAssistance(true);}}}>Guía y controles</button>
    </div>
   </div>
-  <div className="p1-help-panel" hidden={!assistance}>
-   <h2>Controles del Campo</h2>
+  <div className="p1-help-panel" id="gx4-campo-controls" role="region" aria-label="Controles del Campo" hidden={!assistance}>
+   <div className="p1-panel-heading"><h2>Controles del Campo</h2><button type="button" className="button button--ghost" onClick={closeGuide}>Cerrar controles</button></div>
    <p>Toca el sendero o usa flechas o WASD. Escape cancela el movimiento.</p>
    <div className="exploration-controls">
    <div className="exploration-direction" role="group" aria-label="Dirección">
@@ -206,17 +207,16 @@ export function MaxExplorationScene({art,evolved,earned,savedRestoration,returnT
     {!canExamine&&<button type="button" className="button button--ghost" onClick={e=>useObject(rootId,e.currentTarget)}>Buscar la raíz</button>}
     {!canReadRelief&&<button type="button" className="button button--ghost" onClick={e=>useObject(reflectionId,e.currentTarget)}>Examinar mesa de los reflejos</button>}
    </div>
-  <details className="p1-route-guide"><summary>Guía de puntos</summary>
+  <GameDetails className="p1-route-guide" label="Guía de puntos" closeLabel="Cerrar guía de puntos">
    <p>Si la ruta directa está cortada, elige primero un punto intermedio.</p>
    <div className="p1-route-guide__choices">{WAYPOINTS.map(w=><button key={w.label} type="button" className="exploration-waypoint" aria-label={w.label} aria-current={place===w.label?'location':undefined} onClick={e=>{e.currentTarget.closest<HTMLElement>('.p1-cinematic')?.focus({preventScroll:true});setAssistance(false);go(w.position);}}>{w.label}</button>)}</div>
-  </details>
+  </GameDetails>
    <p className="exploration-note">Arte y animación provisionales. Explorar no modifica tu partida.</p>
-   <button type="button" className="button button--ghost" onClick={closeGuide}>Cerrar controles</button>
   </div>
   {inspect&&state.reflectionDiscovered&&<section className="p1-reflection" aria-label="Mesa de los reflejos" data-reflection-seen="true" data-reflection-solved={state.reflectionAligned}>
-   <p className="gx3-local-syl">Syl · Descubrimiento en el Campo</p>
-   <div className="p1-reflection__header"><h3 ref={reflectionHeading} tabIndex={-1}>Mesa de los reflejos</h3>
+   <div className="p1-reflection__header p1-panel-heading"><h3 ref={reflectionHeading} tabIndex={-1}>Mesa de los reflejos</h3>
     <button type="button" className="button button--ghost" onClick={()=>closeRelief(true)}>Volver al sendero</button></div>
+   <p className="gx3-local-syl">Syl · Descubrimiento en el Campo</p>
    <p>Hay un cristal fijo a la izquierda, en la fila de arriba. Pon su pareja al otro lado de la línea, a la misma altura y distancia.</p>
    <div className="p1-relief" role="group" aria-label="Huecos de la mesa">
     <span className="p1-relief__fixed" title="Cristal fijo" aria-hidden="true">◆</span>

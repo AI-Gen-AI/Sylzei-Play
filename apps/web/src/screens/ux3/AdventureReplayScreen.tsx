@@ -16,7 +16,7 @@ import {HEROES} from "./hero-data.js";
 
 const start=(scope:ReplayScope)=>scope.destination===undefined?"N1":scope.hero==="Max"?"N"+(scope.destination+2):"N"+(scope.destination+1);
 const legacyMaxStages:Record<string,"N2"|"N3"|"N4">={N2:"N2",N3:"N3",N4:"N4"};
-export function AdventureReplayScreen({save,scope,onBack,onSavingChange,onDraftChange}:{save:SaveSlot;scope:ReplayScope;onBack:()=>void;onSavingChange:(v:boolean)=>void;onDraftChange:(v:boolean)=>void}){
+export function AdventureReplayScreen({save,scope,onBack,backLabel,onSavingChange,onDraftChange}:{save:SaveSlot;scope:ReplayScope;onBack:(trigger:HTMLButtonElement)=>void;backLabel:string;onSavingChange:(v:boolean)=>void;onDraftChange:(v:boolean)=>void}){
  const max=scope.hero==="Max",muted=save.audioMuted;
  const [stage,setStage]=useState(()=>start(scope));
  const [content,setContent]=useState<MaxStoryContent|null>(null);
@@ -123,7 +123,7 @@ export function AdventureReplayScreen({save,scope,onBack,onSavingChange,onDraftC
      <button type="button" className="button button--primary" onClick={()=>{setRound(v=>v+1);advance(start(scope));}}>Volver a jugar</button>
     </section>}
    {feedback?.kind==="error"&&<p role="status" className="replay-warning">Aún no coincide. Puedes corregir tu respuesta y volver a comprobar.</p>}
-   <button type="button" className="button button--ghost replay-exit" disabled={busy} onClick={onBack}>Salir de la práctica</button>
+   <button type="button" className="button button--ghost replay-exit" disabled={busy} onClick={e=>onBack(e.currentTarget)}>{backLabel}</button>
   </div>
  </section>;
 }

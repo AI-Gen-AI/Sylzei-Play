@@ -13,7 +13,8 @@ import "./exploration-preview.css";
 
 type Companion="Max"|"Nova";
 type Point={x:number;y:number};
-type Props={slotId:SlotId;onBack:()=>void;onOpenMax:(entry:CampoEntry)=>void;onOpenNova:()=>void;returnTo?:CampoEntry["returnTo"]};
+export type NovaExplorationReturn={point:Point;investigated:boolean};
+type Props={slotId:SlotId;onBack:()=>void;onOpenMax:(entry:CampoEntry)=>void;onOpenNova:(entry:NovaExplorationReturn)=>void;returnTo?:CampoEntry["returnTo"];novaReturn?:NovaExplorationReturn};
 const novaLocations=[["Mirador","Conductos","Relé"],["Entrada","Sendero","Taller"]] as const;
 const start:Point={x:0,y:1};
 const inside=(p:Point)=>p.x>=0&&p.x<3&&p.y>=0&&p.y<2;
@@ -44,7 +45,7 @@ async function readExploration(slotId:SlotId){
 }
 type Profile=Awaited<ReturnType<typeof readExploration>>;
 
-export function ExplorationScreen({slotId,onBack,onOpenMax,onOpenNova,returnTo}:Props){
+export function ExplorationScreen({slotId,onBack,onOpenMax,onOpenNova,returnTo,novaReturn}:Props){
  const [profile,setProfile]=useState<Profile|null>(null);
  const [failed,setFailed]=useState(false);
  const [retry,setRetry]=useState(0);
@@ -54,16 +55,17 @@ export function ExplorationScreen({slotId,onBack,onOpenMax,onOpenNova,returnTo}:
   return()=>{live=false;};
  },[slotId,retry]);
  return <section className="exploration-preview" aria-labelledby="exploration-title">
-  <button type="button" className="button button--ghost" onClick={onBack}>Volver al mundo</button>
+  {!profile&&<button type="button" className="button button--ghost" onClick={onBack}>Volver al mundo</button>}
   <p className="exploration-kicker">Exploración 2.5D · Logizei</p>
   <h1 id="exploration-title">Explora con tu Sylzei</h1>
   {failed?<><p role="alert">No se pudo leer tu partida. No mostraremos objetos o formas sin verificar.</p>
    <button type="button" className="button button--primary" onClick={()=>setRetry(x=>x+1)}>Reintentar</button></>:
-   profile?<ExplorationWithCompanion key={slotId} profile={profile} returnTo={returnTo} onBack={onBack} onOpenMax={onOpenMax} onOpenNova={onOpenNova}/>:<p role="status">Abriendo tu escenario…</p>}
+   profile?<ExplorationWithCompanion key={slotId} profile={profile} returnTo={returnTo} novaReturn={novaReturn} onBack={onBack} onOpenMax={onOpenMax} onOpenNova={onOpenNova}/>:<p role="status">Abriendo tu escenario…</p>}
  </section>;
 }
-function ExplorationWithCompanion({profile,onBack,onOpenMax,onOpenNova,returnTo}:{profile:Profile;onBack:()=>void;onOpenMax:(entry:CampoEntry)=>void;onOpenNova:()=>void;returnTo?:CampoEntry["returnTo"]}){
- const [companion,setCompanion]=useState<Companion>("Max");
+function ExplorationWithCompanion({profile,onBack,onOpenMax,onOpenNova,returnTo,novaReturn}:Omit<Props,"slotId">&{profile:Profile}){
+ const [companion,setCompanion]=useState<Companion>(novaReturn?"Nova":"Max");
+ const [novaEntry,setNovaEntry]=useState(novaReturn);
  const [entry,setEntry]=useState(returnTo);
  const portraits:Record<Companion,string>={Max:profile.maxArt,Nova:CHARACTERS.find(c=>c.id==="nova")!.forms[0].assetPath};
  if(companion==='Max')return <div data-exploration-companion="Max" data-active-max-world>
@@ -76,14 +78,15 @@ function ExplorationWithCompanion({profile,onBack,onOpenMax,onOpenNova,returnTo}
   <MaxExplorationScene art={profile.maxBody} evolved={profile.tier===2} earned={profile.earned} savedRestoration={profile.restoration} returnTo={entry} onOpenMax={onOpenMax}/>
  </div>;
  return <div data-exploration-companion={companion}>
+  <button type="button" className="button button--ghost" onClick={onBack}>Volver al mundo</button>
   <p>Elige a Max o Nova para explorar su escenario y encontrar el acceso a su reto.</p>
   <div className="exploration-choices" role="group" aria-label="Elige tu personaje">
    {(["Max","Nova"] as const).map(name=><button key={name} type="button" className="exploration-choice" aria-label={"Elegir a "+name}
-    aria-pressed={name===companion} onClick={()=>setCompanion(name)}>
+    aria-pressed={name===companion} onClick={()=>{if(name==="Max")setNovaEntry(undefined);setCompanion(name);}}>
     <img src={portraits[name]} alt=""/><span>{name}<small>{name==="Max"?profile.formLabel:"Concepto visual"}</small></span>
    </button>)}
   </div>
-  <NovaWalkableScene onOpenNova={onOpenNova}/>
+  <NovaWalkableScene onOpenNova={onOpenNova} entry={novaEntry}/>
  </div>;
 }
 type TravelPhase="AT_REST"|"TRAVELLING"|"ARRIVED"|"CANCELLED";
@@ -94,8 +97,8 @@ function arrive(s:WalkState):WalkState{
  return s.destination?{...s,point:s.destination,destination:null,phase:"ARRIVED",investigated:false}:s;
 }
 
-function NovaWalkableScene({onOpenNova}:{onOpenNova:()=>void}){
- const [walk,setWalk]=useState<WalkState>(initialWalk);
+function NovaWalkableScene({onOpenNova,entry}:{onOpenNova:Props["onOpenNova"];entry?:NovaExplorationReturn}){
+ const [walk,setWalk]=useState<WalkState>(()=>entry?{...initialWalk(),...entry,phase:"ARRIVED"}:initialWalk());
  const [reduced,setReduced]=useState(()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches);
  const {point,destination,investigated}=walk;
  const moving=destination!==null;
@@ -161,7 +164,7 @@ function NovaWalkableScene({onOpenNova}:{onOpenNova:()=>void}){
     </div>
     {moving&&<button type="button" className="button button--ghost" onClick={cancel}>Cancelar desplazamiento</button>}
     <button type="button" className="button button--primary" disabled={!atTarget} onClick={investigate}>Investigar relé</button>
-    {investigated&&atTarget&&<button type="button" className="button button--primary" onClick={onOpenNova}>Abrir relé de Nova</button>}
+    {investigated&&atTarget&&<button type="button" className="button button--primary" onClick={()=>onOpenNova({point,investigated})}>Abrir relé de Nova</button>}
    </div>
    <p className="exploration-status" role="status" aria-live="polite">
     {moving?"Nova va hacia "+destinationName+".":walk.phase==="CANCELLED"?"Nova sigue en "+place+". Puedes elegir otro camino.":investigated&&atTarget?
