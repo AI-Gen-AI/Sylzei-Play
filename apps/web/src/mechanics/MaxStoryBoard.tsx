@@ -385,7 +385,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBod
    </div>
   </section>}
  </section>:<>
- <div className="direct-brief"><strong>{world?"Restaura el núcleo":"Completa el reflejo"}</strong><p>{world?"Retira el cristal discordante y reconstruye las parejas al otro lado del eje.":"Completa las parejas a la misma distancia del eje."} <span className="gx4-instruction-touch">Toca para elegir o arrastra para mover.</span><span className="gx4-instruction-desktop">Arrastra para mover.</span></p></div>
+ <div className="direct-brief"><strong>{world?"Restaura el núcleo":"Completa el reflejo"}</strong><p>{world?"Retira el cristal discordante y reconstruye las parejas al otro lado del eje.":"Completa las parejas a la misma distancia del eje."} <span className="gx4-instruction-touch">Para mover: toca la pieza, toca Mover y toca una casilla libre. También puedes arrastrarla.</span><span className="gx4-instruction-desktop">Arrastra para mover.</span></p></div>
  <div className="direct-palette" role="group" aria-label="Tipo de pieza">{kinds.filter(k=>k.id!=="CORRUPTED_SHARD").map(k=><button type="button" key={k.id}
   aria-label={"Pieza "+k.label} aria-pressed={kind===k.id&&!selectedPiece} disabled={busy} draggable={!busy}
   onPointerDown={e=>touchStart(e,{kind:k.id,orientation})} onPointerMove={touchMove} onPointerUp={touchEnd} onPointerCancel={cancelTouch} onLostPointerCapture={cancelTouch}
@@ -421,7 +421,7 @@ export function MaxStoryBoard({params:m,boards,solution,guided,busy,companionBod
   <div className="direct-utilities">
    <GameDetails className="direct-popover" label="Control con flechas" closeLabel="Cerrar control con flechas" onToggle={setPadOpen}>{companionControls}</GameDetails>
    <GameDetails className="direct-popover" label="Ayuda de Max" closeLabel="Cerrar ayuda de Max"><div className="direct-help">
-    <p>Toca una pieza para ver sus acciones. También puedes arrastrarla. Con ratón, un clic gira la pieza. Con teclado, usa Enter para seleccionar, Mayús+F10 para acciones, R para girar o Suprimir para retirar.</p>
+    <p>Para mover con toques: toca la pieza, toca Mover y toca una casilla libre. También puedes arrastrarla. Con ratón, un clic gira la pieza. Con teclado, usa Enter para seleccionar, Mayús+F10 para acciones, R para girar o Suprimir para retirar.</p>
     {help}
     {guided&&<button type="button" className="button button--ghost" aria-pressed={guideVisible} onClick={()=>setGuideHidden(v=>!v)}>{guideVisible?"Ocultar marcas de la guía":"Ver marcas de la guía"}</button>}
     {helpError?<p role="alert">{helpError}</p>:helpStatus?<p role="status">{helpStatus}</p>:null}

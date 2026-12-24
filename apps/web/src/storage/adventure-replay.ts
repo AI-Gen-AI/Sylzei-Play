@@ -13,13 +13,14 @@ async function checkedSlot(slotId:SlotId){
  if(!slot)throw Error("La partida ya no existe");
  return slot;
 }
-async function validateReplay(slotId:SlotId,{hero,destination}:ReplayScope){
- const saved=NarrativeProgressStateSchema.parse(await db.narrativeProgress.get([slotId,REPLAY_STORIES[hero]]));
- if(destination!==undefined&&(!Number.isInteger(destination)||destination<0||destination>=(hero==="Max"?3:4)))throw Error("Reto desconocido");
- if(saved.status!=="COMPLETED"){
-  const done=(FINISHED_BY_NODE[hero] as Record<string,number>)[saved.currentNodeId]??0;
-  if(destination===undefined||destination>=done)throw Error("Todavía no has completado este reto");
- }
+function canOpenReplay(saved:ReturnType<typeof NarrativeProgressStateSchema.parse>,{hero,destination}:ReplayScope){
+ if(destination!==undefined&&(!Number.isInteger(destination)||destination<0||destination>=(hero==="Max"?3:4)))return false;
+ const done=(FINISHED_BY_NODE[hero] as Record<string,number>)[saved.currentNodeId]??0;
+ return saved.status==="COMPLETED"||(destination!==undefined&&destination<done);
+}
+async function validateReplay(slotId:SlotId,scope:ReplayScope){
+ const saved=NarrativeProgressStateSchema.parse(await db.narrativeProgress.get([slotId,REPLAY_STORIES[scope.hero]]));
+ if(!canOpenReplay(saved,scope))throw Error("Todavía no has completado este reto");
  return saved;
 }
 export type ReplayStage=ReplayCursor["stage"];
@@ -101,6 +102,25 @@ export async function openReplay(slotId:SlotId,scope:ReplayScope,content:MaxStor
    return {cursor:fallback,status:"incompatible" as const,usesC03,expected};
   }
   return {cursor:row.data.cursor,status:"resumed" as const,usesC03,expected};
+ });
+}
+export type ReplayRecovery=
+ | {status:"resume"}
+ | {status:"other";destination:number|null;canStartHere:boolean}
+ | {status:"none";canStartHere:boolean};
+export async function recoverReplay(slotId:SlotId,scope:ReplayScope,content:MaxStoryContent|null):Promise<ReplayRecovery>{
+ return db.transaction("r",[db.saveSlots,db.narrativeProgress,db.replayCheckpoints],async()=>{
+  const slot=await checkedSlot(slotId);
+  const adventureId=REPLAY_STORIES[scope.hero];
+  const saved=NarrativeProgressStateSchema.safeParse(await db.narrativeProgress.get([slot.slotId,adventureId]));
+  if(!saved.success)return {status:"none",canStartHere:false};
+  const canStartHere=canOpenReplay(saved.data,scope);
+  const row=ReplayCheckpointSchema.safeParse(await db.replayCheckpoints.get([slot.slotId,adventureId]));
+  if(!row.success||row.data.slotId!==slot.slotId||row.data.adventureId!==adventureId||
+     row.data.contentVersion!==contentVersion(scope,content))return {status:"none",canStartHere};
+  const storedScope={hero:scope.hero,destination:row.data.destination??undefined};
+  if(!canOpenReplay(saved.data,storedScope)||!validCursor(row.data.cursor,storedScope,content,!!saved.data.maxC03))return {status:"none",canStartHere};
+  return row.data.destination===(scope.destination??null)?{status:"resume"}:{status:"other",destination:row.data.destination,canStartHere};
  });
 }
 export async function saveReplayCheckpoint(slotId:SlotId,scope:ReplayScope,content:MaxStoryContent|null,cursor:ReplayCursor,expected:ReplayExpectation){

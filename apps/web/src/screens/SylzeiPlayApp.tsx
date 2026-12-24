@@ -352,7 +352,7 @@ export const SylzeiPlayApp: React.FC = () => {
       )}
 
       {screen === "UX_ADVENTURES" && activeSave && (
-        <AdventuresScreen key={activeSave.slotId} slotId={activeSave.slotId} onBack={()=>setScreen("UX_03_NEXO_HUB")} onOpen={hero=>openTerritory(hero,"adventures")} onReview={hero=>openAdventure(hero,false,"adventures")} onReplay={hero=>openReplay(hero,"adventures")} />
+        <AdventuresScreen key={activeSave.slotId} slotId={activeSave.slotId} onBack={()=>setScreen("UX_03_NEXO_HUB")} onOpen={hero=>openTerritory(hero,"adventures")} onReview={hero=>openAdventure(hero,false,"adventures")} onReplay={hero=>openReplay(hero,"adventures")} onPracticeMax={()=>openAdventure("Max",true,"adventures")} />
       )}
 
       {screen === "UX_TERRITORY" && activeSave && (

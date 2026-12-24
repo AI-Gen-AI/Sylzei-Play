@@ -127,7 +127,7 @@ try {
       await sleep(24);
     }
     await call("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
-    console.log("STEP "+label);await sleep(recordingDir?550:120);
+    console.log("STEP "+label);await sleep(recordingDir?300:120);
   }
   async function selectAdventure(id){
     await click(bySel('[data-world-alternative="'+id+'"]'),"Select "+id);
@@ -346,6 +346,9 @@ try {
   await click(bySel('[data-nav="map"]'),"Open the saved Max closure after reloading");
   await selectAdventure("max");
   await until("!!"+bySel('[data-story-completed="true"]'),"Max closure must still be completed after reopening");
+  await until("!!"+bySel('[data-closure-world]')+"&&!!"+bySel('[data-closure-practiced]')+"&&!!"+bySel('[data-closure-next]'),"P1f Max separates world restoration, saved credit and next action");
+  await until("!!"+bySel('[data-closure-action="otro-reto"]')+"&&!!"+bySel('[data-closure-action="practicar"]'),"P1f Max offers the eligible challenge separately from replay");
+  if(recordingDir){await evaluate(bySel('[data-closure-summary]')+".scrollIntoView({block:'center'});true");await snapshotLearning('gx04-p1f-max-closure');await sleep(900);}
   await click(bySel(learning+' summary'),"P1e Max closure agrees with Mis Sylzei after reload",190);
   await until(verifyLearning(1,'apply')+"&&"+zei()+"?.textContent==="+JSON.stringify(finalZei),"Same saved Zei in the direct closure and Mis Sylzei after reloading");
   if(!await evaluate("!!"+bySel('[data-ux3-screen="map"]')))await click(bySel('[data-nav="map"]'),"Open world map to explore with Nova");
@@ -391,7 +394,9 @@ try {
   await nova("channel_a",true);
   await nova("calibrate_emitter",true);
   await until(fault("entrada necesaria")+"&&"+edgeCount(1),"Emitter blocked without dropping the confirmed channel");
-  await touch(byText("Pista de Nova"),"Open Nova Tech-Scan");
+  await until("!!"+bySel('[data-nova-help-warning]')+"&&!"+bySel('[data-tech-scan]'),"P1f visible aid notice precedes A2");
+  if(recordingDir){await evaluate(bySel('[data-nova-help-warning]')+".scrollIntoView({block:'center'});true");await snapshotLearning('gx04-p1f-nova-warning');await sleep(650);}
+  await touch(byText("Ver conexiones"),"Open Nova Tech-Scan");
   await until("!!"+bySel("[data-tech-scan]")+"&&document.querySelectorAll('[data-relay-wire]').length===4","Committed Nova aid");
   await touch(byText("Cerrar pista de Nova"),"Close Tech-Scan and return to the relay");
   await until("!"+bySel("[data-tech-scan]")+"&&!!"+bySel('[data-relay-outcome="INSUFFICIENT"]')+"&&document.querySelectorAll('[data-relay-wire]').length===1","Closure preserves the confirmed link and hides guided-only traces");
@@ -435,7 +440,7 @@ try {
   await nova("stabilize_core");
   await nova("channel_b");
   await until(edgeCount(1),"The practice point has a single live connection");
-  await click(byText("Pista de Nova"),"P1e show and save the practice hint");
+  await click(byText("Ver conexiones"),"P1e show and save the practice hint");
   await until("!!"+bySel('[data-tech-scan]'),"Practice hint made visible after save");
   await evaluate(bySel('.nova-network')+".scrollIntoView({block:'center'});true");
   await sleep(recordingDir?1300:150);
@@ -464,7 +469,7 @@ try {
   await Promise.all(intercepts);
   const local=requests.filter(r=>r.origin==="local");
   if(!local.some(r=>r.path.includes("/assets/")&&r.path.endsWith(".js"))||!local.some(r=>r.path==="/content/max-adventure.alpha.json"))throw Error("Expected production bundle and Max content not observed");
-  const report={scenario:"P1e same Zei across Campo and collection after reload, Nova practice cursor and saved signal restored from production storage, P1d three qualitative milestones and independent Syn, touch close and focus, fresh Inicio to Retos and Mis Sylzei, preserved GX03 Campo, GX04 P1c field orientation and Nova world-to-story return, GX04 Max board help and P1a native touch hold/rotate/drag/undo, help/settings trusted touch in Nova landscape, five restoration beats, contextual return, Nova N2 native touch, faults, confirmed signal, undo/reset, A2 close, N3 transfer and reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
+  const report={scenario:"P1f visible A2 notice and separate closure and eligible practice actions, P1e same Zei across Campo and collection after reload, Nova practice cursor and saved signal restored from production storage, P1d three qualitative milestones and independent Syn, touch close and focus, fresh Inicio to Retos and Mis Sylzei, preserved GX03 Campo, GX04 P1c field orientation and Nova world-to-story return, GX04 Max board help and P1a native touch hold/rotate/drag/undo, help/settings trusted touch in Nova landscape, five restoration beats, contextual return, Nova N2 native touch, faults, confirmed signal, undo/reset, A2 close, N3 transfer and reload/resume",browser:"Chrome headless",bundle:"Vite production preview on loopback",totalRequests:requests.length,localRequests:local.length,externalRequests:requests.length-local.length,violations,uncaughtErrors:errors,paths:[...new Set(local.map(r=>r.method+" "+r.path))].sort()};
   console.log("NETWORK "+JSON.stringify(report));
   if(violations.length||errors.length)throw Error("Production network or runtime gate failed");
   console.log("PRODUCTION_NETWORK PASS");

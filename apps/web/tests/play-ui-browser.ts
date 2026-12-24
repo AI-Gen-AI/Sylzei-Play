@@ -380,9 +380,16 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   frame.width="768";frame.height="1024";await delay(120);
   const terrain=doc().querySelector<HTMLElement>(".exploration-map--p1")!;
   const touch=async(fraction:string)=>{
-   terrain.setAttribute("data-test-user-gesture","touch:"+fraction);
-   await waitFor(()=>!terrain.hasAttribute("data-test-user-gesture"),"No trusted tap delivered to terrain");
+   let received=0;
+   const observe=(e:PointerEvent)=>{if(e.isTrusted&&e.pointerType==="touch")received++;};
+   terrain.addEventListener("pointerdown",observe,true);
+   try{
+    terrain.setAttribute("data-test-user-gesture","touch:"+fraction);
+    await waitFor(()=>!terrain.hasAttribute("data-test-user-gesture")&&received===1,"No single trusted tap delivered to terrain");
+   }finally{terrain.removeEventListener("pointerdown",observe,true);}
   };
+  // The blocked check must come from a newly received gesture, not from the keyboard above.
+  await waitFor(()=>scene().dataset.explorationTravel==="idle","Keyboard block was still reported before the tap");
   const preTap=pos(doc);
   await touch(".59,.47");
   await waitFor(()=>scene().dataset.explorationTravel==="blocked","Tap behind obstacle was not blocked");
@@ -802,7 +809,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await inspectNova(doc,"Calibrar emisor","calibrate_emitter");click(doc(),/Activar dispositivo/);
   await waitFor(()=>doc().querySelector('[data-relay-outcome="INSUFFICIENT"]'),"Emitter incorrectly accepted one channel");
   if(doc().querySelectorAll('[data-nova-selected]').length!==2||doc().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==1)throw Error("Error discarded verified work or energized emitter");
-  click(doc(),/Pista de Nova/);
+  click(doc(),/^Ver conexiones$/);
   await waitFor(()=>doc().querySelector('[data-tech-scan="true"]'),"Optional hint missing");
   if(!(await db.variantLedger.get(["slot_1","var.nova.relay_initial"]))?.everRevealedA2)throw Error("N2 hint visible without saved A2");
   if(doc().querySelectorAll("[data-relay-wire]").length!==4)throw Error("Explicit N2 hint did not disclose graph");
@@ -915,7 +922,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  await test("DP01 Nova journey: failed activation write stays dark; A2 survives reset and reentry",()=>withPlay(async(frame,doc)=>{
   await startNova(doc);
   if((await db.variantLedger.get(["slot_1","var.nova.relay_initial"]))?.everRevealedA2||doc().querySelector("[data-relay-wire]"))throw Error("Fresh N2 exposed guide or wrote A2 automatically");
-  click(doc(),/Pista de Nova/);
+  click(doc(),/^Ver conexiones$/);
   await waitFor(()=>doc().querySelector('[data-tech-scan="true"]'),"N2 guide unavailable");
   if(!(await db.variantLedger.get(["slot_1","var.nova.relay_initial"]))?.everRevealedA2)throw Error("Guide shown before recording A2");
   await inspectNova(doc,"Estabilizar núcleo","stabilize_core");
@@ -1226,20 +1233,36 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>button(doc(),/^Volver a Mis Sylzei$/),"Practice return unavailable");
   click(doc(),/^Volver a Mis Sylzei$/);await waitFor(()=>doc().querySelector('[data-ux3-screen-id="UX_04_MIS_SYLZEI"]'),"Practice did not return to collection");await worldStatus(doc,"max","COMPLETADA");
   await reload();await openWorldAdventure(doc,"max");await waitNode(doc,"N5");
-  await waitFor(()=>button(doc(),/^Seguir practicando con Max$/),"Closure practice entry missing");
-  click(doc(),/^Seguir practicando con Max$/);
+  await waitFor(()=>button(doc(),/^Probar otro reto$/),"Closure practice entry missing");
+  click(doc(),/^Probar otro reto$/);
   await waitFor(()=>doc().querySelector("[data-max-practice]"),"Closure practice scene missing");
   await solve("var.max.construction_4");await solve("var.max.repair_1");
   await waitFor(()=>doc().querySelector("[data-practice-evolution]"),"Practice evolution presentation missing");
   if((await db.characterProgress.get([slotId,"char.max"]))?.currentFormTier!==2)throw Error("Practice did not evolve Max");
+  if(!doc().querySelector('[data-practice-evolution] [data-new-form]')?.textContent?.includes("Max ha cambiado de forma: Aprendiz"))throw Error("Actual saved transformation was not announced in its practice flow");
   await captureScene(doc(),"[data-max-practice]","max-practice-evolution");
   await waitFor(()=>button(doc(),/^Volver a la aventura$/),"Pending return unavailable");
   click(doc(),/^Volver a la aventura$/);await waitNode(doc,"N5");await worldStatus(doc,"max","COMPLETADA");
   await reload();await openWorldAdventure(doc,"max");await waitNode(doc,"N5");
   await waitFor(()=>button(doc(),/Continuar con Max Aprendiz/),"Pending evolution not resumed");
+  if(doc().querySelector('[data-new-form]'))throw Error("Historic closure invented the origin of a pending transformation");
   click(doc(),/Continuar con Max Aprendiz/);
-  await waitFor(()=>button(doc(),/^Seguir practicando con Max$/),"Practice unavailable after presentation");
-  click(doc(),/^Seguir practicando con Max$/);
+  await waitFor(()=>button(doc(),/^Probar otro reto$/),"Practice unavailable after presentation");
+  if(doc().querySelector('[data-closure-summary] [data-current-form]')?.textContent!=="Forma actual: Aprendiz"||doc().querySelector('[data-new-form]'))throw Error("Closure did not switch to the current form after presentation");
+  const verifyReadOnly=await storedTables();
+  await reload();await ensureMap(doc);
+  if(await storedTables()!==verifyReadOnly)throw Error("Reload changed state beyond last active time");
+  const exactBeforeClosure=await storedTables(true);
+  click(doc(),/Mis aventuras/);
+  const historical=await waitFor(()=>doc().querySelector<HTMLButtonElement>('[data-adventure-card="max"] button.secondary'),"Historic closure entry missing");
+  historical.click();await waitNode(doc,"N5");
+  if(doc().querySelector('[data-closure-summary] [data-current-form]')?.textContent!=="Forma actual: Aprendiz"||doc().querySelector('[data-new-form]'))throw Error("Historic reload reannounced a transformation");
+  if(await storedTables(true)!==exactBeforeClosure)throw Error("Consulting the historic closure wrote to a saved table");
+  await openWorldAdventure(doc,"max");await waitNode(doc,"N5");
+  if(doc().querySelector('[data-closure-summary] [data-current-form]')?.textContent!=="Forma actual: Aprendiz"||doc().querySelector('[data-new-form]'))throw Error("Territory entrance reannounced a transformation");
+  if(await storedTables(true)!==exactBeforeClosure)throw Error("Territory closure wrote to a saved table");
+  await waitFor(()=>button(doc(),/^Probar otro reto$/),"Another challenge did not become eligible after revisiting territory");
+  click(doc(),/^Probar otro reto$/);
   await waitFor(()=>doc().querySelector("[data-max-practice]"),"Practice not restored after presentation");
   if(doc().querySelector('[data-practice-choice="var.max.diagnosis_2"]')?.getAttribute("data-practice-fresh")!=="false")throw Error("Reopen recycled credited group");
   const old=await db.competencyProgress.get([slotId,c.bundle.competency.id]);
@@ -1639,7 +1662,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>button(doc(),/^Investigar la conexión$/),"Nova story did not open");click(doc(),/^Investigar la conexión$/);
   await waitFor(()=>doc().querySelector('[data-nova-node="N2"]'),"Nova N2 unavailable");
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
-  const scan=button(doc(),/^Pista de Nova/)!;await trustedTouch(scan);
+  const scan=button(doc(),/^Ver conexiones$/)!;await trustedTouch(scan);
   await waitFor(()=>doc().querySelector("[data-tech-scan]"),"Nova aid missing");
   const ledger=JSON.stringify(await db.variantLedger.get(["slot_1","var.nova.relay_initial"]));
   await trustedTouch(button(doc(),/^Cerrar pista de Nova$/)!);
@@ -1680,7 +1703,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    await waitFor(()=>!activeEdges()&&doc().querySelector(".nova-circuit-change")?.textContent?.includes("desconectado"),"Undo did not show which confirmed connection changed");
    if(device("stabilize_core").dataset.connectionState!=="connected")throw Error("Undo disconnected more than the last confirmed device");
    await station("calibrate_emitter");await check();await waitFault("entrada necesaria");
-   const scan=button(doc(),/^Pista de Nova/)!;
+   const scan=button(doc(),/^Ver conexiones$/)!;
    await trustedTouch(scan);await waitFor(()=>doc().querySelector("[data-tech-scan]"),"A2 did not open");
    const ledger=JSON.stringify(await db.variantLedger.get(["slot_1","var.nova.relay_initial"]));
    if(!JSON.parse(ledger)?.everRevealedA2||doc().querySelectorAll("[data-relay-wire]").length!==4)throw Error("A2 topology not backed by saved assistance");
@@ -1715,18 +1738,26 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>objective().dataset.campoNext==="Núcleo","Terrain guide missed the nucleus");
   await reachMax(doc,"Núcleo","250.000,83.000");
   await waitFor(()=>objective().dataset.campoNext==="Activar el núcleo","Terrain guide offered no local action");
-  await trustedTouch(button(doc(),/^Activar núcleo$/)!);
+  const core=button(doc(),/^Activar núcleo$/)!;
+  let received=0;
+  const observeCore=(e:MouseEvent)=>{if(e.isTrusted)received++;};
+  core.addEventListener("click",observeCore,true);
+  try{await trustedTouch(core);await waitFor(()=>received===1,"The core did not receive one trusted activation");}
+  finally{core.removeEventListener("click",observeCore,true);}
   await waitFor(()=>objective().dataset.campoNext==="Entrar en la aventura"&&button(doc(),/Entrar en aventura de Max/),"Existing portal did not open at the nucleus");
   if(await progress()!==before)throw Error("World guidance gave durable progress");
   frame.width="390";frame.height="844";await delay(150);
   await trustedTouch(button(doc(),/^Elegir a Nova$/)!);
   const nova=()=>doc().querySelector<HTMLElement>('[data-exploration-companion="Nova"]')!;
   await waitFor(()=>nova()?.querySelector(".gx4-nova-exploration-objective")?.textContent?.includes("Encuentra el relé"),"Nova entered without a goal");
-  if(nova().querySelectorAll('[data-gx4-route-suggestion="true"]').length!==2||button(doc(),/^Investigar relé$/))throw Error("Nova orientation forces a path or shows an unusable action");
-  await captureViewport(frame,doc,"gx04-p1c-nova-orientation",390,844);
+  const suggested=Array.from(nova().querySelectorAll('[data-gx4-route-suggestion="true"] button'));
+  if(suggested.length!==2||button(doc(),/^Investigar relé$/)||suggested.some(e=>!e.getAttribute('aria-description')?.includes('te acerca al relé')))throw Error("Suggested routes must be optional and understandable to assistive technology");
+  if(nova().querySelector('[data-gx4-route-suggestion="true"] button:not([aria-label])'))throw Error("Route cue replaced the accessible place name");
+  await captureViewport(frame,doc,"gx04-p1f-nova-orientation",390,844);
   await goToTarget(doc);
-  await trustedTouch(button(doc(),/^Investigar relé$/)!);
+  await trustedKey(button(doc(),/^Investigar relé$/)!,"Enter");
   const open=await waitFor(()=>button(doc(),/^Abrir relé de Nova$/),"Existing relay portal did not become available");
+  await waitFor(()=>doc().activeElement===open,"Keyboard focus lost when the Investigate button was replaced");
   if(button(doc(),/^Investigar relé$/)||await progress()!==before)throw Error("Nova left duplicate action or granted progress");
   await trustedTouch(open);
   await waitFor(()=>doc().querySelector('[data-nova-node="N1"]'),"Relay story entrance missing");
@@ -1833,6 +1864,10 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    if(!visibleHit(doc(),active))throw Error("Piece action is clipped or blocked at "+width);
    const a=selected.getBoundingClientRect(),b=cell("6,2").getBoundingClientRect();
    if(a.top<b.bottom&&a.bottom>b.top&&a.left<b.right&&a.right>b.left)throw Error("Menu intersects its own piece at "+width);
+   if(width===390){
+    const copy=doc().querySelector<HTMLElement>('.gx4-instruction-touch')!;
+    if(!copy.textContent?.includes("toca Mover")||!copy.textContent.includes("casilla libre")||doc().defaultView!.getComputedStyle(copy).display==="none")throw Error("The visible touch instruction fails to explain the full movement");
+   }
    if(width===667||width===768)await captureScene(doc(),'.gx4-piece-tools','p1-gx04-context-'+width+'x'+height);
    await trustedKey(active,"Escape");
    await waitFor(()=>!selected.isConnected&&doc().activeElement===cell("6,2"),"Escape did not restore the piece focus");
@@ -1915,8 +1950,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().querySelector('[data-nova-module="stabilize_core"]'),"Nova replay did not reopen the network");
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
   await activateNova(doc,"Abrir canal B","channel_b");
-  await waitFor(()=>button(doc(),/Pista de Nova/),"Nova replay controls did not settle");
-  click(doc(),/Pista de Nova/);await waitFor(()=>doc().querySelector('[data-tech-scan]'),"Nova replay did not save help");
+  await waitFor(()=>button(doc(),/^Ver conexiones$/),"Nova replay controls did not settle");
+  click(doc(),/^Ver conexiones$/);await waitFor(()=>doc().querySelector('[data-tech-scan]'),"Nova replay did not save help");
   const point=await cp(nova.adventureId);
   if(point?.kind!=="nova"||point.sequence.join()!=="stabilize_core,channel_b"||!point.guided)throw Error("Nova sequence or assistance was not committed");
   if(before!==await snapshot()||await db.replayCheckpoints.count()!==2)throw Error("Nova replay changed canonical state or another slot");
@@ -1946,17 +1981,21 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/^Volver a Mis aventuras$/);
   await waitFor(()=>doc().querySelector('[data-ux3-screen="adventures"]'),"Replay exit lost the catalog");
  }
- async function completeBothAdventures(){
+ async function completeBothAdventures(guided=false){
   const {loadMaxStoryContent,openMaxStory,advanceMaxIntro,actMaxC03}=await import("../src/storage/max-story");
   const {openNovaStory}=await import("../src/storage/nova-story");
   const c=await loadMaxStoryContent(),at="2026-12-24T07:00:00Z",slot="slot_1";
   await openMaxStory(c,slot,at);await advanceMaxIntro(c,slot,at);
+  if(guided){
+   const hint=await actMaxC03(c,{slotId:slot,timestampIso:at,replay:false,replayRound:0,action:{kind:"hint",step:"A"}});
+   if(!hint.accepted)throw Error("Fixture guide did not save");
+  }
   for(const answer of [{step:"A",choice:0},{step:"B",point:{x:3,y:0}},{step:"C",point:{x:4,y:0}}] as const){
    const earned=await actMaxC03(c,{slotId:slot,timestampIso:at,replay:false,replayRound:0,action:{kind:"answer",answer,eventId:crypto.randomUUID()}});
    if(!earned.accepted)throw Error("Fixture did not earn C03 credit");
   }
   const saved=(await openMaxStory(c,slot,at)).narrative;
-  await db.narrativeProgress.put({...saved,status:"COMPLETED",currentNodeId:"N5",visitedNodeIds:[...new Set([...(saved.visitedNodeIds??[]),"N3","N4"])]});
+  await db.narrativeProgress.put({...saved,status:"COMPLETED",currentNodeId:"N5",visitedNodeIds:[...new Set([...(saved.visitedNodeIds??[]),"N3","N4","N5"])]});
   const nova=(await openNovaStory(slot)).narrative;
   await db.narrativeProgress.put({...nova,status:"COMPLETED",currentNodeId:"N4",visitedNodeIds:["N1","N2","N3","N4"]});
   return c;
@@ -1980,9 +2019,9 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   entry.click();
   await waitFor(()=>doc().querySelector('[data-nova-module="stabilize_core"]'),"Nova practice did not open");
  }
- async function storedTables(){
+ async function storedTables(exact=false){
   return JSON.stringify(await Promise.all(db.tables.map(table=>table.toArray().then(rows=>rows.map(row=>{
-   if(table.name!=="saveSlots")return row;
+   if(exact||table.name!=="saveSlots")return row;
    const {lastActiveAtIso:_,...saved}=row as {lastActiveAtIso?:string};return saved;
   })))));
  }
@@ -2015,7 +2054,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   }finally{second.remove();}
   await exitReplay(doc);
   await openNovaPractice(doc);
-  click(doc(),/Pista de Nova/);
+  click(doc(),/^Ver conexiones$/);
   await waitFor(()=>doc().querySelector("[data-tech-scan]"),"Nova guidance was not saved");
   const guided=await novaCheckpoint();
   if(!guided||guided.cursor.kind!=="nova"||!guided.cursor.guided)throw Error("Guidance was not committed before the import");
@@ -2079,7 +2118,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   frameDb.replayCheckpoints.hook("updating",fail);
   const tablesBefore=await storedTables();
   try{
-   click(doc(),/Pista de Nova/);
+   click(doc(),/^Ver conexiones$/);
    await waitFor(()=>doc().querySelector('[role="alert"]')?.textContent?.includes("No se ha podido guardar la práctica"),"Failed guidance write not reported");
    if(doc().querySelector("[data-tech-scan]"))throw Error("A failed A2 still revealed the guide");
   }finally{frameDb.replayCheckpoints.hook("updating").unsubscribe(fail);}
@@ -2092,6 +2131,104 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(!doc().querySelector('[data-nova-selected="stabilize_core"]')||doc().querySelectorAll("[data-relay-wire]").length)throw Error("Reopen restored a different circuit or revealed the guide");
   if(JSON.stringify(await novaCheckpoint())!==JSON.stringify(before))throw Error("Reopen changed the cursor or its local revision");
   if(await storedTables()!==tablesBefore)throw Error("Failed guidance or reopen changed one of the eight tables");
+ }));
+ await test("GX04 P1f UI: recovery opens the journey that is really saved and moves focus into it",()=>withPlay(async(frame,doc)=>{
+  click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
+  await completeBothAdventures();
+  const {openReplay,saveReplayCheckpoint,replayCursorAt}=await import("../src/storage/adventure-replay");
+  const challenge={hero:"Nova" as const,destination:1};
+  await openNovaPractice(doc);
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+  await waitFor(()=>doc().querySelector('[data-nova-selected="stabilize_core"]'),"Full adventure point missing");
+  const started=await openReplay("slot_1",challenge,null);
+  await saveReplayCheckpoint("slot_1",challenge,null,replayCursorAt("N2",challenge,null,false),started.expected);
+  click(doc(),/^Ver conexiones$/);
+  await waitFor(()=>doc().querySelector("[data-replay-conflict]"),"Cross-journey change was not detected");
+  if(!doc().querySelector('[data-replay-other-journey="reto"]'))throw Error("Recovery did not report the saved journey");
+  if(button(doc(),/^Abrir el punto guardado$/))throw Error("Recovery offered a point that does not exist for this journey");
+  click(doc(),/^Abrir el reto guardado$/);
+  await waitFor(()=>doc().querySelector('[data-replay-resume="resumed"]')&&doc().querySelector('[data-nova-module="stabilize_core"]'),"Saved challenge was not reopened");
+  if(doc().defaultView!.document.activeElement!==doc().querySelector("[data-adventure-practice]"))throw Error("Focus did not move to the reopened practice");
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+  await waitFor(()=>doc().querySelector('[data-nova-selected="stabilize_core"]'),"Recovered challenge could not continue");
+  await activateNova(doc,"Abrir canal B","channel_b");
+  await waitFor(()=>doc().querySelector('[data-nova-selected="channel_b"]'),"Recovered challenge did not save its second step");
+  const stored=await db.replayCheckpoints.get(["slot_1","adv.nova.ciudadela_relay"]);
+  if(!stored||!("cursor" in stored)||(stored as {destination?:number|null}).destination!==1)throw Error("Recovered practice wrote to the wrong journey");
+  await exitReplay(doc);
+  await openNovaPractice(doc);
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+  await waitFor(()=>doc().querySelector('[data-nova-selected="stabilize_core"]'),"Full journey point missing after recovery");
+  await db.replayCheckpoints.clear();
+  click(doc(),/^Ver conexiones$/);
+  await waitFor(()=>doc().querySelector("[data-replay-conflict]"),"Missing point was not detected");
+  if(!doc().querySelector('[data-replay-other-journey="ninguno"]'))throw Error("Recovery invented a saved journey");
+  click(doc(),/^Empezar aquí$/);
+  await waitFor(()=>doc().querySelector('[data-adventure-practice="nova"]')&&!doc().querySelector("[data-replay-conflict]"),"Start here did not reopen the practice");
+  if(doc().defaultView!.document.activeElement!==doc().querySelector("[data-adventure-practice]"))throw Error("Focus did not move after starting here");
+  if(doc().querySelector("[data-nova-selected]"))throw Error("Start here inherited a point that was not saved");
+ }));
+ await test("GX04 P1f UI: closure separates world, credit and next step, and the catalog offers three distinct actions",()=>withPlay(async(frame,doc)=>{
+  click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
+  await completeBothAdventures();
+  await ensureMap(doc);click(doc(),/Mis aventuras/);
+  const card=await waitFor(()=>doc().querySelector('[data-adventure-card="max"]'),"Completed card missing");
+  if(!card.textContent?.includes("Completada"))throw Error("Completion seal missing");
+  await waitFor(()=>card.querySelector('[data-adventure-replay="max"]')&&card.querySelector('[data-adventure-other="max"]'),"Catalog does not separate practicing again from an eligible challenge");
+  if(doc().querySelector('[data-adventure-other="nova"]'))throw Error("Nova offered a challenge without an eligible selector result");
+  if(!button(doc(),/^Ver el cierre$/))throw Error("Catalog lost the closure view");
+  click(doc(),/^Ver el cierre$/);
+  const summary=await waitFor(()=>doc().querySelector("[data-closure-summary]"),"Closure summary missing");
+  await captureViewport(frame,doc,"gx04-p1f-cierre-max",1280,800);
+  const world=summary.querySelector("[data-closure-world]")?.textContent??"";
+  const practiced=summary.querySelector("[data-closure-practiced]")?.textContent??"";
+  const next=summary.querySelector("[data-closure-next]")?.textContent??"";
+  if(!/el Campo quedó restaurado/.test(world)||/Explorador|Aprendiz|mérito/i.test(world))throw Error("Closure blends Campo with form or merit: "+world);
+  if(!/Reto de los reflejos: Resuelto · 3 de 3 pasos comprobados/.test(practiced)||/C03/.test(practiced))throw Error("Closure result does not come from the saved state: "+practiced);
+  if(summary.querySelector('[data-current-form]')?.textContent!=="Forma actual: Explorador"||summary.querySelector('[data-new-form]'))throw Error("Explorer was presented as a transformation");
+  if(!/Siguiente paso/.test(next))throw Error("Closure lost the existing next step");
+  const practiceAgain=summary.querySelector<HTMLButtonElement>('[data-closure-action="practicar"]');
+  const other=await waitFor(()=>summary.querySelector<HTMLButtonElement>('[data-closure-action="otro-reto"]'),"Eligible challenge was not offered");
+  if(practiceAgain?.textContent?.trim()!=="Practicar de nuevo"||other.textContent?.trim()!=="Probar otro reto")throw Error("Closure actions are not distinct");
+  other.click();
+  await waitFor(()=>doc().querySelector("[data-max-practice]"),"Another challenge did not open the existing selector");
+  await waitFor(()=>doc().querySelector("[data-practice-choice]"),"Existing selector has no eligible challenge");
+ }));
+ await test("GX04 P1f UI: the saved guided reflections result preserves prior credit and never claims autonomy",()=>withPlay(async(_,doc)=>{
+  click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
+  const c=await completeBothAdventures(true);
+  const key=["slot_1",c.bundle.competency.id] as const;
+  const prior=await db.competencyProgress.get([...key]);
+  if(!prior)throw Error("Missing competency fixture");
+  await db.competencyProgress.put({...prior,accreditedStage:"COMPREHENDED",comprehensionChecksPassed:1});
+  const before=await storedTables(true);
+  await ensureMap(doc);click(doc(),/Mis aventuras/);await waitFor(()=>button(doc(),/^Ver el cierre$/),"Historic entry absent");
+  click(doc(),/^Ver el cierre$/);
+  const summary=await waitFor(()=>doc().querySelector("[data-closure-summary]"),"Guided closure did not open");
+  if(!summary.querySelector('[data-reflections-result]')?.textContent?.includes("Resuelto con guía")||!summary.querySelector('[data-reflections-guide]'))throw Error("Saved solution guide not identified");
+  if(!summary.querySelector('[data-closure-credit]')?.textContent?.includes("Comprender")||summary.querySelector('[data-new-form]'))throw Error("Guided closure hid prior credit or announced a new form");
+  if(await storedTables(true)!==before)throw Error("Guided closure wrote to progress, form, ledger or another saved table");
+ }));
+ await test("GX04 P1f UI: free Ciudadela exploration preserves all eight tables after navigation and reload",()=>withPlay(async(frame,doc)=>{
+  click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
+  await completeBothAdventures();
+  const {activateSlot}=await import("../src/storage/db");
+  await activateSlot("slot_2","STAR","2026-12-24T08:00:00Z");
+  if(db.tables.length!==8)throw Error("Expected all eight stored tables");
+  const exact=async()=>JSON.stringify(await Promise.all(db.tables.map(table=>table.toArray())));
+  const beforeExact=await exact(),before=await storedTables();
+  await openExploration(doc);
+  exactButton(doc(),"Elegir a Nova");
+  await waitFor(()=>doc().querySelector('[data-exploration-companion="Nova"]'),"Nova exploration did not open");
+  await goToTarget(doc);
+  click(doc(),/^Investigar relé$/);
+  await waitFor(()=>button(doc(),/^Abrir relé de Nova$/),"Exploration did not confirm the investigation");
+  await captureViewport(frame,doc,"gx04-p1f-ciudadela-libre",390,844);
+  if(await exact()!==beforeExact)throw Error("Free exploration, travel or investigation wrote to one of the eight tables");
+  const prior=doc();frame.contentWindow!.location.reload();
+  await waitFor(()=>doc()!==prior,"Reload did not replace the exploration document");
+  await resumeWorld(doc);
+  if(await storedTables()!==before)throw Error("Reload persisted free exploration changes");
  }));
  await test("P0-02 AC-03: full game board, Max, palette and actions in desktop/iPad viewports; mobile unobscured",()=>withPlay(async(frame,doc)=>{
   await prepareCanvas(doc);
@@ -2139,7 +2276,11 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    await captureViewport(frame,doc,"nova",w!,h!);
    const d=doc(),root=d.documentElement,nav=d.querySelector('[data-ux3-nav]')!.getBoundingClientRect(),board=d.querySelector('.nova-network')!.getBoundingClientRect();
    const check=d.querySelector('.nova-check')!.getBoundingClientRect(),undo=d.querySelector('.nova-actions .button')!.getBoundingClientRect();
-   if(root.scrollWidth>root.clientWidth+1||board.bottom>nav.top+1||check.bottom>nav.top+1||undo.bottom>nav.top+1||w!>=768&&root.scrollHeight>h!+1)
+   const warning=d.querySelector("[data-nova-help-warning]");
+   const help=button(d,/^Ver conexiones$/);
+   if(!warning?.textContent?.includes("se guarda como ayuda")||!warning.getBoundingClientRect().height||help?.getAttribute("aria-describedby")!==warning.id||d.querySelector("[data-tech-scan]"))throw Error("Nova did not show an accessible advance warning before revealing the connections");
+   const actions=[...d.querySelectorAll(".nova-actions .button")].map(b=>b.getBoundingClientRect());
+   if(root.scrollWidth>root.clientWidth+1||board.bottom>nav.top+1||check.bottom>nav.top+1||actions.some(r=>r.bottom>nav.top+1||r.height<43.5)||w!>=768&&root.scrollHeight>h!+1)
     throw Error("Nova board or controls outside canvas at "+w+"x"+h+" ("+[root.scrollHeight,nav.top,board.bottom,check.bottom,undo.bottom].join(",")+")");
   }
  }));
@@ -2356,11 +2497,11 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
     click(doc(),/Activar dispositivo/);
     await waitFor(()=>doc().querySelector('[data-nova-save-error]'),"N3 failed activation not reported");
     if(await snapshot()!==before||scene().querySelector('[data-nova-selected="sensor"]')||scene().querySelectorAll("[data-relay-wire]").length!==1)throw Error("N3 failed commit changed state");
-    click(doc(),/Pista de Nova/);
+    click(doc(),/^Ver conexiones$/);
     await waitFor(()=>scene().querySelector(".nova-inspect")?.textContent?.includes("No se ha guardado"),"N3 failed help not reported");
     if(await snapshot()!==before||scene().querySelectorAll("[data-relay-wire]").length!==1||scene().querySelector("[data-tech-scan]"))throw Error("N3 failed help leaked dependencies");
    }finally{frameDb.narrativeProgress.hook("updating").unsubscribe(hook);}
-   click(doc(),/Pista de Nova/);
+   click(doc(),/^Ver conexiones$/);
    await waitFor(()=>scene().querySelector("[data-tech-scan]"),"N3 successful help missing");
    if(!(await db.variantLedger.get(["slot_1","var.nova.relay_transfer"]))?.everRevealedA2||scene().querySelectorAll("[data-relay-wire]").length!==3||scene().querySelectorAll('[data-relay-wire][data-powered="true"]').length!==1)throw Error("N3 assistance not persisted or falsely powered");
    await returnNova(doc);

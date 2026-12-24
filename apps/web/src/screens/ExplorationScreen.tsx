@@ -1,5 +1,5 @@
 import type {CampoEntry} from "../exploration/MaxJourneyVista.js";
-import React,{useCallback,useEffect,useState} from "react";
+import React,{useCallback,useEffect,useLayoutEffect,useRef,useState} from "react";
 import type {SlotId} from "@sylzei/content-schemas";
 import {ENVIRONMENT_ART} from "../content/media.js";
 import {CHARACTERS} from "../content/characters.js";
@@ -118,6 +118,14 @@ function NovaWalkableScene({onOpenNova,entry}:{onOpenNova:Props["onOpenNova"];en
  const ignoreSpriteDone=useCallback((_id:number)=>{/* presentation cannot grant arrival */},[]);
  const map=novaLocations,place=map[point.y]![point.x]!;
  const atTarget=!moving&&place==="Relé";
+ const openRelayRef=useRef<HTMLButtonElement>(null);
+ const focusOpenRelay=useRef(false);
+ useLayoutEffect(()=>{
+  if(atTarget&&investigated&&focusOpenRelay.current){
+   focusOpenRelay.current=false;
+   openRelayRef.current?.focus({preventScroll:true});
+  }
+ },[atTarget,investigated]);
  const relay={x:2,y:0};
  const relayDistance=(p:Point)=>Math.abs(p.x-relay.x)+Math.abs(p.y-relay.y);
  const destinationName=destination?map[destination.y]![destination.x]!:null;
@@ -130,7 +138,11 @@ function NovaWalkableScene({onOpenNova,entry}:{onOpenNova:Props["onOpenNova"];en
  }
  function move(dx:number,dy:number){moveTo({x:point.x+dx,y:point.y+dy});}
  function cancel(){setWalk(s=>s.destination?{...s,destination:null,phase:"CANCELLED",sequence:s.sequence+1}:s);}
- function investigate(){setWalk(s=>!s.destination&&equalPoint(s.point,{x:2,y:0})?{...s,investigated:true}:s);}
+ function investigate(){
+  if(!atTarget||investigated)return;
+  focusOpenRelay.current=true;
+  setWalk(s=>!s.destination&&equalPoint(s.point,relay)?{...s,investigated:true}:s);
+ }
  return <div data-exploration-travel={walk.phase}
   data-exploration-origin={point.x+","+point.y} data-exploration-destination={destination?destination.x+","+destination.y:undefined}>
   <section className="exploration-scene" aria-label="Ciudadela Central" tabIndex={0} onKeyDown={event=>{
@@ -152,7 +164,7 @@ function NovaWalkableScene({onOpenNova,entry}:{onOpenNova:Props["onOpenNova"];en
      const toward=!moving&&near(point,{x,y})&&relayDistance({x,y})<relayDistance(point);
      const isRelay=name==="Relé";
      return <div key={name} data-gx4-route-suggestion={toward||undefined} data-gx4-relay-site={isRelay||undefined} className={"exploration-cell"+(here?" exploration-cell--here":"")+(goal?" exploration-cell--destination":"")}>
-      <button type="button" className="exploration-waypoint" aria-label={name} aria-current={here?"location":undefined}
+      <button type="button" className="exploration-waypoint" aria-label={name} aria-description={toward?"Este punto te acerca al relé.":undefined} aria-current={here?"location":undefined}
        disabled={moving||!near(point,{x,y})} onClick={()=>moveTo({x,y})}>{(toward||isRelay)&&<span className="gx4-nova-beacon" aria-hidden="true">{isRelay?"✦":"›"}</span>}{name}{goal&&<span className="exploration-destination-mark"> · destino</span>}</button>
      </div>;
     }))}
@@ -168,7 +180,7 @@ function NovaWalkableScene({onOpenNova,entry}:{onOpenNova:Props["onOpenNova"];en
     </div>
     {moving&&<button type="button" className="button button--ghost" onClick={cancel}>Cancelar desplazamiento</button>}
     {atTarget&&!investigated&&<button type="button" className="button button--primary" onClick={investigate}>Investigar relé</button>}
-    {investigated&&atTarget&&<button type="button" className="button button--primary" onClick={()=>onOpenNova({point,investigated})}>Abrir relé de Nova</button>}
+    {investigated&&atTarget&&<button ref={openRelayRef} type="button" className="button button--primary" onClick={()=>onOpenNova({point,investigated})}>Abrir relé de Nova</button>}
    </div>
    <p className="exploration-status" role="status" aria-live="polite">
     {moving?"Nova va hacia "+destinationName+".":walk.phase==="CANCELLED"?"Nova sigue en "+place+". Puedes elegir otro camino.":investigated&&atTarget?
