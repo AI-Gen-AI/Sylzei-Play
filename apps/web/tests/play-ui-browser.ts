@@ -258,13 +258,14 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  const maxScene=(doc:()=>Document)=>doc().querySelector<HTMLElement>('[aria-label="Campo de los Ensayos"][data-exploration-position]')!;
  const pos=(doc:()=>Document)=>maxScene(doc).dataset.explorationPosition;
  async function reachMax(doc:()=>Document,label:string,xy:string){
+  maxScene(doc).querySelector("details")!.open=true;
   exactButton(doc(),label);
   await waitFor(()=>pos(doc)===xy&&maxScene(doc).dataset.explorationTravel==="idle","Max did not reach "+label);
  }
  async function goToMaxCore(doc:()=>Document){
-  await reachMax(doc,"Sendero","150.000,151.000");
-  await reachMax(doc,"Claro","250.000,151.000");
-  await reachMax(doc,"Núcleo","250.000,46.000");
+  await reachMax(doc,"Sendero","150.000,155.000");
+  await reachMax(doc,"Claro","228.000,144.000");
+  await reachMax(doc,"Núcleo","250.000,83.000");
  }
  async function goToTarget(doc:()=>Document){
   await reach(doc,"Nova","Sendero");
@@ -276,16 +277,21 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/Nueva travesía.*Espiral/i);
   await waitFor(()=>doc().querySelector(".play-stage--hub"),"Hub missing");
   await openExploration(doc);
+  const guide=maxScene(doc).querySelector("details")!;guide.open=true;
  }
  await test("UX exploration: Max blocked by geometry; detour opens and resumes the actual Max adventure",()=>withPlay(async(_,doc)=>{
   await newExploration(doc);
   if(button(doc(),/Entrar en aventura de Max/)||button(doc(),/Usar Amuleto del Equilibrio/))throw Error("Portal or amulet enabled before discovery");
   click(doc(),/^Activar núcleo$/);
-  await waitFor(()=>maxScene(doc).textContent?.includes("Acércate al núcleo"),"Out of range not announced");
+  await waitFor(()=>maxScene(doc).textContent?.includes("Acércate al pedestal"),"Out of range not announced");
   exactButton(doc(),"Núcleo");
   await waitFor(()=>maxScene(doc).dataset.explorationTravel==="blocked","Direct diagonal passed through rock");
   if(pos(doc)!=="50.000,151.000")throw Error("Blocked route moved Max");
-  await goToMaxCore(doc);
+  await reachMax(doc,"Sendero","150.000,155.000");
+  click(doc(),/^Examinar raíz$/);
+  await waitFor(()=>maxScene(doc).querySelector('[data-examined="true"]')&&maxScene(doc).textContent?.includes("marcas señalan"),"Root did not react visibly or announce discovery");
+  await reachMax(doc,"Claro","228.000,144.000");
+  await reachMax(doc,"Núcleo","250.000,83.000");
   click(doc(),/^Activar núcleo$/);
   await waitFor(()=>button(doc(),/Entrar en aventura de Max/),"No actual Max portal");
   if(await db.evidenceRecords.count()||await db.characterProgress.count()||await db.narrativeProgress.count())throw Error("Exploration granted learning");
@@ -323,7 +329,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/Cancelar desplazamiento/);
   await waitFor(()=>maxScene(doc).dataset.explorationTravel==="idle","Cancel unavailable");
   const stop=pos(doc);await delay(650);
-  if(pos(doc)!==stop||stop==="150.000,151.000")throw Error("Stale frame granted cancelled arrival");
+  if(pos(doc)!==stop||stop==="150.000,155.000")throw Error("Stale frame granted cancelled arrival");
   exactButton(doc(),"Elegir a Nova");
   await waitFor(()=>doc().querySelector('[data-nova-animation="idle"][data-nova-ready="true"]'),"Nova idle atlas not loaded");
   exactButton(doc(),"Sendero");
@@ -359,7 +365,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   doc().querySelector<HTMLButtonElement>('[aria-label="Elegir a Max"]')!.focus();
   await waitFor(()=>scene().dataset.explorationTravel==="idle","Blur did not release input");
   const afterBlur=x();await delay(140);if(x()!==afterBlur)throw Error("Key remains active after blur");
-  await reachMax(doc,"Sendero","150.000,151.000");
+  await reachMax(doc,"Sendero","150.000,155.000");
   scene().focus();key("keydown","ArrowUp");
   await waitFor(()=>scene().dataset.explorationTravel==="blocked","Keyboard passed through the rock");
   if(Number(pos(doc)?.split(",")[1])<=128)throw Error("Actor footprint penetrated the obstacle");
@@ -371,12 +377,12 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    await waitFor(()=>!terrain.hasAttribute("data-test-user-gesture"),"No trusted tap delivered to terrain");
   };
   const preTap=pos(doc);
-  await touch(".69,.29");
+  await touch(".59,.47");
   await waitFor(()=>scene().dataset.explorationTravel==="blocked","Tap behind obstacle was not blocked");
   if(pos(doc)!==preTap)throw Error("Tap teleported through collision geometry");
-  await touch(".70,.73");
+  await touch(".70,.74");
   await waitFor(()=>x()>200&&scene().dataset.explorationTravel==="idle","Clear terrain tap did not move Max");
-  await reachMax(doc,"Sendero","150.000,151.000");
+  await reachMax(doc,"Sendero","150.000,155.000");
   const right=doc().querySelector<HTMLButtonElement>('[aria-label="Derecha"]')!;
   right.setAttribute("data-test-user-gesture","touch");
   await waitFor(()=>!right.hasAttribute("data-test-user-gesture"),"No trusted tablet touch received");
@@ -386,13 +392,13 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   frame.width="1024";frame.height="768";
   win().dispatchEvent(new (win().Event)("pagehide"));
   await waitFor(()=>scene().dataset.explorationTravel==="idle","Pagehide did not stop movement");
-  const stopped=pos(doc);await delay(550);if(pos(doc)!==stopped||stopped==="250.000,151.000")throw Error("Suspension granted stale arrival");
+  const stopped=pos(doc);await delay(550);if(pos(doc)!==stopped||stopped==="228.000,144.000")throw Error("Suspension granted stale arrival");
   for(const [width,height] of [[1280,800],[1024,768],[768,1024],[390,844],[320,844]] as const){
    frame.width=String(width);frame.height=String(height);await delay(120);
    const area=doc().querySelector(".exploration-map")!.getBoundingClientRect();
    const actor=doc().querySelector(".p1-actor")!.getBoundingClientRect();
    if(actor.left<area.left||actor.right>area.right||actor.top<area.top||actor.bottom>area.bottom)throw Error("Body clipped at "+width);
-   for(const b of doc().querySelectorAll(".exploration-waypoint,.exploration-direction button")){
+   for(const b of doc().querySelectorAll(".exploration-waypoint,.exploration-direction button,.p1-map-target")){
     const r=b.getBoundingClientRect();if(r.height<43.5||r.width<43.5)throw Error("Control too small at "+width);
    }
    if(doc().documentElement.scrollWidth>doc().documentElement.clientWidth+2)throw Error("Exploration overflow "+width);
@@ -417,7 +423,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await mediaPreference(frame,true);
   try{
    await waitFor(()=>{const img=doc().querySelector<HTMLImageElement>(".p1-max-still");return img?.complete&&img.naturalWidth>0&&doc().defaultView!.getComputedStyle(img).display!=="none";},"Reduced motion still pose not visible");
-   await reachMax(doc,"Claro","250.000,151.000");
+   await reachMax(doc,"Claro","228.000,144.000");
    await captureScene(doc(),".exploration-scene","p1-max-reduced-768");
    const w=doc().defaultView as Window & typeof globalThis;
    doc().querySelector<HTMLImageElement>(".p1-max-still")!.dispatchEvent(new (w.Event)("error"));
@@ -1010,7 +1016,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   const idleForm=explorer?.querySelector<HTMLImageElement>('.p1-max[data-animation="idle"] img[src="'+expectedArt+'"]');
   if(!idleForm||doc().defaultView!.getComputedStyle(idleForm).display==="none")throw Error("Exploration ignored saved form");
   const before=JSON.stringify(await db.characterProgress.toArray());
-  await reachMax(doc,"Mirador","50.000,46.000");
+  await reachMax(doc,"Mirador","66.000,119.000");
   click(doc(),/Usar Amuleto del Equilibrio/);
   await waitFor(()=>doc().querySelector('[data-amulet-active="true"]'),"Earned amulet did not activate");
   if(await db.evidenceRecords.count()!==4||JSON.stringify(await db.characterProgress.toArray())!==before)throw Error("Amulet granted learning");
@@ -1028,7 +1034,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await openCollection(doc);
   assertCollection(doc(),1,false);
   await openExploration(doc);
-  await reachMax(doc,"Mirador","50.000,46.000");
+  await reachMax(doc,"Mirador","66.000,119.000");
   if(button(doc(),/Usar Amuleto del Equilibrio/)||doc().querySelector('[data-amulet-active="true"]'))throw Error("Other slot inherited amulet");
   if((await db.evidenceRecords.count())!==4)throw Error("Collection modified evidence");
  }
