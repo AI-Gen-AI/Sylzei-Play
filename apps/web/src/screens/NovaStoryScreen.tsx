@@ -8,7 +8,7 @@ import {SceneCompanion,SCENE_COMPANIONS} from "../mechanics/SceneCompanion.js";
 import {applyNovaAction,novaVariant,openNovaStory,type NovaAction} from "../storage/nova-story.js";
 
 type Snapshot=Awaited<ReturnType<typeof openNovaStory>>;
-export function NovaStoryScreen({save,onBack,onSavingChange}:{save:SaveSlot;onBack:()=>void;onSavingChange:(saving:boolean)=>void}){
+export function NovaStoryScreen({save,onBack,onReplay,onSavingChange}:{save:SaveSlot;onBack:()=>void;onReplay:()=>void;onSavingChange:(saving:boolean)=>void}){
  const [story,setStory]=useState<Snapshot|null>(null);
  const [error,setError]=useState(false);
  const [busy,setBusy]=useState(false);
@@ -38,7 +38,7 @@ export function NovaStoryScreen({save,onBack,onSavingChange}:{save:SaveSlot;onBa
  const node=NOVA_ADVENTURE_CANDIDATE.nodes.find(n=>n.id===step);
  const variant=step?novaVariant(step):undefined;
  const nova=CHARACTERS.find(c=>c.id==="nova")!;
- return <section className="play-stage play-stage--nova" aria-labelledby="nova-title" data-nova-node={step} data-nova-completed={complete}>
+ return <section className="play-stage play-stage--nova" aria-labelledby="nova-title" data-game-canvas={!!variant||undefined} data-nova-node={step} data-nova-completed={complete}>
   <div className="immersive-content play-stage__content">
    <h1 id="nova-title" className="play-heading">El relé de la Ciudadela</h1>
    <div className="nova-story-trail" aria-label="Etapas de la aventura">{["Descubrir","Conectar","Experimentar","Restaurar"].map((label,i)=><span key={label} aria-current={step==="N"+(i+1)?"step":undefined}>{i+1}. {label}</span>)}</div>
@@ -50,12 +50,12 @@ export function NovaStoryScreen({save,onBack,onSavingChange}:{save:SaveSlot;onBa
     <button className="button button--primary" disabled={busy} onClick={()=>void act({kind:"advance"})}>Investigar la conexión</button>
    </article>}
    {story&&variant?.mechanic.mechanicType==="R2_CAUSAL_DAG"&&<CausalRelayCanvas key={variant.id} params={variant.mechanic}
-    selected={story.narrative.novaRelay?.activatedStepIds??[]} revealed={story.revealed} transfer={step==="N3"} busy={busy}
+    selected={story.narrative.novaRelay?.activatedStepIds??[]} revealed={story.revealed} transfer={step==="N3"} muted={save.audioMuted} busy={busy}
     onAction={act} onAdvance={()=>void act({kind:"advance"})}/>}
    {node?.nodeKind==="CLOSURE_STAGE"&&<article className="nova-story-panel nova-closure">
     <div className="nova-closure-world" aria-label="Ciudadela restaurada" style={{backgroundImage:"url("+ENVIRONMENT_ART.ciudadela+")"}}><SceneCompanion name="Nova" art={SCENE_COMPANIONS.novaExplorer} state="result"/><strong>¡Conexiones restauradas!</strong></div>
     <h2>{node.title}</h2><p>Has investigado dos redes diferentes y restaurado la conexión con Nova.</p>
-    {complete?<><p role="status">Aventura guardada. Puedes volver al Nexo.</p><button className="button button--primary" onClick={onBack}>Volver al Nexo</button></>:
+    {complete?<><span className="adventure-seal">✓ Completada</span><button className="button button--primary" onClick={onReplay}>Volver a jugar</button><p role="status">Aventura guardada. Puedes volver al Nexo.</p><button className="button button--primary" onClick={onBack}>Volver al Nexo</button></>:
     <button className="button button--primary" disabled={busy} onClick={()=>void act({kind:"finish"})}>Finalizar aventura de Nova</button>}
    </article>}
   </div>
