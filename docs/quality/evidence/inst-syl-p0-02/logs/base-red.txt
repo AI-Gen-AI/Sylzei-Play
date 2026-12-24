@@ -1,0 +1,19 @@
+CAPTURE rotate-1280x800
+CAPTURE rotate-1024x768
+CAPTURE rotate-768x1024
+CAPTURE rotate-390x844
+CAPTURE completed-1280x800
+CAPTURE completed-1024x768
+CAPTURE completed-768x1024
+CAPTURE completed-390x844
+CAPTURE canvas-1280x800
+CAPTURE canvas-1280x720
+CAPTURE canvas-1024x768
+CAPTURE canvas-768x1024
+CAPTURE canvas-390x844
+CAPTURE canvas-320x844
+FOCAL_BROWSER_FILTER P0-02 AC-
+FAIL P0-02 AC-01: direct piece placement, native click rotation and R, drag, removal and Undo — Error: No direct placement/rotation control
+FAIL P0-02 AC-02: completed adventures reopen and replay with one durable merit and three isolated slots — Error: Completed replay absent: max
+FAIL P0-02 AC-03: full game board, Max, palette and actions in desktop/iPad viewports; mobile unobscured — Error: Board or Max cut / page scroll at 1280x800 (1810,800,1397.171875,,725)
+STORAGE_BROWSER 0/3
