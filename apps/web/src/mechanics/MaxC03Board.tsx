@@ -10,7 +10,7 @@ import {gameCue} from '../utils/gameAudio.js';
 
 const title={A:'A · Reconoce la figura simétrica',B:'B · Identifica la ficha desplazada',C:'C · Repara el reflejo'};
 const copy={A:'Imagina un espejo sobre la línea central. Elige la figura cuyas piezas quedan a la misma distancia y reflejan su dirección.',B:'Las fichas de la izquierda son la referencia fija. Toca la única ficha de la derecha que está fuera de su sitio.',C:'Mueve el cristal para que quede a la misma altura y distancia del espejo que la ficha fija. Después comprueba el reflejo.'};
-const hints={
+export const c03ConceptHints={
  A:'Compara primero la altura y la distancia al eje. Si coinciden, comprueba si la dirección se refleja como en un espejo.',
  B:'Comprueba si cada ficha conserva la altura y la distancia al eje de su pareja fija.',
  C:'Cuenta las casillas entre el cristal fijo y el eje. Busca en el otro lado la misma distancia y la misma fila.',
@@ -142,7 +142,7 @@ export function MaxC03Board({slotId,step,busy,guided,onSubmit,onGuide,onDraftCha
    <button ref={guideButton} type="button" className="button button--ghost" aria-expanded={panel==='guide'} aria-controls={panel==='guide'?'gx4-c03-aid':undefined} disabled={busy} onClick={openGuide}>Mostrar guía de Max</button>
   </div>
   {guided&&panel!=='guide'&&<p className="c03-note">Modo guiado · La ayuda se ha guardado.</p>}
-  {panel==='concept'&&<InlineGamePanel id="gx4-c03-aid" label="Pista de Max" closeLabel="Cerrar pista de Max" onClose={closePanel} className="c03-note"><p>{hints[step]}</p></InlineGamePanel>}
+  {panel==='concept'&&<InlineGamePanel id="gx4-c03-aid" label="Pista de Max" closeLabel="Cerrar pista de Max" onClose={closePanel} className="c03-note"><p>{c03ConceptHints[step]}</p></InlineGamePanel>}
   {guided&&panel==='guide'&&<InlineGamePanel id="gx4-c03-aid" label="Guía de Max" closeLabel="Cerrar guía de Max" onClose={closePanel} className="c03-note" data={{"data-c03-guided":"true"}}><p>Modo guiado · La ayuda se ha guardado. {maxC03Guide(slotId,step)}</p></InlineGamePanel>}
  </section>;
 }

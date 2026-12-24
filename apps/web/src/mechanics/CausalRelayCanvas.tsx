@@ -180,7 +180,8 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,muted=
  return <section className="nova-relay" aria-label="Laboratorio de Nova" data-relay-powered={powered} data-nova-transfer={transfer} data-nova-n2-art={!transfer} data-nova-scene-art="true" data-nova-content-version={NOVA_CONTENT_VERSION} data-nova-travel={moving?"TRAVELLING":"ARRIVED"}>
   <header className="nova-intro">
    <strong>{transfer?"¡Una red diferente!":"Restaura la conexión de la Ciudadela"}</strong>
-   <p>{transfer?"Lleva la señal hasta el terminal para comprobar que esta red funciona.":"Lleva la señal hasta el emisor para iluminar la Ciudadela."}</p>
+   <p>{transfer?"Lleva la señal hasta el terminal para comprobar que esta red funciona.":"Lleva la señal hasta el emisor para iluminar la Ciudadela."}{" "}
+    <span id="nova-help-warning" className="nova-help-note" data-nova-help-warning>Ver las conexiones se guarda como ayuda. Puedes seguir jugando.</span></p>
    <div className="nova-progress" role="status"><span>{selected.length}/{params.requiredTargetSteps.length} conectados</span><span className="nova-signal-key"><span aria-hidden="true"/> Trazo luminoso: señal confirmada</span><span>{powered?"Red restaurada":moving?"En camino":busy?"Guardando":connected?"Conectado":hasStation?"Investigando":"Explorando"}</span></div>
   </header>
   <div className="nova-world-frame" data-nova-composition="" data-world-powered={powered} data-n2-art={!transfer} data-nova-scene-art="true">
@@ -189,14 +190,14 @@ export function CausalRelayCanvas({params,selected,revealed,transfer,busy,muted=
   {powered?<div className="nova-feedback" data-relay-outcome="SATISFIED" role="status"><strong>¡Relé restaurado!</strong><p>{transfer?"La energía recorre la fuente, el filtro, el sensor y el terminal.":"El núcleo alimenta ambos canales y el emisor recibe la energía."}</p></div>:
    blockedId&&outcome?<div className="nova-feedback" data-relay-outcome={outcome.outcomeBand} role="status">
     <strong>Cómo corregirlo</strong>
-    <p>{guided&&missing.length?"Antes necesitas: "+missing.map(label).join(" y ")+". ":"Prueba otra máquina y fíjate en qué señal aporta. "}Las conexiones correctas se conservan.</p>
+    <p>{guided&&missing.length?"Antes necesitas: "+missing.map(label).join(" y ")+". ":outcome.diagnosticCodes.includes("CAUSAL_PRECONDITION_VIOLATED")?"Comprueba qué dispositivos ya tienen señal y qué entrada sigue apagada. ":"Revisa el dispositivo antes de volver a intentarlo. "}Las conexiones correctas se conservan.</p>
    </div>:outcome&&<div className="nova-feedback" data-relay-outcome={outcome.outcomeBand} role="status">Conexión guardada.</div>}
    {change&&<p className="nova-circuit-change" role="status">{change}</p>}
   </div>
   <div className="nova-actions">
    <button type="button" className="button button--ghost" disabled={busy||moving||!selected.length} aria-description="Desconecta solo el último dispositivo" onClick={()=>void run({kind:"undo"})}>Deshacer</button>
    <button type="button" className="button button--ghost" disabled={busy||moving} aria-description="Desconecta todos los dispositivos de esta red" onClick={()=>void run({kind:"reset"})}>Reiniciar relé</button>
-   <button ref={scanButton} type="button" className="button button--ghost" aria-expanded={scan&&revealed} aria-controls={scan&&revealed?"gx4-nova-scan":undefined} aria-description={revealed?"Ya viste las conexiones en esta aventura.":"Ver las conexiones queda registrado como ayuda y no resta méritos."} disabled={busy||moving} onClick={()=>scan?closeScan():void run({kind:"help"})}>{scan&&revealed?"Pista de Nova · ocultar guía":"Pista de Nova · mostrar conexiones"}</button>
+   <button ref={scanButton} type="button" className="button button--ghost" aria-expanded={scan&&revealed} aria-controls={scan&&revealed?"gx4-nova-scan":undefined} aria-describedby="nova-help-warning" disabled={busy||moving} onClick={()=>scan?closeScan():void run({kind:"help"})}>{scan&&revealed?"Pista de Nova · ocultar guía":"Ver conexiones"}</button>
   </div>
   {scan&&revealed&&<InlineGamePanel id="gx4-nova-scan" label="Conexiones de Nova" closeLabel="Cerrar pista de Nova" onClose={closeScan} className="nova-scan" data={{"data-tech-scan":"true"}}><p><strong>Tech-Scan:</strong> estas son las conexiones entre dispositivos. Un trazo apagado en la guía no tiene señal.</p><ul>{params.edges.map(e=><li key={e.fromPrecondition+"-"+e.toStep}>{label(e.fromPrecondition)} antes de {label(e.toStep)}</li>)}</ul></InlineGamePanel>}
   {powered&&<button type="button" className="button button--primary" disabled={busy||moving} onClick={onAdvance}>{transfer?"Volver a la Ciudadela":"Explorar otra red"}</button>}

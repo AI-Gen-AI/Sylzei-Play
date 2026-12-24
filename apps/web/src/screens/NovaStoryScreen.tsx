@@ -54,8 +54,9 @@ export function NovaStoryScreen({save,onBack,backLabel,onReplay,onSavingChange}:
     onAction={act} onAdvance={()=>void act({kind:"advance"})}/>}
    {node?.nodeKind==="CLOSURE_STAGE"&&<article className="nova-story-panel nova-closure">
     <div className="nova-closure-world" aria-label="Ciudadela restaurada" style={{backgroundImage:"url("+ENVIRONMENT_ART.ciudadela+")"}}><SceneCompanion name="Nova" art={SCENE_COMPANIONS.novaExplorer} state="result"/><strong>¡Conexiones restauradas!</strong></div>
-    <h2>{node.title}</h2><p>Has investigado dos redes diferentes y restaurado la conexión con Nova.</p>
-    {complete?<><span className="adventure-seal">✓ Completada</span><button className="button button--primary" onClick={onReplay}>Volver a jugar</button><p role="status">Aventura guardada.</p></>:
+    <h2>{node.title}</h2><p data-closure-world>En la historia, la Ciudadela recupera la conexión.</p>
+    <p data-closure-practiced>Práctica: conectar dispositivos en dos redes. Esta aventura no acredita etapas de aprendizaje.</p>
+    {complete?<><span className="adventure-seal">✓ Completada</span><p data-closure-next>Siguiente paso: practicar de nuevo sin cambiar la aventura guardada.</p><button className="button button--primary" onClick={onReplay}>Practicar de nuevo</button></>:
     <button className="button button--primary" disabled={busy} onClick={()=>void act({kind:"finish"})}>Finalizar aventura de Nova</button>}
    </article>}
   </div>

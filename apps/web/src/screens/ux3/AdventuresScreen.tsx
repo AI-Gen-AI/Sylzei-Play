@@ -3,10 +3,12 @@ import type {SlotId} from "@sylzei/content-schemas";
 import {Icon} from "./icons.js";
 import {BackLink,Heading} from "./parts.js";
 import {HEROES,HERO_KEYS,STATUS_LABEL} from "./hero-data.js";
+import {useMaxPracticeEntry} from "./use-max-practice-entry.js";
 import {useWorldProgress,type Hero} from "./progress.js";
 
-export function AdventuresScreen({slotId,onBack,onOpen,onReview,onReplay}:{slotId:SlotId;onBack:()=>void;onOpen:(hero:Hero)=>void;onReview:(hero:Hero)=>void;onReplay:(hero:Hero)=>void}){
+export function AdventuresScreen({slotId,onBack,onOpen,onReview,onReplay,onPracticeMax}:{slotId:SlotId;onBack:()=>void;onOpen:(hero:Hero)=>void;onReview:(hero:Hero)=>void;onReplay:(hero:Hero)=>void;onPracticeMax:()=>void}){
   const {progress,failed,retry}=useWorldProgress(slotId);
+  const anotherMax=useMaxPracticeEntry(slotId,progress?.Max.status==="COMPLETED");
   return <div className="ux3 ux3-screen" data-ux3-screen="adventures" data-world-slot={slotId}>
     <div className="ux3-content stack">
       <BackLink onClick={onBack}>Mapa del Nexo</BackLink>
@@ -22,7 +24,7 @@ export function AdventuresScreen({slotId,onBack,onOpen,onReview,onReplay}:{slotI
             {cover}<div className="replay-card-actions">
              <button type="button" className="primary" data-adventure-replay={info.id} onClick={()=>onReplay(h)}>Practicar de nuevo <Icon name="arrow"/></button>
              <button type="button" className="secondary" onClick={()=>onReview(h)}>Ver el cierre</button>
-             {(p?.done??0)>0&&<button type="button" className="secondary" data-adventure-other={info.id} onClick={()=>onOpen(h)}>Probar otro reto</button>}
+             {h==="Max"&&anotherMax&&<button type="button" className="secondary" data-adventure-other={info.id} onClick={onPracticeMax}>Probar otro reto</button>}
             </div>
           </article>:<button key={h} type="button" className="gamecard" data-adventure-card={info.id} onClick={()=>onOpen(h)}>
             {cover}<span>{p?.status==="NOT_STARTED"?"Comenzar":"Continuar"} con {h} <Icon name="arrow"/></span>

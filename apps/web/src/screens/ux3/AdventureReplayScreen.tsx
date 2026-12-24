@@ -4,7 +4,8 @@ import {evaluateAxialSymmetryR1,evaluateCausalDagR2,type PlayerMechanicResponse}
 import {validateMaxC03Answer,c03Steps,type C03Answer} from "../../content/max-c03.js";
 import {evaluateRelayActivation,NOVA_ADVENTURE_CANDIDATE} from "../../content/nova-adventure.js";
 import {ENVIRONMENT_ART} from "../../content/media.js";
-import {MaxC03Board} from "../../mechanics/MaxC03Board.js";
+import {MaxC03Board,c03ConceptHints} from "../../mechanics/MaxC03Board.js";
+import {maxCorrection} from "../../mechanics/max-feedback.js";
 import {MaxStoryBoard,MaxRestoredCore} from "../../mechanics/MaxStoryBoard.js";
 import {CausalRelayCanvas} from "../../mechanics/CausalRelayCanvas.js";
 import {SceneCompanion,SCENE_COMPANIONS,maxSceneBody} from "../../mechanics/SceneCompanion.js";
@@ -24,13 +25,14 @@ export function AdventureReplayScreen({save,scope:entryScope,onBack,backLabel,on
  const [usesC03,setUsesC03]=useState(false);
  const [resumeStatus,setResumeStatus]=useState<"fresh"|"resumed"|"incompatible">("fresh");
  const [ready,setReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(false),[retry,setRetry]=useState(0);
- const [feedback,setFeedback]=useState<{kind:"success"|"error";serial:number}>();
+ const [feedback,setFeedback]=useState<{kind:"success"|"error";serial:number;nextCheck?:string}>();
  const [round,setRound]=useState(0);
  const lock=useRef(false),serial=useRef(0);
  const expected=useRef<ReplayExpectation|null>(null);
  const [conflict,setConflict]=useState<ReplayRecovery|null>(null);
  const recoverButton=useRef<HTMLButtonElement>(null);
  const practice=useRef<HTMLElement>(null);
+ const wantsSavedPoint=useRef(false);
  const focusPractice=useRef(false);
  const playable=ready&&!conflict;
  const stage=cursor?.stage;
@@ -42,11 +44,11 @@ export function AdventureReplayScreen({save,scope:entryScope,onBack,backLabel,on
  const mechanics=nv?.mechanic.mechanicType==="R2_CAUSAL_DAG"?nv.mechanic:undefined;
  const closure=max?stage==="N5":stage==="N4";
  const stageDone=stage==="done";
- function signal(kind:"success"|"error"){setFeedback({kind,serial:++serial.current});gameCue(kind,muted);}
+ function signal(kind:"success"|"error",nextCheck?:string){setFeedback({kind,serial:++serial.current,nextCheck});gameCue(kind,muted);}
  useEffect(()=>{onSavingChange(busy);},[busy,onSavingChange]);
  useEffect(()=>()=>onSavingChange(false),[onSavingChange]);
  useEffect(()=>{
-  if(conflict)recoverButton.current?.focus({preventScroll:true});
+  if(conflict)(recoverButton.current??practice.current)?.focus({preventScroll:true});
   else if(focusPractice.current&&ready){focusPractice.current=false;practice.current?.focus({preventScroll:true});}
  },[conflict,ready]);
  useEffect(()=>{setScope(entryScope);},[entryScope.hero,entryScope.destination]);
@@ -55,8 +57,14 @@ export function AdventureReplayScreen({save,scope:entryScope,onBack,backLabel,on
   void (async()=>{
    try{
     const content=max?await loadMaxStoryContent():null;
-    const loaded=await openReplay(save.slotId,scope,content);
-    if(active){expected.current=loaded.expected;setContent(content);setUsesC03(loaded.usesC03);setCursor(loaded.cursor);setResumeStatus(loaded.status);setReady(true);}
+    const requiresSavedPoint=wantsSavedPoint.current;
+    const loaded=await openReplay(save.slotId,scope,content).catch(cause=>{if(requiresSavedPoint)return null;throw cause;});
+    if(requiresSavedPoint&&loaded?.status!=="resumed"){
+     const latest=await recoverReplay(save.slotId,scope,content);
+     if(active){wantsSavedPoint.current=false;focusPractice.current=false;setConflict(latest);setReady(true);}
+     return;
+    }
+    if(active&&loaded){wantsSavedPoint.current=false;expected.current=loaded.expected;setContent(content);setUsesC03(loaded.usesC03);setCursor(loaded.cursor);setResumeStatus(loaded.status);setReady(true);}
    }catch{if(active)setError(true);}
   })();
   return()=>{active=false;};
@@ -68,18 +76,24 @@ export function AdventureReplayScreen({save,scope:entryScope,onBack,backLabel,on
    expected.current=await saveReplayCheckpoint(save.slotId,scope,content,next,expected.current);
    setCursor(next);setResumeStatus("fresh");after?.();return true;
   }catch(cause){
-   if(cause instanceof ReplayConflictError)setConflict(await recoverReplay(save.slotId,scope,content));
-   else setError(true);
+   if(cause instanceof ReplayConflictError){
+    try{setConflict(await recoverReplay(save.slotId,scope,content));}
+    catch{setReady(false);setError(true);}
+   }else setError(true);
    return false;
   }
   finally{lock.current=false;setBusy(false);}
  }
  function resetDraft(){setFeedback(undefined);onDraftChange(false);}
+ function reopen(wantsSaved:boolean,nextScope=scope){
+  resetDraft();wantsSavedPoint.current=wantsSaved;focusPractice.current=true;
+  setReady(false);setConflict(null);setScope(nextScope);setRound(v=>v+1);setRetry(v=>v+1);
+ }
  function advance(next:ReplayStage,again=false){void commit(replayCursorAt(next,scope,content,usesC03),()=>{resetDraft();if(again)setRound(v=>v+1);});}
  function continueStage(current:keyof typeof nextStage){advance(scope.destination!==undefined?"done":nextStage[current]);}
  function sendC03(answer:C03Answer){
   if(lock.current||!c03||answer.step!==c03.step||c03.confirmed)return;
-  if(!validateMaxC03Answer(save.slotId,answer)){signal("error");return;}
+  if(!validateMaxC03Answer(save.slotId,answer)){signal("error",c03ConceptHints[answer.step]);return;}
   void commit({...c03,confirmed:true},()=>{onDraftChange(false);signal("success");});
  }
  function finishC03(){
@@ -89,7 +103,8 @@ export function AdventureReplayScreen({save,scope:entryScope,onBack,backLabel,on
  }
  function submitMax(response:PlayerMechanicResponse){
   if(lock.current||!maxCursor||maxCursor.confirmed||maxVariant?.mechanic.mechanicType!=="R1_AXIAL_SYMMETRY"||response.mechanicType!=="R1_AXIAL_SYMMETRY")return;
-  if(evaluateAxialSymmetryR1(maxVariant.mechanic,response).outcomeBand!=="SATISFIED"){signal("error");return;}
+  const result=evaluateAxialSymmetryR1(maxVariant.mechanic,response);
+  if(result.outcomeBand!=="SATISFIED"){signal("error",maxCorrection(result.diagnosticCodes)??maxVariant.mechanic.conceptualHintText);return;}
   void commit({...maxCursor,confirmed:true},()=>{onDraftChange(false);signal("success");});
  }
  function nextMax(){
@@ -120,18 +135,18 @@ export function AdventureReplayScreen({save,scope:entryScope,onBack,backLabel,on
   <div className="play-stage__content max-story">
    <header className="direct-replay-heading"><span className="tag">Práctica · sin nuevos méritos</span><h1 id="practice-title" className="play-heading">{HEROES[scope.hero].story}</h1></header>
    {error&&<p className="feedback" role="alert">No se ha podido {ready?"guardar la práctica. Tu aventura original se conserva.":"abrir la práctica."}{!ready&&<button type="button" className="button button--ghost" onClick={()=>setRetry(v=>v+1)}>Reintentar</button>}</p>}
-   {!ready&&!error&&<p role="status">Abriendo práctica…</p>}
+   {!ready&&!error&&!conflict&&<p role="status">Abriendo práctica…</p>}
    {conflict&&<div className="feedback" data-replay-conflict role="alert">
     <p>La práctica guardada cambió en otra pestaña o al importar una copia. Este intento no se guardó.</p>
-    {conflict.status==="resume"&&<button ref={recoverButton} type="button" className="button button--ghost" disabled={busy} onClick={()=>{resetDraft();focusPractice.current=true;setConflict(null);setRound(v=>v+1);setRetry(v=>v+1);}}>Abrir el punto guardado</button>}
+    {conflict.status==="resume"&&<button ref={recoverButton} type="button" className="button button--ghost" disabled={busy} onClick={()=>reopen(true)}>Abrir el punto guardado</button>}
     {conflict.status==="other"&&<>
-     <p data-replay-other-journey={conflict.destination===null?"completo":"reto"}>El punto guardado es de {conflict.destination===null?"la aventura completa":"un reto individual"}. Puedes abrirlo o empezar este recorrido; empezar aquí reemplazará ese punto cuando confirmes.</p>
-     <button ref={recoverButton} type="button" className="button button--ghost" disabled={busy} onClick={()=>{resetDraft();focusPractice.current=true;setConflict(null);setScope({hero:scope.hero,destination:conflict.destination??undefined});setRound(v=>v+1);setRetry(v=>v+1);}}>Abrir {conflict.destination===null?"la aventura completa":"el reto guardado"}</button>
-     <button type="button" className="button button--ghost" disabled={busy} onClick={()=>{resetDraft();focusPractice.current=true;setConflict(null);setRound(v=>v+1);setRetry(v=>v+1);}}>Empezar aquí</button>
+     <p data-replay-other-journey={conflict.destination===null?"completo":"reto"}>El punto guardado es de {conflict.destination===null?"la aventura completa":"un reto individual"}. {conflict.canStartHere?"Puedes abrirlo o empezar este recorrido. Si empiezas aquí, el punto se reemplazará cuando confirmes.":"Este recorrido ya no está disponible en la partida actual."}</p>
+     <button ref={recoverButton} type="button" className="button button--ghost" disabled={busy} onClick={()=>reopen(true,{hero:scope.hero,destination:conflict.destination??undefined})}>Abrir {conflict.destination===null?"la aventura completa":"el reto guardado"}</button>
+     {conflict.canStartHere&&<button type="button" className="button button--ghost" disabled={busy} onClick={()=>reopen(false)}>Empezar aquí</button>}
     </>}
     {conflict.status==="none"&&<>
      <p data-replay-other-journey="ninguno">No hay ningún punto guardado para este recorrido.</p>
-     <button ref={recoverButton} type="button" className="button button--ghost" disabled={busy} onClick={()=>{resetDraft();focusPractice.current=true;setConflict(null);setRound(v=>v+1);setRetry(v=>v+1);}}>Empezar aquí</button>
+     {conflict.canStartHere?<button ref={recoverButton} type="button" className="button button--ghost" disabled={busy} onClick={()=>reopen(false)}>Empezar aquí</button>:<p>Este recorrido ya no está disponible en la partida actual.</p>}
     </>}
    </div>}
    {playable&&resumeStatus!=="fresh"&&<p role="status" data-replay-resume={resumeStatus}>{resumeStatus==="resumed"?"Práctica reanudada desde el último punto guardado.":"El punto de práctica anterior no es compatible. Puedes empezar este recorrido sin cambiar tu aventura."}</p>}
@@ -160,7 +175,7 @@ export function AdventureReplayScreen({save,scope:entryScope,onBack,backLabel,on
      <p role="status">{closure?"¡Has llegado al cierre!":"Práctica terminada."} El progreso y los méritos de tu aventura se conservan.</p>
      <button type="button" className="button button--primary" disabled={busy} onClick={()=>advance(replayEntry(scope),true)}>Volver a jugar</button>
     </section>}
-   {playable&&feedback?.kind==="error"&&<p role="status" className="replay-warning">Aún no coincide. Puedes corregir tu respuesta y volver a comprobar.</p>}
+   {playable&&feedback?.kind==="error"&&<p role="status" className="replay-warning">Aún no coincide. {feedback.nextCheck} Puedes volver a comprobar.</p>}
    <button type="button" className="button button--ghost replay-exit" disabled={busy} onClick={e=>onBack(e.currentTarget)}>{backLabel}</button>
   </div>
  </section>;

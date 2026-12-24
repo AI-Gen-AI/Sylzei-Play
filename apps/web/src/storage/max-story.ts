@@ -226,9 +226,15 @@ async function practiceSnapshot(c:MaxStoryContent,input:PracticeContext):Promise
 export function readMaxPractice(c:MaxStoryContent,input:PracticeContext){
   return db.transaction("r",tables,()=>practiceSnapshot(c,input));
 }
+function practiceOptionAllowed(state:MaxPracticeSnapshot,option:MaxPracticeSnapshot["options"][number]){
+  return !state.story.pendingPresentations.length&&(option.usedThisSession||state.used<state.cap);
+}
+export function hasAnotherMaxPractice(state:MaxPracticeSnapshot){
+  return state.options.some(option=>!option.usedThisSession&&practiceOptionAllowed(state,option));
+}
 function requirePracticeOption(state:MaxPracticeSnapshot,id:string){
   const option=state.options.find(o=>o.variant.id===id);
-  if(!option||state.story.pendingPresentations.length||(!option.usedThisSession&&state.used>=state.cap))throw Error("Reto no disponible en esta sesión de práctica");
+  if(!option||!practiceOptionAllowed(state,option))throw Error("Reto no disponible en esta sesión de práctica");
   return option.variant;
 }
 export async function recordPracticeAssistance(c:MaxStoryContent,input:PracticeContext&{variantId:string;level:"A1"|"A2"}){
