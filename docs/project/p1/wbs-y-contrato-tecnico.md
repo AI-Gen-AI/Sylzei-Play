@@ -57,6 +57,17 @@ Actualización técnica del mandato del 24 de diciembre de 2026. La base técnic
 
 **Evidencia por entrega.** SHA, PR, pruebas, vídeo y preview privado. G5 prueba de forma independiente; Dirección revisa la experiencia. Sin fusionar candidatos pendientes de QA ni desplegar a producción; 0 € adicionales. #30 conserva la referencia de su propia QA y publicar una PR P1 no cierra DP-06.
 
+## 6. GAME EXPERIENCE 02 · Primer tramo inmersivo
+
+Dirección acepta la orientación funcional de las dos demostraciones como avance de P1, pendiente de QA independiente. La base preservada es la [PR #34](https://github.com/AI-Gen-AI/Sylzei-Play/pull/34), `a3475b4a6fc5c29516933cc2ea02137a9cf21f8d`, abierta, sin fusión. Conservar el candidato y las PR existentes. El siguiente corte se prepara en la rama local `feat/sylzei-p1-game-experience-02`; no cierra ni altera DP-06. La [especificación y el encargo de coordinación](https://github.com/AI-Gen-AI/Sylzei-Play/issues/22#issuecomment-8033450385) están publicados en #22; no equivalen a recepción de activos o validación de política.
+
+- **3.1.5.03 · Motor y escena local.** Reutilizar el motor común. El terreno transitable, los caminos, los límites y los obstáculos deben corresponder a lo visible, sin plataforma flotante. Integrar la mesa de reflejos como elemento del escenario y representar cambios locales o reversibles sin nueva persistencia.
+- **4.1.4.02 · Experiencia audiovisual.** Modo aventura a casi toda pantalla, profundidad, vegetación, sombras, oclusión y ambiente; Max con apoyo, escala y sprites canónicos de reposo, desplazamiento, interacción y activación. Muse/EFE prepara activos; Gemini coordina la experiencia visual y la animación. Usar provisionales rotulados mientras falten materiales aprobados.
+- **3.3.6.05 · Integración.** Reemplazar controles permanentes por un HUD compacto y acciones contextuales, sin perder teclado, tacto, alternativas accesibles ni movimiento reducido. Mostrar dentro del mundo la restauración del enclave y el feedback de aprendizaje. Coordinar con Gemini los enlaces conceptuales al Libro del Saber y la progresión existente, sin crear otro registro ni conceder mérito o evolución permanente fuera de las políticas ratificadas; cualquier ampliación requiere validación.
+- **5.1.7.01 · Validación.** Entregar primero un tramo visual representativo de Max con SHA, PR, pruebas de regresión, vídeo y preview privado. G5 realiza QA independiente y Dirección revisa la experiencia. Solo después de validar la dirección visual de Max, preparar la experiencia equivalente de Nova sobre el mismo motor. Sin despliegue a producción ni gasto adicional.
+
+Registrar el resultado en estos IDs de la WBS maestra, sin renumerar ni marcar como ejecutados los paquetes posteriores del Libro del Saber, la progresión o Nova.
+
 ## Fuentes y bloqueos
 
 - [Repositorio privado](https://github.com/AI-Gen-AI/Sylzei-Play) · [Issue #22](https://github.com/AI-Gen-AI/Sylzei-Play/issues/22) · [candidato remoto #29](https://github.com/AI-Gen-AI/Sylzei-Play/pull/29) · [contrato DP-04 #28](https://github.com/AI-Gen-AI/Sylzei-Play/pull/28).
