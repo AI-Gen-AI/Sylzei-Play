@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run tests/max-exploration-session.test.ts tests/campo-camera.test.ts tests/campo-journey.test.ts tests/max-atlas.test.ts tests/torre-content.test.ts"
+    "test": "vitest run tests/max-exploration-session.test.ts tests/campo-camera.test.ts tests/campo-journey.test.ts tests/max-atlas.test.ts tests/torre-content.test.ts tests/torre-voices.test.ts"
   },
   "dependencies": {
     "@fontsource/lato": "^5.3.1",

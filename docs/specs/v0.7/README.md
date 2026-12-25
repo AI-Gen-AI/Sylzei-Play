@@ -29,6 +29,8 @@ Una acción fuera de lugar devuelve el mismo estado sin efectos. Por eso un dobl
 | `TORRE_SONGS`, `songHelp`, `songMerit`, `FRESH_LEVELS`, `afterSong` | `apps/web/src/content/torre/canciones.ts` | Niveles, pistas con su voz, mérito y qué ofrecer al acabar |
 | `songNotes`, `firstWrongStone`, `freshSong` | `packages/core/src/songs` | Solución, primer fallo y versión nueva |
 | `voces.json` | `apps/web/src/content/torre` | Texto de cada grabación |
+| `/assets/voice/torre/{voice}.mp3` | `apps/web/public` | Audio de cada frase: `voice` es la clave de `castLine` y de `voces.json` |
+| `voice-preview-assets.json` | `docs/canon` | Manifiesto de los audios. No se carga en el juego. Se rehace con `apps/web/scripts/build-voice-manifest.mjs` |
 
 ### Momentos del guion
 
@@ -93,6 +95,7 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 2.3.2.01 | AC-095 Las pistas y la explicación de una versión nueva siguen siendo verdad | TC-095 | igual |
 | 2.3.3.01 | AC-096 Una partida dañada o de otra versión se retoma o empieza de nuevo, y siempre se puede terminar | TC-096 | igual |
 | 2.3.3.02 | AC-097 Nunca hablan más de dos personajes en un mismo momento, con ninguno de los dos héroes | TC-097 | igual |
+| 4.1.5.02 | AC-098 Cada frase tiene su audio, con el mismo texto, huella, personaje, voz elegida y estado de derechos; no sobra ninguno | TC-098 | `apps/web/tests/torre-voices.test.ts` |
 
 ## Salvaguardas
 
