@@ -96,18 +96,18 @@ try {
       const frame=document.querySelector("iframe");
       const button=frame?.contentDocument?.querySelector("[data-test-user-gesture]");
       if(!button)return null;
-      const novaTouch=button.matches('[data-nova-module][data-test-user-gesture="touch"]');
-      frame.scrollIntoView({block:"center",inline:"start",behavior:novaTouch?"instant":"auto"});
-      if(!button.closest("[data-immersive-campo]"))button.scrollIntoView({block:"center",inline:"center",behavior:novaTouch?"instant":"auto"});
-      if(novaTouch){
+      const mode=button.getAttribute("data-test-user-gesture");
+      const stableTap=mode==="touch-sheet"||button.matches('[data-nova-module][data-test-user-gesture="touch"]');
+      frame.scrollIntoView({block:"center",inline:"start",behavior:stableTap?"instant":"auto"});
+      if(!button.closest("[data-immersive-campo]"))button.scrollIntoView({block:"center",inline:"center",behavior:stableTap?"instant":"auto"});
+      if(stableTap){
         const win=frame.contentWindow;
         await new Promise(resolve=>win.requestAnimationFrame(()=>win.requestAnimationFrame(resolve)));
-        if(!button.isConnected||button.disabled)return null;
+        if(!button.isConnected||button.disabled||button.getAttribute("data-test-user-gesture")!==mode)return null;
         const hit=button.getBoundingClientRect();
         if(!button.contains(frame.contentDocument.elementFromPoint(hit.x+hit.width/2,hit.y+hit.height/2)))return null;
       }
       const f=frame.getBoundingClientRect(),b=button.getBoundingClientRect();
-      const mode=button.getAttribute("data-test-user-gesture");
       const tap=mode?.startsWith("touch:")?mode.slice(6).split(",").map(Number):null;
       const dest=mode?.startsWith("touch-move:")?mode.slice(11):null;
       const target=dest?frame.contentDocument.querySelector('[data-direct-cell="'+dest+'"],[data-c03-cell="'+dest+'"]'):null;
