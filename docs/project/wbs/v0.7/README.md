@@ -4,7 +4,7 @@ Fecha: 25/12/2026. Mandato de Presidencia del mismo día: Claude dirige Sylzei P
 
 **Objetivo:** una sola aventura, «El patrón que cambió», terminada con calidad de producto y probada con 5–8 niños de 8 a 10 años en dos días distintos. Hasta entonces no se empieza otra.
 
-- [Actividades](actividades.csv): 65 tareas con responsable, revisor, dependencias, talla y criterio.
+- [Actividades](actividades.csv): 66 tareas con responsable, revisor, dependencias, talla y criterio.
 - [Conciliación](conciliacion.csv): qué pasa con cada una de las 171 anteriores. 78 se conservan, 81 continúan en una tarea nueva y 12 se aplazan.
 - [Contratos y casos de prueba](../../../specs/v0.7/README.md).
 - Comprobación: `python3 docs/quality/validate_wbs_v07.py`.
@@ -88,8 +88,8 @@ Revisión del 25/12/2026 sobre `c642c0e` (PR #44).
 | Riesgo | Qué se hace |
 |---|---|
 | Presidencia no puede abrir la última versión | La vista previa privada va en el corte A |
-| Las voces anteriores no gustaron | Se elige un único sistema para juego y serie (4.1.5.04); el juego funciona sin voz mientras tanto |
-| Derechos comerciales de las voces sin confirmar | Uso solo privado hasta resolver 4.1.5.03 |
+| Las voces nuevas aún no están en el juego | Sistema único elegido el 25/12 (4.1.5.04); mientras se generan, el juego funciona sin voz |
+| Derechos de las voces | Las nuevas permiten uso comercial citando las grabaciones base en los créditos; uso solo privado hasta cerrar 4.1.5.03 |
 | La dificultad de las canciones es una estimación | Se corrige con la prueba con niños |
 | Demasiado alcance | Teens, Mentor, Libro del Saber completo, misiones conjuntas, cuentas y servidor esperan a la prueba |
 
