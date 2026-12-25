@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { JourneyEventSchema, StoryScriptSchema, StoryStateSchema, words, type Hero, type JourneyEvent, type Line, type StoryState } from "@sylzei/content-schemas";
 import {
-  JOURNEY_POLICY, castLine, currentBeat, freshSong, guideSpot, isFairSong, journeyStatus, songNotes, startStory, stepStory,
+  JOURNEY_POLICY, castLine, currentBeat, freshSong, guideSpot, isFairSong, journeyStatus, newMoment, resumeStory, songNotes, startStory, stepStory,
   type StoryEffect, type StoryInput, type StoryStep,
 } from "@sylzei/core";
 import { TORRE } from "../src/content/torre/guion";
-import { FRESH_LEVELS, TORRE_SONGS, afterSong, bandOf, hintsFor, songVoice } from "../src/content/torre/canciones";
+import { FRESH_LEVELS, TORRE_SONGS, afterSong, bandOf, songHelp, songMerit } from "../src/content/torre/canciones";
 import voces from "../src/content/torre/voces.json";
 
 const VOICES = voces as Record<string, { text: string; spoken?: string }>;
@@ -95,9 +95,9 @@ describe("retos de la Torre", () => {
     return st;
   };
   it("Max comenta la piedra que de verdad se ha destapado", () => {
-    for (const stone of [3, 4, 5]) {
-      const { effects } = stepStory(TORRE, at("baldosas-ideas"), { type: "REVEAL", stone });
-      expect(effects.some((e) => e.type === "SAY" && /^¡?(Una|Dos|Tres)/.test(e.line.text))).toBe(false);
+    for (const [stone, said] of [[3, "¡Una!"], [4, "¡Dos!"], [5, "¡Tres!"]] as const) {
+      const lines = stepStory(TORRE, at("baldosas-ideas"), { type: "REVEAL", stone }).effects.flatMap((e) => (e.type === "SAY" ? e.line.text : []));
+      expect(lines.filter((t) => /^¡(Una|Dos|Tres)!/.test(t))).toEqual([`${said} Entonces tu idea era mejor que la mía.`]);
     }
     const mirror = (stone: number) => stepStory(TORRE, at("mesa-ideas"), { type: "REVEAL", stone }).effects.flatMap((e) => (e.type === "SAY" ? e.line.text : []))[0];
     expect(mirror(3)).toBe("¡Tres! Es un espejo.");
@@ -134,6 +134,32 @@ describe("retos de la Torre", () => {
   });
 });
 
+describe("se alcanza jugando de verdad", () => {
+  /** Dos sesiones: la Torre y unas canciones; otro día, las que costaron y alguna más. */
+  const twoDays = (hero: Hero, p: { trap: boolean; hinted: (n: number) => boolean; day1: number; day2: number }) => {
+    let past: JourneyEvent[] = [], n = 0;
+    const add = (e: Omit<JourneyEvent, "eventId" | "timestampIso" | "slotId" | "characterId">) => {
+      n++;
+      past = [...past, newMoment(past, JourneyEventSchema.parse({ ...e, eventId: `play_${n}`, slotId: "slot_1", characterId: `char.${hero}`, timestampIso: new Date(Date.UTC(2027, 0, Number(e.localDay.slice(-2)), 10, n)).toISOString() }))];
+    };
+    const run = play(hero, (s) => (p.trap && s.beatId === "oferta-decide" ? { type: "PICK", option: 0 } : right(s)));
+    awards(run.effects).forEach((a, i) => add({ kind: a.award.kind, meritKey: a.award.meritKey, assistance: a.award.kind !== "DISCOVER" && p.hinted(i) ? "A1" : a.assistance, localDay: "2027-01-01" }));
+    const song = (level: number, assistance: "A0" | "A1", localDay: string) => add({ kind: "SONG", meritKey: songMerit(level), level, assistance, localDay });
+    for (let l = 1; l <= p.day1; l++) song(l, p.hinted(l) ? "A1" : "A0", "2027-01-01");
+    const first = journeyStatus({ events: past, slotId: "slot_1", characterId: `char.${hero}`, policy: JOURNEY_POLICY });
+    for (let l = 1; l <= p.day2; l++) if (l > p.day1 || (p.hinted(l) && FRESH_LEVELS.includes(l))) song(l, l > p.day1 && p.hinted(l) ? "A1" : "A0", "2027-01-08");
+    return { first, second: journeyStatus({ events: past, slotId: "slot_1", characterId: `char.${hero}`, policy: JOURNEY_POLICY }) };
+  };
+  it.each(["max", "nova"] as const)("con %s, pistas en la mitad y habiendo aceptado la respuesta fácil", (hero) => {
+    const { first, second } = twoDays(hero, { trap: true, hinted: (n) => n % 2 === 0, day1: 5, day2: 8 });
+    expect(first.next!.trialOpen).toBe(false);
+    expect(second.next!.trialOpen).toBe(true);
+  });
+  it("ni siquiera una primera sesión perfecta con cinco canciones basta", () => {
+    expect(twoDays("max", { trap: false, hinted: () => false, day1: 5, day2: 5 }).second.next!.trialOpen).toBe(false);
+  });
+});
+
 describe("la canción de las piedras", () => {
   it("cada nivel tiene un único final razonable", () => {
     expect(TORRE_SONGS).toHaveLength(10);
@@ -141,21 +167,49 @@ describe("la canción de las piedras", () => {
     expect(songNotes(TORRE_SONGS[7]!.song)).toEqual([1, 2, 2, 3, 3, 4, 4, 4, 5, 5, 5, 6]);
   });
   it("las pistas y la explicación están grabadas con ese mismo texto", () => {
-    for (const { song: { level }, hints, reveal } of TORRE_SONGS) {
-      expect(VOICES[songVoice(level, "hint1")]?.text).toBe(hints[0]);
-      expect(VOICES[songVoice(level, "hint2")]?.text).toBe(hints[1]);
-      expect(VOICES[songVoice(level, "reveal")]?.text).toBe(reveal);
+    for (const { song: { level } } of TORRE_SONGS) for (const fresh of [false, true]) {
+      const { hints, reveal } = songHelp(level, fresh);
+      for (const { text, voice } of [...hints, reveal]) expect([voice, VOICES[voice]?.text]).toEqual([voice, text]);
     }
+  });
+  it("la explicación de una versión nueva sigue siendo verdad", () => {
+    for (let day = 0; day < 300; day++) {
+      const two = songNotes(freshSong(TORRE_SONGS[5]!.song, day)!);
+      const [a, b] = [two.filter((_, i) => i % 2 === 0), two.filter((_, i) => i % 2 === 1)];
+      expect(Math.sign(a[1]! - a[0]!)).toBe(-Math.sign(b[1]! - b[0]!));
+      for (const level of [9, 10]) expect(new Set(songNotes(freshSong(TORRE_SONGS[level - 1]!.song, day)!)).size).toBeGreaterThan(2);
+    }
+    expect(songHelp(2, true).reveal.text).not.toContain("uno, tres, dos");
   });
   it("seis niveles ofrecen versiones nuevas para otro día", () => {
     for (const { song } of TORRE_SONGS) if (FRESH_LEVELS.includes(song.level)) for (let day = 0; day < 20; day++) expect(freshSong(song, day)).not.toBeNull();
     expect(FRESH_LEVELS).toHaveLength(6);
-    expect(hintsFor(2, true)).toBe(1);
   });
   it("ofrece subir, saltar o bajar sin obligar", () => {
     expect(afterSong({ level: 3, cleanStreak: 2, misses: 0 })).toEqual({ next: 4, skipTo: 5, easier: null });
     expect(afterSong({ level: 10, cleanStreak: 5, misses: 3 })).toEqual({ next: null, skipTo: null, easier: 9 });
     expect([1, 2, 3, 10].map(bandOf)).toEqual(["Para empezar", "Para empezar", "Con calma", "Para mayores"]);
+  });
+});
+
+describe("retomar una partida", () => {
+  const board = () => { let st = startStory(TORRE, "max").state; while (st.beatId !== "mesa-luces") st = stepStory(TORRE, st, right(st)).state; return st; };
+  it("sigue exactamente donde estaba", () => {
+    let st = startStory(TORRE, "nova").state;
+    while (!st.finished) { expect(resumeStory(TORRE, JSON.parse(JSON.stringify(st)), "nova").state).toEqual(st); st = stepStory(TORRE, st, right(st)).state; }
+  });
+  it.each([
+    ["nada guardado", undefined], ["texto roto", "{"], ["otra aventura", { ...startStory(TORRE, "max").state, scriptId: "adv.other" }],
+    ["un momento que ya no existe", { ...startStory(TORRE, "max").state, beatId: "borrado" }],
+  ])("con %s empieza de nuevo", (_, saved) => expect(resumeStory(TORRE, saved, "max").state).toEqual(startStory(TORRE, "max").state));
+  it("una fila dañada se reconstruye y se puede terminar", () => {
+    const st = board();
+    for (const placed of [[], [6, 6, 6, 6, 6, 6], [1, 2]]) {
+      const back = resumeStory(TORRE, { ...st, board: { ...st.board!, placed } }, "max").state;
+      expect(back.beatId).toBe("mesa-luces");
+      expect(back.board!.placed.slice(0, 3)).toEqual([1, 2, 3]);
+    }
+    expect(stepStory(TORRE, st, { type: "PLACE", stone: 5, note: 9 as never }).state).toEqual(st);
   });
 });
 
@@ -189,6 +243,7 @@ describe("el guion se comprueba solo", () => {
     ["contradice lo que ya se oye", (s: any) => { beat(s, "mesa-ideas").ideas[0].notes[0] = 6; }],
     ["ninguna idea es la correcta", (s: any) => { beat(s, "mesa-ideas").ideas[1].notes[4] = 6; }],
     ["nadie comenta la piedra", (s: any) => { beat(s, "mesa-ideas").done = [beat(s, "mesa-ideas").done[0]]; }],
+    ["dos personajes a la vez con nova", (s: any) => { beat(s, "mesa-ideas").goal = beat(s, "ensenar").ask; }],
     ["más de dos personajes", (s: any) => { beat(s, "idea-de-pixel").lines.push(beat(s, "oferta").lines[0], beat(s, "sombras").lines[0]); }],
     ["dos voces", (s: any) => { beat(s, "despedida").lines[0].voice = "max_m071"; }],
     ["adónde ir", (s: any) => { delete beat(s, "patio").spots[0].goal; }],

@@ -1,8 +1,10 @@
 import { JourneyPolicySchema } from "@sylzei/content-schemas";
 
 /**
- * Valores de partida, para ajustar con la prueba de 5–8 niños. Solo está fijado el paso a
- * la forma II; III, IV y V se añaden aquí cuando haya datos, sin tocar el motor.
+ * Valores de partida, para ajustar con la prueba de 5–8 niños. Los mínimos dejan margen a
+ * quien usa pistas o acepta la respuesta fácil: lo comprueba «se alcanza jugando de verdad».
+ * Solo está fijado el paso a la forma II; III, IV y V se añaden aquí cuando haya datos, sin
+ * tocar el motor.
  */
 export const JOURNEY_POLICY = JourneyPolicySchema.parse({
   id: "pol.journey.points",
@@ -20,5 +22,5 @@ export const JOURNEY_POLICY = JourneyPolicySchema.parse({
   },
   song: { syl: 3, sylHard: 6, hardFrom: 6, zeiBase: 4, zeiPerLevel: 2 },
   share: { A0: 1, A1: 0.6, A2: 0.2 },
-  forms: [{ toFormTier: 2, minSyl: 100, minZei: 120, minTotal: 260 }],
+  forms: [{ toFormTier: 2, minSyl: 70, minZei: 100, minTotal: 195 }],
 });

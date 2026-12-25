@@ -146,7 +146,7 @@ export function freshSong(song: Song, seed: number): Song | null {
       case "REPEAT": rule = { kind: "REPEAT", group: some(song.rule.group.length) }; break;
       case "MIRROR": rule = { kind: "MIRROR", half: some(song.rule.half.length) }; break;
       case "ROTATE": rule = { kind: "ROTATE", group: some(3) }; break;
-      case "INTERLEAVE": rule = { kind: "INTERLEAVE", a: pick(NUMS), stepA: pick([-1, 1]), b: pick(NUMS), stepB: pick([-1, 1]) }; break;
+      case "INTERLEAVE": rule = { kind: "INTERLEAVE", a: pick(NUMS), stepA: pick([-1, 1]), b: pick(NUMS), stepB: 0 }; rule.stepB = -rule.stepA; break;
       case "SUM_WRAP": rule = { kind: "SUM_WRAP", a: pick(NUMS), b: pick(NUMS) }; break;
       case "GROWING_JUMP": rule = { kind: "GROWING_JUMP", start: pick(NUMS), jump: 1 }; break;
       default: return null;
@@ -154,11 +154,14 @@ export function freshSong(song: Song, seed: number): Song | null {
     const stones = rule.kind === "REPEAT" || rule.kind === "ROTATE" ? rule.group : null;
     if (stones && new Set(stones).size !== stones.length) continue;
     if (rule.kind === "MIRROR" && new Set(rule.half).size < 4) continue;
-    if (rule.kind === "INTERLEAVE" && rule.a === rule.b) continue;
-    // Con doce piedras, dos escaleras de 1 a 6 solo admiten una versión: con diez hay de sobra.
+        // Con doce piedras, dos escaleras de 1 a 6 solo admiten una versión: con diez hay de sobra.
     const size = rule.kind === "INTERLEAVE" ? { length: 10, visible: 7 } : {};
-    const next = { ...song, ...size, id: `${song.id}~${seed}`, rule };
-    if (isFairSong(next) && songNotes(next).join() !== original) return next;
+    const next = { ...song, ...size, id: `${song.id}.n${seed}`, rule };
+    if (!isFairSong(next)) continue;
+    const notes = songNotes(next);
+    // Una suma o un salto que da vueltas a dos o tres piedras ya no enseña su regla.
+    if (rule.kind !== "REPEAT" && [1, 2, 3].some((p) => notes.every((n, i) => i < p || n === notes[i - p]))) continue;
+    if (notes.join() !== original) return next;
   }
   return null;
 }

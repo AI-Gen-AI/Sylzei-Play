@@ -22,10 +22,11 @@ Una acción fuera de lugar devuelve el mismo estado sin efectos. Por eso un dobl
 | `startStory`, `stepStory`, `currentBeat` | `packages/core/src/story` | Empezar, avanzar y saber dónde se está |
 | `castLine(line, hero)` | igual | Quién habla y con qué grabación según el héroe; `null` si esa frase no toca |
 | `guideSpot`, `spotReady` | igual | Destino del rastro de luz y sitios encendidos |
-| `StoryStateSchema` | `packages/content-schemas` | Punto guardado; validarlo al leer |
+| `resumeStory` | igual | Retomar lo guardado, aunque esté dañado o sea de una versión anterior |
+| `newMoment`, `greatTrialMoment` | `packages/core/src/journey` | Únicas formas de crear un momento para guardarlo |
 | `JOURNEY_POLICY`, `journeyStatus`, `journeyGains` | `packages/core/src/journey` | Puntos, forma, lo que falta y lo que sumó cada momento |
 | `journeyFromEvidence` | igual | Méritos anteriores de Max |
-| `TORRE_SONGS`, `songVoice`, `hintsFor`, `FRESH_LEVELS`, `afterSong` | `apps/web/src/content/torre/canciones.ts` | Niveles, pistas, voces y qué ofrecer al acabar |
+| `TORRE_SONGS`, `songHelp`, `songMerit`, `FRESH_LEVELS`, `afterSong` | `apps/web/src/content/torre/canciones.ts` | Niveles, pistas con su voz, mérito y qué ofrecer al acabar |
 | `songNotes`, `firstWrongStone`, `freshSong` | `packages/core/src/songs` | Solución, primer fallo y versión nueva |
 | `voces.json` | `apps/web/src/content/torre` | Texto de cada grabación |
 
@@ -46,12 +47,15 @@ Una acción fuera de lugar devuelve el mismo estado sin efectos. Por eso un dobl
 
 ## Datos que se guardan
 
-- `journeyEvents`: un `JourneyEvent` por premio. Clave `eventId`; índice `[slotId+characterId]`. Nunca se borra ni se corrige uno: los puntos se recalculan.
+- `journeyEvents`: un `JourneyEvent` por premio, creado siempre con `newMoment(anteriores, momento)`: si hoy ya se usó más ayuda en ese mérito, la conserva. Clave `eventId`; índice `[slotId+characterId]`. Nunca se borra ni se corrige uno: los puntos se recalculan.
 - `eventId`: estable para el mismo premio, por ejemplo partida, héroe, intento y `meritKey`. Reintentar no duplica.
+- Canciones: la `meritKey` es `songMerit(nivel)`, también en las versiones nuevas. Repetir otro día completa lo que faltó por usar pistas; no paga dos veces.
+- Un mérito paga lo mejor que se haya hecho en él. Añadir un momento nunca resta, venga con el reloj que venga.
+- Gran prueba: se guarda lo que devuelve `greatTrialMoment`. La forma sale de ese momento guardado y no se pierde aunque cambien los puntos necesarios.
 - `localDay`: `localDayOf(timestampIso)`.
 - `storyRuns`: un `StoryState` por partida, héroe y aventura.
 - La migración desde la versión 2 no toca las tablas actuales. Los méritos de Max se convierten con `journeyFromEvidence` al leer. La forma concedida entra como `grantedFormTier`.
-- Si cambia `contentVersion` y el momento guardado ya no existe, se vuelve al principio de la aventura conservando los momentos vividos.
+- Al abrir una aventura se usa siempre `resumeStory`. Si el momento guardado ya no existe, vuelve al principio conservando los momentos vividos.
 
 ## Criterios y casos
 
@@ -60,7 +64,7 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | WBS | Criterio | Caso | Prueba |
 |---|---|---|---|
 | 2.3.1.01 | AC-071 Un mérito paga una vez, llegue como llegue | TC-071 | `packages/core/tests/journey.test.ts` |
-| 2.3.1.01 | AC-072 La gran prueba solo cuenta abierta y sin ver la solución | TC-072 | igual |
+| 2.3.1.01 | AC-072 La gran prueba solo se guarda si estaba abierta y sin ver la solución | TC-072 | igual |
 | 2.3.1.02 | AC-073 Los méritos anteriores cuentan y no se duplican | TC-073 | igual |
 | 2.2.2.05 | AC-074 Salir a medias conserva pistas y fallos | TC-074 | `packages/core/tests/eligibility.test.ts` |
 | 2.3.2.01 | AC-075 Cada comienzo tiene un único final razonable | TC-075 | `packages/core/tests/songs.test.ts`, `apps/web/tests/torre-content.test.ts` |
@@ -81,10 +85,15 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 3.4.3.01 | AC-090 Tras un fallo quedan puestas las piedras acertadas | TC-090 | `apps/web/tests/torre-content.test.ts`; falta en pantalla |
 | 3.4.3.03 | AC-091 La razón correcta no está siempre en el mismo sitio | TC-091 | por escribir |
 | 3.4.4.02 | AC-092 El medidor lleno y la gran prueba abierta coinciden siempre | TC-092 | `packages/core/tests/journey.test.ts`; falta en pantalla |
+| 2.3.1.01 | AC-093 Añadir un momento nunca resta y la forma ganada no se pierde | TC-093 | `packages/core/tests/journey.test.ts` |
+| 2.3.1.01 | AC-094 Con pistas en la mitad y habiendo aceptado la respuesta fácil, la gran prueba se abre en la segunda sesión | TC-094 | `apps/web/tests/torre-content.test.ts` |
+| 2.3.2.01 | AC-095 Las pistas y la explicación de una versión nueva siguen siendo verdad | TC-095 | igual |
+| 2.3.3.01 | AC-096 Una partida dañada o de otra versión se retoma o empieza de nuevo, y siempre se puede terminar | TC-096 | igual |
+| 2.3.3.02 | AC-097 Nunca hablan más de dos personajes en un mismo momento, con ninguno de los dos héroes | TC-097 | igual |
 
 ## Salvaguardas
 
 - Ninguna frase del juego dice «acreditación», «evidencia», «A1» o similares.
 - Voces y arte provisionales solo en la vista previa privada.
-- Un `GREAT_TRIAL` no se crea hasta tener el guion de la tarea 2.3.3.03.
+- Un `GREAT_TRIAL` no se crea hasta terminar la tarea 2.3.3.04.
 - La aventura de simetría de Max y el relé de Nova siguen accesibles como práctica.

@@ -16,13 +16,14 @@ const slab = (n: number, text: string, x: Extra = {}): Line => ({ who: "static",
 
 const REPEATS = [1, 2, 3, 1, 2, 3], CLIMBS = [1, 2, 3, 4, 5, 6], MIRROR = [1, 2, 3, 3, 2, 1];
 const merit = (key: string) => `merit.torre.${key}`;
+// En los retos pregunta Max, que es quien propone una de las ideas: así solo hablan dos.
 const LOOK = {
-  agreeHeard: hero(20, "Aquí las dos ideas dicen lo mismo. No nos ayuda."),
-  seen: hero(22, "Esa ya la hemos visto."),
-  predict: hero(24, "Antes de mirar: ¿qué crees que saldrá?"),
-  retry: [hero(181, "Hay 2. Pero las dos ideas decían 2. ¡Seguimos sin saberlo!"), hero(95, "Busca una donde digan cosas distintas.")],
+  agreeHeard: max(21, "Aquí las dos ideas dicen lo mismo. No nos ayuda."),
+  seen: max(23, "Esa ya la hemos visto."),
+  predict: max(25, "Antes de mirar: ¿qué crees que saldrá?"),
+  retry: [max(182, "Hay 2. Pero las dos ideas decían 2. ¡Seguimos sin saberlo!"), max(96, "Busca una donde digan cosas distintas.")],
 };
-const CHOOSE = hero(93, "Destapa una piedra. ¿Cuál dirá qué idea vale?");
+const CHOOSE = max(94, "Destapa una piedra. ¿Cuál dirá qué idea vale?");
 const FILL = hero(97, "Pon la luz que falta en cada hueco.");
 const MISS = hero(29, "Casi. La luz se ha parado aquí. Mira otra vez el principio.");
 
@@ -68,7 +69,9 @@ export const TORRE = StoryScriptSchema.parse({
         { line: max(191, "La mía: cuatro, cinco, seis."), notes: CLIMBS },
         { line: pixel(192, "La mía: un, dos, tres… un, dos, tres."), notes: REPEATS },
       ],
-      done: [max(195, "Entonces tu idea era mejor que la mía."), pixel(27, "Para estas baldosas.")],
+      done: [
+        max(26, "¡Una! Entonces tu idea era mejor que la mía.", { onNote: 1 }), max(201, "¡Dos! Entonces tu idea era mejor que la mía.", { onNote: 2 }),
+        max(202, "¡Tres! Entonces tu idea era mejor que la mía.", { onNote: 3 }), pixel(27, "Para estas baldosas.")],
       award: { kind: "RECOGNIZE", meritKey: merit("baldosas_ideas") }, next: "baldosas-luces" },
     { id: "baldosas-luces", place: "baldosas", kind: "BUILD", goal: FILL, notes: REPEATS, heard: 3, firstMiss: MISS,
       hints: [pixel(193, "Cántala conmigo: un, dos, tres… ¡y otra vez!", { show: REPEATS })],
@@ -97,7 +100,7 @@ export const TORRE = StoryScriptSchema.parse({
         { line: slab(18, "Un, dos, tres. Un, dos, tres. No hace falta mirar."), notes: REPEATS },
         { line: max(19, "¿Y si es un espejo? Tres, dos, uno."), notes: MIRROR },
       ],
-      done: [hero(187, "¡Una! Es un espejo.", { onNote: 1 }), hero(189, "¡Tres! Es un espejo.", { onNote: 3 }), max(28, "La pantalla estaba muy segura. Pero no había mirado.")],
+      done: [max(188, "¡Una! Es un espejo.", { onNote: 1 }), max(190, "¡Tres! Es un espejo.", { onNote: 3 }), max(28, "La pantalla estaba muy segura. Pero no había mirado.")],
       award: { kind: "RECOGNIZE", meritKey: merit("mesa_ideas") }, next: "mesa-luces" },
     { id: "mesa-luces", place: "mesa", kind: "BUILD", goal: FILL, notes: MIRROR, heard: 3, firstMiss: MISS,
       hints: [max(194, "Dobla la fila por la mitad: el tres toca con el tres.")],
@@ -133,7 +136,7 @@ export const TORRE = StoryScriptSchema.parse({
         lines: [hero(59, "Alguien dibuja las plantas cada día. Son originales.")], next: "sombras" },
     ] },
     { id: "sombras", place: "jardines", kind: "TALK", next: "sombras-decide",
-      lines: [{ who: "nulls", text: "La respuesta está disponible.", voice: "nulls_n061" }] },
+      lines: [hero(203, "¡Mira! Unas sombras tapan los dibujos con copias iguales."), { who: "nulls", text: "La respuesta está disponible.", voice: "nulls_n061" }] },
     { id: "sombras-decide", place: "jardines", kind: "CHOICE", ask: hero(62, "Quieren cambiar los dibujos por otros. ¿Qué hacemos?"), options: [
       { text: "Ponernos delante", lines: [hero(64, "Estos no se van a sustituir.")], next: "cual-era-la-pregunta" },
       { text: "Hacerles una pregunta", next: "cual-era-la-pregunta" },

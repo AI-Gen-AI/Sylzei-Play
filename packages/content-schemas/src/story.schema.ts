@@ -36,6 +36,17 @@ export type Line = z.infer<typeof LineSchema>;
 export const AwardSchema = z.object({ kind: JourneyKindSchema.exclude(["SONG", "GREAT_TRIAL"]), meritKey: PermanentIdSchema });
 export type Award = z.infer<typeof AwardSchema>;
 
+/** Personajes que hablan de verdad en unas líneas, según el héroe elegido. */
+export function speakersFor(lines: readonly Line[], hero: Hero): string[] {
+  const cast: Partial<Record<Speaker, string>> = { hero, buddy: hero === "max" ? "nova" : "max" };
+  return [...new Set(lines.filter((l) => !l.onlyFor || l.onlyFor === hero).map((l) => cast[l.who] ?? l.who))];
+}
+function linesIn(node: unknown): Line[] {
+  if (!node || typeof node !== "object") return [];
+  if ("who" in node && "voice" in node) return [node as Line];
+  return Object.values(node).flatMap(linesIn);
+}
+
 const BeatId = z.string().regex(/^[a-z][a-z0-9-]*$/);
 const Point = z.tuple([z.number().min(0).max(100), z.number().min(0).max(100)]);
 const Notes = z.array(StoneSchema).min(4).max(12);
@@ -134,7 +145,9 @@ export const StoryScriptSchema = z.object({
       if (b.spots.some((p) => !p.optional && !p.goal)) bad(b.id, "cada sitio obligatorio necesita decir adónde ir");
       if (new Set(b.spots.map((p) => p.id)).size !== b.spots.length) bad(b.id, "hay sitios con el mismo nombre");
     }
-    if (b.kind === "TALK" && new Set(b.lines.map((l) => l.who)).size > 2) bad(b.id, "hablan más de dos personajes a la vez");
+    // En un paseo cada sitio es una conversación aparte.
+    for (const scene of b.kind === "WALK" ? b.spots : [b]) for (const hero of HeroSchema.options)
+      if (speakersFor(linesIn(scene), hero).length > 2) bad(b.id, `hablan más de dos personajes a la vez con ${hero}`);
     if (b.kind === "CHOICE") {
       keys.push(...b.options.flatMap((o) => o.award?.meritKey ?? []));
       if (b.options.every((o) => o.tempting)) bad(b.id, "tiene que haber una opción que no sea la fácil");

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { JourneyEventSchema, type EvidenceRecord, type JourneyEvent } from "@sylzei/content-schemas";
-import { JOURNEY_POLICY as policy, journeyFromEvidence, journeyGains, journeyStatus, sparksTotal } from "../src/index.js";
+import { JOURNEY_POLICY as policy, journeyFromEvidence, greatTrialMoment, journeyGains, journeyStatus, newMoment, sparksTotal } from "../src/index.js";
 
 let n = 0;
 const ev = (p: Partial<JourneyEvent> & { day?: number } = {}): JourneyEvent => {
@@ -13,7 +13,10 @@ const ev = (p: Partial<JourneyEvent> & { day?: number } = {}): JourneyEvent => {
   });
 };
 const status = (events: JourneyEvent[], extra = {}) => journeyStatus({ events, slotId: "slot_1", characterId: "char.max", policy, ...extra });
-const enough = () => [...Array.from({ length: 6 }, () => ev()), ...Array.from({ length: 7 }, () => ev({ kind: "RECOGNIZE" })), ev({ kind: "RECOGNIZE" })];
+/** Guardados uno a uno, como hace el juego. */
+const lived = (...moments: JourneyEvent[]) => moments.reduce<JourneyEvent[]>((past, m) => [...past, newMoment(past, m)], []);
+/** Se queda a un reto de abrir la gran prueba: 80 de Syl y 100 de Zei. */
+const almost = () => [...Array.from({ length: 5 }, () => ev()), ...Array.from({ length: 5 }, () => ev({ kind: "RECOGNIZE" })), ev({ kind: "DISCOVER" })];
 const trial = (p: Partial<JourneyEvent> & { day?: number } = {}) => ev({ kind: "GREAT_TRIAL", toFormTier: 2, meritKey: "trial.max.apprentice", ...p });
 
 describe("puntos Syl, Zei y Syn", () => {
@@ -29,20 +32,34 @@ describe("puntos Syl, Zei y Syn", () => {
   });
   it("otro día y sin pista suma lo que faltaba; el mismo día, no", () => {
     const hinted = ev({ meritKey: "merit.b", assistance: "A1" });
-    expect(status([hinted, ev({ meritKey: "merit.b" })]).sparks.zei).toBe(12);
-    expect(status([hinted, ev({ meritKey: "merit.b", day: 2 })]).sparks).toEqual({ syl: 5, zei: 20, syn: 0 });
+    expect(status(lived(hinted, ev({ meritKey: "merit.b" }))).sparks.zei).toBe(12);
+    expect(status(lived(hinted, ev({ meritKey: "merit.b", day: 2 }))).sparks).toEqual({ syl: 5, zei: 20, syn: 0 });
   });
   it("mirar la solución hoy y repetir hoy no adelanta el mérito de mañana", () => {
     const seen = ev({ meritKey: "merit.c", assistance: "A2" }), retry = ev({ meritKey: "merit.c" });
-    expect(status([seen, retry]).sparks.zei).toBe(4);
-    expect(status([seen, retry, ev({ meritKey: "merit.c", day: 2 })]).sparks.zei).toBe(20);
+    expect(status(lived(seen, retry)).sparks.zei).toBe(4);
+    expect(status(lived(seen, retry, ev({ meritKey: "merit.c", day: 2 }))).sparks.zei).toBe(20);
   });
   it("repetir con más ayuda no quita nada", () => {
     const events = [ev({ meritKey: "merit.d" }), ev({ meritKey: "merit.d", assistance: "A2", day: 3 })];
     expect(journeyGains(events, policy)[1]!.gain).toEqual({ syl: 0, zei: 0, syn: 0 });
   });
+  it("añadir un momento nunca resta, venga con el reloj, la ayuda o el nivel que venga", () => {
+    let seed = 7;
+    const pick = (k: number) => (seed = (seed * 48271) % 2147483647) % k;
+    for (let round = 0; round < 60; round++) {
+      let events: JourneyEvent[] = [], before = status([]).sparks;
+      for (let i = 0; i < 25; i++) {
+        const song = pick(2) === 0;
+        events = [...events, newMoment(events, ev({ meritKey: `merit.any.m${pick(5)}${song ? "s" : "b"}`, day: 1 + pick(9), assistance: (["A0", "A1", "A2"] as const)[pick(3)]!, ...(song ? { kind: "SONG", level: 1 + pick(10) } : {}) }))];
+        const now = status(events).sparks;
+        for (const k of ["syl", "zei", "syn"] as const) expect(now[k]).toBeGreaterThanOrEqual(before[k]);
+        before = now;
+      }
+    }
+  });
   it("el resultado no depende del orden en que se lean los momentos", () => {
-    const events = [...enough(), ev({ meritKey: "merit.e", assistance: "A1" }), ev({ meritKey: "merit.e", day: 4 }), ev({ kind: "SONG", level: 9, day: 5 })];
+    const events = [...almost(), ev({ meritKey: "merit.e", assistance: "A1" }), ev({ meritKey: "merit.e", day: 4 }), ev({ kind: "SONG", level: 9, day: 5 })];
     expect(status([...events].reverse())).toEqual(status(events));
   });
   it("cada héroe y cada partida llevan su cuenta", () => {
@@ -62,26 +79,35 @@ describe("puntos Syl, Zei y Syn", () => {
 describe("evolución", () => {
   it("un solo reto no basta y los puntos solos tampoco: falta la gran prueba", () => {
     expect(status([ev()]).next).toMatchObject({ trialOpen: false });
-    const s = status(enough().concat(ev(), ev(), ev()));
-    expect(s).toMatchObject({ formTier: 1, next: { trialOpen: true, progress: 1 } });
+    expect(status(almost()).next).toMatchObject({ trialOpen: false });
+    expect(status([...almost(), ev()])).toMatchObject({ formTier: 1, next: { trialOpen: true, progress: 1 } });
   });
-  it("superar la gran prueba abierta da la forma II, y no se pierde", () => {
-    const events = enough().concat(ev(), ev(), ev());
+  it("superar la gran prueba da la forma II, con pista también, pero no viendo la solución", () => {
+    const events = [...almost(), ev()];
     expect(status([...events, trial({ day: 2 })])).toMatchObject({ formTier: 2, next: null });
     expect(status([...events, trial({ day: 2, assistance: "A1" })]).formTier).toBe(2);
     expect(status([...events, trial({ day: 2, assistance: "A2" })]).formTier).toBe(1);
+  });
+  it("la forma ganada no se pierde si suben los puntos necesarios o el reloj va atrasado", () => {
+    const events = [...almost(), ev(), trial({ timestampIso: "2020-01-01T10:00:00.000Z", localDay: "2020-01-01" })];
+    const harder = { ...policy, forms: [{ toFormTier: 2 as const, minSyl: 900, minZei: 900, minTotal: 9000 }] };
+    expect(status(events).formTier).toBe(2);
+    expect(status(events, { policy: harder }).formTier).toBe(2);
     expect(status([], { grantedFormTier: 2 }).formTier).toBe(2);
   });
-  it("una gran prueba anterior a los puntos no cuenta", () => {
-    expect(status([trial(), ...enough().concat(ev(), ev(), ev())]).formTier).toBe(1);
+  it("la gran prueba solo se guarda si estaba abierta y sin ver la solución", () => {
+    const { kind, toFormTier, meritKey, ...moment } = trial();
+    expect(greatTrialMoment(status(almost()), moment)).toBeNull();
+    const open = status([...almost(), ev()]);
+    expect(greatTrialMoment(open, { ...moment, assistance: "A2" })).toBeNull();
+    const won = JourneyEventSchema.parse(greatTrialMoment(open, moment));
+    expect(won).toMatchObject({ kind: "GREAT_TRIAL", toFormTier: 2 });
+    expect(greatTrialMoment(status([won]), moment)).toBeNull();
   });
   it("se llega sin Syn, pero con Syn hacen falta menos retos", () => {
-    const base = enough().concat(ev());
-    const withSyn = status([...base, ev({ kind: "TEACH" }), ev({ kind: "TEACH" })]);
-    const left = status(base).next!.missing.total;
-    expect(left).toBeGreaterThan(0);
-    expect(withSyn.next!.trialOpen).toBe(true);
-    expect(status(base.concat(ev())).next!.trialOpen).toBe(true);
+    expect(status(almost()).next!.trialOpen).toBe(false);
+    expect(status([...almost(), ev({ kind: "TEACH" })]).next!.trialOpen).toBe(true);
+    expect(status([...almost(), ev()]).next!.trialOpen).toBe(true);
   });
   it("el medidor solo se llena cuando la prueba está abierta", () => {
     const onlySyl = Array.from({ length: 40 }, () => ev({ kind: "RECOGNIZE" }));
@@ -104,6 +130,17 @@ describe("lo ganado antes de los puntos", () => {
     ], day);
     expect(events.map((e) => e.kind)).toEqual(["RECOGNIZE", "BUILD", "REPAIR"]);
     expect(status(events).sparks).toEqual({ syl: 23, zei: 32, syn: 0 });
+  });
+  it("jugar más variantes de rescate no da más puntos ni abre la gran prueba", () => {
+    const all = ["diagnosis", "construction", "repair"].flatMap((c) => [1, 2, 3, 4, 5].map((i) => record(`var.max.${c}_${i}`)));
+    const s = status(journeyFromEvidence(all, day));
+    expect(s.sparks).toEqual({ syl: 30, zei: 60, syn: 0 });
+    expect(s.next!.trialOpen).toBe(false);
+  });
+  it("recuperar un reto más antiguo, hecho con ayuda, no resta", () => {
+    const two = [record("var.max.construction_1"), record("var.max.construction_2")];
+    const older = record("var.max.construction_3", { assistanceLevel: "A2", timestampIso: "2026-12-01T10:00:00.000Z" });
+    expect(status(journeyFromEvidence([older, ...two], day)).sparks).toEqual(status(journeyFromEvidence(two, day)).sparks);
   });
   it("lo fallado no cuenta y repetir la conversión no duplica", () => {
     const old = [record("var.max.repair_2"), record("var.max.repair_3", { outcomeBand: "INSUFFICIENT" })];

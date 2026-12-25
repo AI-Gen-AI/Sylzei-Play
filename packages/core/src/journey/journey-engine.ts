@@ -1,4 +1,4 @@
-import type { FormTier, JourneyEvent, JourneyPolicy, Sparks } from "@sylzei/content-schemas";
+import type { AssistanceLevel, FormTier, JourneyEvent, JourneyPolicy, Sparks } from "@sylzei/content-schemas";
 
 const NONE: Sparks = { syl: 0, zei: 0, syn: 0 };
 const plus = (a: Sparks, b: Sparks): Sparks => ({ syl: a.syl + b.syl, zei: a.zei + b.zei, syn: a.syn + b.syn });
@@ -19,31 +19,36 @@ function shared(full: Sparks, share: number): Sparks {
 
 export interface EventGain { event: JourneyEvent; gain: Sparks }
 
+const most = (a: Sparks, b: Sparks): Sparks => ({ syl: Math.max(a.syl, b.syl), zei: Math.max(a.zei, b.zei), syn: Math.max(a.syn, b.syn) });
+const keyOf = (e: Pick<JourneyEvent, "slotId" | "characterId" | "meritKey">) => `${e.slotId}|${e.characterId}|${e.meritKey}`;
+const HELP: readonly AssistanceLevel[] = ["A0", "A1", "A2"];
+
 /**
- * Lo que aportó cada momento, en orden. Los puntos se calculan siempre a partir de lo
- * vivido: no hay un contador guardado que se pueda perder, duplicar o desajustar.
+ * Prepara un momento para guardarlo. Es la única forma correcta de crear uno: si hoy ya se
+ * usó más ayuda en este mismo mérito, la conserva, porque la respuesta sigue fresca.
+ */
+export function newMoment(past: readonly JourneyEvent[], moment: JourneyEvent): JourneyEvent {
+  const today = past.filter((e) => keyOf(e) === keyOf(moment) && e.localDay === moment.localDay).map((e) => HELP.indexOf(e.assistance));
+  return { ...moment, assistance: HELP[Math.max(HELP.indexOf(moment.assistance), ...today)]! };
+}
+
+/**
+ * Lo que aportó cada momento. Los puntos se calculan siempre a partir de lo vivido: no hay
+ * un contador guardado que se pueda perder, duplicar o desajustar.
  *
- * Un mérito paga una vez. Si se logró con ayuda, repetirlo OTRO DÍA con menos ayuda suma
- * lo que faltaba; el mismo día no, porque la respuesta sigue fresca. Nunca resta.
+ * Un mérito paga una vez, y paga lo mejor que se haya hecho en él. Por eso el total no
+ * depende del reloj ni del orden, y añadir un momento nunca puede restar.
  */
 export function journeyGains(events: readonly JourneyEvent[], policy: JourneyPolicy): EventGain[] {
-  const seen = new Set<string>();
-  const merits = new Map<string, { share: number; paid: Sparks; day: string }>();
+  const seen = new Set<string>(), paid = new Map<string, Sparks>();
   return [...events]
     .sort((a, b) => Date.parse(a.timestampIso) - Date.parse(b.timestampIso) || (a.eventId < b.eventId ? -1 : 1))
     .filter((e) => !seen.has(e.eventId) && seen.add(e.eventId))
     .map((event) => {
-      const key = `${event.slotId}|${event.characterId}|${event.meritKey}`;
-      const share = policy.share[event.assistance], before = merits.get(key);
-      if (!before) {
-        const paid = shared(fullAward(event, policy), share);
-        merits.set(key, { share, paid, day: event.localDay });
-        return { event, gain: paid };
-      }
-      const improves = share > before.share && event.localDay > before.day;
-      const paid = improves ? shared(fullAward(event, policy), share) : before.paid;
-      merits.set(key, { share: improves ? share : before.share, paid, day: event.localDay > before.day ? event.localDay : before.day });
-      return { event, gain: minus(paid, before.paid) };
+      const before = paid.get(keyOf(event)) ?? NONE;
+      const best = most(before, shared(fullAward(event, policy), policy.share[event.assistance]));
+      paid.set(keyOf(event), best);
+      return { event, gain: minus(best, before) };
     });
 }
 
@@ -71,16 +76,13 @@ export function journeyStatus(params: {
 }): JourneyStatus {
   const { policy, slotId, characterId } = params;
   const mine = params.events.filter((e) => e.slotId === slotId && e.characterId === characterId);
-  let formTier: FormTier = params.grantedFormTier ?? 1, sparks = NONE;
-  const goal = () => policy.forms.find((f) => f.toFormTier === formTier + 1);
-  for (const { event, gain } of journeyGains(mine, policy)) {
-    sparks = plus(sparks, gain);
-    const g = goal();
-    // La gran prueba vale con pistas, no con la solución a la vista, y solo si ya estaba abierta.
-    if (event.kind === "GREAT_TRIAL" && g && event.toFormTier === g.toFormTier && event.assistance !== "A2" && reached(sparks, g))
-      formTier = g.toFormTier;
-  }
-  const g = goal();
+  const sparks = journeyGains(mine, policy).reduce((sum, { gain }) => plus(sum, gain), NONE);
+  // Una gran prueba superada es un hecho: aunque después cambien los puntos necesarios o el
+  // reloj, la forma se queda. Quien decide si se puede empezar es `greatTrialMoment`.
+  const passed = new Set(mine.filter((e) => e.kind === "GREAT_TRIAL" && e.assistance !== "A2").map((e) => e.toFormTier));
+  let formTier: FormTier = params.grantedFormTier ?? 1;
+  while (passed.has(formTier + 1)) formTier += 1;
+  const g = policy.forms.find((f) => f.toFormTier === formTier + 1);
   if (!g) return { sparks, formTier, next: null };
   const total = sparksTotal(sparks);
   const missing = { syl: Math.max(0, g.minSyl - sparks.syl), zei: Math.max(0, g.minZei - sparks.zei), total: Math.max(0, g.minTotal - total) };
@@ -89,6 +91,9 @@ export function journeyStatus(params: {
   return { sparks, formTier, next: { toFormTier: g.toFormTier, missing, progress: left === 0 ? 1 : Math.min(0.99, total / (total + left)), trialOpen: left === 0 } };
 }
 
-function reached(s: Sparks, g: JourneyPolicy["forms"][number]): boolean {
-  return s.syl >= g.minSyl && s.zei >= g.minZei && sparksTotal(s) >= g.minTotal;
+/** La gran prueba superada, lista para guardar; null si aún no estaba abierta o se vio la solución. */
+export function greatTrialMoment(status: JourneyStatus, moment: Omit<JourneyEvent, "kind" | "toFormTier" | "meritKey">): JourneyEvent | null {
+  if (!status.next?.trialOpen || moment.assistance === "A2") return null;
+  const to = status.next.toFormTier;
+  return { ...moment, kind: "GREAT_TRIAL", toFormTier: to, meritKey: `${moment.characterId.replace(/^char\./, "merit.")}.form_${to}` };
 }

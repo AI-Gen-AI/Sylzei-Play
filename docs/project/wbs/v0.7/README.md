@@ -4,7 +4,7 @@ Fecha: 25/12/2026. Mandato de Presidencia del mismo día: Claude dirige Sylzei P
 
 **Objetivo:** una sola aventura, «El patrón que cambió», terminada con calidad de producto y probada con 5–8 niños de 8 a 10 años en dos días distintos. Hasta entonces no se empieza otra.
 
-- [Actividades](actividades.csv): 62 tareas con responsable, revisor, dependencias, talla y criterio.
+- [Actividades](actividades.csv): 63 tareas con responsable, revisor, dependencias, talla y criterio.
 - [Conciliación](conciliacion.csv): qué pasa con cada una de las 171 anteriores. 78 se conservan, 81 continúan en una tarea nueva y 12 se aplazan.
 - [Contratos y casos de prueba](../../../specs/v0.7/README.md).
 - Comprobación: `python3 docs/quality/validate_wbs_v07.py`.
@@ -29,12 +29,12 @@ Cada corte termina en algo que se puede jugar. El siguiente no empieza hasta cum
 |---|---|---|
 | A. Base visible | PR unidos, comprobaciones automáticas, vista previa privada y cimiento integrado | Tres pasadas seguidas de 106/106 y Presidencia abre el juego en su iPad |
 | B. Aventura 1 entera | Elegir héroe, caminar, ejemplo, retos, enseñar, final, voces, puntos y guardado | QA termina la aventura con los dos héroes y Presidencia la juega en un iPad real |
-| C. Evolución y colección | Gran prueba, habilidad nueva, mapa, Mis Sylzei y canción diaria | Un adulto que no conoce el juego llega a la forma II sin explicación |
+| C. Evolución y colección | Gran prueba y habilidad nueva; después, mapa, Mis Sylzei y canción diaria | Un adulto que no conoce el juego llega a la forma II sin explicación |
 | D. Prueba con niños | Dos sesiones y una decisión | Informe comparado con los umbrales |
 | E. Consolidar | Arreglos y ajuste de puntos según lo observado | Las cuatro condiciones de consolidación |
 | F. Aventura 2 | «La semilla impaciente» sobre la misma base | Mismos umbrales |
 
-Orden dentro del corte B: guardado (3.2.5.01) → inicio (3.4.1.01) → escena (3.4.2.01) → retos (3.4.3.01) → el resto. La preparación de la prueba con niños (5.2.1.01 y .02) avanza en paralelo, porque reunir familias tarda más que programar.
+Orden dentro del corte B: guardado (3.2.5.01) → inicio (3.4.1.01) → escena (3.4.2.01) → retos (3.4.3.01) → el resto. El mapa, Mis Sylzei y la canción diaria no retrasan la prueba con niños: si no están a tiempo, se terminan antes de consolidar la aventura. La preparación de la prueba con niños (5.2.1.01 y .02) avanza en paralelo, porque reunir familias tarda más que programar.
 
 Las aventuras 3 a 5 se detallan al consolidar la 1. No hay fechas: faltan las horas de Instinct (1.2.5.02) y las fechas de las familias.
 

@@ -25,13 +25,23 @@ export const TORRE_SONGS: readonly TorreSong[] = R.map(([rule, h1, h2, reveal, s
   hints: [h1, h2], reveal,
 }));
 
-/** Max da las pistas y explica la regla al final: grabaciones max_m125 a max_m154. */
-export const songVoice = (level: number, part: "hint1" | "hint2" | "reveal") =>
-  `max_m${125 + (level - 1) * 3 + { hint1: 0, hint2: 1, reveal: 2 }[part]}`;
 /** Niveles con versión nueva para otro día. En los demás, la regla o su primera pista no admiten otras piedras. */
 export const FRESH_LEVELS: readonly number[] = [2, 4, 6, 7, 9, 10];
-/** En la versión nueva del nivel 2, la segunda pista grabada nombraría piedras que no están. */
-export const hintsFor = (level: number, isFresh: boolean) => (isFresh && level === 2 ? 1 : 2);
+
+export interface Spoken { text: string; voice: string }
+/**
+ * Pistas y explicación de Max, con su grabación (max_m125 a max_m154). En la versión nueva
+ * del nivel 2, la segunda pista y la explicación grabadas nombrarían piedras que no están.
+ */
+export function songHelp(level: number, isFresh: boolean): { hints: Spoken[]; reveal: Spoken } {
+  const { hints: [first, second], reveal } = TORRE_SONGS[level - 1]!, base = 125 + (level - 1) * 3;
+  const one = { text: first, voice: `max_m${base}` };
+  if (isFresh && level === 2) return { hints: [one], reveal: one };
+  return { hints: [one, { text: second, voice: `max_m${base + 1}` }], reveal: { text: reveal, voice: `max_m${base + 2}` } };
+}
+
+/** Un mérito por nivel. Una versión nueva da la ocasión de completarlo otro día, no de cobrar dos veces. */
+export const songMerit = (level: number) => `merit.song.torre_${level}`;
 
 /** Qué ofrecer al terminar una canción. Siempre se puede elegir otra cosa. */
 export function afterSong(p: { level: number; cleanStreak: number; misses: number }): { next: number | null; skipTo: number | null; easier: number | null } {

@@ -28,7 +28,7 @@ for t in tasks:
         assert d in by_id, f"{i}: depende de {d}, que no existe"
         assert by_id[d]["corte"] <= t["corte"], f"{i}: depende de un corte posterior ({d})"
     if t["estado"] in {"READY", "IN_PROGRESS"}:
-        late = [d for d in deps[i] if by_id[d]["estado"] not in {"QA_REVIEW", "ACCEPTED", "DONE"}]
+        late = [d for d in deps[i] if by_id[d]["estado"] not in {"ACCEPTED", "DONE"}]
         assert not late, f"{i}: no está listo, espera a {late}"
 
 seen, active = set(), set()

@@ -1,3 +1,4 @@
+import { StoneSchema, StoryStateSchema } from "@sylzei/content-schemas";
 import type { AssistanceLevel, Award, Beat, Hero, Line, Speaker, Spot, Stone, StoryScript, StoryState } from "@sylzei/content-schemas";
 
 export type StoryInput =
@@ -69,6 +70,21 @@ export function startStory(script: StoryScript, hero: Hero): StoryStep {
   return enter(script, blank, script.start);
 }
 
+/**
+ * Retoma lo guardado. Nunca falla: si es de otra aventura, está dañado o su momento ya no
+ * existe, empieza de nuevo. Los méritos ya ganados se guardan aparte y no se pierden.
+ */
+export function resumeStory(script: StoryScript, saved: unknown, hero: Hero): StoryStep {
+  const read = StoryStateSchema.safeParse(saved);
+  const beat = read.success && read.data.scriptId === script.id ? script.beats.find((b) => b.id === read.data.beatId) : undefined;
+  if (!read.success || !beat) return startStory(script, hero);
+  const { board, ...rest } = read.data;
+  const has = beat.kind === "IDEAS" || beat.kind === "BUILD";
+  const fits = has && board && board.placed.length === beat.notes.length && board.revealed.every((i) => i < beat.notes.length)
+    && beat.notes.every((n, i) => (i >= beat.heard && !board.revealed.includes(i)) || board.placed[i] === n);
+  return { state: { ...rest, contentVersion: script.contentVersion, finished: beat.kind === "END", board: !has ? null : fits ? board : freshBoard(beat) }, effects: [] };
+}
+
 const say = (lines: readonly Line[]): StoryEffect[] => lines.map((line) => ({ type: "SAY", line }));
 const forNote = (lines: readonly Line[], note: Stone) => lines.filter((l) => l.onNote === undefined || l.onNote === note);
 const same = (state: StoryState, effects: StoryEffect[] = []): StoryStep => ({ state, effects });
@@ -131,6 +147,7 @@ export function stepStory(script: StoryScript, state: StoryState, input: StoryIn
       const put = (patch: Partial<Board>) => ({ ...state, board: { ...board, ...patch } });
       if (input.type === "PLACE") {
         if (beat.notes[input.stone] === undefined || fixed(input.stone)) return same(state);
+        if (input.note !== null && !StoneSchema.safeParse(input.note).success) return same(state);
         return same(put({ placed: board.placed.map((n, i) => (i === input.stone ? input.note : n)) }));
       }
       if (input.type === "HINT") {
