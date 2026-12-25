@@ -4,7 +4,7 @@ Fecha: 25/12/2026. Mandato de Presidencia del mismo día: Claude dirige Sylzei P
 
 **Objetivo:** una sola aventura, «El patrón que cambió», terminada con calidad de producto y probada con 5–8 niños de 8 a 10 años en dos días distintos. Hasta entonces no se empieza otra.
 
-- [Actividades](actividades.csv): 63 tareas con responsable, revisor, dependencias, talla y criterio.
+- [Actividades](actividades.csv): 64 tareas con responsable, revisor, dependencias, talla y criterio.
 - [Conciliación](conciliacion.csv): qué pasa con cada una de las 171 anteriores. 78 se conservan, 81 continúan en una tarea nueva y 12 se aplazan.
 - [Contratos y casos de prueba](../../../specs/v0.7/README.md).
 - Comprobación: `python3 docs/quality/validate_wbs_v07.py`.
