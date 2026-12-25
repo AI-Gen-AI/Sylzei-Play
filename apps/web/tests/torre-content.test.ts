@@ -1,0 +1,196 @@
+import { describe, expect, it } from "vitest";
+import { JourneyEventSchema, StoryScriptSchema, StoryStateSchema, words, type Hero, type JourneyEvent, type Line, type StoryState } from "@sylzei/content-schemas";
+import {
+  JOURNEY_POLICY, castLine, currentBeat, freshSong, guideSpot, isFairSong, journeyStatus, songNotes, startStory, stepStory,
+  type StoryEffect, type StoryInput, type StoryStep,
+} from "@sylzei/core";
+import { TORRE } from "../src/content/torre/guion";
+import { FRESH_LEVELS, TORRE_SONGS, afterSong, bandOf, hintsFor, songVoice } from "../src/content/torre/canciones";
+import voces from "../src/content/torre/voces.json";
+
+const VOICES = voces as Record<string, { text: string; spoken?: string }>;
+const right = (state: StoryState): StoryInput => {
+  const b = currentBeat(TORRE, state);
+  switch (b.kind) {
+    case "WALK": return { type: "ARRIVE", spotId: guideSpot(b, state).id };
+    case "CHOICE": return { type: "PICK", option: b.options.findIndex((o) => !o.tempting) };
+    case "TEACH": return { type: "PICK", option: b.answer };
+    case "IDEAS": return { type: "REVEAL", stone: b.notes.findIndex((_, i) => b.ideas[0].notes[i] !== b.ideas[1].notes[i]) };
+    case "BUILD": {
+      const gap = state.board!.placed.findIndex((n) => n === null);
+      return gap < 0 ? { type: "CHECK" } : { type: "PLACE", stone: gap, note: b.notes[gap]! };
+    }
+    default: return { type: "NEXT" };
+  }
+};
+function play(hero: Hero, choose: (s: StoryState, turn: number) => StoryInput = right, limit = 200) {
+  let step: StoryStep = startStory(TORRE, hero);
+  const effects: StoryEffect[] = [...step.effects], path = [step.state.beatId];
+  let turns = 0;
+  while (!step.state.finished && turns++ < limit) {
+    // Cada paso pasa por el disco: lo guardado tiene que bastar para seguir.
+    step = stepStory(TORRE, StoryStateSchema.parse(JSON.parse(JSON.stringify(step.state))), choose(step.state, turns));
+    effects.push(...step.effects);
+    if (path.at(-1) !== step.state.beatId) path.push(step.state.beatId);
+  }
+  return { state: step.state, effects, path, turns };
+}
+const awards = (effects: StoryEffect[]) => effects.flatMap((e) => (e.type === "AWARD" ? [e] : []));
+const toEvents = (effects: StoryEffect[], hero: Hero): JourneyEvent[] => awards(effects).map((a, i) => JourneyEventSchema.parse({
+  eventId: `run_test.${i}`, slotId: "slot_1", characterId: `char.${hero}`, kind: a.award.kind, meritKey: a.award.meritKey,
+  assistance: a.assistance, timestampIso: `2027-01-01T10:00:${String(i).padStart(2, "0")}.000Z`, localDay: "2027-01-01",
+}));
+/** Todas las frases del guion, estén donde estén. */
+function everyLine(node: unknown): Line[] {
+  if (!node || typeof node !== "object") return [];
+  const own = "who" in node && "voice" in node ? [node as Line] : [];
+  return own.concat(...Object.values(node).map(everyLine));
+}
+
+describe("aventura de la Torre", () => {
+  it.each(["max", "nova"] as const)("%s la recorre de principio a fin y siempre sabe adónde ir", (hero) => {
+    const run = play(hero);
+    expect(run.state.finished).toBe(true);
+    expect(run.state.opened).toEqual(["jardines"]);
+    const { sparks, next } = journeyStatus({ events: toEvents(run.effects, hero), slotId: "slot_1", characterId: `char.${hero}`, policy: JOURNEY_POLICY });
+    expect(sparks).toEqual({ syl: 55, zei: 40, syn: 10 });
+    // Una aventura perfecta no basta para evolucionar: hace falta más de un día y más de un reto.
+    expect(next).toMatchObject({ trialOpen: false });
+  });
+  it("aceptar la respuesta lista enseña que falla, sin quitar nada", () => {
+    const tempted = play("nova", (s) => (s.beatId === "oferta-decide" ? { type: "PICK", option: 0 } : right(s)));
+    expect(tempted.path).toContain("respuesta-lista");
+    expect(tempted.state.finished).toBe(true);
+    expect(awards(tempted.effects).length).toBe(awards(play("nova").effects).length - 1);
+  });
+  it("una razón equivocada recibe su respuesta y deja volver a pensar", () => {
+    let wrong = 0;
+    const run = play("max", (s) => (s.beatId === "ensenar" && wrong++ < 2 ? { type: "PICK", option: wrong } : right(s)));
+    expect(run.state.finished).toBe(true);
+    expect(awards(run.effects).filter((a) => a.award.kind === "TEACH")).toHaveLength(1);
+  });
+  it("tocar cualquier cosa en cualquier momento no rompe, no paga dos veces y no salta retos", () => {
+    let s = 7;
+    const r = (n: number) => (s = (s * 48271) % 2147483647) % n;
+    const spots = TORRE.beats.flatMap((b) => (b.kind === "WALK" ? b.spots.map((p) => p.id) : []));
+    const any = (): StoryInput => [
+      { type: "NEXT" } as const, { type: "CHECK" } as const, { type: "HINT" } as const, { type: "PICK", option: r(4) } as const,
+      { type: "ARRIVE", spotId: spots[r(spots.length)]! } as const, { type: "REVEAL", stone: r(8) - 1 } as const,
+      { type: "PLACE", stone: r(8) - 1, note: r(6) + 1 } as const,
+    ][r(7)]!;
+    for (let game = 0; game < 60; game++) {
+      const run = play(game % 2 ? "max" : "nova", (st, t) => (t % 3 ? any() : right(st)), 900);
+      expect(run.state.finished).toBe(true);
+      const keys = awards(run.effects).map((a) => a.award.meritKey);
+      expect(new Set(keys).size).toBe(keys.length);
+      for (const must of ["baldosas-ideas", "baldosas-luces", "mesa-ideas", "mesa-luces", "ensenar"]) expect(run.path).toContain(must);
+    }
+  });
+});
+
+describe("retos de la Torre", () => {
+  const at = (beatId: string): StoryState => {
+    let st = startStory(TORRE, "nova").state;
+    while (st.beatId !== beatId) st = stepStory(TORRE, st, right(st)).state;
+    return st;
+  };
+  it("Max comenta la piedra que de verdad se ha destapado", () => {
+    for (const stone of [3, 4, 5]) {
+      const { effects } = stepStory(TORRE, at("baldosas-ideas"), { type: "REVEAL", stone });
+      expect(effects.some((e) => e.type === "SAY" && /^¡?(Una|Dos|Tres)/.test(e.line.text))).toBe(false);
+    }
+    const mirror = (stone: number) => stepStory(TORRE, at("mesa-ideas"), { type: "REVEAL", stone }).effects.flatMap((e) => (e.type === "SAY" ? e.line.text : []))[0];
+    expect(mirror(3)).toBe("¡Tres! Es un espejo.");
+    expect(mirror(5)).toBe("¡Una! Es un espejo.");
+  });
+  it("destapar donde las ideas coinciden no resuelve, y acertar después vale algo menos", () => {
+    const miss = stepStory(TORRE, at("mesa-ideas"), { type: "REVEAL", stone: 4 });
+    expect(miss.state.beatId).toBe("mesa-ideas");
+    expect(awards(stepStory(TORRE, miss.state, { type: "REVEAL", stone: 3 }).effects)[0]!.assistance).toBe("A1");
+  });
+  it("tocar una piedra que ya suena orienta, pero no gasta ni baja el premio", () => {
+    const start = at("mesa-ideas"), heard = stepStory(TORRE, start, { type: "REVEAL", stone: 1 });
+    expect(heard.state).toEqual(start);
+    expect(awards(stepStory(TORRE, heard.state, { type: "REVEAL", stone: 3 }).effects)[0]!.assistance).toBe("A0");
+  });
+  it("la piedra destapada sigue puesta al completar la fila", () => {
+    const st = stepStory(TORRE, at("mesa-ideas"), { type: "REVEAL", stone: 3 }).state;
+    expect(st.board!.placed).toEqual([1, 2, 3, 3, null, null]);
+    expect(stepStory(TORRE, st, { type: "PLACE", stone: 3, note: 1 }).state).toEqual(st);
+  });
+  it("fallar conserva lo acertado y ofrece ayuda; solo cuenta si se acepta", () => {
+    let st = at("mesa-luces");
+    const fill = (a: number, b: number) => { for (const [stone, note] of [[4, a], [5, b]] as const) st = stepStory(TORRE, st, { type: "PLACE", stone, note }).state; const r = stepStory(TORRE, st, { type: "CHECK" }); st = r.state; return r.effects; };
+    expect(fill(2, 4).map((e) => e.type)).not.toContain("OFFER_HINT");
+    expect(st.board!.placed).toEqual([1, 2, 3, 3, 2, null]);
+    expect(fill(2, 5).map((e) => e.type)).toContain("OFFER_HINT");
+    const alone = st;
+    expect(awards(fill(2, 1))[0]!.assistance).toBe("A0");
+    st = stepStory(TORRE, alone, { type: "HINT" }).state;
+    expect(awards(fill(2, 1))[0]!.assistance).toBe("A1");
+    st = stepStory(TORRE, stepStory(TORRE, alone, { type: "HINT" }).state, { type: "HINT" }).state;
+    expect(st.board!.placed).toEqual([1, 2, 3, 3, 2, 1]);
+    expect(awards(stepStory(TORRE, st, { type: "CHECK" }).effects)[0]!.assistance).toBe("A2");
+  });
+});
+
+describe("la canción de las piedras", () => {
+  it("cada nivel tiene un único final razonable", () => {
+    expect(TORRE_SONGS).toHaveLength(10);
+    for (const { song } of TORRE_SONGS) expect([song.level, isFairSong(song)]).toEqual([song.level, true]);
+    expect(songNotes(TORRE_SONGS[7]!.song)).toEqual([1, 2, 2, 3, 3, 4, 4, 4, 5, 5, 5, 6]);
+  });
+  it("las pistas y la explicación están grabadas con ese mismo texto", () => {
+    for (const { song: { level }, hints, reveal } of TORRE_SONGS) {
+      expect(VOICES[songVoice(level, "hint1")]?.text).toBe(hints[0]);
+      expect(VOICES[songVoice(level, "hint2")]?.text).toBe(hints[1]);
+      expect(VOICES[songVoice(level, "reveal")]?.text).toBe(reveal);
+    }
+  });
+  it("seis niveles ofrecen versiones nuevas para otro día", () => {
+    for (const { song } of TORRE_SONGS) if (FRESH_LEVELS.includes(song.level)) for (let day = 0; day < 20; day++) expect(freshSong(song, day)).not.toBeNull();
+    expect(FRESH_LEVELS).toHaveLength(6);
+    expect(hintsFor(2, true)).toBe(1);
+  });
+  it("ofrece subir, saltar o bajar sin obligar", () => {
+    expect(afterSong({ level: 3, cleanStreak: 2, misses: 0 })).toEqual({ next: 4, skipTo: 5, easier: null });
+    expect(afterSong({ level: 10, cleanStreak: 5, misses: 3 })).toEqual({ next: null, skipTo: null, easier: 9 });
+    expect([1, 2, 3, 10].map(bandOf)).toEqual(["Para empezar", "Para empezar", "Con calma", "Para mayores"]);
+  });
+});
+
+describe("texto y voz", () => {
+  it("lo que se lee es lo que se ha grabado", () => {
+    const lines = everyLine(TORRE);
+    expect(lines.length).toBeGreaterThan(50);
+    for (const hero of ["max", "nova"] as const) for (const line of lines) {
+      const cast = castLine(line, hero);
+      if (cast) expect([cast.voice, VOICES[cast.voice]?.text]).toEqual([cast.voice, cast.text]);
+    }
+  });
+  it("cada personaje habla con su voz", () => {
+    const prefix = { max: "max_m", nova: "nova_n", pixel: "pixel_p", static: "static_l", nulls: "nulls_n" };
+    for (const hero of ["max", "nova"] as const) for (const line of everyLine(TORRE)) {
+      const cast = castLine(line, hero);
+      if (cast) expect(cast.voice.startsWith(prefix[cast.who])).toBe(true);
+    }
+  });
+  it("ninguna frase pasa de 16 palabras", () => { for (const l of everyLine(TORRE)) expect(words(l.text)).toBeLessThanOrEqual(16); });
+});
+
+describe("el guion se comprueba solo", () => {
+  const broken = (edit: (s: any) => void) => { const s = structuredClone(TORRE) as any; edit(s); return StoryScriptSchema.safeParse(s).error?.issues.map((i) => i.message).join("\n") ?? "válido"; };
+  const beat = (s: any, id: string) => s.beats.find((b: any) => b.id === id);
+  it.each([
+    ["pero no existe", (s: any) => { beat(s, "llegada").next = "ninguna-parte"; }],
+    ["no hay forma de llegar", (s: any) => { beat(s, "oferta-decide").options[0].next = "mesa-ideas"; }],
+    ["no se puede terminar", (s: any) => { beat(s, "despedida").next = "llegada"; }],
+    ["pagan el mismo mérito", (s: any) => { beat(s, "mesa-luces").award = beat(s, "baldosas-luces").award; }],
+    ["contradice lo que ya se oye", (s: any) => { beat(s, "mesa-ideas").ideas[0].notes[0] = 6; }],
+    ["ninguna idea es la correcta", (s: any) => { beat(s, "mesa-ideas").ideas[1].notes[4] = 6; }],
+    ["nadie comenta la piedra", (s: any) => { beat(s, "mesa-ideas").done = [beat(s, "mesa-ideas").done[0]]; }],
+    ["más de dos personajes", (s: any) => { beat(s, "idea-de-pixel").lines.push(beat(s, "oferta").lines[0], beat(s, "sombras").lines[0]); }],
+    ["dos voces", (s: any) => { beat(s, "despedida").lines[0].voice = "max_m071"; }],
+    ["adónde ir", (s: any) => { delete beat(s, "patio").spots[0].goal; }],
+  ] as [string, (s: any) => void][])("avisa si %s", (message, edit) => expect(broken(edit)).toContain(message));
+});

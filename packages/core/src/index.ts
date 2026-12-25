@@ -8,3 +8,8 @@ export * from "./progression/eligibility.js";
 export * from "./progression/competency-engine.js";
 export * from "./progression/evolution-engine.js";
 export * from "./progression/turn-orchestrator.js";
+export * from "./songs/song-engine.js";
+export * from "./journey/journey-policy.js";
+export * from "./journey/journey-engine.js";
+export * from "./story/story-runner.js";
+export * from "./journey/journey-legacy.js";
