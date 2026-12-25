@@ -80,7 +80,9 @@ export function resumeStory(script: StoryScript, saved: unknown, hero: Hero): St
   if (!read.success || !beat) return startStory(script, hero);
   const { board, ...rest } = read.data;
   const has = beat.kind === "IDEAS" || beat.kind === "BUILD";
-  const fits = has && board && board.placed.length === beat.notes.length && board.revealed.every((i) => i < beat.notes.length)
+  // Al destapar una piedra que separa las ideas se sale de ese momento: guardada, sería un callejón.
+  const stuck = beat.kind === "IDEAS" && !!board?.revealed.some((i) => beat.ideas[0].notes[i] !== beat.ideas[1].notes[i]);
+  const fits = has && board && !stuck && board.placed.length === beat.notes.length && board.revealed.every((i) => i < beat.notes.length)
     && beat.notes.every((n, i) => (i >= beat.heard && !board.revealed.includes(i)) || board.placed[i] === n);
   return { state: { ...rest, contentVersion: script.contentVersion, finished: beat.kind === "END", board: !has ? null : fits ? board : freshBoard(beat) }, effects: [] };
 }

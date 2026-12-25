@@ -192,6 +192,12 @@ describe("la canción de las piedras", () => {
   });
 });
 
+const beatNotes = (id: string) => {
+  const b = TORRE.beats.find((x) => x.id === id)!;
+  if (b.kind !== "IDEAS") throw new Error(id);
+  return { notes: b.notes, heard: b.heard };
+};
+
 describe("retomar una partida", () => {
   const board = () => { let st = startStory(TORRE, "max").state; while (st.beatId !== "mesa-luces") st = stepStory(TORRE, st, right(st)).state; return st; };
   it("sigue exactamente donde estaba", () => {
@@ -210,6 +216,14 @@ describe("retomar una partida", () => {
       expect(back.board!.placed.slice(0, 3)).toEqual([1, 2, 3]);
     }
     expect(stepStory(TORRE, st, { type: "PLACE", stone: 5, note: 9 as never }).state).toEqual(st);
+  });
+  it.each(["baldosas-ideas", "mesa-ideas"])("en %s, un tablero con todo ya destapado no deja sin salida", (id) => {
+    let st = startStory(TORRE, "max").state;
+    while (st.beatId !== id) st = stepStory(TORRE, st, right(st)).state;
+    const { notes, heard } = beatNotes(id);
+    const revealed = notes.flatMap((_, i) => (i >= heard ? [i] : []));
+    const back = resumeStory(TORRE, { ...st, board: { ...st.board!, placed: notes, revealed } }, "max").state;
+    expect(notes.some((_, stone) => stepStory(TORRE, back, { type: "REVEAL", stone }).state.beatId !== id)).toBe(true);
   });
 });
 
