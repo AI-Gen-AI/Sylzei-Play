@@ -23,8 +23,8 @@ const LOOK = {
   predict: max(25, "Antes de mirar: ¿qué crees que saldrá?"),
   retry: [max(182, "Hay 2. Pero las dos ideas decían 2. ¡Seguimos sin saberlo!"), max(96, "Busca una donde digan cosas distintas.")],
 };
-const CHOOSE = max(94, "Destapa una piedra. ¿Cuál dirá qué idea vale?");
-const FILL = hero(97, "Pon la luz que falta en cada hueco.");
+const CHOOSE = max(94, "¿Qué piedra nos dirá qué idea es buena? ¡Destápala!");
+const FILL = hero(97, "Elige la luz que falta en cada hueco.");
 const MISS = hero(29, "Casi. La luz se ha parado aquí. Mira otra vez el principio.");
 
 export const TORRE = StoryScriptSchema.parse({

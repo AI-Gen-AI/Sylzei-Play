@@ -96,6 +96,7 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 2.3.3.01 | AC-096 Una partida dañada o de otra versión se retoma o empieza de nuevo, y siempre se puede terminar | TC-096 | igual |
 | 2.3.3.02 | AC-097 Nunca hablan más de dos personajes en un mismo momento, con ninguno de los dos héroes | TC-097 | igual |
 | 4.1.5.02 | AC-098 Cada frase tiene su audio, con el mismo texto, huella, personaje, voz elegida y estado de derechos; no sobra ninguno | TC-098 | `apps/web/tests/torre-voices.test.ts` |
+| 4.1.5.03 | AC-099 Ninguna grabación junta «pon» con «la» o «las», que dicho deprisa suena a palabrota | TC-099 | `apps/web/tests/torre-content.test.ts` |
 
 ## Salvaguardas
 

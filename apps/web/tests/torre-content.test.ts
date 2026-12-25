@@ -243,6 +243,9 @@ describe("texto y voz", () => {
       if (cast) expect(cast.voice.startsWith(prefix[cast.who])).toBe(true);
     }
   });
+  it("ninguna grabación junta «pon» con «la» o «las»: dicho deprisa suena a palabrota", () => {
+    expect(Object.values(VOICES).map((v) => v.spoken ?? v.text).filter((v) => /(^|[^\p{L}])pon las?(?!\p{L})/iu.test(v))).toEqual([]);
+  });
   it("ninguna frase pasa de 16 palabras", () => { for (const l of everyLine(TORRE)) expect(words(l.text)).toBeLessThanOrEqual(16); });
 });
 

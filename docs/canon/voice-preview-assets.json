@@ -375,11 +375,11 @@
   {
    "id": "max_m094",
    "character": "max",
-   "text": "Destapa una piedra. ¿Cuál dirá qué idea vale?",
+   "text": "¿Qué piedra nos dirá qué idea es buena? ¡Destápala!",
    "publicPath": "/assets/voice/torre/max_m094.mp3",
-   "sha256": "951723a1166f907e530333bd6270e981af7467e03d33d20d364df5843127db34",
-   "bytes": 41472,
-   "seconds": 3.5
+   "sha256": "b82d594c0c06af6a8793e04d1f1ddee2987271162fbcad3558de1793b0229900",
+   "bytes": 48096,
+   "seconds": 4
   },
   {
    "id": "max_m096",
@@ -393,11 +393,11 @@
   {
    "id": "max_m098",
    "character": "max",
-   "text": "Pon la luz que falta en cada hueco.",
+   "text": "Elige la luz que falta en cada hueco.",
    "publicPath": "/assets/voice/torre/max_m098.mp3",
-   "sha256": "4895eadc2d7f15de5029d81df859ab2e2a786fd6d174c5e43c7604a81370040b",
-   "bytes": 31392,
-   "seconds": 2.6
+   "sha256": "b12b73731228e2fd16fb5fd169b350fa9907f16efebc5c880192b4d25c2eb9e3",
+   "bytes": 31968,
+   "seconds": 2.7
   },
   {
    "id": "max_m100",
@@ -575,9 +575,9 @@
    "character": "max",
    "text": "Cuenta cuántas veces sale cada número.",
    "publicPath": "/assets/voice/torre/max_m131.mp3",
-   "sha256": "32b43bea6b93177f4bdc673453bc8410310a541fe2288f84faa6e95e57635d0f",
-   "bytes": 45792,
-   "seconds": 3.8
+   "sha256": "9cc5fe1bf0d53120fe411e9667ae9f1da82dc77e9eb44b9fbc42d18324c23821",
+   "bytes": 35136,
+   "seconds": 2.9
   },
   {
    "id": "max_m132",
@@ -1284,11 +1284,11 @@
   {
    "id": "nova_n093",
    "character": "nova",
-   "text": "Destapa una piedra. ¿Cuál dirá qué idea vale?",
+   "text": "¿Qué piedra nos dirá qué idea es buena? ¡Destápala!",
    "publicPath": "/assets/voice/torre/nova_n093.mp3",
-   "sha256": "d978f55c49b8bf678e97ac52e7e4babca0af32c9394a724975a00d7611186254",
-   "bytes": 38016,
-   "seconds": 3.2
+   "sha256": "f89ab4d61e9cbda79a6db293bcbc519b0ce427067275cf741e9ccd902c63aec1",
+   "bytes": 44928,
+   "seconds": 3.7
   },
   {
    "id": "nova_n095",
@@ -1302,9 +1302,9 @@
   {
    "id": "nova_n097",
    "character": "nova",
-   "text": "Pon la luz que falta en cada hueco.",
+   "text": "Elige la luz que falta en cada hueco.",
    "publicPath": "/assets/voice/torre/nova_n097.mp3",
-   "sha256": "fdb28ae94090f86f53e6e43f14cb0c23d0db6ca1387bb49b41b44abb95086295",
+   "sha256": "99061d57eab7c6b663763d0cfe6c8a66e6961d175eb092efbba5f82b59493272",
    "bytes": 27936,
    "seconds": 2.3
   },
@@ -1313,9 +1313,9 @@
    "character": "nova",
    "text": "Acércate a la piedra encendida.",
    "publicPath": "/assets/voice/torre/nova_n099.mp3",
-   "sha256": "6ada9ecc7b38b53df03abd7edbc6d24ceacff7fa7433284bbf81f16e776757fe",
-   "bytes": 32832,
-   "seconds": 2.7
+   "sha256": "56ddf4742d3f5c35757041345f8df91f862e5a470bbf07b0973175c5d58b9e68",
+   "bytes": 28512,
+   "seconds": 2.4
   },
   {
    "id": "nova_n101",
@@ -1664,9 +1664,9 @@
    "character": "pixel",
    "text": "Otra idea: viene un tres.",
    "publicPath": "/assets/voice/torre/pixel_p076.mp3",
-   "sha256": "e543b8faca3ed6f2282bbccf26626c8eb8a68552d00abdfd4337ce866d844b5c",
-   "bytes": 19872,
-   "seconds": 1.7
+   "sha256": "e02da1c2e2b629cc5adbbb57913afb1c2fabecac0bb83ac2fed9b5b6d6887e2b",
+   "bytes": 23616,
+   "seconds": 2
   },
   {
    "id": "pixel_p077",
@@ -1725,11 +1725,11 @@
   {
    "id": "pixel_p083",
    "character": "pixel",
-   "text": "Escucha la canción y pon las piedras que faltan.",
+   "text": "Escucha la canción y coloca las piedras que faltan.",
    "publicPath": "/assets/voice/torre/pixel_p083.mp3",
-   "sha256": "e00dc1ceaaba2fb44ea54033875c17ca9479985265289ceeb5f49a94e9f43635",
-   "bytes": 40032,
-   "seconds": 3.3
+   "sha256": "32bf7bc6e1b002ac4b0ed0e4c37bef913c0eda9bf95186667f97d8127f5b9a79",
+   "bytes": 44928,
+   "seconds": 3.7
   },
   {
    "id": "pixel_p084",
