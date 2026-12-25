@@ -21,6 +21,7 @@ assert not set(by_id) & old_ids, f"reutiliza un ID anterior: {set(by_id) & old_i
 deps = {t["id"]: [d for d in t["predecesoras"].split(",") if d] for t in tasks}
 for t in tasks:
     i = t["id"]
+    assert None not in t and None not in t.values(), f"{i}: una coma sin comillas parte la fila"
     assert i.startswith(t["paquete"] + "."), f"{i}: paquete"
     assert t["responsable"] and t["revisor"] and t["responsable"] != t["revisor"], f"{i}: nadie se revisa a sí mismo"
     assert t["talla"] in {"S", "M", "L"} and t["estado"] in states and len(t["criterio_de_aceptacion"]) > 30, f"{i}: datos"

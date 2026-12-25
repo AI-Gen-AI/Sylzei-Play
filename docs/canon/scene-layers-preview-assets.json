@@ -1,0 +1,140 @@
+{
+ "scope": "Solo vista previa privada. Sin autorización de publicación.",
+ "made": "Recorte de láminas existentes con SAM (Apache-2.0) y PyMatting (MIT). Lo que tapaban los objetos se ha rellenado con LaMa (Apache-2.0): ese relleno no es canon y casi nunca se ve.",
+ "scenes": {
+  "torre": {
+   "sourceName": "SYL-TOR-09_Torre_Sendero.jpg",
+   "sourceDriveUrl": "https://drive.google.com/file/d/1v7246D93bvdoNP-BFbjsm61Zoa03VhlQ/view",
+   "sourceSha256": "ba829c707d03f3411252c63fee95f7ef0490b9fdff68434d21b86857df4ce37c",
+   "status": "PENDING_G4_REVIEW"
+  },
+  "jardines": {
+   "sourceName": "SYL-JAR-01_Jardines_Semilla_Maestra.jpg",
+   "sourceDriveUrl": "https://drive.google.com/file/d/1QpX5foWYIpNKOvXhTIs7R12Re0w2v_Cj/view",
+   "sourceSha256": "13f9523bfda76d89fe04a11326200edb4fdf3ec63dd2a5ae04845f09bb05a7b8",
+   "status": "PENDING_G4_REVIEW"
+  }
+ },
+ "assets": [
+  {
+   "publicPath": "/assets/environments/torre/far.webp",
+   "sha256": "01311154cf99e4f128fec536ccf6e427592c2bd56af09d2c816f873981a765a7",
+   "bytes": 59748
+  },
+  {
+   "publicPath": "/assets/environments/torre/ground.webp",
+   "sha256": "4ce4e57d87c046c2d4e470f0637c21b7b6694463474d7831527585f33f46756a",
+   "bytes": 179842
+  },
+  {
+   "publicPath": "/assets/environments/torre/pantalla.webp",
+   "sha256": "be21ec74c47da22e0c4d8ac118ef94760feb75338c60a703c4cdf506c544e3d1",
+   "bytes": 54660
+  },
+  {
+   "publicPath": "/assets/environments/torre/carteles.webp",
+   "sha256": "e69f7de31c42d8d80f5f6a1fd1c27ffda3115a4ed0916713b7ef3b39468d9c3a",
+   "bytes": 23246
+  },
+  {
+   "publicPath": "/assets/environments/torre/matita.webp",
+   "sha256": "1d677d30c9822070175031ca3799cb8f86141847c70eb7036adb874826c84548",
+   "bytes": 5972
+  },
+  {
+   "publicPath": "/assets/environments/torre/near-1.webp",
+   "sha256": "7d0cffe35518470006a5112ff98bc1539e1d42b9193abe244a75632a10a09673",
+   "bytes": 17132
+  },
+  {
+   "publicPath": "/assets/environments/torre/near-2.webp",
+   "sha256": "75fbdf74763a78164f0b8a6a53473534b1c8a73234efab692fd5ddaaab44a267",
+   "bytes": 33298
+  },
+  {
+   "publicPath": "/assets/environments/torre/near-3.webp",
+   "sha256": "9932db8cebffb879f4bcc10142805d297492da0b596bed7b87bacf83ed44579f",
+   "bytes": 10482
+  },
+  {
+   "publicPath": "/assets/environments/torre/near-4.webp",
+   "sha256": "e9a86d5f25a9b1ed82fcf5e0db1ef0201f04edc93af35b4dc2f274e4799dce8c",
+   "bytes": 5838
+  },
+  {
+   "publicPath": "/assets/environments/jardines/far.webp",
+   "sha256": "d086873de6325572be61cd9bef09779fc65eb12f6c7e7ff8c05c131aa4e9d49e",
+   "bytes": 74766
+  },
+  {
+   "publicPath": "/assets/environments/jardines/ground.webp",
+   "sha256": "09136b93a9cb023d51c153e3befb1613272ab444175b8da24f88ff193c5c2aef",
+   "bytes": 242902
+  },
+  {
+   "publicPath": "/assets/environments/jardines/planta.webp",
+   "sha256": "e14dc67464eb76cabbc42a90673739c142227d01798d47054111b77842d796bd",
+   "bytes": 16516
+  },
+  {
+   "publicPath": "/assets/environments/jardines/banco.webp",
+   "sha256": "d8fbdddd824f8aeee6e1a7d1bd79f96442a6996d8a1a3fc30a53a05e091da9a2",
+   "bytes": 18848
+  },
+  {
+   "publicPath": "/assets/environments/jardines/arco.webp",
+   "sha256": "7ffabe6902b8ef9967f0f7f79b524a351f6899bcf5737e56c4d6991eb6eec54f",
+   "bytes": 42032
+  },
+  {
+   "publicPath": "/assets/environments/jardines/poste1.webp",
+   "sha256": "3e677c7dc7c53d08c94ff66d43a16a2a744aadec18e3fb10eed73ffbdbd9e4b1",
+   "bytes": 17908
+  },
+  {
+   "publicPath": "/assets/environments/jardines/poste2.webp",
+   "sha256": "a65030ba3b33fa015bf1dfa5f038e5579553de9e54248efe67fb3a6ff8763eeb",
+   "bytes": 13226
+  },
+  {
+   "publicPath": "/assets/environments/jardines/poste3.webp",
+   "sha256": "c6a9c197461631ae4c16df6aded409de1aba4027ad5e8f8723a36be676c3f2c7",
+   "bytes": 11284
+  },
+  {
+   "publicPath": "/assets/environments/jardines/poste4.webp",
+   "sha256": "a07e18f4f4715816057b4e4be0aaed9539f0bc2847857c5579e483c8e9f02425",
+   "bytes": 9764
+  },
+  {
+   "publicPath": "/assets/environments/jardines/poste5.webp",
+   "sha256": "017bf3be5d03b1d78e21624188660e3be48354ed5d5c8bad6886b777e57d8e6b",
+   "bytes": 8082
+  },
+  {
+   "publicPath": "/assets/environments/jardines/poste6.webp",
+   "sha256": "114b0c131c4161695376ed6df0557cd00556af697c479870ca1500119f036d10",
+   "bytes": 8112
+  },
+  {
+   "publicPath": "/assets/environments/jardines/near-1.webp",
+   "sha256": "382edfbda69376c5e69d1015f55be1f6dff6f2cbabb3dfd6db8bc9c57d5a71ef",
+   "bytes": 32532
+  },
+  {
+   "publicPath": "/assets/environments/jardines/near-2.webp",
+   "sha256": "33a4ccfe447927dcfad7a55517ecb173cf35808b2919d6554f3b01b463659040",
+   "bytes": 2276
+  },
+  {
+   "publicPath": "/assets/environments/jardines/near-3.webp",
+   "sha256": "ade1195648f320891077f22126a667fd18e6172bb77cb755000947cc88fd7df0",
+   "bytes": 27002
+  },
+  {
+   "publicPath": "/assets/environments/jardines/near-4.webp",
+   "sha256": "a393ca82bd0a7f84589e8a72929ba7caebc9d8c492ca3a98f22163ad5bab0ae1",
+   "bytes": 49620
+  }
+ ]
+}

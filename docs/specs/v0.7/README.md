@@ -30,6 +30,10 @@ Una acción fuera de lugar devuelve el mismo estado sin efectos. Por eso un dobl
 | `songNotes`, `firstWrongStone`, `freshSong` | `packages/core/src/songs` | Solución, primer fallo y versión nueva |
 | `voces.json` | `apps/web/src/content/torre` | Texto de cada grabación |
 | `/assets/voice/torre/{voice}.mp3` | `apps/web/public` | Audio de cada frase: `voice` es la clave de `castLine` y de `voces.json` |
+| `SCENES`, `PARALLAX` | `apps/web/src/content/torre/escenas.ts` | Capas de la Torre y los Jardines, zonas por las que se camina y tamaño del héroe. El orden de `layers` es solo el de carga: para pintar se usa `stackOrder` |
+| `stackOrder`, `heroHeight`, `isWalkable` | igual | Quién tapa a quién, altura del héroe según lo lejos que está y si un punto es suelo |
+| `/assets/environments/{escena}/{id}.webp` | `apps/web/public` | Imagen de cada capa |
+| `scene-layers-preview-assets.json` | `docs/canon` | Manifiesto de las capas. No se carga en el juego. Se rehace con `apps/web/scripts/build-scene-manifest.mjs` |
 | `voice-preview-assets.json` | `docs/canon` | Manifiesto de los audios. No se carga en el juego. Se rehace con `apps/web/scripts/build-voice-manifest.mjs` |
 
 ### Momentos del guion
@@ -97,6 +101,18 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 2.3.3.02 | AC-097 Nunca hablan más de dos personajes en un mismo momento, con ninguno de los dos héroes | TC-097 | igual |
 | 4.1.5.02 | AC-098 Cada frase tiene su audio, con el mismo texto, huella, personaje, voz elegida y estado de derechos; no sobra ninguno | TC-098 | `apps/web/tests/torre-voices.test.ts` |
 | 4.1.5.03 | AC-099 Ninguna grabación junta «pon» con «la» o «las», que dicho deprisa suena a palabrota | TC-099 | `apps/web/tests/torre-content.test.ts` |
+| 2.3.3.01 | AC-100 Un guion con un dato fuera de su sitio, o con un ejemplo en el que no falta ninguna piedra, se rechaza solo | TC-100 | `apps/web/tests/torre-content.test.ts` |
+| 2.3.3.01 | AC-101 Si lo guardado es de otro héroe, se empieza de nuevo con el actual | TC-101 | igual |
+| 2.3.1.02 | AC-102 Una fecha ilegible en los datos antiguos no impide convertir el resto | TC-102 | `packages/core/tests/journey.test.ts` |
+| 4.1.6.01 | AC-103 El héroe pasa por detrás de lo que está delante, y todo sitio del guion es suelo | TC-103 | `apps/web/tests/torre-scenes.test.ts` |
+| 4.1.6.01 | AC-104 Cada escena pesa menos de 900 KB y cada capa coincide con su huella | TC-104 | igual |
+
+### Decisiones de la revisión del 25/12
+
+- **Méritos anteriores.** Al convertir partidas antiguas cuenta el mejor resultado de cada reto, aunque fueran del mismo día. La regla de «otro día» solo vale para lo que se juegue desde ahora.
+- **N2 resuelto con C03.** No da mérito de diagnóstico, porque nunca se definió su equivalencia. Se resuelve en 2.2.3.05.
+- **Capas de la Torre y los Jardines.** Lo que había detrás de cada objeto está rellenado por programa. No es canon y solo asoma unos píxeles al moverse la cámara: no mover un objeto suelto de su sitio.
+- **Con «menos movimiento»** activado, `PARALLAX` vale cero.
 
 ## Salvaguardas
 
