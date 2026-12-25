@@ -104,6 +104,9 @@ export const VariantAttemptLedgerSchema = z.object({
   firstRevealSource: z.enum(["NONE", "USER_HINT", "AUTO_FEEDBACK_REVEAL"]).default("NONE"),
   activeRunMaxAssistance: AssistanceLevelSchema.default("A0"),
   activeRunFailedSubmissions: z.number().int().nonnegative().default(0),
+  // Aditivo: las partidas anteriores no lo tienen y conservan su comportamiento.
+  // false = intento a medias: salir y volver a entrar no borra la ayuda ni los fallos.
+  activeRunSolved: z.boolean().optional(),
   autonomousA0SolvedEver: z.boolean().default(false),
   lastAttemptSessionId: z.string(),
   totalSubmissions: z.number().int().nonnegative().default(0),

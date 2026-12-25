@@ -1,4 +1,4 @@
-import type { ChallengeVariant, EvidenceRecord } from "@sylzei/content-schemas";
+import type { ChallengeVariant, EvidenceRecord, VariantAttemptLedger } from "@sylzei/content-schemas";
 import type {
   CoreTurnResolution,
   EvaluationSubmissionInput,
@@ -13,6 +13,7 @@ import {
   classifyEvidenceRole,
   createInitialVariantLedger,
   recordAssistanceOnLedger,
+  startsNewRun,
 } from "./eligibility.js";
 import { evaluateCharacterEvolution } from "./evolution-engine.js";
 
@@ -44,7 +45,7 @@ export function resolveChallengeTurn(input: EvaluationSubmissionInput): CoreTurn
     input.existingLedger ??
     createInitialVariantLedger(input.slotId, input.variant, input.sessionId);
 
-  const isNewSession = baseLedger.lastAttemptSessionId !== input.sessionId;
+  const isNewSession = startsNewRun(baseLedger, input.sessionId);
   const activeAssistanceBeforeSubmit = isNewSession
     ? "A0"
     : baseLedger.activeRunMaxAssistance;
@@ -60,11 +61,12 @@ export function resolveChallengeTurn(input: EvaluationSubmissionInput): CoreTurn
   const autoTriggeredRevealA2 =
     !satisfied && nextFailures >= input.masteryPolicy.autoRescueAfterFailedSubmissions;
 
-  let workingLedger = {
+  let workingLedger: VariantAttemptLedger = {
     ...baseLedger,
     lastAttemptSessionId: input.sessionId,
     activeRunMaxAssistance: activeAssistanceBeforeSubmit,
     activeRunFailedSubmissions: nextFailures,
+    activeRunSolved: satisfied,
     totalSubmissions: baseLedger.totalSubmissions + 1,
   };
 
