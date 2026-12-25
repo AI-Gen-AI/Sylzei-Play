@@ -55,6 +55,9 @@ Una acción fuera de lugar devuelve el mismo estado sin efectos. Por eso un dobl
 - `localDay`: `localDayOf(timestampIso)`.
 - `storyRuns`: un `StoryState` por partida, héroe y aventura.
 - La migración desde la versión 2 no toca las tablas actuales. Los méritos de Max se convierten con `journeyFromEvidence` al leer. La forma concedida entra como `grantedFormTier`.
+- Cada guardado comprueba la revisión de la que partía. Gana la primera escritura válida; la otra pestaña recarga lo vigente y **descarta su gesto**, también si la partida se borró o se importó una copia mientras tanto. No se avisa con un error: se muestra el momento actual.
+- Cerrar entre guardar y contar: el premio ya cuenta y no se repite. Al volver se cuenta la entrada del momento recuperado, sin repetir los efectos `SAY` ni la animación de puntos; el marcador ya sale con el total. Excepción para 3.4.5.01: si se cerró antes de ver la evolución, se enseña al volver, porque es el momento que el niño ha ganado.
+- Reintentar la misma acción conserva su `eventId`. Otro intento otro día tiene un `eventId` nuevo con la misma `meritKey`.
 - Al abrir una aventura se usa siempre `resumeStory`. Si el momento guardado ya no existe, vuelve al principio conservando los momentos vividos.
 
 ## Criterios y casos
@@ -71,8 +74,8 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 2.3.3.01 | AC-076 Tocar al azar no rompe, no cobra dos veces ni salta retos | TC-076 | `apps/web/tests/torre-content.test.ts` |
 | 2.3.3.02 | AC-077 Lo que se lee es lo que se oye | TC-077 | igual |
 | 3.2.5.01 | AC-078 Si falla el guardado no se cuenta ningún efecto y se puede reintentar | TC-078 | por escribir |
-| 3.2.5.01 | AC-079 Cerrar entre guardar y contar no pierde ni repite el premio | TC-079 | por escribir |
-| 3.2.5.01 | AC-080 Dos pestañas con la misma partida no duplican ni retroceden | TC-080 | por escribir |
+| 3.2.5.01 | AC-079 Cerrar entre guardar y contar no pierde ni repite el premio, y al volver no se repiten sus efectos | TC-079 | por escribir |
+| 3.2.5.01 | AC-080 Dos pestañas con la misma partida no duplican ni retroceden; el gesto atrasado se descarta, también tras borrar o importar | TC-080 | por escribir |
 | 3.2.5.02 | AC-081 Exportar, borrar e importar devuelve los mismos puntos y el mismo momento | TC-081 | por escribir |
 | 2.3.1.03 | AC-082 Un solo diagnóstico sin ayuda no cambia la forma | TC-082 | por escribir |
 | 2.3.1.03 | AC-083 Una partida que ya tenía la forma II la conserva | TC-083 | por escribir |

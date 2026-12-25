@@ -36,7 +36,11 @@ Cada corte termina en algo que se puede jugar. El siguiente no empieza hasta cum
 
 Orden dentro del corte B: guardado (3.2.5.01) → inicio (3.4.1.01) → escena (3.4.2.01) → retos (3.4.3.01) → el resto. El mapa, Mis Sylzei y la canción diaria no retrasan la prueba con niños: si no están a tiempo, se terminan antes de consolidar la aventura. La preparación de la prueba con niños (5.2.1.01 y .02) avanza en paralelo, porque reunir familias tarda más que programar.
 
-Las aventuras 3 a 5 se detallan al consolidar la 1. No hay fechas: faltan las horas de Instinct (1.2.5.02) y las fechas de las familias.
+Las aventuras 3 a 5 se detallan al consolidar la 1. Todavía no hay fechas.
+
+Horas activas estimadas por Desarrollo el 25/12/2026, sin contar esperas de revisión ni de Presidencia: corte A, 12–27 h; las cuatro primeras tareas del corte B, 27–51 h (guardado 7–13, inicio 3–6, escena 9–17, retos 8–15). El resto del corte B se estima al terminar el A.
+
+La referencia visual de las pantallas está en [maqueta 3](../../../specs/v0.7/maqueta-3/README.md).
 
 ### Condiciones para consolidar una aventura
 
