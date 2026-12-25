@@ -1604,15 +1604,18 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   target.setAttribute("data-test-user-key",key);
   await waitFor(()=>!target.isConnected||!target.hasAttribute("data-test-user-key"),"Keyboard input did not reach the browser");
  }
+ let sheetTouchSequence=0;
  async function trustedSheetTouch(target:HTMLElement){
   let clicked=false;
-  const onClick=(event:Event)=>{clicked=event.isTrusted;};
+  const request="touch-sheet:"+(++sheetTouchSequence);
+  const label=target.getAttribute("aria-label")||target.textContent?.trim()||target.tagName;
+  const onClick=(event:Event)=>{if(event.isTrusted)clicked=true;};
   target.addEventListener("click",onClick);
-  target.setAttribute("data-test-user-gesture","touch-sheet");
-  try{await waitFor(()=>clicked,"Sheet control did not receive a trusted tap: "+target.textContent+" at "+target.ownerDocument.defaultView?.innerWidth+"x"+target.ownerDocument.defaultView?.innerHeight);}
+  target.setAttribute("data-test-user-gesture",request);
+  try{await waitFor(()=>clicked,"Sheet control did not receive a trusted tap: "+label+" at "+target.ownerDocument.defaultView?.innerWidth+"x"+target.ownerDocument.defaultView?.innerHeight);}
   finally{
    target.removeEventListener("click",onClick);
-   target.removeAttribute("data-test-user-gesture");
+   if(target.getAttribute("data-test-user-gesture")===request)target.removeAttribute("data-test-user-gesture");
   }
  }
  function visibleHit(doc:Document,el:HTMLElement){

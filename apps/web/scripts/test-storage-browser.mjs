@@ -80,7 +80,7 @@ try {
       await call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:preference}]});
       await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.removeAttribute("data-test-motion-pref")'});
     }
-    const keyRequest=await call("Runtime.evaluate",{expression:'(() => {const f=document.querySelector("iframe"),e=f?.contentDocument?.querySelector("[data-test-user-key]");if(!e)return null;f.scrollIntoView({block:"center"});e.scrollIntoView({block:"center"});f.contentWindow.focus();e.focus();return {key:e.getAttribute("data-test-user-key"),focused:f.contentDocument.activeElement===e};})()',returnByValue:true});
+    const keyRequest=await call("Runtime.evaluate",{expression:'(() => {const f=document.querySelector("iframe"),e=f?.contentDocument?.querySelector("[data-test-user-key]");if(!e)return null;const key=e.getAttribute("data-test-user-key");f.scrollIntoView({block:"center"});e.scrollIntoView({block:"center"});f.contentWindow.focus();e.focus();window.__sylzeiTestKey={target:e,value:key};return {key,focused:f.contentDocument.activeElement===e};})()',returnByValue:true});
     if(["Enter","r","Delete","Escape","Shift+F10"].includes(keyRequest.result?.value?.key)){
       const requestKey=keyRequest.result.value.key;
       const key=requestKey==="Shift+F10"?"F10":requestKey;
@@ -90,14 +90,14 @@ try {
       await call("Page.bringToFront");
       await call("Input.dispatchKeyEvent",{type:"keyDown",key,code,modifiers,...(key==="Delete"||key==="Escape"||key==="F10"?{}:{text:key==="Enter"?"\r":key}),windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey});
       await call("Input.dispatchKeyEvent",{type:"keyUp",key,code,modifiers,windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey});
-      await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.contentDocument?.querySelector("[data-test-user-key]")?.removeAttribute("data-test-user-key")'});
+      await call("Runtime.evaluate",{expression:'(() => {const request=window.__sylzeiTestKey;delete window.__sylzeiTestKey;if(request?.target.getAttribute("data-test-user-key")===request?.value)request?.target.removeAttribute("data-test-user-key");})()'});
     }
     const gesture=await call("Runtime.evaluate",{expression:`(async () => {
       const frame=document.querySelector("iframe");
       const button=frame?.contentDocument?.querySelector("[data-test-user-gesture]");
       if(!button)return null;
       const mode=button.getAttribute("data-test-user-gesture");
-      const stableTap=mode==="touch-sheet"||button.matches('[data-nova-module][data-test-user-gesture="touch"]');
+      const stableTap=mode?.startsWith("touch-sheet:")||button.matches('[data-nova-module][data-test-user-gesture="touch"]');
       frame.scrollIntoView({block:"center",inline:"start",behavior:stableTap?"instant":"auto"});
       if(!button.closest("[data-immersive-campo]"))button.scrollIntoView({block:"center",inline:"center",behavior:stableTap?"instant":"auto"});
       if(stableTap){
@@ -117,6 +117,8 @@ try {
       // Prove the gesture can land before dispatching it: outer window, iframe and control.
       const innerHit=frame.contentDocument.elementFromPoint(x-left,y-top);
       const reaches=!!innerHit&&(innerHit===button||button.contains(innerHit)||(!!target&&(innerHit===target||target.contains(innerHit))));
+      // A click handler can already have queued the next gesture before CDP acknowledges this one.
+      window.__sylzeiTestGesture={target:button,value:mode};
       return {x,y,touch:mode?.startsWith("touch"),hold:mode==="touch-hold",innerHit:reaches,outerHit:document.elementFromPoint(x,y)===frame,...(end&&{endX:left+end.left+end.width/2,endY:top+end.top+end.height/2})};
     })()`,awaitPromise:true,returnByValue:true});
     const point=gesture.result?.value;
@@ -135,7 +137,7 @@ try {
         await call("Input.dispatchMouseEvent",{type:"mousePressed",x,y,button:"left",clickCount:1});
         await call("Input.dispatchMouseEvent",{type:"mouseReleased",x,y,button:"left",clickCount:1});
       }
-      await call("Runtime.evaluate",{expression:'document.querySelector("iframe")?.contentDocument?.querySelector("[data-test-user-gesture]")?.removeAttribute("data-test-user-gesture")'});
+      await call("Runtime.evaluate",{expression:'(() => {const request=window.__sylzeiTestGesture;delete window.__sylzeiTestGesture;if(request?.target.getAttribute("data-test-user-gesture")===request?.value)request?.target.removeAttribute("data-test-user-gesture");})()'});
     }
     const capture=await call("Runtime.evaluate",{expression:`(() => {
       const frame=document.querySelector("iframe"),target=frame?.contentDocument?.querySelector("[data-test-capture]");
