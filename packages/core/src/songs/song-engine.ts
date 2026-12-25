@@ -70,7 +70,8 @@ const STEPS = [-2, -1, 0, 1, 2] as const;
 /** Todas las reglas que quien juega podría sospechar al oír el principio. */
 function* candidateRules(heard: readonly Stone[], length: number): Generator<{ rule: SongRule; free: number }> {
   // `free` = cuántas piedras oídas hacen falta para fijar la regla; las demás la confirman.
-  for (let g = 2; g <= 4; g++) if (heard.length > g) yield { rule: { kind: "REPEAT", group: heard.slice(0, g) }, free: g };
+  // Cualquier trozo que ya haya empezado a repetirse, también el de seis: «vuelve a empezar entera».
+  for (let g = 2; g <= heard.length - 2; g++) yield { rule: { kind: "REPEAT", group: heard.slice(0, g) }, free: g };
   for (const step of STEPS) yield { rule: { kind: "STEP", start: heard[0]!, step }, free: 2 };
   yield { rule: { kind: "COUNT_UP", start: heard[0]! }, free: 1 };
   yield { rule: { kind: "REFRAIN" }, free: 1 };

@@ -56,5 +56,17 @@ describe("canciones de piedras", () => {
     expect(new Set(made.map((s) => songNotes(s).join())).size).toBeGreaterThan(2);
     expect(freshSong(base, 7)).toEqual(freshSong(base, 7));
   });
+  it("una versión nueva nunca se puede acabar también repitiéndola desde el principio", () => {
+    const espejo = song({ kind: "MIRROR", half: [1, 2, 3, 4, 5, 6] }, 12, 8);
+    // 1 4 6 2 4 1 · 1 4: el espejo sigue 2 6 4 1, pero volver a empezar (6 2 4 1) es igual de razonable.
+    expect(isFairSong(song({ kind: "MIRROR", half: [1, 4, 6, 2, 4, 1] }, 12, 8))).toBe(false);
+    for (let seed = 0; seed < 1500; seed++) {
+      const made = freshSong(espejo, seed)!, notes = songNotes(made), heard = notes.slice(0, made.visible);
+      for (let period = 2; period <= made.visible - 2; period++) {
+        const again = notes.map((_, i) => heard[i % period]!);
+        if (heard.every((n, i) => n === again[i])) expect(again, `semilla ${seed}, cada ${period}`).toEqual(notes);
+      }
+    }
+  });
   it("no inventa versiones de una regla sin parámetros", () => expect(freshSong(song({ kind: "SELF_COUNT" }), 1)).toBeNull());
 });

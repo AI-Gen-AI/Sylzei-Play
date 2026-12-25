@@ -63,6 +63,14 @@ describe("aventura de la Torre", () => {
     expect(tempted.state.finished).toBe(true);
     expect(awards(tempted.effects).length).toBe(awards(play("nova").effects).length - 1);
   });
+  it("nadie dice si la respuesta lista falla antes de destapar la piedra que lo demuestra", () => {
+    const beat = TORRE.beats.find((b) => b.id === "respuesta-lista")!;
+    expect(beat.next).toBe("mesa-ideas");
+    expect(everyLine(beat).map((l) => l.text)).toEqual(["La pantalla ya ha puesto las luces. ¡Qué rápido!"]);
+  });
+  it("Static habla sin que nadie diga aún su nombre: en el Libro II se le identifica más tarde", () => {
+    expect(JSON.stringify(TORRE.beats, (k, v) => (k === "who" || k === "voice" ? undefined : v))).not.toMatch(/static/i);
+  });
   it("una razón equivocada recibe su respuesta y deja volver a pensar", () => {
     let wrong = 0;
     const run = play("max", (s) => (s.beatId === "ensenar" && wrong++ < 2 ? { type: "PICK", option: wrong } : right(s)));

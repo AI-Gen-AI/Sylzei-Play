@@ -93,7 +93,7 @@ export const TORRE = StoryScriptSchema.parse({
       ] },
     { id: "respuesta-lista", place: "mesa", kind: "TALK", next: "mesa-ideas", lines: [
       hero(14, "La pantalla ya ha puesto las luces. ¡Qué rápido!", { show: REPEATS }),
-      hero(16, "Se ha apagado. Servía para las baldosas, pero esta mesa es distinta."),
+      // Nadie dice aquí si vale: las luces siguen puestas hasta que se destapa la piedra que las desmiente.
     ] },
     { id: "mesa-ideas", place: "mesa", kind: "IDEAS", goal: CHOOSE, notes: MIRROR, heard: 3, say: LOOK,
       ideas: [

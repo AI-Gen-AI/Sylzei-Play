@@ -106,12 +106,19 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 2.3.1.02 | AC-102 Una fecha ilegible en los datos antiguos no impide convertir el resto | TC-102 | `packages/core/tests/journey.test.ts` |
 | 4.1.6.01 | AC-103 El héroe pasa por detrás de lo que está delante, y todo sitio del guion es suelo | TC-103 | `apps/web/tests/torre-scenes.test.ts` |
 | 4.1.6.01 | AC-104 Cada escena pesa menos de 900 KB y cada capa coincide con su huella | TC-104 | igual |
+| 2.3.2.01 | AC-105 Una versión nueva no admite otro final razonable, tampoco el de volver a empezar entera | TC-105 | `packages/core/tests/songs.test.ts` |
+| 2.3.3.02 | AC-106 Quien acepta la respuesta lista descubre que falla al destapar la piedra, no porque alguien lo diga antes | TC-106 | `apps/web/tests/torre-content.test.ts`; falta en pantalla (3.4.3.01) |
+| 2.3.3.02 | AC-107 Ningún texto del juego nombra a Static. Su globo se rotula «…» | TC-107 | `apps/web/tests/torre-content.test.ts`; falta en pantalla (3.4.2.02) |
 
 ### Decisiones de la revisión del 25/12
 
 - **Méritos anteriores.** Al convertir partidas antiguas cuenta el mejor resultado de cada reto, aunque fueran del mismo día. La regla de «otro día» solo vale para lo que se juegue desde ahora.
 - **N2 resuelto con C03.** No da mérito de diagnóstico, porque nunca se definió su equivalencia. Se resuelve en 2.2.3.05.
 - **Capas de la Torre y los Jardines.** Lo que había detrás de cada objeto está rellenado por programa. No es canon y solo asoma unos píxeles al moverse la cámara: no mover un objeto suelto de su sitio.
+- **Respuesta lista en la mesa.** Al entrar en `mesa-ideas` desde `respuesta-lista`, las luces de Static siguen puestas en la fila de abajo. Se apagan al destapar la piedra en la que las dos ideas dicen cosas distintas.
+- **Static.** En el manuscrito del Libro II V0.16 se le identifica en el capítulo 24 y habla por primera vez en el 26. En el juego habla antes, sin nombre.
+- **Grabaciones en reserva.** `max_m017`, `nova_n016`, `pixel_p085`, `max_m106`, `nova_n105`, `max_m178`, `max_m180`, `nova_n177` y `nova_n179` no se usan en la Torre. No lanzarlas sin revisar antes si encajan.
+- **Orden de las canciones.** El nivel 8 puede ser más difícil que el 9 y el 10. Se decide con la prueba con niños.
 - **Con «menos movimiento»** activado, `PARALLAX` vale cero.
 
 ## Salvaguardas
