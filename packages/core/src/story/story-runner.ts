@@ -71,12 +71,12 @@ export function startStory(script: StoryScript, hero: Hero): StoryStep {
 }
 
 /**
- * Retoma lo guardado. Nunca falla: si es de otra aventura, está dañado o su momento ya no
+ * Retoma lo guardado. Nunca falla: si es de otra aventura o de otro héroe, está dañado o su momento ya no
  * existe, empieza de nuevo. Los méritos ya ganados se guardan aparte y no se pierden.
  */
 export function resumeStory(script: StoryScript, saved: unknown, hero: Hero): StoryStep {
   const read = StoryStateSchema.safeParse(saved);
-  const beat = read.success && read.data.scriptId === script.id ? script.beats.find((b) => b.id === read.data.beatId) : undefined;
+  const beat = read.success && read.data.scriptId === script.id && read.data.hero === hero ? script.beats.find((b) => b.id === read.data.beatId) : undefined;
   if (!read.success || !beat) return startStory(script, hero);
   const { board, ...rest } = read.data;
   const has = beat.kind === "IDEAS" || beat.kind === "BUILD";

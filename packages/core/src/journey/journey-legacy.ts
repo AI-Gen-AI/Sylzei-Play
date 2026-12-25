@@ -19,7 +19,8 @@ export function localDayOf(timestampIso: string): string {
 /**
  * Convierte los retos ya superados en momentos del nuevo recorrido, para que nadie pierda lo
  * que ganó antes de los puntos. Se puede repetir sin duplicar: conserva el `eventId`.
- * Cuentan los mejores resultados, así que añadir uno antiguo nunca resta.
+ * Cuentan los mejores resultados, así que añadir uno antiguo nunca resta. Aquí no se mira si
+ * fue el mismo día: esos retos se guardaron sin esa regla, y como mucho pagan cuatro méritos.
  */
 export function journeyFromEvidence(records: readonly EvidenceRecord[], dayOf: (iso: string) => string = localDayOf): JourneyEvent[] {
   const solved = records.flatMap((r) => {
@@ -32,10 +33,18 @@ export function journeyFromEvidence(records: readonly EvidenceRecord[], dayOf: (
     const known = variants.get(group) ?? [];
     if (!known.includes(r.variantId)) variants.set(group, [...known, r.variantId]);
   }
-  return solved.map(({ r, challenge, group }) => JourneyEventSchema.parse({
-    eventId: r.eventId, slotId: r.slotId, characterId: r.protagonistCharacterId, kind: challenge.kind,
-    meritKey: `merit.symmetry.${challenge.key}_${Math.min(variants.get(group)!.indexOf(r.variantId) + 1, challenge.distinct)}`,
-    assistance: r.assistanceLevel, timestampIso: r.timestampIso, localDay: dayOf(r.timestampIso),
-  }));
+  return solved.map(({ r, challenge, group }) => {
+    const timestampIso = readable(r.timestampIso);
+    return JourneyEventSchema.parse({
+      eventId: r.eventId, slotId: r.slotId, characterId: r.protagonistCharacterId, kind: challenge.kind,
+      meritKey: `merit.symmetry.${challenge.key}_${Math.min(variants.get(group)!.indexOf(r.variantId) + 1, challenge.distinct)}`,
+      assistance: r.assistanceLevel, timestampIso, localDay: dayOf(timestampIso),
+    });
+  });
+}
+/** Una copia importada puede traer una fecha rara. El mérito cuenta igual; sin fecha, es el más antiguo. */
+function readable(iso: string): string {
+  const time = Date.parse(iso);
+  return new Date(Number.isNaN(time) ? 0 : time).toISOString();
 }
 const order = (r: EvidenceRecord) => `${r.assistanceLevel}|${r.variantId}`;

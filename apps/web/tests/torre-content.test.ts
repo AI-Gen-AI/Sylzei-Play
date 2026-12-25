@@ -266,3 +266,41 @@ describe("el guion se comprueba solo", () => {
     ["adónde ir", (s: any) => { delete beat(s, "patio").spots[0].goal; }],
   ] as [string, (s: any) => void][])("avisa si %s", (message, edit) => expect(broken(edit)).toContain(message));
 });
+
+describe("un guion mal escrito se rechaza solo", () => {
+  type Loose = { beats: Record<string, any>[] };
+  const beat = (s: Loose, id: string) => s.beats.find((b) => b.id === id)!;
+  const issues = (edit: (s: Loose) => void) => {
+    const s = structuredClone(TORRE) as unknown as Loose; edit(s);
+    return StoryScriptSchema.safeParse(s).error?.issues.map((i) => i.message).join("\n") ?? "válido";
+  };
+  it("con una frase de 17 palabras", () => {
+    expect(issues((s) => { beat(s, "llegada").lines[0].text = Array(17).fill("uno").join(" "); })).toContain("demasiado larga");
+  });
+  it("con el mismo premio en un reto y en un sitio", () => {
+    expect(issues((s) => { beat(s, "patio").spots[0].award = beat(s, "mesa-luces").award; })).toContain("mismo mérito");
+  });
+  it("con el mismo premio en un reto y en una respuesta", () => {
+    expect(issues((s) => { beat(s, "oferta-decide").options[1].award = beat(s, "mesa-luces").award; })).toContain("mismo mérito");
+  });
+  it("con un premio donde nadie lo pagaría", () => {
+    expect(issues((s) => { beat(s, "oferta-decide").award = { ...beat(s, "mesa-luces").award, meritKey: "merit.torre.perdido" }; })).not.toBe("válido");
+  });
+  it("con un ejemplo en el que no falta ninguna piedra", () => {
+    expect(issues((s) => { const { song } = s.beats.find((b) => b.kind === "EXAMPLE")!; song.heard = song.notes.length; })).toContain("no falta ninguna piedra");
+  });
+});
+
+describe("pasear y volver", () => {
+  it("no se salta el sitio obligatorio ni se cobra al volver a mirarlo", () => {
+    const patio = stepStory(TORRE, startStory(TORRE, "max").state, { type: "NEXT" }).state;
+    expect(stepStory(TORRE, patio, { type: "ARRIVE", spotId: "baldosas" }).state).toEqual(patio);
+    const seen = stepStory(TORRE, patio, { type: "ARRIVE", spotId: "carta" });
+    expect(awards(seen.effects)).toHaveLength(1);
+    expect(awards(stepStory(TORRE, seen.state, { type: "ARRIVE", spotId: "carta" }).effects)).toEqual([]);
+  });
+  it("la aventura guardada de Nova no se abre como si fuera de Max", () => {
+    const nova = stepStory(TORRE, startStory(TORRE, "nova").state, { type: "NEXT" }).state;
+    expect(resumeStory(TORRE, nova, "max").state).toEqual(startStory(TORRE, "max").state);
+  });
+});

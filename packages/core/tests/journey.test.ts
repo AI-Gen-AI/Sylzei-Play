@@ -148,6 +148,17 @@ describe("lo ganado antes de los puntos", () => {
     expect(once).toHaveLength(1);
     expect(status([...once, ...journeyFromEvidence(old, day)])).toEqual(status(once));
   });
+  it("cuentan los dos mejores, no los dos primeros", () => {
+    const old = [record("var.max.construction_1", { assistanceLevel: "A2" }), record("var.max.construction_2"), record("var.max.construction_3")];
+    expect(status(journeyFromEvidence(old, day)).sparks).toEqual(status(journeyFromEvidence(old.slice(1), day)).sparks);
+  });
+  it("lo resuelto a medias no cuenta", () => {
+    expect(journeyFromEvidence([record("var.max.repair_1", { outcomeBand: "PARTIAL" })], day)).toEqual([]);
+  });
+  it.each(["2026-12-20T18:00:00", "ayer por la tarde"])("una fecha antigua mal escrita (%s) no impide contar los demás ni pierde el suyo", (timestampIso) => {
+    const good = record("var.max.repair_1"), odd = record("var.max.diagnosis_1", { timestampIso });
+    expect(status(journeyFromEvidence([odd, good])).sparks).toEqual(status(journeyFromEvidence([record("var.max.diagnosis_1"), good])).sparks);
+  });
   it("conserva la forma ya concedida aunque falten puntos", () => {
     expect(status(journeyFromEvidence([record("var.max.repair_1")], day), { grantedFormTier: 2 }).formTier).toBe(2);
   });

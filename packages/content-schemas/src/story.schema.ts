@@ -73,16 +73,17 @@ export type Spot = z.infer<typeof SpotSchema>;
 const base = { id: BeatId, place: BeatId, opens: z.array(BeatId).default([]) };
 const goal = LineSchema.optional();
 
+/** Cada momento rechaza lo que no conoce: un premio mal puesto se perdería sin avisar. */
 export const BeatSchema = z.discriminatedUnion("kind", [
-  z.object({ ...base, kind: z.literal("TALK"), lines: z.array(LineSchema).min(1).max(5), award: AwardSchema.optional(), next: BeatId }),
-  z.object({ ...base, kind: z.literal("WALK"), spots: z.array(SpotSchema).min(1).max(5) }),
+  z.strictObject({ ...base, kind: z.literal("TALK"), lines: z.array(LineSchema).min(1).max(5), award: AwardSchema.optional(), next: BeatId }),
+  z.strictObject({ ...base, kind: z.literal("WALK"), spots: z.array(SpotSchema).min(1).max(5) }),
   /** Un ejemplo resuelto entre los dos, antes del primer reto. Se puede saltar. */
-  z.object({ ...base, kind: z.literal("EXAMPLE"), song: z.object({ notes: Notes, heard: z.number().int().min(2) }), say: z.object({
+  z.strictObject({ ...base, kind: z.literal("EXAMPLE"), song: z.object({ notes: Notes, heard: z.number().int().min(2) }), say: z.object({
       offer: LineSchema, listen: LineSchema, question: LineSchema, ideaA: LineSchema, ideaB: LineSchema,
       look: LineSchema, answer: LineSchema, miss: LineSchema, summary: LineSchema, onwards: LineSchema,
     }), next: BeatId }),
   /** Dos ideas explican lo que se ve: hay que destapar la piedra que las separa. */
-  z.object({
+  z.strictObject({
     ...base, kind: z.literal("IDEAS"), goal,
     notes: Notes, heard: z.number().int().min(2),
     ideas: z.tuple([z.object({ line: LineSchema, notes: Notes }), z.object({ line: LineSchema, notes: Notes })]),
@@ -90,26 +91,26 @@ export const BeatSchema = z.discriminatedUnion("kind", [
     done: z.array(LineSchema).min(1),
     award: AwardSchema, next: BeatId,
   }),
-  z.object({
+  z.strictObject({
     ...base, kind: z.literal("BUILD"), goal,
     notes: Notes, heard: z.number().int().min(2),
     firstMiss: LineSchema, hints: z.array(LineSchema).min(1).max(2),
     done: z.array(LineSchema).default([]),
     award: AwardSchema, next: BeatId,
   }),
-  z.object({
+  z.strictObject({
     ...base, kind: z.literal("CHOICE"), ask: LineSchema,
     options: z.array(z.object({ text: z.string().min(2).max(48), lines: z.array(LineSchema).default([]), award: AwardSchema.optional(), tempting: z.boolean().default(false), next: BeatId })).min(2).max(3),
   }),
   /** El niño le explica el porqué a su Sylzei. De aquí nace Syn. */
-  z.object({
+  z.strictObject({
     ...base, kind: z.literal("TEACH"), ask: LineSchema,
     options: z.array(z.object({ text: z.string().min(2).max(60), reply: LineSchema.optional() })).min(2).max(3),
     /** Posición de la razón correcta en `options`; la pantalla baraja el orden. */
     answer: z.number().int().min(0),
     done: z.array(LineSchema).min(1), award: AwardSchema, next: BeatId,
   }),
-  z.object({ ...base, kind: z.literal("END"), hook: LineSchema }),
+  z.strictObject({ ...base, kind: z.literal("END"), hook: LineSchema }),
 ]);
 export type Beat = z.infer<typeof BeatSchema>;
 
@@ -166,7 +167,8 @@ export const StoryScriptSchema = z.object({
         if (p.notes[i] !== q.notes[i] && !b.done.some((l) => l.onNote === undefined || l.onNote === n)) bad(b.id, `nadie comenta la piedra ${i + 1}`);
       });
     }
-    if ("heard" in b && b.heard >= b.notes.length) bad(b.id, "no falta ninguna piedra");
+    const song = b.kind === "EXAMPLE" ? b.song : "heard" in b ? b : null;
+    if (song && song.heard >= song.notes.length) bad(b.id, "no falta ninguna piedra");
   }
   if (new Set(keys).size !== keys.length) bad("premios", "dos momentos pagan el mismo mérito");
   // Desde cualquier momento se debe poder terminar.
