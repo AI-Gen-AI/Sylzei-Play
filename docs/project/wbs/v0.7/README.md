@@ -88,7 +88,7 @@ Revisión del 25/12/2026 sobre `c642c0e` (PR #44).
 | Riesgo | Qué se hace |
 |---|---|
 | Presidencia no puede abrir la última versión | La vista previa privada va en el corte A |
-| Las voces nuevas aún no suenan en el juego | Audios y manifiesto en preparación (4.1.5.02); los conecta 3.4.2.03. Sin audio, el juego sigue con texto |
+| Las voces nuevas aún no suenan en el juego | Audios y manifiesto listos (4.1.5.02); los conecta 3.4.2.03. Sin audio, el juego sigue con texto |
 | Derechos de las voces | Las nuevas permiten uso comercial citando las grabaciones base en los créditos; uso solo privado hasta cerrar 4.1.5.03 |
 | La dificultad de las canciones es una estimación | Se corrige con la prueba con niños |
 | Demasiado alcance | Teens, Mentor, Libro del Saber completo, misiones conjuntas, cuentas y servidor esperan a la prueba |

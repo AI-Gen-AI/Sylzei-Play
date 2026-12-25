@@ -1,0 +1,1825 @@
+{
+ "scope": "Solo vista previa privada. Sin autorización de publicación hasta cerrar 4.1.5.03.",
+ "made": "Voces sintéticas de timbre inventado, con marca de agua inaudible. Programas: VoxCPM2 (Apache-2.0) y Chatterbox Multilingual (MIT).",
+ "credit": "El acento se ha creado a partir del corpus Sharvard, de la Universidad de Edimburgo (CC BY 3.0), modificado.",
+ "characters": {
+  "max": {
+   "choice": "Max 1",
+   "status": "CHOSEN_BY_PRESIDENCIA",
+   "rights": "PENDING_4.1.5.03"
+  },
+  "nova": {
+   "choice": "Nova 1",
+   "status": "CHOSEN_BY_PRESIDENCIA",
+   "rights": "PENDING_4.1.5.03"
+  },
+  "static": {
+   "choice": "Static 1",
+   "status": "CHOSEN_BY_PRESIDENCIA",
+   "rights": "PENDING_4.1.5.03"
+  },
+  "pixel": {
+   "choice": "Pixel 1",
+   "status": "CHOSEN_BY_PRESIDENCIA",
+   "rights": "PENDING_4.1.5.03"
+  },
+  "nulls": {
+   "choice": "Nulos 1",
+   "status": "CHOSEN_BY_PRESIDENCIA",
+   "rights": "PENDING_4.1.5.03"
+  }
+ },
+ "assets": [
+  {
+   "id": "max_m001",
+   "character": "max",
+   "text": "¡La Torre Logizei! Mira, las baldosas brillan… pero solo tres.",
+   "publicPath": "/assets/voice/torre/max_m001.mp3",
+   "sha256": "9fe3d058228ae78aa72f03d860bfeebaaedb79be8774cc0bdd19be294f81a1f6",
+   "bytes": 55008,
+   "seconds": 4.6
+  },
+  {
+   "id": "max_m003",
+   "character": "max",
+   "text": "La Torre Logizei. Seis baldosas, y solo tres encendidas.",
+   "publicPath": "/assets/voice/torre/max_m003.mp3",
+   "sha256": "ef1bbd32109387da2f503eb089577726c45510999a42dad6e528c696a1c41b4f",
+   "bytes": 53568,
+   "seconds": 4.5
+  },
+  {
+   "id": "max_m005",
+   "character": "max",
+   "text": "«Desde los Jardines Naturzei: la conexión está cortada. ¿Alguien nos oye?»",
+   "publicPath": "/assets/voice/torre/max_m005.mp3",
+   "sha256": "8e3f85cac331b88ca1a521bef3011210aa17b09d628a5ae9f30c107c3e38e554",
+   "bytes": 59616,
+   "seconds": 5
+  },
+  {
+   "id": "max_m007",
+   "character": "max",
+   "text": "Hay que volver a encenderla.",
+   "publicPath": "/assets/voice/torre/max_m007.mp3",
+   "sha256": "81f0aa74d7a40675f374ac4f3f484dd478b5aa8153b0c3fad38ec2ec15eece99",
+   "bytes": 25056,
+   "seconds": 2.1
+  },
+  {
+   "id": "max_m009",
+   "character": "max",
+   "text": "Una mesa con huecos vacíos. Todavía no sé para qué sirve.",
+   "publicPath": "/assets/voice/torre/max_m009.mp3",
+   "sha256": "16bc75461fee8bcfcc7856f74b83df32d4bf6bd89dae1d19e4375069ba4041d9",
+   "bytes": 42336,
+   "seconds": 3.5
+  },
+  {
+   "id": "max_m010",
+   "character": "max",
+   "text": "Una, dos, tres ramas. ¡Ahora vienen cuatro!",
+   "publicPath": "/assets/voice/torre/max_m010.mp3",
+   "sha256": "9935c791427bbe823b4637f5d18b874ecba0f11db70d99bb0a95714d62b57f17",
+   "bytes": 44928,
+   "seconds": 3.7
+  },
+  {
+   "id": "max_m013",
+   "character": "max",
+   "text": "Las dos ideas encajan con lo que vemos. ¿Me ayudas a mirar de cerca?",
+   "publicPath": "/assets/voice/torre/max_m013.mp3",
+   "sha256": "68583c2962b1e767f36fa8cb96b6fcbbc7939dcf287345d457a85d760cebc9e8",
+   "bytes": 57888,
+   "seconds": 4.8
+  },
+  {
+   "id": "max_m015",
+   "character": "max",
+   "text": "La pantalla ya ha puesto las luces. ¡Qué rápido!",
+   "publicPath": "/assets/voice/torre/max_m015.mp3",
+   "sha256": "9e64cd272ab7d984d519cf30576017a06e0558c650a456214793a7ef3d816b35",
+   "bytes": 39456,
+   "seconds": 3.3
+  },
+  {
+   "id": "max_m017",
+   "character": "max",
+   "text": "Se ha apagado. Servía para las baldosas, pero esta mesa es distinta.",
+   "publicPath": "/assets/voice/torre/max_m017.mp3",
+   "sha256": "bf6edb0f560c0bb00630842698fa10b1c4c574adf3691afbddcffd9b8cc41315",
+   "bytes": 54432,
+   "seconds": 4.5
+  },
+  {
+   "id": "max_m019",
+   "character": "max",
+   "text": "¿Y si es un espejo? Tres, dos, uno.",
+   "publicPath": "/assets/voice/torre/max_m019.mp3",
+   "sha256": "0703e2fba6bc7acf8a85bdd61c3aa836a300e11270c7dedad5a2eb1043f07ee2",
+   "bytes": 37728,
+   "seconds": 3.1
+  },
+  {
+   "id": "max_m021",
+   "character": "max",
+   "text": "Aquí las dos ideas dicen lo mismo. No nos ayuda.",
+   "publicPath": "/assets/voice/torre/max_m021.mp3",
+   "sha256": "74f6124dad82371947ea4834f0dcf1c9cdec41851d13ca2683873fdc22924973",
+   "bytes": 42336,
+   "seconds": 3.5
+  },
+  {
+   "id": "max_m023",
+   "character": "max",
+   "text": "Esa ya la hemos visto.",
+   "publicPath": "/assets/voice/torre/max_m023.mp3",
+   "sha256": "819dafac45b58d34addfa9558528a80c27b05eafde5a933112f593c84c17aa7f",
+   "bytes": 19296,
+   "seconds": 1.6
+  },
+  {
+   "id": "max_m025",
+   "character": "max",
+   "text": "Antes de mirar: ¿qué crees que saldrá?",
+   "publicPath": "/assets/voice/torre/max_m025.mp3",
+   "sha256": "6b3f84a4dc830f013adea2ef200852f6a36292cb3fab9c90b81317d0011ab564",
+   "bytes": 27648,
+   "seconds": 2.3
+  },
+  {
+   "id": "max_m026",
+   "character": "max",
+   "text": "¡Una! Entonces tu idea era mejor que la mía.",
+   "publicPath": "/assets/voice/torre/max_m026.mp3",
+   "sha256": "4f1c00d60e3e1ffcce1c1ff551584f66dc14ef5cb276bd714e182ae477419f90",
+   "bytes": 35136,
+   "seconds": 2.9
+  },
+  {
+   "id": "max_m028",
+   "character": "max",
+   "text": "La pantalla estaba muy segura. Pero no había mirado.",
+   "publicPath": "/assets/voice/torre/max_m028.mp3",
+   "sha256": "ac7a49ebcdfc654df2290a75632a476d2081e2c52b21f187cd9bad3238185d80",
+   "bytes": 39456,
+   "seconds": 3.3
+  },
+  {
+   "id": "max_m030",
+   "character": "max",
+   "text": "Casi. La luz se ha parado aquí. Mira otra vez el principio.",
+   "publicPath": "/assets/voice/torre/max_m030.mp3",
+   "sha256": "b06115673c75629819d673fcb603456b30fa566368c3f0116088d2935fe9e30d",
+   "bytes": 47232,
+   "seconds": 3.9
+  },
+  {
+   "id": "max_m033",
+   "character": "max",
+   "text": "Esa piedra estaba apagada. ¿Quién la ha encendido?",
+   "publicPath": "/assets/voice/torre/max_m033.mp3",
+   "sha256": "3433539a9b734c4e5643fc0685d9a25539454037b0b46bb147efd77412e6acb0",
+   "bytes": 47232,
+   "seconds": 3.9
+  },
+  {
+   "id": "max_m037",
+   "character": "max",
+   "text": "Gracias, pero prefiero mirar.",
+   "publicPath": "/assets/voice/torre/max_m037.mp3",
+   "sha256": "b139c542a21c05a359eb098e4d6ef553d3f866577723bc8cfce4771a6fdd720d",
+   "bytes": 27936,
+   "seconds": 2.3
+  },
+  {
+   "id": "max_m039",
+   "character": "max",
+   "text": "Oye, tú que estás al otro lado. Hay algo que quiero entender bien.",
+   "publicPath": "/assets/voice/torre/max_m039.mp3",
+   "sha256": "918ef0979b42ae308bae7e0709a87e459ad2ceb273152b635689a89c2ba180bd",
+   "bytes": 51552,
+   "seconds": 4.3
+  },
+  {
+   "id": "max_m041",
+   "character": "max",
+   "text": "¿Por qué destapamos justo esa piedra y no otra?",
+   "publicPath": "/assets/voice/torre/max_m041.mp3",
+   "sha256": "751ea1b6019fd48faca792aca472c3b8e75546892cce3d615b8c77b679ed695f",
+   "bytes": 43488,
+   "seconds": 3.6
+  },
+  {
+   "id": "max_m043",
+   "character": "max",
+   "text": "Si todas dicen lo mismo, no sabríamos quién acierta…",
+   "publicPath": "/assets/voice/torre/max_m043.mp3",
+   "sha256": "eed3f7d2a588f47f53e69d6006d7b4e0fe79e9d3087db0724bfc702cb2fe3512",
+   "bytes": 45216,
+   "seconds": 3.8
+  },
+  {
+   "id": "max_m045",
+   "character": "max",
+   "text": "Pero brillar no nos dice cuál de las dos ideas vale…",
+   "publicPath": "/assets/voice/torre/max_m045.mp3",
+   "sha256": "f2569b6b3b90697919aa3c38161a7bb00753483bb1aa9f81c11b6908cb193e47",
+   "bytes": 46368,
+   "seconds": 3.9
+  },
+  {
+   "id": "max_m047",
+   "character": "max",
+   "text": "¡Eso es! Ahora sé explicarlo yo también.",
+   "publicPath": "/assets/voice/torre/max_m047.mp3",
+   "sha256": "b453f1ff485aacdd49484d2a54e4ebdb3957afc05ff15b0ba6f16a803198d165",
+   "bytes": 34272,
+   "seconds": 2.9
+  },
+  {
+   "id": "max_m049",
+   "character": "max",
+   "text": "Cuando pensamos juntos, algo nos une. Se llama Syn.",
+   "publicPath": "/assets/voice/torre/max_m049.mp3",
+   "sha256": "4c6c9af06f0ca80aaa63634c992a892af89348f21a792e2dd99127730cd594df",
+   "bytes": 42048,
+   "seconds": 3.5
+  },
+  {
+   "id": "max_m051",
+   "character": "max",
+   "text": "Qué raro. El mapa de la pantalla dice que está completo…",
+   "publicPath": "/assets/voice/torre/max_m051.mp3",
+   "sha256": "210e679ade8f42367530a8aae8a2b24ba13f704fd60c46a063d55d386e138976",
+   "bytes": 55008,
+   "seconds": 4.6
+  },
+  {
+   "id": "max_m052",
+   "character": "max",
+   "text": "…pero no sale el camino que acabamos de abrir.",
+   "publicPath": "/assets/voice/torre/max_m052.mp3",
+   "sha256": "b79ff835772c11d9c612ddc5661d27da0bd545214d746b23304275d91f379239",
+   "bytes": 46368,
+   "seconds": 3.9
+  },
+  {
+   "id": "max_m054",
+   "character": "max",
+   "text": "Jungla a un lado y campo seco al otro. ¡Y seis plantas iguales!",
+   "publicPath": "/assets/voice/torre/max_m054.mp3",
+   "sha256": "e70adf222945cd999411e36c7da15c98a130e7f4b782c254a739aa93196f1a89",
+   "bytes": 56448,
+   "seconds": 4.7
+  },
+  {
+   "id": "max_m056",
+   "character": "max",
+   "text": "Una mira hacia otro lado. ¿Habrá sido la luz? ¿El agua?",
+   "publicPath": "/assets/voice/torre/max_m056.mp3",
+   "sha256": "01d3a2f6dbdf113dfe9c8146e5395ad9c74c1430c7c73ff03a53bee7ead25b3e",
+   "bytes": 46368,
+   "seconds": 3.9
+  },
+  {
+   "id": "max_m058",
+   "character": "max",
+   "text": "Si cambiamos todo a la vez, no lo sabremos nunca.",
+   "publicPath": "/assets/voice/torre/max_m058.mp3",
+   "sha256": "a446071ed45489a7941e7ae1b9368161b8dba47e6a091a631f17db626b4c1366",
+   "bytes": 39456,
+   "seconds": 3.3
+  },
+  {
+   "id": "max_m060",
+   "character": "max",
+   "text": "Alguien dibuja las plantas cada día. Son originales.",
+   "publicPath": "/assets/voice/torre/max_m060.mp3",
+   "sha256": "4a8d6defdcd2386f0e1e056d876b017f99c962d22679311c17d89f880a8ddae2",
+   "bytes": 49248,
+   "seconds": 4.1
+  },
+  {
+   "id": "max_m063",
+   "character": "max",
+   "text": "Quieren cambiar los dibujos por otros. ¿Qué hacemos?",
+   "publicPath": "/assets/voice/torre/max_m063.mp3",
+   "sha256": "6a27ab16c055f24ef79372b19c47f06696735c3672cc3fd361a72d82aaf2e194",
+   "bytes": 34848,
+   "seconds": 2.9
+  },
+  {
+   "id": "max_m065",
+   "character": "max",
+   "text": "Estos no se van a sustituir.",
+   "publicPath": "/assets/voice/torre/max_m065.mp3",
+   "sha256": "014fa430ce0774f2a627aaf4f43a4eb9f30e0a4edadeebc2254d2502851b0412",
+   "bytes": 30816,
+   "seconds": 2.6
+  },
+  {
+   "id": "max_m067",
+   "character": "max",
+   "text": "¿Y cuál era la pregunta?",
+   "publicPath": "/assets/voice/torre/max_m067.mp3",
+   "sha256": "c333f1ca225955b11f61e4232e4d2e88e081c61a93031591de28fc339602910b",
+   "bytes": 21312,
+   "seconds": 1.8
+  },
+  {
+   "id": "max_m069",
+   "character": "max",
+   "text": "Mira. Uno se ha parado a mirar una planta.",
+   "publicPath": "/assets/voice/torre/max_m069.mp3",
+   "sha256": "661bdca326cfa0e876aab62a005430e9bcf1e0aea2acb3a7a1eb6e2cd1b8d1d1",
+   "bytes": 35712,
+   "seconds": 3
+  },
+  {
+   "id": "max_m071",
+   "character": "max",
+   "text": "No parecía malo. Parecía… apagado.",
+   "publicPath": "/assets/voice/torre/max_m071.mp3",
+   "sha256": "a4f87745f736481089b375f2842c18943c3e028709a2fc6f2892d2b851b529d5",
+   "bytes": 35136,
+   "seconds": 2.9
+  },
+  {
+   "id": "max_m087",
+   "character": "max",
+   "text": "¡Vamos! Yo camino y tú me dices adónde.",
+   "publicPath": "/assets/voice/torre/max_m087.mp3",
+   "sha256": "2d4ab1abd8a44ad3223a7347b91e62afd2c46965e2e7641de66ac07b35c57d6d",
+   "bytes": 33696,
+   "seconds": 2.8
+  },
+  {
+   "id": "max_m090",
+   "character": "max",
+   "text": "Toca el mensaje que brilla para ir hasta él.",
+   "publicPath": "/assets/voice/torre/max_m090.mp3",
+   "sha256": "fa68a1cc843e39ca2b0e799f0b28838a95629c519563939cbdeee4ad3b5893e0",
+   "bytes": 30816,
+   "seconds": 2.6
+  },
+  {
+   "id": "max_m092",
+   "character": "max",
+   "text": "Ahora, ve a las baldosas.",
+   "publicPath": "/assets/voice/torre/max_m092.mp3",
+   "sha256": "f73a77143def289e37ff2352e5cddcdbf69bcfbdc2f83254247d87b0ea655d3f",
+   "bytes": 29088,
+   "seconds": 2.4
+  },
+  {
+   "id": "max_m094",
+   "character": "max",
+   "text": "Destapa una piedra. ¿Cuál dirá qué idea vale?",
+   "publicPath": "/assets/voice/torre/max_m094.mp3",
+   "sha256": "951723a1166f907e530333bd6270e981af7467e03d33d20d364df5843127db34",
+   "bytes": 41472,
+   "seconds": 3.5
+  },
+  {
+   "id": "max_m096",
+   "character": "max",
+   "text": "Busca una donde digan cosas distintas.",
+   "publicPath": "/assets/voice/torre/max_m096.mp3",
+   "sha256": "9a5865328ae2105355e9e7b760133eff7e06beda2e78dca8f1c99045bebf1576",
+   "bytes": 40896,
+   "seconds": 3.4
+  },
+  {
+   "id": "max_m098",
+   "character": "max",
+   "text": "Pon la luz que falta en cada hueco.",
+   "publicPath": "/assets/voice/torre/max_m098.mp3",
+   "sha256": "4895eadc2d7f15de5029d81df859ab2e2a786fd6d174c5e43c7604a81370040b",
+   "bytes": 31392,
+   "seconds": 2.6
+  },
+  {
+   "id": "max_m100",
+   "character": "max",
+   "text": "Acércate a la piedra encendida.",
+   "publicPath": "/assets/voice/torre/max_m100.mp3",
+   "sha256": "a4ea1ba71a623e56f91a1f415372238095f2a3995ae43329a5fecb2a4150bd36",
+   "bytes": 27936,
+   "seconds": 2.3
+  },
+  {
+   "id": "max_m102",
+   "character": "max",
+   "text": "El camino está abierto. Sal por la derecha.",
+   "publicPath": "/assets/voice/torre/max_m102.mp3",
+   "sha256": "2bd342aa9833af67debdbaebe66175c276cbd7de2aa9d7ac3801b7e56087318a",
+   "bytes": 37728,
+   "seconds": 3.1
+  },
+  {
+   "id": "max_m104",
+   "character": "max",
+   "text": "Aquí empezó todo. Ya la conoces.",
+   "publicPath": "/assets/voice/torre/max_m104.mp3",
+   "sha256": "2548ebbf0f8985fa38df1391b68bc0b8a80aedcbdccba3e0577c62bcd2ea0b42",
+   "bytes": 33696,
+   "seconds": 2.8
+  },
+  {
+   "id": "max_m106",
+   "character": "max",
+   "text": "El taller donde conocisteis a Pixel.",
+   "publicPath": "/assets/voice/torre/max_m106.mp3",
+   "sha256": "9383fdd3f6a4e48d838385ca1b79d1e3245e61221df0fa81ff42d33d9ffae661",
+   "bytes": 29088,
+   "seconds": 2.4
+  },
+  {
+   "id": "max_m108",
+   "character": "max",
+   "text": "La niebla se ha ido. Toca los Jardines.",
+   "publicPath": "/assets/voice/torre/max_m108.mp3",
+   "sha256": "20ea3a4000cf02306486b7af43c324b103830f1c268e0f8e9e3a545ba3360682",
+   "bytes": 37728,
+   "seconds": 3.1
+  },
+  {
+   "id": "max_m110",
+   "character": "max",
+   "text": "¿Adónde vamos?",
+   "publicPath": "/assets/voice/torre/max_m110.mp3",
+   "sha256": "43de92da751bc53f20ff18da9eae86cb594a9d4106353a7f594ceba3bba94a0b",
+   "bytes": 14112,
+   "seconds": 1.2
+  },
+  {
+   "id": "max_m112",
+   "character": "max",
+   "text": "Una luz nueva parpadea en la Torre. Tócala para ir.",
+   "publicPath": "/assets/voice/torre/max_m112.mp3",
+   "sha256": "b55656cb37c998d8fc43cf7645c9bdb90dac42b2e31f0b5661ad6a2b7b514617",
+   "bytes": 52416,
+   "seconds": 4.4
+  },
+  {
+   "id": "max_m114",
+   "character": "max",
+   "text": "La mesa guarda más canciones. ¿Subimos de nivel?",
+   "publicPath": "/assets/voice/torre/max_m114.mp3",
+   "sha256": "5f82d9ab5f6c8af3ad7b5461df53b7bd6a36a23e179328204ce275e1e96e5281",
+   "bytes": 42336,
+   "seconds": 3.5
+  },
+  {
+   "id": "max_m116",
+   "character": "max",
+   "text": "Mira las seis plantas de cerca.",
+   "publicPath": "/assets/voice/torre/max_m116.mp3",
+   "sha256": "ee9f4d3922a0662e91097586347859b9f795dc258df8047b4cf848d629ff66bf",
+   "bytes": 27072,
+   "seconds": 2.3
+  },
+  {
+   "id": "max_m118",
+   "character": "max",
+   "text": "Ahora, mira los dibujos.",
+   "publicPath": "/assets/voice/torre/max_m118.mp3",
+   "sha256": "3e915809e95e5021727bbbcc44935ba237c1b6924e904b1bffb6e9a229262ca3",
+   "bytes": 25056,
+   "seconds": 2.1
+  },
+  {
+   "id": "max_m120",
+   "character": "max",
+   "text": "Continuará en «La semilla impaciente».",
+   "publicPath": "/assets/voice/torre/max_m120.mp3",
+   "sha256": "3a70a61afb11f28f20383278560f0f812d37b9f68e0cde8b173e0f013a577214",
+   "bytes": 35712,
+   "seconds": 3
+  },
+  {
+   "id": "max_m122",
+   "character": "max",
+   "text": "Elige la piedra que falta.",
+   "publicPath": "/assets/voice/torre/max_m122.mp3",
+   "sha256": "691fba22b500c8d76cdc71d939c5b414defaf030fbbdf9b15464b678fa427578",
+   "bytes": 27072,
+   "seconds": 2.3
+  },
+  {
+   "id": "max_m124",
+   "character": "max",
+   "text": "¿Qué piedra va aquí?",
+   "publicPath": "/assets/voice/torre/max_m124.mp3",
+   "sha256": "d5ac817e72dca3bb661ae677ec68195be1d581961add56a0d09085fafacdcca1",
+   "bytes": 18432,
+   "seconds": 1.5
+  },
+  {
+   "id": "max_m125",
+   "character": "max",
+   "text": "Suena a golpes: un, un, dos.",
+   "publicPath": "/assets/voice/torre/max_m125.mp3",
+   "sha256": "09d2bbe6e2f94381c77245a998dd9f66cbc88eba94407d6bba82f57a2d611643",
+   "bytes": 38592,
+   "seconds": 3.2
+  },
+  {
+   "id": "max_m126",
+   "character": "max",
+   "text": "Un, un, dos. Un, un…",
+   "publicPath": "/assets/voice/torre/max_m126.mp3",
+   "sha256": "91701a2c6768a5270711d7bbfa1e8e9ace4c23a44d19184fe3e43c32fc93b90c",
+   "bytes": 36288,
+   "seconds": 3
+  },
+  {
+   "id": "max_m127",
+   "character": "max",
+   "text": "Un, un, dos. Y otra vez.",
+   "publicPath": "/assets/voice/torre/max_m127.mp3",
+   "sha256": "75c815d2688b06a3ea4826e87b0d540008fbd226f7f9e769d36f9f8362ccde16",
+   "bytes": 38016,
+   "seconds": 3.2
+  },
+  {
+   "id": "max_m128",
+   "character": "max",
+   "text": "Hay un grupo de tres piedras que vuelve.",
+   "publicPath": "/assets/voice/torre/max_m128.mp3",
+   "sha256": "f39108c7b9c315c505f45645275ffce0d4a69df5a096c1a94d67223f0ef26273",
+   "bytes": 29952,
+   "seconds": 2.5
+  },
+  {
+   "id": "max_m129",
+   "character": "max",
+   "text": "Uno, tres, dos. Uno, tres, dos.",
+   "publicPath": "/assets/voice/torre/max_m129.mp3",
+   "sha256": "1ec5e6b8e1d7b42cb292e09abb2892c72b333d00b2e88086ed3b96bfe51e5227",
+   "bytes": 38592,
+   "seconds": 3.2
+  },
+  {
+   "id": "max_m130",
+   "character": "max",
+   "text": "Eran tres piedras que se repiten: uno, tres, dos.",
+   "publicPath": "/assets/voice/torre/max_m130.mp3",
+   "sha256": "0667c85fcbfa3ddab30e2967cdf0725d5ea8eb277063e35ef92d108ad5c38b68",
+   "bytes": 43488,
+   "seconds": 3.6
+  },
+  {
+   "id": "max_m131",
+   "character": "max",
+   "text": "Cuenta cuántas veces sale cada número.",
+   "publicPath": "/assets/voice/torre/max_m131.mp3",
+   "sha256": "32b43bea6b93177f4bdc673453bc8410310a541fe2288f84faa6e95e57635d0f",
+   "bytes": 45792,
+   "seconds": 3.8
+  },
+  {
+   "id": "max_m132",
+   "character": "max",
+   "text": "Un uno, dos doses, tres treses. ¿Cuántos cuatros?",
+   "publicPath": "/assets/voice/torre/max_m132.mp3",
+   "sha256": "32442805b242ab61e4e9a9f71476d89269120aacb0668ee9669bd539c7e5ae42",
+   "bytes": 48096,
+   "seconds": 4
+  },
+  {
+   "id": "max_m133",
+   "character": "max",
+   "text": "Cada número sale tantas veces como dice.",
+   "publicPath": "/assets/voice/torre/max_m133.mp3",
+   "sha256": "c3a00f1f7e61f0dcdf5664666dbd5cded720c15084ad573deb7d59f6f50b5eb0",
+   "bytes": 35712,
+   "seconds": 3
+  },
+  {
+   "id": "max_m134",
+   "character": "max",
+   "text": "Mira las dos piedras del centro.",
+   "publicPath": "/assets/voice/torre/max_m134.mp3",
+   "sha256": "8ba7a4d8c5eca3261dce0f9fb6b86f3ee121e2b60049a2ba232f82d640a29c17",
+   "bytes": 29952,
+   "seconds": 2.5
+  },
+  {
+   "id": "max_m135",
+   "character": "max",
+   "text": "Es un espejo. Vuelve atrás, piedra a piedra.",
+   "publicPath": "/assets/voice/torre/max_m135.mp3",
+   "sha256": "f02f84dbab04f900bae561a677233f869f9b4c73bcb1c4b863a9b0bdb566969f",
+   "bytes": 41472,
+   "seconds": 3.5
+  },
+  {
+   "id": "max_m136",
+   "character": "max",
+   "text": "Era un espejo: la segunda mitad va al revés.",
+   "publicPath": "/assets/voice/torre/max_m136.mp3",
+   "sha256": "ae52a678cc9a7b41ace326cd3971af1154711caa73ccb7d832973c53ec682f1a",
+   "bytes": 37728,
+   "seconds": 3.1
+  },
+  {
+   "id": "max_m137",
+   "character": "max",
+   "text": "Siempre vuelve al uno.",
+   "publicPath": "/assets/voice/torre/max_m137.mp3",
+   "sha256": "c57a9b9a2e8d5d0161e348d8928ab92be0cd6cfcdf45577f412d8d9f8b0c91ed",
+   "bytes": 21312,
+   "seconds": 1.8
+  },
+  {
+   "id": "max_m138",
+   "character": "max",
+   "text": "Primero llega hasta uno, luego hasta dos, luego hasta tres.",
+   "publicPath": "/assets/voice/torre/max_m138.mp3",
+   "sha256": "785c0ca6df30accb3221fc45d6bd378bc0677bf93011a2804382cf6e1f239b7c",
+   "bytes": 48096,
+   "seconds": 4
+  },
+  {
+   "id": "max_m139",
+   "character": "max",
+   "text": "Cada vuelta llega un paso más lejos.",
+   "publicPath": "/assets/voice/torre/max_m139.mp3",
+   "sha256": "304d3bbe56801668fc206446ca6966ae170c3deb8f27c3d90caa0d77ab386c48",
+   "bytes": 41472,
+   "seconds": 3.5
+  },
+  {
+   "id": "max_m140",
+   "character": "max",
+   "text": "Hay dos canciones mezcladas.",
+   "publicPath": "/assets/voice/torre/max_m140.mp3",
+   "sha256": "4920c37f9b0ea0b5c01cfe8f7490970eb4db5357318566c7ddd6ec3923e5c728",
+   "bytes": 22176,
+   "seconds": 1.8
+  },
+  {
+   "id": "max_m141",
+   "character": "max",
+   "text": "Mira una piedra sí y otra no.",
+   "publicPath": "/assets/voice/torre/max_m141.mp3",
+   "sha256": "aaf2006e087bdc54af760fe80f066b4fb66f532dc6f408a083ec78130a27827d",
+   "bytes": 27648,
+   "seconds": 2.3
+  },
+  {
+   "id": "max_m142",
+   "character": "max",
+   "text": "Eran dos canciones: una sube y la otra baja.",
+   "publicPath": "/assets/voice/torre/max_m142.mp3",
+   "sha256": "e5b7176666b9c1b2b70e6d5b173778ca168ece2d3db69aafdc8ac54d52692cb0",
+   "bytes": 44928,
+   "seconds": 3.7
+  },
+  {
+   "id": "max_m143",
+   "character": "max",
+   "text": "Míralas de tres en tres.",
+   "publicPath": "/assets/voice/torre/max_m143.mp3",
+   "sha256": "b0a47ee0d2c0f7b591b57a11233017ff70014603d33f629c3e3823dcc884aac9",
+   "bytes": 23328,
+   "seconds": 1.9
+  },
+  {
+   "id": "max_m144",
+   "character": "max",
+   "text": "La primera de cada grupo pasa al final del siguiente.",
+   "publicPath": "/assets/voice/torre/max_m144.mp3",
+   "sha256": "c0ab28fffdf4446bd5a6ed8b5d783fc75839dea44a1c7b20855d63350db3400d",
+   "bytes": 45792,
+   "seconds": 3.8
+  },
+  {
+   "id": "max_m145",
+   "character": "max",
+   "text": "En cada grupo, la primera piedra pasa al final.",
+   "publicPath": "/assets/voice/torre/max_m145.mp3",
+   "sha256": "dcc03c0763a8ea48dbdb968e2c34b32209a7b3bc6bf873bf8bf993ed37a0afc9",
+   "bytes": 41472,
+   "seconds": 3.5
+  },
+  {
+   "id": "max_m146",
+   "character": "max",
+   "text": "Cuenta cuántas veces sale cada número: una, dos, dos, tres.",
+   "publicPath": "/assets/voice/torre/max_m146.mp3",
+   "sha256": "de4da5e01526d3c6d92c6b289157a032b6fccb5304c2a38435f625382e1bd94f",
+   "bytes": 58752,
+   "seconds": 4.9
+  },
+  {
+   "id": "max_m147",
+   "character": "max",
+   "text": "Esa cuenta es la propia canción. ¿Cuántos cincos tocan?",
+   "publicPath": "/assets/voice/torre/max_m147.mp3",
+   "sha256": "87eb377573a09fce0e946f84b511d99f7f8dc7fb107d3603e11940aee5c0d18f",
+   "bytes": 51552,
+   "seconds": 4.3
+  },
+  {
+   "id": "max_m148",
+   "character": "max",
+   "text": "La canción se cuenta a sí misma: cada piedra dice cuántas veces sale un número.",
+   "publicPath": "/assets/voice/torre/max_m148.mp3",
+   "sha256": "1351928ec501ae30e08c992af240b992dd06a3edbff1d32c8d9dae58d5995896",
+   "bytes": 55872,
+   "seconds": 4.7
+  },
+  {
+   "id": "max_m149",
+   "character": "max",
+   "text": "Cada piedra nace de las dos anteriores.",
+   "publicPath": "/assets/voice/torre/max_m149.mp3",
+   "sha256": "24529c8f4680188c30e43b1d3b31b0c41d1a452ebee9ffdeaedd65daa4202eab",
+   "bytes": 37152,
+   "seconds": 3.1
+  },
+  {
+   "id": "max_m150",
+   "character": "max",
+   "text": "Súmalas. Si pasas de seis, después del seis vuelve el uno.",
+   "publicPath": "/assets/voice/torre/max_m150.mp3",
+   "sha256": "b04c93fce3c71dbcf25b3ec1e0bebbba0aa1d67d0c7f4920cd1854cedd551206",
+   "bytes": 58176,
+   "seconds": 4.8
+  },
+  {
+   "id": "max_m151",
+   "character": "max",
+   "text": "Cada piedra es la suma de las dos anteriores.",
+   "publicPath": "/assets/voice/torre/max_m151.mp3",
+   "sha256": "c91aa144c68b1e582650154e9dc66c975f48a3494e18dba02d3d0c91f39f7473",
+   "bytes": 40896,
+   "seconds": 3.4
+  },
+  {
+   "id": "max_m152",
+   "character": "max",
+   "text": "Mira el salto entre una piedra y la siguiente.",
+   "publicPath": "/assets/voice/torre/max_m152.mp3",
+   "sha256": "ec8a44084e563bd598b8bacb66558fc150bada180a876b0d893ad1383ac09539",
+   "bytes": 40608,
+   "seconds": 3.4
+  },
+  {
+   "id": "max_m153",
+   "character": "max",
+   "text": "El salto crece: uno, dos, tres. Y después del seis vuelve el uno.",
+   "publicPath": "/assets/voice/torre/max_m153.mp3",
+   "sha256": "696c6e60e2dea70058a77538c4b533f705cb819277217298b362b0bd7c0c4305",
+   "bytes": 53856,
+   "seconds": 4.5
+  },
+  {
+   "id": "max_m154",
+   "character": "max",
+   "text": "El salto crece de uno en uno, y después del seis vuelve el uno.",
+   "publicPath": "/assets/voice/torre/max_m154.mp3",
+   "sha256": "fd3f345ee708fbf9d6d8a9a362013822ecac6ba4d0f8b4e566f57a3a1e59b6dc",
+   "bytes": 52992,
+   "seconds": 4.4
+  },
+  {
+   "id": "max_m156",
+   "character": "max",
+   "text": "Huele a hoja mojada. Pero nadie contesta a los mensajes.",
+   "publicPath": "/assets/voice/torre/max_m156.mp3",
+   "sha256": "fc0fef0a8b7846c88e3d4c155b9de94c2a488f2742e16c0180786d13537c2d96",
+   "bytes": 44928,
+   "seconds": 3.7
+  },
+  {
+   "id": "max_m158",
+   "character": "max",
+   "text": "Arriba también hay suelo. ¿Cómo se sube a una montaña que cuelga?",
+   "publicPath": "/assets/voice/torre/max_m158.mp3",
+   "sha256": "093a39c73b980ab05e43ad98f18006aa002e4f75343caa1865abd24760f32780",
+   "bytes": 46656,
+   "seconds": 3.9
+  },
+  {
+   "id": "max_m160",
+   "character": "max",
+   "text": "Se oyen dos voces que no se ponen de acuerdo.",
+   "publicPath": "/assets/voice/torre/max_m160.mp3",
+   "sha256": "f7a2d45f942a933f9d5e069430b24ef14526091736f13c6b66a2c58ea4f370d6",
+   "bytes": 38592,
+   "seconds": 3.2
+  },
+  {
+   "id": "max_m162",
+   "character": "max",
+   "text": "Los árboles se pasan mensajes por las raíces.",
+   "publicPath": "/assets/voice/torre/max_m162.mp3",
+   "sha256": "3977ef1dc4cd73f8c5ed2160476e6082c5b17199b5e1d113804c714d87a79c6c",
+   "bytes": 35712,
+   "seconds": 3
+  },
+  {
+   "id": "max_m164",
+   "character": "max",
+   "text": "Lo que practicas aquí hace crecer el suelo.",
+   "publicPath": "/assets/voice/torre/max_m164.mp3",
+   "sha256": "32b7dc1455e39a19ea861cf7967974838ba12bc63325d2a2c2b2b80533ff2056",
+   "bytes": 43776,
+   "seconds": 3.6
+  },
+  {
+   "id": "max_m166",
+   "character": "max",
+   "text": "Algunas olas son ideas que aún no son de nadie.",
+   "publicPath": "/assets/voice/torre/max_m166.mp3",
+   "sha256": "20047664c10bb983d4f96a8d3575e3521119beaf54c23394677146f704883a26",
+   "bytes": 37728,
+   "seconds": 3.1
+  },
+  {
+   "id": "max_m168",
+   "character": "max",
+   "text": "Está naciendo algo que todavía no tiene nombre.",
+   "publicPath": "/assets/voice/torre/max_m168.mp3",
+   "sha256": "b870eb340394218c3ebd932ecee53cff168f9f700e8d34b0d39776bb4b95df49",
+   "bytes": 43776,
+   "seconds": 3.6
+  },
+  {
+   "id": "max_m170",
+   "character": "max",
+   "text": "Una luz guarda recuerdos muy antiguos.",
+   "publicPath": "/assets/voice/torre/max_m170.mp3",
+   "sha256": "dd084ff78350cd532be88e2191f908af2d9692e895d1d7272675fea4854410eb",
+   "bytes": 37728,
+   "seconds": 3.1
+  },
+  {
+   "id": "max_m172",
+   "character": "max",
+   "text": "Aquí va lo que nadie recuerda. Se mira de lejos.",
+   "publicPath": "/assets/voice/torre/max_m172.mp3",
+   "sha256": "210bfb4d2cd4885a8b72fae785ff8f7c5f9195cbe8d46335175b2b256cbdbee3",
+   "bytes": 40608,
+   "seconds": 3.4
+  },
+  {
+   "id": "max_m173",
+   "character": "max",
+   "text": "Yo te espero aquí. Toca el suelo y Nova irá hasta allí.",
+   "publicPath": "/assets/voice/torre/max_m173.mp3",
+   "sha256": "ccf0dc4b62fa4b773c6abb2bbf83f4521bf983a3f2d6db5561c2585a8f76ed1b",
+   "bytes": 53568,
+   "seconds": 4.5
+  },
+  {
+   "id": "max_m178",
+   "character": "max",
+   "text": "Hay 2. Pero las dos ideas decían 1. ¡Seguimos sin saberlo!",
+   "publicPath": "/assets/voice/torre/max_m178.mp3",
+   "sha256": "3d01f534e2ba8d5fd6d61e693985ab89371ea9a20ea8f76a2464087f1775386c",
+   "bytes": 49536,
+   "seconds": 4.1
+  },
+  {
+   "id": "max_m180",
+   "character": "max",
+   "text": "Hay 3. Pero las dos ideas decían 1. ¡Seguimos sin saberlo!",
+   "publicPath": "/assets/voice/torre/max_m180.mp3",
+   "sha256": "65e650caad8a92bb5a86681c14cb883e2a853219b3ffa743f32776d8bca2c476",
+   "bytes": 46656,
+   "seconds": 3.9
+  },
+  {
+   "id": "max_m182",
+   "character": "max",
+   "text": "Hay 2. Pero las dos ideas decían 2. ¡Seguimos sin saberlo!",
+   "publicPath": "/assets/voice/torre/max_m182.mp3",
+   "sha256": "7fe7a236d6bc7296e4b3f1b3bcf99585ba35c7f70065da485d72a8397dd5c15c",
+   "bytes": 58176,
+   "seconds": 4.8
+  },
+  {
+   "id": "max_m184",
+   "character": "max",
+   "text": "Hay 3. Pero las dos ideas decían 3. ¡Seguimos sin saberlo!",
+   "publicPath": "/assets/voice/torre/max_m184.mp3",
+   "sha256": "cc0ec038e551fa7444e454a96ee95f730eadf91779deddf276e4880c58edba52",
+   "bytes": 50688,
+   "seconds": 4.2
+  },
+  {
+   "id": "max_m186",
+   "character": "max",
+   "text": "Hay 1. Pero las dos ideas decían 1. ¡Seguimos sin saberlo!",
+   "publicPath": "/assets/voice/torre/max_m186.mp3",
+   "sha256": "6acbd806bd4e6cb3e72afefcc93080085d70c556b2627c66e6303114b622b9f8",
+   "bytes": 47808,
+   "seconds": 4
+  },
+  {
+   "id": "max_m188",
+   "character": "max",
+   "text": "¡Una! Es un espejo.",
+   "publicPath": "/assets/voice/torre/max_m188.mp3",
+   "sha256": "aa064dbb4a44e653a616a52d37eebcb576271bc71f3622107fcb1c67bbbb8e7c",
+   "bytes": 24768,
+   "seconds": 2.1
+  },
+  {
+   "id": "max_m190",
+   "character": "max",
+   "text": "¡Tres! Es un espejo.",
+   "publicPath": "/assets/voice/torre/max_m190.mp3",
+   "sha256": "eaa2cd624ccea9ddfc2638110d96d75a5b1554f75ed4e421c3a245b08819f3ef",
+   "bytes": 20736,
+   "seconds": 1.7
+  },
+  {
+   "id": "max_m191",
+   "character": "max",
+   "text": "La mía: cuatro, cinco, seis.",
+   "publicPath": "/assets/voice/torre/max_m191.mp3",
+   "sha256": "87765a7abdb112a548b6934bc4a05dcc75e28e862e8656969e81ca13e424337d",
+   "bytes": 29952,
+   "seconds": 2.5
+  },
+  {
+   "id": "max_m194",
+   "character": "max",
+   "text": "Dobla la fila por la mitad: el tres toca con el tres.",
+   "publicPath": "/assets/voice/torre/max_m194.mp3",
+   "sha256": "67851a2c7ad183de5aa27ff7b62d76ff712e79e14fb4f4acf4844d06fd6fc998",
+   "bytes": 45216,
+   "seconds": 3.8
+  },
+  {
+   "id": "max_m201",
+   "character": "max",
+   "text": "¡Dos! Entonces tu idea era mejor que la mía.",
+   "publicPath": "/assets/voice/torre/max_m201.mp3",
+   "sha256": "7279858b379e298bd8bfb95873494b7e6830e4ca709c4c1c47acdf027c08f711",
+   "bytes": 45216,
+   "seconds": 3.8
+  },
+  {
+   "id": "max_m202",
+   "character": "max",
+   "text": "¡Tres! Entonces tu idea era mejor que la mía.",
+   "publicPath": "/assets/voice/torre/max_m202.mp3",
+   "sha256": "ce75e02c66865002138278d176771067b294f1cb688f5703c172c15e4e15b3ae",
+   "bytes": 35712,
+   "seconds": 3
+  },
+  {
+   "id": "max_m204",
+   "character": "max",
+   "text": "¡Mira! Unas sombras tapan los dibujos con copias iguales.",
+   "publicPath": "/assets/voice/torre/max_m204.mp3",
+   "sha256": "f2623d00c926ea8545e9156610d69c1b8086f27c0ec733ca56ba43f125cf1084",
+   "bytes": 46368,
+   "seconds": 3.9
+  },
+  {
+   "id": "nova_n000",
+   "character": "nova",
+   "text": "¡La Torre Logizei! Mira, las baldosas brillan… pero solo tres.",
+   "publicPath": "/assets/voice/torre/nova_n000.mp3",
+   "sha256": "489d0fce7be91c5d90aac874312a795925822e627ed4d4f462aa3d49dc6db0b3",
+   "bytes": 48672,
+   "seconds": 4.1
+  },
+  {
+   "id": "nova_n002",
+   "character": "nova",
+   "text": "La Torre Logizei. Seis baldosas, y solo tres encendidas.",
+   "publicPath": "/assets/voice/torre/nova_n002.mp3",
+   "sha256": "43ece37f7085a51e6de94ad3eb4b14c676a70b9fa325762a154de050c86d255a",
+   "bytes": 52128,
+   "seconds": 4.3
+  },
+  {
+   "id": "nova_n004",
+   "character": "nova",
+   "text": "«Desde los Jardines Naturzei: la conexión está cortada. ¿Alguien nos oye?»",
+   "publicPath": "/assets/voice/torre/nova_n004.mp3",
+   "sha256": "9b0361b81580a35e5c524aa530dd3db1301b5b76bd388d86489fb17c8cc6b4b8",
+   "bytes": 58176,
+   "seconds": 4.8
+  },
+  {
+   "id": "nova_n006",
+   "character": "nova",
+   "text": "Hay que volver a encenderla.",
+   "publicPath": "/assets/voice/torre/nova_n006.mp3",
+   "sha256": "ab9c8fc270032c7ac27d6c3e06b9307530b06bad8a5cfc13938cb5f2d90f1a86",
+   "bytes": 19872,
+   "seconds": 1.7
+  },
+  {
+   "id": "nova_n008",
+   "character": "nova",
+   "text": "Una mesa con huecos vacíos. Todavía no sé para qué sirve.",
+   "publicPath": "/assets/voice/torre/nova_n008.mp3",
+   "sha256": "61b6d1ec16ffb48bac43e5b93fe5e5411a48c85716f8638331dba6ce273f8d39",
+   "bytes": 44352,
+   "seconds": 3.7
+  },
+  {
+   "id": "nova_n012",
+   "character": "nova",
+   "text": "Las dos ideas encajan con lo que vemos. ¿Me ayudas a mirar de cerca?",
+   "publicPath": "/assets/voice/torre/nova_n012.mp3",
+   "sha256": "5f4094b09c3c486a10094f2e26ad3c8ff7c5209133c2c448623d2744b0a83565",
+   "bytes": 46656,
+   "seconds": 3.9
+  },
+  {
+   "id": "nova_n014",
+   "character": "nova",
+   "text": "La pantalla ya ha puesto las luces. ¡Qué rápido!",
+   "publicPath": "/assets/voice/torre/nova_n014.mp3",
+   "sha256": "da0135ad0d242463d0def0654c9b84f2f356040f710019527afcfce9787a7973",
+   "bytes": 42336,
+   "seconds": 3.5
+  },
+  {
+   "id": "nova_n016",
+   "character": "nova",
+   "text": "Se ha apagado. Servía para las baldosas, pero esta mesa es distinta.",
+   "publicPath": "/assets/voice/torre/nova_n016.mp3",
+   "sha256": "72fc3fc9e5ce097e3594b246d9fdcc752b6f222864e5e0374599e1c396c71423",
+   "bytes": 56448,
+   "seconds": 4.7
+  },
+  {
+   "id": "nova_n020",
+   "character": "nova",
+   "text": "Aquí las dos ideas dicen lo mismo. No nos ayuda.",
+   "publicPath": "/assets/voice/torre/nova_n020.mp3",
+   "sha256": "7949a9e6e8683686f30b45b7f7f5fe5e77414455d23d0b2856479c03393ef5d4",
+   "bytes": 40896,
+   "seconds": 3.4
+  },
+  {
+   "id": "nova_n022",
+   "character": "nova",
+   "text": "Esa ya la hemos visto.",
+   "publicPath": "/assets/voice/torre/nova_n022.mp3",
+   "sha256": "06bf395593ef05959ce17b06de306e3397ec58a6471646797a1f70d30b3b181a",
+   "bytes": 20448,
+   "seconds": 1.7
+  },
+  {
+   "id": "nova_n024",
+   "character": "nova",
+   "text": "Antes de mirar: ¿qué crees que saldrá?",
+   "publicPath": "/assets/voice/torre/nova_n024.mp3",
+   "sha256": "aabd1669b3f2094950627b2384c71b638b567bf0c491aaecd1b3bd6e31918ffa",
+   "bytes": 29376,
+   "seconds": 2.4
+  },
+  {
+   "id": "nova_n029",
+   "character": "nova",
+   "text": "Casi. La luz se ha parado aquí. Mira otra vez el principio.",
+   "publicPath": "/assets/voice/torre/nova_n029.mp3",
+   "sha256": "4196aa81ab5ec3fa9fbbb0546c17e4944016c554a00f30d98811eba3e2450704",
+   "bytes": 51552,
+   "seconds": 4.3
+  },
+  {
+   "id": "nova_n032",
+   "character": "nova",
+   "text": "Esa piedra estaba apagada. ¿Quién la ha encendido?",
+   "publicPath": "/assets/voice/torre/nova_n032.mp3",
+   "sha256": "93470e8920992218242027326c1c80ac15b5be42280e7de91bc79a52aa51090e",
+   "bytes": 40032,
+   "seconds": 3.3
+  },
+  {
+   "id": "nova_n036",
+   "character": "nova",
+   "text": "Gracias, pero prefiero mirar.",
+   "publicPath": "/assets/voice/torre/nova_n036.mp3",
+   "sha256": "cf9b0fdbe4bb7e82c207684d5286fb2d9f82b5e148bfb920fb535b946233ddb6",
+   "bytes": 26208,
+   "seconds": 2.2
+  },
+  {
+   "id": "nova_n038",
+   "character": "nova",
+   "text": "Oye, tú que estás al otro lado. Hay algo que quiero entender bien.",
+   "publicPath": "/assets/voice/torre/nova_n038.mp3",
+   "sha256": "50afb92183a9deb291f732b3fe946dc35f7b9cdfd692f4145f0c7702b8ba339e",
+   "bytes": 44928,
+   "seconds": 3.7
+  },
+  {
+   "id": "nova_n040",
+   "character": "nova",
+   "text": "¿Por qué destapamos justo esa piedra y no otra?",
+   "publicPath": "/assets/voice/torre/nova_n040.mp3",
+   "sha256": "9859a051f3197b872cafcb96930872fa8068e19ef60dee6f391bb819e4a0dae0",
+   "bytes": 38016,
+   "seconds": 3.2
+  },
+  {
+   "id": "nova_n042",
+   "character": "nova",
+   "text": "Si todas dicen lo mismo, no sabríamos quién acierta…",
+   "publicPath": "/assets/voice/torre/nova_n042.mp3",
+   "sha256": "4fa277980ebf8854b9c3b3b675c2b3a47f57c0d62f443383d47b86daf612dc91",
+   "bytes": 36576,
+   "seconds": 3
+  },
+  {
+   "id": "nova_n044",
+   "character": "nova",
+   "text": "Pero brillar no nos dice cuál de las dos ideas vale…",
+   "publicPath": "/assets/voice/torre/nova_n044.mp3",
+   "sha256": "dbd43ff069cb369b630fb1cea5f19018991490bd89c307036ed3496a257c3f50",
+   "bytes": 41472,
+   "seconds": 3.5
+  },
+  {
+   "id": "nova_n046",
+   "character": "nova",
+   "text": "¡Eso es! Ahora sé explicarlo yo también.",
+   "publicPath": "/assets/voice/torre/nova_n046.mp3",
+   "sha256": "90b5e404b45fa3ac3ed1633da22bb982dc8fbaf77ae76a7d33685197f70e1aee",
+   "bytes": 38592,
+   "seconds": 3.2
+  },
+  {
+   "id": "nova_n048",
+   "character": "nova",
+   "text": "Cuando pensamos juntos, algo nos une. Se llama Syn.",
+   "publicPath": "/assets/voice/torre/nova_n048.mp3",
+   "sha256": "329287d269c6578f85b09d6979ec2feed4939ef32217ed76833bfc15e819aa8e",
+   "bytes": 45792,
+   "seconds": 3.8
+  },
+  {
+   "id": "nova_n050",
+   "character": "nova",
+   "text": "Qué raro. El mapa de la pantalla dice que está completo…",
+   "publicPath": "/assets/voice/torre/nova_n050.mp3",
+   "sha256": "10e705621532c183d775f9df5af48c878a370872008534b9be674f4e6daf867c",
+   "bytes": 42336,
+   "seconds": 3.5
+  },
+  {
+   "id": "nova_n053",
+   "character": "nova",
+   "text": "Jungla a un lado y campo seco al otro. ¡Y seis plantas iguales!",
+   "publicPath": "/assets/voice/torre/nova_n053.mp3",
+   "sha256": "c7a7b495bc26b9b1e02044026a0ea8f8b7d3264560542a0684a9f457049fe307",
+   "bytes": 58176,
+   "seconds": 4.8
+  },
+  {
+   "id": "nova_n055",
+   "character": "nova",
+   "text": "Una mira hacia otro lado. ¿Habrá sido la luz? ¿El agua?",
+   "publicPath": "/assets/voice/torre/nova_n055.mp3",
+   "sha256": "b20518f254ca1d3113de81f38dca0f77d1f3820c820248c6cce4368c1d26ee3b",
+   "bytes": 42336,
+   "seconds": 3.5
+  },
+  {
+   "id": "nova_n057",
+   "character": "nova",
+   "text": "Si cambiamos todo a la vez, no lo sabremos nunca.",
+   "publicPath": "/assets/voice/torre/nova_n057.mp3",
+   "sha256": "47a9ecf5d64991999dc58f74fa690086b6a2987191e1793d86f715cb1dc381cd",
+   "bytes": 37152,
+   "seconds": 3.1
+  },
+  {
+   "id": "nova_n059",
+   "character": "nova",
+   "text": "Alguien dibuja las plantas cada día. Son originales.",
+   "publicPath": "/assets/voice/torre/nova_n059.mp3",
+   "sha256": "452dfcd856fb8f160c5c5acb90d45201f9570b97ab040375ca0284330d6f69b9",
+   "bytes": 44352,
+   "seconds": 3.7
+  },
+  {
+   "id": "nova_n062",
+   "character": "nova",
+   "text": "Quieren cambiar los dibujos por otros. ¿Qué hacemos?",
+   "publicPath": "/assets/voice/torre/nova_n062.mp3",
+   "sha256": "6a514d53a6b78e010252d1d9f2e1c123e602a3086773ca1c4897104e17107dbd",
+   "bytes": 44352,
+   "seconds": 3.7
+  },
+  {
+   "id": "nova_n064",
+   "character": "nova",
+   "text": "Estos no se van a sustituir.",
+   "publicPath": "/assets/voice/torre/nova_n064.mp3",
+   "sha256": "7cffc157f40e221a429ebebe103ac248e2d3d2028ade65c2fe28513e97cfc1c6",
+   "bytes": 27648,
+   "seconds": 2.3
+  },
+  {
+   "id": "nova_n066",
+   "character": "nova",
+   "text": "¿Y cuál era la pregunta?",
+   "publicPath": "/assets/voice/torre/nova_n066.mp3",
+   "sha256": "29ba149de99fb43a12e6e1f83eff3756543d13bc693def53cebe61ecd3041c2b",
+   "bytes": 22176,
+   "seconds": 1.8
+  },
+  {
+   "id": "nova_n068",
+   "character": "nova",
+   "text": "Mira. Uno se ha parado a mirar una planta.",
+   "publicPath": "/assets/voice/torre/nova_n068.mp3",
+   "sha256": "191feffbc810eb85697d7505ca1bcd9835ff40c1283fc64a7a1250af0f0f5f35",
+   "bytes": 29952,
+   "seconds": 2.5
+  },
+  {
+   "id": "nova_n070",
+   "character": "nova",
+   "text": "No parecía malo. Parecía… apagado.",
+   "publicPath": "/assets/voice/torre/nova_n070.mp3",
+   "sha256": "a7ff026cf0a505bb7f2ea897fee9118c5b13db93d7d5291ef29527aa4fd553c0",
+   "bytes": 34848,
+   "seconds": 2.9
+  },
+  {
+   "id": "nova_n086",
+   "character": "nova",
+   "text": "¡Vamos! Yo camino y tú me dices adónde.",
+   "publicPath": "/assets/voice/torre/nova_n086.mp3",
+   "sha256": "9353d4c131483d1cffa5d440feead0d4c2bda5f1a50718ccd64d9c07e6ac2867",
+   "bytes": 35712,
+   "seconds": 3
+  },
+  {
+   "id": "nova_n089",
+   "character": "nova",
+   "text": "Toca el mensaje que brilla para ir hasta él.",
+   "publicPath": "/assets/voice/torre/nova_n089.mp3",
+   "sha256": "a098dba4f850cbfbad3294347966ce46f9e6acb29a4e805a61f24a2a394eaab2",
+   "bytes": 29376,
+   "seconds": 2.4
+  },
+  {
+   "id": "nova_n091",
+   "character": "nova",
+   "text": "Ahora, ve a las baldosas.",
+   "publicPath": "/assets/voice/torre/nova_n091.mp3",
+   "sha256": "6d03d0a0d3e4f9196ecdb06dee9790ae9227d88464ad00d1910e8ee980703c43",
+   "bytes": 24768,
+   "seconds": 2.1
+  },
+  {
+   "id": "nova_n093",
+   "character": "nova",
+   "text": "Destapa una piedra. ¿Cuál dirá qué idea vale?",
+   "publicPath": "/assets/voice/torre/nova_n093.mp3",
+   "sha256": "d978f55c49b8bf678e97ac52e7e4babca0af32c9394a724975a00d7611186254",
+   "bytes": 38016,
+   "seconds": 3.2
+  },
+  {
+   "id": "nova_n095",
+   "character": "nova",
+   "text": "Busca una donde digan cosas distintas.",
+   "publicPath": "/assets/voice/torre/nova_n095.mp3",
+   "sha256": "3f568142ffc66a57d3c6ac12de5281c61477bd7f1bdf7384142e3c12b6ea7e32",
+   "bytes": 32832,
+   "seconds": 2.7
+  },
+  {
+   "id": "nova_n097",
+   "character": "nova",
+   "text": "Pon la luz que falta en cada hueco.",
+   "publicPath": "/assets/voice/torre/nova_n097.mp3",
+   "sha256": "fdb28ae94090f86f53e6e43f14cb0c23d0db6ca1387bb49b41b44abb95086295",
+   "bytes": 27936,
+   "seconds": 2.3
+  },
+  {
+   "id": "nova_n099",
+   "character": "nova",
+   "text": "Acércate a la piedra encendida.",
+   "publicPath": "/assets/voice/torre/nova_n099.mp3",
+   "sha256": "6ada9ecc7b38b53df03abd7edbc6d24ceacff7fa7433284bbf81f16e776757fe",
+   "bytes": 32832,
+   "seconds": 2.7
+  },
+  {
+   "id": "nova_n101",
+   "character": "nova",
+   "text": "El camino está abierto. Sal por la derecha.",
+   "publicPath": "/assets/voice/torre/nova_n101.mp3",
+   "sha256": "2d0eadeded46ddee08932e36e8c827bedb8c8f37b1e798c5c26112e879004c66",
+   "bytes": 36576,
+   "seconds": 3
+  },
+  {
+   "id": "nova_n103",
+   "character": "nova",
+   "text": "Aquí empezó todo. Ya la conoces.",
+   "publicPath": "/assets/voice/torre/nova_n103.mp3",
+   "sha256": "c7b5301efc4bad26ac370dd31e001bf20e24e214d5b7700da9a51c0b87af4855",
+   "bytes": 32256,
+   "seconds": 2.7
+  },
+  {
+   "id": "nova_n105",
+   "character": "nova",
+   "text": "El taller donde conocisteis a Pixel.",
+   "publicPath": "/assets/voice/torre/nova_n105.mp3",
+   "sha256": "06ae319917888f4c8b2b096728b9e1c854ccde83fd29f1b9b29c66b2bebb5084",
+   "bytes": 28512,
+   "seconds": 2.4
+  },
+  {
+   "id": "nova_n107",
+   "character": "nova",
+   "text": "La niebla se ha ido. Toca los Jardines.",
+   "publicPath": "/assets/voice/torre/nova_n107.mp3",
+   "sha256": "32c67fa302ebf73f71e7797ce637c51aba72cec713fa309df0db69276e0e5751",
+   "bytes": 36288,
+   "seconds": 3
+  },
+  {
+   "id": "nova_n109",
+   "character": "nova",
+   "text": "¿Adónde vamos?",
+   "publicPath": "/assets/voice/torre/nova_n109.mp3",
+   "sha256": "abf9a47cb99b456dbba2dcc15ee0ce51a759dd1f2706370b4aacfeaf0fbfa581",
+   "bytes": 17568,
+   "seconds": 1.5
+  },
+  {
+   "id": "nova_n111",
+   "character": "nova",
+   "text": "Una luz nueva parpadea en la Torre. Tócala para ir.",
+   "publicPath": "/assets/voice/torre/nova_n111.mp3",
+   "sha256": "0ec557b09231d080cbf74d85528c9cac6f2fdfba15c6eda48f47ccb4245f0dad",
+   "bytes": 40896,
+   "seconds": 3.4
+  },
+  {
+   "id": "nova_n113",
+   "character": "nova",
+   "text": "La mesa guarda más canciones. ¿Subimos de nivel?",
+   "publicPath": "/assets/voice/torre/nova_n113.mp3",
+   "sha256": "b4e352abe6d4c2f830e18955d5bdb6b292efdc82812850aa051b70972c215f71",
+   "bytes": 41472,
+   "seconds": 3.5
+  },
+  {
+   "id": "nova_n115",
+   "character": "nova",
+   "text": "Mira las seis plantas de cerca.",
+   "publicPath": "/assets/voice/torre/nova_n115.mp3",
+   "sha256": "6d38a2e7a9966e76e9e3318a182f610d3b7b078db5b99987e2a41f9ea2cd01ba",
+   "bytes": 30816,
+   "seconds": 2.6
+  },
+  {
+   "id": "nova_n117",
+   "character": "nova",
+   "text": "Ahora, mira los dibujos.",
+   "publicPath": "/assets/voice/torre/nova_n117.mp3",
+   "sha256": "8f1772d58d71bfb201f1eee46496398eded6aa3484c2b1fa0ec4503abca1b7fe",
+   "bytes": 24768,
+   "seconds": 2.1
+  },
+  {
+   "id": "nova_n119",
+   "character": "nova",
+   "text": "Continuará en «La semilla impaciente».",
+   "publicPath": "/assets/voice/torre/nova_n119.mp3",
+   "sha256": "57391f0f06287a5c65db918238b77168319aab28a3c0a8f14baaa6337bca71ba",
+   "bytes": 29952,
+   "seconds": 2.5
+  },
+  {
+   "id": "nova_n121",
+   "character": "nova",
+   "text": "Elige la piedra que falta.",
+   "publicPath": "/assets/voice/torre/nova_n121.mp3",
+   "sha256": "9950808fd8cfe47b566ad2f51dc5e8a99ed622446f868dfa187278a54368ce87",
+   "bytes": 23328,
+   "seconds": 1.9
+  },
+  {
+   "id": "nova_n123",
+   "character": "nova",
+   "text": "¿Qué piedra va aquí?",
+   "publicPath": "/assets/voice/torre/nova_n123.mp3",
+   "sha256": "7e393235e82819369b6f3565c621e06e0eb682a1c8b07f49d446626549f0f5ba",
+   "bytes": 19296,
+   "seconds": 1.6
+  },
+  {
+   "id": "nova_n155",
+   "character": "nova",
+   "text": "Huele a hoja mojada. Pero nadie contesta a los mensajes.",
+   "publicPath": "/assets/voice/torre/nova_n155.mp3",
+   "sha256": "efacad1a5ea570ad4e522f7377e74b0b680f6e1ddcd767e1ddf4a27d9f0001fb",
+   "bytes": 36288,
+   "seconds": 3
+  },
+  {
+   "id": "nova_n157",
+   "character": "nova",
+   "text": "Arriba también hay suelo. ¿Cómo se sube a una montaña que cuelga?",
+   "publicPath": "/assets/voice/torre/nova_n157.mp3",
+   "sha256": "11c58304c1fc1c321f835193f329328f8a840bde5af9a4318cec043666e50ee8",
+   "bytes": 44928,
+   "seconds": 3.7
+  },
+  {
+   "id": "nova_n159",
+   "character": "nova",
+   "text": "Se oyen dos voces que no se ponen de acuerdo.",
+   "publicPath": "/assets/voice/torre/nova_n159.mp3",
+   "sha256": "8caebbb2c1593232e0ae7b796c52d9b95e61b0265ee6fd67b91d8b33743e8dc4",
+   "bytes": 31968,
+   "seconds": 2.7
+  },
+  {
+   "id": "nova_n161",
+   "character": "nova",
+   "text": "Los árboles se pasan mensajes por las raíces.",
+   "publicPath": "/assets/voice/torre/nova_n161.mp3",
+   "sha256": "88b1449a39846736449176a8aee5190a89464f17814054cd3a9dddba675a13e3",
+   "bytes": 36576,
+   "seconds": 3
+  },
+  {
+   "id": "nova_n163",
+   "character": "nova",
+   "text": "Lo que practicas aquí hace crecer el suelo.",
+   "publicPath": "/assets/voice/torre/nova_n163.mp3",
+   "sha256": "e07afef4e8ac5814b9bf6a98901ab80f1889d14be7960d5a1e83e65c440deb04",
+   "bytes": 35712,
+   "seconds": 3
+  },
+  {
+   "id": "nova_n165",
+   "character": "nova",
+   "text": "Algunas olas son ideas que aún no son de nadie.",
+   "publicPath": "/assets/voice/torre/nova_n165.mp3",
+   "sha256": "c1cdd67a1929c8b3fdc5bb1d6ce98556f1d02dc4a93ef459dcaaab9569a781d8",
+   "bytes": 38016,
+   "seconds": 3.2
+  },
+  {
+   "id": "nova_n167",
+   "character": "nova",
+   "text": "Está naciendo algo que todavía no tiene nombre.",
+   "publicPath": "/assets/voice/torre/nova_n167.mp3",
+   "sha256": "dbe2f156914a0920d5ad0f1264367e364b2b663f40fa2f8174a42b7518bc98a8",
+   "bytes": 35136,
+   "seconds": 2.9
+  },
+  {
+   "id": "nova_n169",
+   "character": "nova",
+   "text": "Una luz guarda recuerdos muy antiguos.",
+   "publicPath": "/assets/voice/torre/nova_n169.mp3",
+   "sha256": "b960c9fe7ee2c7fe9abab726677f7b9829f54451fea676eb4abe92197fe6bbb1",
+   "bytes": 31968,
+   "seconds": 2.7
+  },
+  {
+   "id": "nova_n171",
+   "character": "nova",
+   "text": "Aquí va lo que nadie recuerda. Se mira de lejos.",
+   "publicPath": "/assets/voice/torre/nova_n171.mp3",
+   "sha256": "61d70d0b6210b06cd2364f2c54bcdf839c68b408810cc22646d9e684f2129fa1",
+   "bytes": 36288,
+   "seconds": 3
+  },
+  {
+   "id": "nova_n174",
+   "character": "nova",
+   "text": "Yo te espero aquí. Toca el suelo y Max irá hasta allí.",
+   "publicPath": "/assets/voice/torre/nova_n174.mp3",
+   "sha256": "7611266dbcea25d88b92273ffbc5a8020df7049d96dc7f043e19c9a3aa0496bb",
+   "bytes": 45792,
+   "seconds": 3.8
+  },
+  {
+   "id": "nova_n177",
+   "character": "nova",
+   "text": "Hay 2. Pero las dos ideas decían 1. ¡Seguimos sin saberlo!",
+   "publicPath": "/assets/voice/torre/nova_n177.mp3",
+   "sha256": "582c3b4f27582c09afe1acaebb3aae313af68c9038246374f770fbc46890c503",
+   "bytes": 48672,
+   "seconds": 4.1
+  },
+  {
+   "id": "nova_n179",
+   "character": "nova",
+   "text": "Hay 3. Pero las dos ideas decían 1. ¡Seguimos sin saberlo!",
+   "publicPath": "/assets/voice/torre/nova_n179.mp3",
+   "sha256": "21e8a1398c48b0e2cd8e25596912146d8d0f36a4292e90ac7e9a2d7548b4a30e",
+   "bytes": 53568,
+   "seconds": 4.5
+  },
+  {
+   "id": "nova_n181",
+   "character": "nova",
+   "text": "Hay 2. Pero las dos ideas decían 2. ¡Seguimos sin saberlo!",
+   "publicPath": "/assets/voice/torre/nova_n181.mp3",
+   "sha256": "4d6e402d432bf7d160621a1caaafb2e2abaf172e9ba5ac192819122317a7e498",
+   "bytes": 45792,
+   "seconds": 3.8
+  },
+  {
+   "id": "nova_n183",
+   "character": "nova",
+   "text": "Hay 3. Pero las dos ideas decían 3. ¡Seguimos sin saberlo!",
+   "publicPath": "/assets/voice/torre/nova_n183.mp3",
+   "sha256": "5d3828f32f3cf9b299b26208053558b7e20b4d278bfc66b54afb4701e37acadc",
+   "bytes": 55296,
+   "seconds": 4.6
+  },
+  {
+   "id": "nova_n185",
+   "character": "nova",
+   "text": "Hay 1. Pero las dos ideas decían 1. ¡Seguimos sin saberlo!",
+   "publicPath": "/assets/voice/torre/nova_n185.mp3",
+   "sha256": "faa213690e1525f8392c19f42ed83b4f5484e614f63d0feefe2783bbf93569af",
+   "bytes": 56448,
+   "seconds": 4.7
+  },
+  {
+   "id": "nova_n187",
+   "character": "nova",
+   "text": "¡Una! Es un espejo.",
+   "publicPath": "/assets/voice/torre/nova_n187.mp3",
+   "sha256": "14d601f0aa00f0451072bcbe105ed9f754130c20052e040d85ac3c507afee613",
+   "bytes": 19296,
+   "seconds": 1.6
+  },
+  {
+   "id": "nova_n189",
+   "character": "nova",
+   "text": "¡Tres! Es un espejo.",
+   "publicPath": "/assets/voice/torre/nova_n189.mp3",
+   "sha256": "ccd3d3ea5971b70f8108033e193d46baebbc83ed37544281081c5efd002c7e4f",
+   "bytes": 24192,
+   "seconds": 2
+  },
+  {
+   "id": "nova_n203",
+   "character": "nova",
+   "text": "¡Mira! Unas sombras tapan los dibujos con copias iguales.",
+   "publicPath": "/assets/voice/torre/nova_n203.mp3",
+   "sha256": "34ea5bb07be3614f58f15edd1bbe285b76b4e5275be3b703ce2336adc56a8ebd",
+   "bytes": 41472,
+   "seconds": 3.5
+  },
+  {
+   "id": "nulls_n061",
+   "character": "nulls",
+   "text": "La respuesta está disponible.",
+   "publicPath": "/assets/voice/torre/nulls_n061.mp3",
+   "sha256": "d2a0919cb75a874a764d1233d909a69675986fc916d4e29791e2c497b0b82f75",
+   "bytes": 33696,
+   "seconds": 2.8
+  },
+  {
+   "id": "pixel_p011",
+   "character": "pixel",
+   "text": "¡Esperad! O vuelve a empezar, como una canción: un, dos, tres.",
+   "publicPath": "/assets/voice/torre/pixel_p011.mp3",
+   "sha256": "b22b4f64ea6b121a273a04af699ff94d4ed82a9dffbee8a467617d4a2573ce5b",
+   "bytes": 66816,
+   "seconds": 5.6
+  },
+  {
+   "id": "pixel_p027",
+   "character": "pixel",
+   "text": "Para estas baldosas.",
+   "publicPath": "/assets/voice/torre/pixel_p027.mp3",
+   "sha256": "e5f1b1c7bfa2ee7f999963b155e59775439e2ae28ba970886e40e4b4b1ce7019",
+   "bytes": 22176,
+   "seconds": 1.8
+  },
+  {
+   "id": "pixel_p031",
+   "character": "pixel",
+   "text": "¡Suena como una canción!",
+   "publicPath": "/assets/voice/torre/pixel_p031.mp3",
+   "sha256": "2a95a7036e1565f3c7029a004f17381b4c32f17c7609438f26d337263ce65c27",
+   "bytes": 27072,
+   "seconds": 2.3
+  },
+  {
+   "id": "pixel_p072",
+   "character": "pixel",
+   "text": "Primero, una fácil. ¿Te enseño?",
+   "publicPath": "/assets/voice/torre/pixel_p072.mp3",
+   "sha256": "2a80c838427798dafa2e164a7e5b6f512567381477952fd6a483064707ee8705",
+   "bytes": 39456,
+   "seconds": 3.3
+  },
+  {
+   "id": "pixel_p073",
+   "character": "pixel",
+   "text": "Escucha la canción.",
+   "publicPath": "/assets/voice/torre/pixel_p073.mp3",
+   "sha256": "c82e2463ef2fa9d055e847e917a9042de0bdf4b78d20ffe2b96dcaeb7ca0287e",
+   "bytes": 19872,
+   "seconds": 1.7
+  },
+  {
+   "id": "pixel_p074",
+   "character": "pixel",
+   "text": "Un, dos, un, dos. ¿Qué viene ahora?",
+   "publicPath": "/assets/voice/torre/pixel_p074.mp3",
+   "sha256": "db6cbb70144688de695968bffb68157c2180ac2589e0176a063be5be34a14972",
+   "bytes": 46656,
+   "seconds": 3.9
+  },
+  {
+   "id": "pixel_p075",
+   "character": "pixel",
+   "text": "Una idea: viene un uno.",
+   "publicPath": "/assets/voice/torre/pixel_p075.mp3",
+   "sha256": "5a8743142b26688486670c8c6ec4b3ae3b97576e7e49e22f66f654bbac837613",
+   "bytes": 25056,
+   "seconds": 2.1
+  },
+  {
+   "id": "pixel_p076",
+   "character": "pixel",
+   "text": "Otra idea: viene un tres.",
+   "publicPath": "/assets/voice/torre/pixel_p076.mp3",
+   "sha256": "e543b8faca3ed6f2282bbccf26626c8eb8a68552d00abdfd4337ce866d844b5c",
+   "bytes": 19872,
+   "seconds": 1.7
+  },
+  {
+   "id": "pixel_p077",
+   "character": "pixel",
+   "text": "Aquí las ideas no dicen lo mismo. Toca esa piedra y lo sabremos.",
+   "publicPath": "/assets/voice/torre/pixel_p077.mp3",
+   "sha256": "aab200fe3d1aab8547b81bef766b991d3c419a642a8446f919d75d7f7008145a",
+   "bytes": 63936,
+   "seconds": 5.3
+  },
+  {
+   "id": "pixel_p078",
+   "character": "pixel",
+   "text": "¡Un uno! Gana la primera idea. Ahora pon tú la última.",
+   "publicPath": "/assets/voice/torre/pixel_p078.mp3",
+   "sha256": "b9f52a7bdd4ce49836f106c1ff7204b440554fd9c7ffd075cbe6605f102f610f",
+   "bytes": 53856,
+   "seconds": 4.5
+  },
+  {
+   "id": "pixel_p079",
+   "character": "pixel",
+   "text": "Casi. Escúchala otra vez.",
+   "publicPath": "/assets/voice/torre/pixel_p079.mp3",
+   "sha256": "3b01c52fe22b1d426b73667ce2f360f6ccdaf63a751b74d3effab9768de596d3",
+   "bytes": 34848,
+   "seconds": 2.9
+  },
+  {
+   "id": "pixel_p080",
+   "character": "pixel",
+   "text": "¡Eso es! Escuchas, buscas dónde no están de acuerdo, y miras.",
+   "publicPath": "/assets/voice/torre/pixel_p080.mp3",
+   "sha256": "4d389177215a661a46217338570dc985ddf7486ceeef2b4e1221d454546ae863",
+   "bytes": 46368,
+   "seconds": 3.9
+  },
+  {
+   "id": "pixel_p081",
+   "character": "pixel",
+   "text": "Ahora, la canción de la Torre.",
+   "publicPath": "/assets/voice/torre/pixel_p081.mp3",
+   "sha256": "dcfb58b70a2dfa8096465d132fbbe61e0710a594a7f629ac9f857ab1425d3394",
+   "bytes": 30528,
+   "seconds": 2.5
+  },
+  {
+   "id": "pixel_p082",
+   "character": "pixel",
+   "text": "Esta la fallan hasta los mayores. ¿Llamas a uno?",
+   "publicPath": "/assets/voice/torre/pixel_p082.mp3",
+   "sha256": "f09583fd51571223d7c1f7d885d82a23527dd8383347d834148c594d0fa40e9c",
+   "bytes": 42912,
+   "seconds": 3.6
+  },
+  {
+   "id": "pixel_p083",
+   "character": "pixel",
+   "text": "Escucha la canción y pon las piedras que faltan.",
+   "publicPath": "/assets/voice/torre/pixel_p083.mp3",
+   "sha256": "e00dc1ceaaba2fb44ea54033875c17ca9479985265289ceeb5f49a94e9f43635",
+   "bytes": 40032,
+   "seconds": 3.3
+  },
+  {
+   "id": "pixel_p084",
+   "character": "pixel",
+   "text": "Esa piedra suena rara. Prueba otra.",
+   "publicPath": "/assets/voice/torre/pixel_p084.mp3",
+   "sha256": "65ae5769f0c81060a215b522e1beedb194d5cc2844b615ff96d789fd4c548c4e",
+   "bytes": 42912,
+   "seconds": 3.6
+  },
+  {
+   "id": "pixel_p085",
+   "character": "pixel",
+   "text": "¡Has llegado al final! Ahora invéntate tú una.",
+   "publicPath": "/assets/voice/torre/pixel_p085.mp3",
+   "sha256": "c07ab57d8cb5c5b663c736c4cf7570af33912d5c7cfe4f6c601bee01631030ae",
+   "bytes": 48672,
+   "seconds": 4.1
+  },
+  {
+   "id": "pixel_p088",
+   "character": "pixel",
+   "text": "¿Jugamos a la canción?",
+   "publicPath": "/assets/voice/torre/pixel_p088.mp3",
+   "sha256": "1feeba8b92f1556a81d4dfbe6390dee7ba0abdac40a162b56391ab5e90d55a60",
+   "bytes": 22752,
+   "seconds": 1.9
+  },
+  {
+   "id": "pixel_p175",
+   "character": "pixel",
+   "text": "Yo te espero aquí. Toca el suelo y Nova irá hasta allí.",
+   "publicPath": "/assets/voice/torre/pixel_p175.mp3",
+   "sha256": "342dd7cea66dec33faa5d349b7f1eb62d488cce6ce3fb143b71b699a1a068a18",
+   "bytes": 57312,
+   "seconds": 4.8
+  },
+  {
+   "id": "pixel_p176",
+   "character": "pixel",
+   "text": "Yo te espero aquí. Toca el suelo y Max irá hasta allí.",
+   "publicPath": "/assets/voice/torre/pixel_p176.mp3",
+   "sha256": "81e0b7d3c058ef5a3f3830b8124eac95bccefe4de90a394b34dd4e18375b5028",
+   "bytes": 52128,
+   "seconds": 4.3
+  },
+  {
+   "id": "pixel_p192",
+   "character": "pixel",
+   "text": "La mía: un, dos, tres… un, dos, tres.",
+   "publicPath": "/assets/voice/torre/pixel_p192.mp3",
+   "sha256": "04f72280c2e617121c381e7169f88983c7e0c70b35201827b78ac876cdefc8e6",
+   "bytes": 46656,
+   "seconds": 3.9
+  },
+  {
+   "id": "pixel_p193",
+   "character": "pixel",
+   "text": "Cántala conmigo: un, dos, tres… ¡y otra vez!",
+   "publicPath": "/assets/voice/torre/pixel_p193.mp3",
+   "sha256": "c3b292d5331c7d7208c8d50c4993c8a21377e688107a144191324b4f2134cab4",
+   "bytes": 49248,
+   "seconds": 4.1
+  },
+  {
+   "id": "static_l018",
+   "character": "static",
+   "text": "Un, dos, tres. Un, dos, tres. No hace falta mirar.",
+   "publicPath": "/assets/voice/torre/static_l018.mp3",
+   "sha256": "cbe505699b7af094be11f4477ad415c2c05a5921e34653b606875016dd88a30a",
+   "bytes": 48096,
+   "seconds": 4
+  },
+  {
+   "id": "static_l034",
+   "character": "static",
+   "text": "¿Los Jardines? El camino se abre en la mesa de piedra. Ya tengo la respuesta.",
+   "publicPath": "/assets/voice/torre/static_l034.mp3",
+   "sha256": "872f359550371781de008b950c98826a1d9d54e127820ea4bd66bbd9d7fe046f",
+   "bytes": 69408,
+   "seconds": 5.8
+  },
+  {
+   "id": "static_l035",
+   "character": "static",
+   "text": "1 · 2 · 3 · 1 · 2 · 3. No hace falta que lo compruebes.",
+   "publicPath": "/assets/voice/torre/static_l035.mp3",
+   "sha256": "4e53b5a43c16f7d35715499ad7d7d3b07ad05bcde584a07ccdee13c3bde6a45b",
+   "bytes": 50976,
+   "seconds": 4.2
+  }
+ ]
+}
