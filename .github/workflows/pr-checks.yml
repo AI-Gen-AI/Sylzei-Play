@@ -3,7 +3,6 @@ name: Sylzei Play PR
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-    branches: [claude/friendly-goldberg-svinlp, integration/v0.1-alpha]
 
 permissions:
   contents: read

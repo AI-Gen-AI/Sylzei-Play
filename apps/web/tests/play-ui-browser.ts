@@ -1247,7 +1247,16 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>button(doc(),/Continuar con Max Aprendiz/),"Pending evolution not resumed");
   if(doc().querySelector('[data-new-form]'))throw Error("Historic closure invented the origin of a pending transformation");
   click(doc(),/Continuar con Max Aprendiz/);
-  await waitFor(()=>button(doc(),/^Probar otro reto$/),"Practice unavailable after presentation");
+  try {
+   await waitFor(()=>button(doc(),/^Probar otro reto$/),"Practice unavailable after presentation");
+  } catch (error) {
+   // Keep the original assertion. On failure report whether the user action reached IndexedDB and the view.
+   const presentationStates=await db.pendingPresentations.where("[slotId+status]")
+    .anyOf([[slotId,"PENDING"],[slotId,"PRESENTED"]]).toArray().then(rows=>rows.map(p=>p.status));
+   const closure=doc().querySelector("[data-closure-summary]");
+   const buttons=Array.from(closure?.querySelectorAll("button")??[]).map(b=>({label:b.textContent?.trim(),disabled:b.disabled}));
+   throw Error(`${String(error)}; presentation states=${JSON.stringify(presentationStates)}; closure buttons=${JSON.stringify(buttons)}; alert=${doc().querySelector('[role="alert"]')?.textContent??"none"}`);
+  }
   if(doc().querySelector('[data-closure-summary] [data-current-form]')?.textContent!=="Forma actual: Aprendiz"||doc().querySelector('[data-new-form]'))throw Error("Closure did not switch to the current form after presentation");
   const verifyReadOnly=await storedTables();
   await reload();await ensureMap(doc);
