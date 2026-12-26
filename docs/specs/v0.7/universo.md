@@ -111,7 +111,7 @@ La pantalla no decide nada. El motor no contiene frases. Una batería común se 
 
 ### Las familias
 
-Cada una se entiende **con un solo gesto** y sin leer. **El error tiene que enseñar:** el niño ve qué ha pasado, no solo que está mal. Diez niveles: el 1 lo hace un niño de 6 años; el 10 hace pensar a un adulto.
+Cada una se entiende **con un solo gesto** y sin leer. **El error tiene que enseñar:** el niño ve qué ha pasado, no solo que está mal. Los niveles siguen la [escalera común](niveles.md): el 1 lo hace un niño de 6 años; los últimos hacen pensar a un adulto. Diez bastan para la primera entrega de cada familia.
 
 | Tarea | Familia | El gesto | El error se ve así | Cómo sube |
 |---|---|---|---|---|

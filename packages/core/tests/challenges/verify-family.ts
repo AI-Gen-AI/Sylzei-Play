@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import { seededRandom } from "../../src/songs/song-engine.js";
-import type { ChallengeFamily } from "../../src/challenges/challenge-family.js";
+import { levelsOf, type ChallengeFamily } from "../../src/challenges/challenge-family.js";
 
 /** The family test supplies independent legal moves and an oracle, not the UI or solver. */
 export interface FamilyInspection<C, S, A> {
@@ -87,7 +87,7 @@ export function verifyFamily<C, S, A>(
   }
 
   let cases = 0, checkedExampleGraphs = 0;
-  for (let level = 1; level <= 10; level++) {
+  for (let level = 1; level <= levelsOf(f); level++) {
     let randomWins = 0;
     const rnd = seededRandom(0x574253 + level);
     for (let seed = 0; seed < options.seedsPerLevel; seed++) {

@@ -1,0 +1,125 @@
+# La escalera de cien niveles
+
+Dirección, 26/12/2026. **Aprobada por Presidencia el 26/12**, para todas las familias de retos y empezando por los 30 primeros niveles del Techdomo («Enseñar a la máquina»). Completa el frente 6 de [universo.md](universo.md) y sustituye en él «diez niveles» por «hasta cien».
+
+## Las reglas
+
+1. **Sube porque hay que pensar más, no porque haya más piezas.** Cada diez niveles, un tramo, entra una forma nueva de pensar. Un tramo que solo añade piezas se rechaza.
+2. **El gesto no cambia.** Lo que se aprende a tocar en el nivel 1 sirve en el 100.
+3. **El primer nivel de cada tramo enseña la idea nueva** y se resuelve casi solo. El décimo es especial: junta todo lo del tramo.
+4. **Cien es el techo, no una cuota.** Cada familia declara cuántos niveles tiene de verdad. Cuarenta buenos valen más que cien repetidos.
+5. **La historia termina antes.** Ninguna aventura pide un nivel por encima del 30. Lo demás es reto y premio.
+6. **Nadie se queda atascado ni se aburre.** Fallar no cierra nada. Desde cualquier tramo abierto se puede probar el especial: si sale, abre el tramo siguiente.
+7. **No se reparten puntos por cada nivel.** Con nueve familias, cien pagos por familia harían evolucionar por repetir. Paga **cerrar un tramo**, una vez por héroe. Las cantidades las fija Dirección en 2.3.1.05.
+8. Los niveles normales los prepara un generador y los comprueba un programa. Los especiales los revisa además una persona.
+
+## La escalera común
+
+| Tramo | Niveles | Forma de pensar | En el Techdomo |
+|---|---|---|---|
+| 1 | 1–10 | Una sola regla | Elegir ejemplos en los que solo cambie lo que importa |
+| 2 | 11–20 | No dejarse despistar | Más colores y dibujos que no cuentan |
+| 3 | 21–30 | Predecir antes de mirar | Decir dónde pondrá la máquina cada pieza, y cuándo no se puede saber |
+| 4 | 31–40 | Encontrar el fallo | Ejemplos mal puestos |
+| 5 | 41–50 | Hacerlo con lo mínimo | Los menos ejemplos posibles |
+| 6 | 51–60 | Dos condiciones a la vez | «Redonda y azul» |
+| 7 | 61–70 | Una u otra, y excepciones | «Todas menos…» |
+| 8 | 71–80 | Depende de lo anterior | La regla mira la pieza de antes |
+| 9 | 81–90 | Encadenar | Lo que sale de una máquina entra en otra |
+| 10 | 91–100 | Descubrir la regla con datos dudosos | Regla secreta, pocas pruebas y algún ejemplo falso |
+
+## Los tres primeros tramos de cada familia
+
+Es lo que se construye ahora. Los tramos 4 a 10 se detallan cuando el 1 a 3 de esa familia se haya jugado.
+
+| Familia | 1 · Una regla | 2 · Despistes | 3 · Predecir |
+|---|---|---|---|
+| Órdenes y caminos | Llegar poniendo flechas | Órdenes que sobran, salidas giradas, caminos que parecen buenos | Ver la fila y señalar dónde acabará el carrito |
+| Experimento justo | Cambiar una sola cosa | Condiciones que no influyen | Decir qué maceta crecerá más, o que no se sabe |
+| Ordenar las pruebas | Poner la historia en orden | Imágenes que sobran o se parecen | Elegir qué se verá después |
+| Explicar a otro | Decir los pasos en orden | Pasos de más y palabras con dos sentidos | Decir dónde se perderá el ayudante |
+| Redes y conexiones | Unir para que llegue la luz | Hilos que no aportan | Decir quién se apaga si se corta un hilo |
+| Medir y equilibrar | Igualar la balanza | Grandes que pesan poco | Decir hacia dónde se inclinará |
+| Dos puntos de vista | Girar hasta que encaje | Piezas que se tapan | Elegir la sombra que verá el otro |
+| Comprobar la respuesta | Encontrar dónde falla | Respuestas casi buenas | Decir dónde fallará antes de probar |
+| Canciones de piedras | Las diez actuales | Dos reglas que empiezan igual | Decir qué piedra desmentiría una idea |
+
+En el tramo 3, «no se puede saber todavía» es una respuesta de pleno derecho en las familias donde tenga sentido. Reconocer que faltan datos es de lo más valioso que enseña el juego.
+
+## Cambios en el contrato común
+
+- `ChallengeFamily.levels?: number`, de 1 a 100. Sin él, la familia tiene diez: nada de lo hecho se rompe.
+- `checkGenerationInput(seed, level, levels = 10)`.
+- La batería recorre todos los niveles declarados.
+- **AC-165:** una familia con 30 niveles pasa la batería en los 30; pedir el 31 se rechaza; las canciones siguen con 10 y sus pruebas no cambian.
+
+## Techdomo, niveles 1 a 30
+
+Motor sin pantalla: `packages/core/src/challenges/teach/`. Las piezas tienen forma, color, agujero, tamaño y dibujo. En cada nivel cambian algunos rasgos y los demás se quedan quietos.
+
+**Lo que hace la máquina.** Mira una sola cosa. Un rasgo «encaja» si ningún valor suyo aparece en las dos bandejas. Con varios que encajan, elige el que no toca.
+
+**Enseñar (1–20, menos el 7).** El niño pone unos pocos ejemplos. Gana solo si el único rasgo que encaja es el que importa. Vale cualquier grupo que lo cumpla.
+
+**Encontrar el malo (7).** Hay ejemplos ya puestos y uno está en la bandeja que no es. Adelanta el tramo 4.
+
+**Predecir (21–30).** Los ejemplos ya están puestos. El niño lleva cada pieza a la bandeja donde cree que la pondrá la máquina, o al estante de «no se sabe» cuando las ideas que encajan no se ponen de acuerdo. Después la máquina las coloca a la vista. A veces la máquina ha aprendido mal: hay que predecir lo que hará, no lo que debería hacer.
+
+| Nivel | Qué aparece de nuevo |
+|---|---|
+| 1 | Cuatro piezas; solo cambian forma y color |
+| 2 | Seis piezas |
+| 3 | Agujero |
+| 4 | Tamaño |
+| 5 | La regla es el agujero |
+| 6 | La regla es el tamaño |
+| 7 | Un ejemplo mal puesto |
+| 8 | No hay dos casi iguales: hacen falta tres ejemplos |
+| 9 | La regla es el color; ocho piezas |
+| 10 | Especial: tres ejemplos y cualquier regla |
+| 11 | Tercer color |
+| 12 | Dibujo: lisa o con rayas |
+| 13 | La regla es el dibujo |
+| 14 | Cinco rasgos a la vez y una sola pareja buena |
+| 15 | Tres ejemplos con tres colores |
+| 16 | Tercera forma, que despista |
+| 17 | Parejas trampa: casi iguales, pero cambian dos cosas |
+| 18 | Tres ejemplos y cinco rasgos |
+| 19 | Las dos cosas: parejas trampa y tres ejemplos |
+| 20 | Especial: tres ejemplos, cinco rasgos, muy pocas soluciones |
+| 21 | Predecir tres piezas; la máquina aprendió bien |
+| 22 | Predecir; la máquina aprendió mal |
+| 23 | Más rasgos a la vez |
+| 24 | Los ejemplos dejan dos ideas; una pieza ya colocada por la máquina las separa |
+| 25 | Dos piezas de muestra y tres ideas |
+| 26 | Aparece «no se puede saber» |
+| 27 | Tercer color: un valor que la máquina no ha visto nunca |
+| 28 | Cuatro piezas por predecir |
+| 29 | Muchas ideas vivas y pocas pistas |
+| 30 | Especial: cuatro piezas, cinco rasgos, de todo un poco |
+
+- **AC-166:** los 30 niveles pasan la batería común con 10.000 casos por nivel.
+- **AC-167:** ningún nivel sale igual que el anterior aunque se repita la semilla, cada nivel cumple la novedad de su fila en todos los casos, y la dificultad media no baja dentro de un tramo salvo en su primer nivel.
+- **AC-168:** quitar y cambiar una pieza siempre es posible antes de probar. La máquina no empieza hasta que se pulsa el botón.
+
+## Avanzar por la escalera
+
+- **AC-169:** se guarda por héroe y familia qué niveles están hechos y con qué ayuda. Repetir no resta. Superar un especial abre el tramo siguiente aunque falten niveles.
+- **AC-170:** la pantalla de niveles se lee a 390 px con cien niveles, enseña primero el tramo por el que vas, no usa candados y dice con un dibujo qué idea nueva trae cada tramo.
+- **AC-171:** a los tres fallos se ofrece otro caso del mismo nivel, sin perder nada.
+
+## Tocar con el dedo
+
+La maqueta del Techdomo pasó sus pruebas con ratón y falló con dedos de verdad. Vale para todas las familias:
+
+- **AC-172:** un toque que tiembla hasta 26 px es un toque, no un arrastre. Soltar en la caja devuelve a la caja aunque una bandeja esté cerca. Lo que se puede devolver lleva una señal a la vista. Se prueba con eventos táctiles, no solo de ratón.
+
+## Reparto
+
+| Dirección | Desarrollo |
+|---|---|
+| Escalera común y qué trae cada tramo | Motor de los tramos 1–3 de las demás familias |
+| Contrato hasta cien y motor del Techdomo 1–30 | Guardado, puntos por tramo y pantalla de niveles |
+| Boceto jugable de los 30 y visto bueno de Presidencia | Pantalla final del Techdomo, a partir del boceto aprobado |
+| Los tramos más difíciles, del 6 al 10 | Medidor de dificultad y jugador automático por niveles |
+| Revisar y jugar cada entrega | |
