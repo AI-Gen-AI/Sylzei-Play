@@ -81,7 +81,7 @@ export function OrdersAndPaths({ challenge }: { challenge: RouteCase }) {
     <p role="status" data-route-feedback>{animating ? "El carrito sigue tus órdenes." : !result ? "" : result.kind === "arrived" ? "¡El carrito terminó en el destino!" : result.kind === "blocked"
       ? `El carrito se paró en la orden ${result.blockedAt + 1}, antes de ${result.obstacle === "box" ? "la caja" : "salirse del tablero"}. Tu fila se conserva.`
       : "El carrito no terminó en la estrella. Puedes cambiar la fila y probar de nuevo."}</p>
-    {hint && <p role="status" data-route-help>{hintIndex === program.length ? "Fíjate en dónde acaba la fila; puedes añadir otra orden." : `Fíjate en la orden ${hintIndex + 1}.`}
+    {hint && <p role="status" data-route-help>{hint.target === "run" ? "Suelta el carrito y mira qué hace." : hintIndex === program.length ? "Fíjate en dónde acaba la fila; puedes añadir otra orden." : `Fíjate en la orden ${hintIndex + 1}.`}
       {hintHeading ? ` El carrito mira ${headingText[hintHeading as RouteHeading]} antes de esa orden.` : ""}</p>}
   </section>;
 }

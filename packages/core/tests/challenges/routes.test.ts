@@ -40,6 +40,16 @@ describe("TC-157-R3/R5 · ayuda y estado", () => {
     expect(h2.program).toEqual(tried.program);
     expect(h2.result).toBe(tried.result);
   });
+  it("con una fila que ya llega, la pista invita a soltar el carrito y no a cambiarla", () => {
+    for (const [index, solution] of documentedSolutions.entries()) {
+      const c = ROUTES[index]!;
+      const ready = { program: orders(solution), result: null, help: 0 } as const;
+      const h1 = routeFamily.step(c, ready, { kind: "hint" }).state;
+      expect(routeFamily.hint(c, h1)).toEqual({ level: 1, target: "run" });
+      const h2 = routeFamily.step(c, h1, { kind: "hint" }).state;
+      expect(routeFamily.hint(c, h2)).toEqual({ level: 2, target: "run" });
+    }
+  });
   it("edita solo una orden, mantiene el caso y rechaza datos inválidos", () => {
     const c = routeFamily.generate(7, 3);
     const s = routeFamily.start(c);

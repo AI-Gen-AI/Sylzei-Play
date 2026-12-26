@@ -121,6 +121,8 @@ export const routeFamily: ChallengeFamily<RouteCase, RouteState, RouteAction> = 
   },
   hint(c, state) {
     if (state.help === 0 || state.result?.kind === "arrived") return null;
+    // A finished line that has not been tried yet needs a run, not a repair.
+    if (traceRoute(c, state.program).kind === "arrived") return { level: state.help, target: "run" };
     const index = nextHint(c, state);
     const trace = traceRoute(c, state.program.slice(0, index));
     return { level: state.help, target: `order:${index}${state.help === 2 ? `:${trace.position.heading}` : ""}` };

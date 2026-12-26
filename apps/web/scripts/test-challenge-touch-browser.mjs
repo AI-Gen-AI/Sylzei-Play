@@ -57,5 +57,12 @@ try {
  await call('Input.dispatchKeyEvent',{type:'rawKeyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
  await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
  await expect(location('box'));
- console.log('Chrome táctil 390x844: 26 px, cancelación sin escritura, arrastre a bandeja, retorno a la caja en solape y alternativa de teclado: PASS');
+ for(const pointerType of ['pen','mouse']){
+  const from=await center('piece'), to=await center('tray');
+  for(const [type,p,buttons] of [['mousePressed',from,1],['mouseMoved',to,1],['mouseReleased',to,0]])await call('Input.dispatchMouseEvent',{type,...p,button:'left',buttons,clickCount:1,pointerType});
+  await expect(location('tray'));
+  await js("document.querySelector('#fallback').click()");
+  await expect(location('box'));
+ }
+ console.log('Chrome táctil 390x844: 26 px, cancelación sin escritura, arrastre a bandeja, retorno a la caja en solape, lápiz y ratón, y alternativa de teclado: PASS');
 } finally {sock?.close(); chrome.kill(); if(chrome.exitCode===null)await once(chrome,'exit'); await server.close(); await rm(profile,{recursive:true,force:true});}

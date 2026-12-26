@@ -22,6 +22,9 @@ export function challengeDropTarget<T>(point: TouchPoint, box: TouchRect | null,
   return tray ? { kind: "tray", id: tray.id } : null;
 }
 
+/** Finger, pencil and mouse behave alike; a second finger or a secondary button never starts a gesture. */
+export const acceptsPointer = (e: Pick<PointerEvent, "isPrimary" | "button" | "pointerType">) => e.isPrimary && e.button === 0;
+
 interface ChallengeTouchCallbacks<Piece, Tray> {
   pieceAt(target: EventTarget | null): Piece | null;
   layout(): { box: TouchRect | null; trays: readonly { id: Tray; rect: TouchRect }[] };
@@ -31,7 +34,7 @@ interface ChallengeTouchCallbacks<Piece, Tray> {
   onPreview?(piece: Piece, point: TouchPoint | null): void;
 }
 
-/** Bind a single primary touch on a surface. Put `touch-action: none` on movable pieces only. */
+/** Bind a single primary pointer on a surface. Put `touch-action: none` on movable pieces only. */
 export function bindChallengeTouch<Piece, Tray>(surface: HTMLElement, callbacks: ChallengeTouchCallbacks<Piece, Tray>): () => void {
   let active: { piece: Piece; gesture: ChallengeTouch } | null = null;
   const point = (e: PointerEvent): TouchPoint => ({ x: e.clientX, y: e.clientY });
@@ -44,7 +47,7 @@ export function bindChallengeTouch<Piece, Tray>(surface: HTMLElement, callbacks:
     return previous;
   }
   function down(e: PointerEvent) {
-    if (active || !e.isPrimary || e.pointerType !== "touch") return;
+    if (active || !acceptsPointer(e)) return;
     const piece = callbacks.pieceAt(e.target);
     if (piece === null) return;
     surface.setPointerCapture(e.pointerId);
