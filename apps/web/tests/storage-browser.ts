@@ -1,3 +1,4 @@
+import {walkingSceneCases} from "./walking-scene-browser";
 import {adventureIndexedDbCases} from "./adventure-indexeddb-browser";
 import {adventureMigrationCases} from "./adventure-migration-browser";
 import {maxStoryCases} from "./max-story-browser";
@@ -275,6 +276,7 @@ await maxContentCases(test);
 await maxStoryCases(test);
 await novaStoryCases(test);
 await playUiCases(test);
+await walkingSceneCases(test);
 await adventureMigrationCases(test);
 await adventureIndexedDbCases(test);
 await db.delete();

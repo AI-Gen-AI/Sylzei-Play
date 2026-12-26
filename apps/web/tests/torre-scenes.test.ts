@@ -1,7 +1,9 @@
+import { cameraFrame, cameraLeft, facingOf, HERO_SPEED, labelPosition } from "../src/adventure/walk-frame";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SCENES, heroHeight, isWalkable, stackOrder } from "../src/content/torre/escenas";
+import { staysInWalk, walkRoute } from "../src/adventure/scene-walk";
 import { TORRE } from "../src/content/torre/guion";
 
 const PUBLIC = new URL("../public", import.meta.url).pathname;
@@ -67,5 +69,73 @@ describe("fondos por capas", () => {
       const file = readFileSync(`${PUBLIC}${a.publicPath}`);
       expect([a.publicPath, a.bytes, a.sha256]).toEqual([a.publicPath, file.length, createHash("sha256").update(file).digest("hex")]);
     }
+  });
+});
+
+
+describe("3.4.2.01: walk routes", () => {
+  it("routes around a missing corner without cutting through it", () => {
+    const scene = { ...SCENES.torre, walk: [[[0, 0], [20, 0], [20, 8], [0, 8]], [[12, 0], [20, 0], [20, 25], [12, 25]]] } as const;
+    const from = [2, 2] as const, to = [17, 22] as const;
+    expect(staysInWalk(scene, from, to)).toBe(false);
+    const path = walkRoute(scene, from, to)!;
+    expect(path).not.toBeNull();
+    expect(path.length).toBeGreaterThan(2);
+    expect(path.at(0)).toEqual(from);
+    expect(path.at(-1)).toEqual(to);
+    for (let i = 1; i < path.length; i++) expect(staysInWalk(scene, path[i - 1]!, path[i]!)).toBe(true);
+    expect(walkRoute(scene, from, [7, 12])).toBeNull();
+  });
+
+  it("finds legal routes for 100 deterministic pairs per scene, including a change mid-route", () => {
+    let seed = 391;
+    const next = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 2 ** 32);
+    for (const scene of Object.values(SCENES)) {
+      const sample = (): readonly [number, number] => {
+        for (let tries = 0; tries < 1000; tries++) {
+          const point = [100 * next(), 100 * next()] as const;
+          if (isWalkable(scene, point)) return point;
+        }
+        throw Error("Expected a walkable point");
+      };
+      for (let i = 0; i < 100; i++) {
+        const from = sample(), to = sample(), redirect = sample();
+        const path = walkRoute(scene, from, to)!;
+        expect(path, `route ${i}`).not.toBeNull();
+        expect(path.at(-1)).toEqual(to);
+        for (let k = 1; k < path.length; k++) expect(staysInWalk(scene, path[k - 1]!, path[k]!)).toBe(true);
+        const first = path[1]!, middle = [(from[0] + first[0]) / 2, (from[1] + first[1]) / 2] as const;
+        const changed = walkRoute(scene, middle, redirect)!;
+        expect(changed).not.toBeNull();
+        expect(changed.at(-1)).toEqual(redirect);
+        for (let k = 1; k < changed.length; k++) expect(staysInWalk(scene, changed[k - 1]!, changed[k]!)).toBe(true);
+      }
+    }
+  });
+});
+
+
+describe("walking scene presentation", () => {
+  it("uses the facing of each segment and preserves it when stopped", () => {
+    expect(facingOf([4,6],[2,6],"derecha")).toBe("izquierda");
+    expect(facingOf([2,6],[4,7],"izquierda")).toBe("derecha");
+    expect(facingOf([4,7],[4,5],"derecha")).toBe("arriba");
+    expect(facingOf([4,5],[4,8],"arriba")).toBe("abajo");
+    expect(facingOf([4,5],[4,5],"derecha")).toBe("derecha");
+  });
+  it("takes ~400ms to settle, limits per-frame camera displacement and snaps with reduced motion", () => {
+    const shifts: number[] = [0];
+    for (let i=0;i<25;i++) shifts.push(cameraFrame(shifts.at(-1)!, 140, 16, false));
+    expect(Math.max(...shifts.slice(1).map((x,i) => x - shifts[i]!))).toBeLessThanOrEqual(19);
+    expect(shifts.at(-1)).toBeGreaterThan(137);
+    expect(cameraFrame(0,140,16,true)).toBe(140);
+    expect(cameraLeft(200, 850, 320, 1050)).toBeLessThan(200);
+    expect(HERO_SPEED*1000).toBe(15);
+  });
+  it("drops offscreen labels and only shows the current target as an edge arrow", () => {
+    const viewport = { width: 320, height: 508 };
+    expect(labelPosition([-10,100],viewport,[],false)).toBeNull();
+    expect(labelPosition([-10,100],viewport,[],true)).toMatchObject({side:"left",width:44,x:30});
+    expect(labelPosition([330,100],viewport,[],true)).toMatchObject({side:"right",width:44,x:290});
   });
 });
