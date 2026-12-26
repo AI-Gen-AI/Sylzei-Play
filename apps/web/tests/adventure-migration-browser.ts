@@ -5,15 +5,13 @@ import { readAdventureSnapshot } from "../src/storage/adventure-storage.js";
 import { SylzeiPlayDatabase } from "../src/storage/db.js";
 
 const when = "2026-12-26T12:00:00.000Z";
-const legacySlot = SaveSlotSchema.parse({ slotId: "slot_1", emblemId: "SPIRAL", createdAtIso: when, lastActiveAtIso: when, activeCompanionId: "char.max", saveSchemaVersion: 1 });
+export const legacySlot = SaveSlotSchema.parse({ slotId: "slot_1", emblemId: "SPIRAL", createdAtIso: when, lastActiveAtIso: when, activeCompanionId: "char.max", saveSchemaVersion: 1 });
 const legacyForm = CharacterProgressStateSchema.parse({ slotId: "slot_1", characterId: "char.max", currentFormTier: 2, unlockedCapabilityIds: [] });
-const legacyEvidence = EvidenceRecordSchema.parse({ eventId: "test.v2.diagnosis", slotId: "slot_1", sessionId: "legacy_session", timestampIso: when,
+export const legacyEvidence = EvidenceRecordSchema.parse({ eventId: "test.v2.diagnosis", slotId: "slot_1", sessionId: "legacy_session", timestampIso: when,
   protagonistCharacterId: "char.max", adventureId: "adv.max.symmetry", challengeId: "chl.max.reflection", variantId: "var.max.diagnosis_1", semanticGroup: "g",
   competencyId: "comp.symmetry", contentVersion: "1.0.0", rubricVersion: "1.0.0", policyVersion: "1.0.0", outcomeBand: "SATISFIED", criteriaSatisfied: [], assistanceLevel: "A0", evidenceRole: "PRACTICE" });
 
-export async function adventureMigrationCases(test: (name: string, run: () => Promise<void>) => Promise<void>) {
-  await test("AC-128: IndexedDB v2 retains its slot, earned merit and form after upgrading and reopening", async () => {
-    const name = `sylzei_test_migration_${crypto.randomUUID()}`;
+function legacyDb(name: string, version: 1 | 2 = 2) {
     const old = new Dexie(name);
     old.version(1).stores({
       saveSlots: "slotId, lastActiveAtIso", narrativeProgress: "[slotId+adventureId], slotId, status",
@@ -23,7 +21,14 @@ export async function adventureMigrationCases(test: (name: string, run: () => Pr
       evidenceRecords: "eventId, [slotId+competencyId], [slotId+protagonistCharacterId]",
       pendingPresentations: "presentationId, [slotId+status]",
     });
-    old.version(2).stores({ replayCheckpoints: "[slotId+adventureId]" });
+    if (version === 2) old.version(2).stores({ replayCheckpoints: "[slotId+adventureId]" });
+    return old;
+}
+
+export async function adventureMigrationCases(test: (name: string, run: () => Promise<void>) => Promise<void>) {
+  await test("AC-128: IndexedDB v2 retains its slot, earned merit and form after upgrading and reopening", async () => {
+    const name = `sylzei_test_migration_${crypto.randomUUID()}`;
+    const old = legacyDb(name);
     const modern = new SylzeiPlayDatabase(name);
     try {
       await old.open();
@@ -51,4 +56,26 @@ export async function adventureMigrationCases(test: (name: string, run: () => Pr
       await modern.delete();
     }
   });
+  for (const oldVersion of [1, 2] as const) {
+    await test(`AC-128: v${oldVersion} ${oldVersion === 1 ? "upgrades directly to v3" : "connection left open does not block v3"}`, async () => {
+      const name = `sylzei_test_migration_${crypto.randomUUID()}`;
+      const old = legacyDb(name, oldVersion), modern = new SylzeiPlayDatabase(name);
+      let notified = false;
+      old.on("versionchange", () => { notified = true; });
+      try {
+        await old.open();
+        await old.table("saveSlots").add(legacySlot);
+        await old.table("characterProgress").add(legacyForm);
+        await old.table("evidenceRecords").add(legacyEvidence);
+        if (oldVersion === 1) old.close();
+        await modern.open();
+        if (oldVersion === 2 && !notified) throw Error("An open old connection did not receive versionchange");
+        const snapshot = await readAdventureSnapshot(modern, "slot_1", "max");
+        if (modern.verno !== 3 || snapshot.grantedFormTier !== 2 || snapshot.events[0]?.eventId !== legacyEvidence.eventId) throw Error("Upgrade lost old progress");
+        // A tab still running the previous app can reopen the database and read its old tables.
+        if (oldVersion === 2 && !(await old.table("saveSlots").get("slot_1"))) throw Error("Old connection could not read its slot after upgrading");
+      } finally {old.close(); await modern.delete();}
+    });
+  }
+
 }

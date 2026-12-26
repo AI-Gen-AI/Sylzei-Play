@@ -9,17 +9,20 @@ Dirección, 26/12/2026. Todo lo que queda de Desarrollo hasta la prueba con niñ
 - Las ramas nuevas salen de la rama base y sus PR apuntan a ella.
 - **No esperes a que se fusione un PR para seguir.** Si la tarea siguiente depende de él, sácala de su rama y dilo en el PR.
 - Dirección fusiona en la rama base los PR revisados y en verde (autorizado por Presidencia el 26/12). `integration/v0.1-alpha` y `main` los decide Presidencia.
-- Máximo cuatro PR encadenados sin revisar. Al llegar ahí, cambia de carril.
+- **Una revisión pendiente tampoco para el carril.** Sigue con la tarea siguiente encima; las correcciones se hacen en la rama revisada y se traen con una fusión.
+- Máximo cuatro PR encadenados sin revisar **por carril**. Al llegar ahí, cambia de carril.
+- Las revisiones de Dirección están en cada PR y se avisan en #22.
 
-## Tres carriles a la vez
+## Cuatro carriles a la vez
 
 Cada carril tiene sus archivos, para no pisarse. Dentro de un carril, el orden es el de la tabla.
 
 | Carril | Tareas, en orden | Archivos |
 |---|---|---|
 | **1 · Plataforma** | 1.1.4.02 → 1.1.4.03 → 1.1.4.04 → 3.4.6.02 → 3.4.6.01 | `.github`, configuración, ayudas de prueba |
-| **2 · Partida** | 3.2.5.01 → 2.3.1.03 → 3.4.4.02 → 3.2.5.02 → 5.2.1.06 → 3.2.5.03 → 2.2.3.05 → 3.4.5.04 | `apps/web/src/storage`, `packages/core/src/progression`, pantallas actuales |
-| **3 · Juego** | 3.4.2.01 → 3.4.2.02 → 3.4.2.03 → 3.4.3.01 → 3.4.3.02 → 3.4.3.03 → 3.4.3.04 → 3.4.4.01 → 3.4.1.01 → 3.4.1.02 → 3.4.5.01 → 3.4.5.03 → 3.4.5.02 → 3.4.5.05 | `apps/web/src/adventure/` (carpeta nueva) |
+| **2 · Partida** | 3.2.5.01 → 2.3.1.03 → 3.4.4.02 → 3.2.5.02 → 5.2.1.06 | `apps/web/src/storage`, `packages/core/src/progression`, pantallas actuales |
+| **3 · Juego** | 3.4.2.01 → 3.4.2.02 → 3.4.2.03 → 3.4.3.01 → 3.4.3.02 → 3.4.3.03 → 3.4.3.04 → 3.4.4.01 → 3.4.1.01 → 3.4.1.02 → 3.4.5.01 → 3.4.5.02 → 3.4.5.05 | `apps/web/src/adventure/` (carpeta nueva) |
+| **4 · Independientes** | 3.2.5.03 → 2.2.3.05 → 3.4.5.03 → 3.4.5.04 → 3.4.5.02 (a) | `max-story.ts`, `eligibility.ts`, `competency-engine.ts`; `apps/web/src/adventure/map/` y `apps/web/src/adventure/album/` |
 
 **Cómo no se esperan el 2 y el 3.** Lo primero de 3.2.5.01 es un PR pequeño solo con este puerto y una versión en memoria. El carril 3 trabaja contra ella y no toca Dexie. Los nombres son una propuesta; si encuentras algo mejor, cámbialo en ese primer PR.
 
@@ -185,6 +188,7 @@ Referencia: [maqueta 3](maqueta-3/README.md), con sus cuatro defectos que no hay
 
 ### 3.4.5.02 Usar la habilidad
 - Quita la niebla según `abilityOf`. La actividad del Techdomo (2.3.3.05) la entrega Dirección; hasta entonces, el sitio abre el relé de Nova que ya existe.
+- **Trozo (a), se puede hacer ya:** una ficha de decisión (ADR) y un contenedor vacío para retos con piezas en 3D. Compara `three` cargado aparte, solo al entrar en ese reto, con no usarlo. Mide el peso y los fotogramas con unas 12 piezas. Debe liberar la memoria al salir y enseñar una imagen fija y botones si no hay WebGL. No añade nada a la primera escena. El aspecto del reto lo decide Presidencia y llega después.
 - **AC-142:** desde el final de la transformación se llega a usar la habilidad en tres toques o menos.
 
 ### 3.4.5.05 Canción de cada día

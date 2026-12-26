@@ -1,6 +1,6 @@
 # Especificación v0.7 — aventura de la Torre
 
-Contrato entre el cimiento (sin pantalla) y las pantallas. Escrito por Dirección el 25/12/2026; Desarrollo lo revisa antes de pasar cada tarea a SPEC_READY. Plan: [WBS v0.7](../../project/wbs/v0.7/README.md). Qué construye Desarrollo y en qué orden: [encargo](encargo-desarrollo.md).
+Contrato entre el cimiento (sin pantalla) y las pantallas. Escrito por Dirección el 25/12/2026; Desarrollo lo revisa antes de pasar cada tarea a SPEC_READY. Plan: [WBS v0.7](../../project/wbs/v0.7/README.md). Qué construye Desarrollo y en qué orden: [encargo](encargo-desarrollo.md). Todas las zonas y los frentes 5 a 8: [universo](universo.md).
 
 ## Regla general
 
@@ -92,6 +92,33 @@ const paso = stepTrial(PUERTA, estado, accion);
 - **El dibujo de la puerta** está en `puerta-dibujo.ts`. `doorLook(door, estado)` dice cuántas luces brillan y cuántas hojas están abiertas. Las piezas van encima del suelo y debajo de objetos y personajes. En el plano cercano de la prueba no se pinta la capa `carteles`, que tapa el pie de la puerta.
 - **La sala** es `DOOR.room`: llena la pantalla, centrada en el héroe, que se coloca y se mide con `DOOR.room.hero`.
 - **La puerta en el patio** es un sitio opcional con `activity: "TRIAL"`. No tiene frases propias: las da `knockDoor`.
+
+### La máquina del Techdomo
+
+Texto propuesto y reglas: [techdomo.md](techdomo.md). Acción → estado y efectos → guardar → contar, como la historia.
+
+```ts
+const inicio = resumeSorter(MAQUINA, guardado, heroe, status.formTier, { seed, level: nextMachineLevel(momentos, heroe), explained });
+const paso = stepSorter(MAQUINA, estado, accion);
+const maquina = dealMachine(estado);   // piezas, bandejas y rasgos de la máquina que toca
+```
+
+| Momento | Qué muestra la pantalla | Acción |
+|---|---|---|
+| `MEET`, `AGAIN` | La máquina parada y sus dos botones | `PICK` |
+| `WATCH` | `examples`, una a una, caen en `trayFor(maquina, hidden, pieza)` | `NEXT` al terminar |
+| `SCAN` | La máquina con un ojo por cada rasgo de `features` | `USE` al tocarla |
+| `TEST` | Las piezas `tests`, las tarjetas de ideas (apagada la de `ruledOut`, tachadas las de `crossedIdeas(estado)`) y las dos bandejas con lo ya probado. Brillan `glowingPieces(estado)` | `TEST`, `NAME`, `HINT` |
+| `SHOW` | La pareja `demo.bad` con su frase y luego `demo.good` con la suya. Solo en la primera máquina | `NEXT` al terminar |
+| `TEACH` | Las piezas `lessons`, los dos huecos y cada bandeja con el dibujo de lo que necesita el taller. Con `REMIND` o la segunda pista, también la pareja `demo.good`, con el rótulo «Ejemplo» para que no parezca la solución | `PLACE`, `CHECK`, `HINT` |
+| `EXPLAIN` | Las razones, en orden barajado | `PICK` con la posición original |
+
+- **Tiempo para leer:** con «reducir movimiento» se quitan las animaciones, nunca el tiempo de lectura de cada frase.
+- **Teclado:** al repintar la mesa, el foco vuelve a la misma pieza o al primer botón útil.
+
+- La pantalla nunca enseña `hidden` antes de que el niño lo diga.
+- `explained` es si este héroe ya tiene `merit.techdomo.explicar`.
+- Cada `AWARD` se guarda en la misma transacción que el estado, con `newMoment`.
 
 ## Datos que se guardan
 
@@ -188,6 +215,13 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 3.4.5.01 | AC-141 Cerrar en cada paso de la sala y volver enseña la transformación una vez y no la pierde | TC-141 | por escribir |
 | 3.4.5.02 | AC-142 Desde el final de la transformación se llega a usar la habilidad en tres toques o menos | TC-142 | por escribir |
 | 3.4.5.05 | AC-143 Saltarse días no cambia nada visible. No hay racha, aviso ni contador | TC-143 | por escribir |
+| 2.3.3.05 | AC-144 El Techdomo solo empieza con la habilidad que lo abre, y salir no gasta nada | TC-144 | `apps/web/tests/techdomo-sorter.test.ts` |
+| 2.3.3.05 | AC-145 Toda máquina tiene solución: los ejemplos descartan justo un rasgo, hay prueba que decide y una o dos parejas que enseñan bien | TC-145 | igual |
+| 2.3.3.05 | AC-146 Acertar en qué se fija sin tener la prueba no vale, y una idea desmentida enseña por qué | TC-146 | igual |
+| 2.3.3.05 | AC-147 Solo enseña la pareja igual en todo menos en lo que importa; al tercer fallo cambian las piezas y no se pierde nada | TC-147 | igual |
+| 2.3.3.05 | AC-148 Se termina con los dos héroes; tocar al azar no rompe ni cobra dos veces; cerrar y volver sigue en el mismo punto | TC-148 | igual |
+| 2.3.3.05 | AC-149 Cada frase cabe en un globo y no hablan más de dos | TC-149 | igual |
+| 2.3.3.05 | AC-150 Antes de enseñar por primera vez se ve un ejemplo hecho; al segundo fallo la ayuda llega sola; con ayuda el paso da menos puntos | TC-150 | igual |
 
 ### Decisiones de la revisión del 25/12
 
