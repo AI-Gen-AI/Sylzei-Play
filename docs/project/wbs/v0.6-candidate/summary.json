@@ -1,0 +1,61 @@
+{
+  "base": 159,
+  "base_packages": 43,
+  "candidate": 171,
+  "candidate_packages": 47,
+  "p1": 168,
+  "p1_packages": 46,
+  "state_counts_active": {
+    "AUTOR_VERIFICADO": 77,
+    "PARCIAL": 60,
+    "PENDIENTE_DECISION": 3,
+    "PENDIENTE_FISICO": 7,
+    "PENDIENTE_REVISION": 4,
+    "NO_VERIFICADO": 1,
+    "PENDIENTE_G5": 3,
+    "SPEC_READY": 1,
+    "DISEÑO_CANDIDATO": 2,
+    "PENDIENTE_FISICO_PRODUCTO": 1
+  },
+  "historical_nominals_missing": 144,
+  "historical_effort_missing": 144,
+  "unmapped_active": [],
+  "delta_effort_hours": {
+    "I": [
+      80,
+      120
+    ],
+    "II": [
+      64,
+      104
+    ],
+    "III": [
+      40,
+      60
+    ]
+  },
+  "critical_paths": {
+    "5.1.7.01": {
+      "min_h": 68,
+      "max_h": 100,
+      "min_path": "DP06-GATE → 3.1.5.03@local → 3.3.6.05 → 5.1.7.01",
+      "max_path": "DP06-GATE → 3.1.5.03@local → 3.3.6.05 → 5.1.7.01"
+    },
+    "5.1.7.02": {
+      "min_h": 104,
+      "max_h": 156,
+      "min_path": "DP06-GATE → 3.1.5.03@local → 3.3.6.05 → 5.1.7.01 → 3.3.7.01 → 3.3.7.02 → 5.1.7.02",
+      "max_path": "DP06-GATE → 3.1.5.03@local → 3.3.6.05 → 5.1.7.01 → 3.3.7.01 → 3.3.7.02 → 5.1.7.02"
+    },
+    "5.1.7.03": {
+      "min_h": 144,
+      "max_h": 216,
+      "min_path": "DP06-GATE → 3.1.5.03@local → 3.3.6.05 → 5.1.7.01 → 3.3.7.01 → 3.3.7.02 → 5.1.7.02 → 3.3.8.01 → 3.3.8.02 → 5.1.7.03",
+      "max_path": "DP06-GATE → 3.1.5.03@local → 3.3.6.05 → 5.1.7.01 → 3.3.7.01 → 3.3.7.02 → 5.1.7.02 → 3.3.8.01 → 3.3.8.02 → 5.1.7.03"
+    }
+  },
+  "base_files": {
+    "docs/project/wbs/v0.4/actividades.csv": "e3213ecc1286da496f6f290f36bcd35b6084c4b359359c62e79ea4350c63c7b9",
+    "docs/project/wbs/v0.5/activities-delta.csv": "34e8cb03c82360012dd258ea9fe7f9a8ef336edc24de03192558e1fdadab7d50"
+  }
+}

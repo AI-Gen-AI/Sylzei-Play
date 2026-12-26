@@ -1,0 +1,26 @@
+/* Integration layer between the UX-V03 port (ux3.css) and the product shell. */
+body.ux3-body{margin:0;background:radial-gradient(ellipse at 68% -12%,#284b59 0%,transparent 35%),radial-gradient(ellipse at 2% 68%,#1d3346 0%,transparent 40%),#081424;}
+.ux3-root{min-height:100dvh;}
+/* Keep focused content out from under the fixed navigation and home indicator. */
+html:has(.ux3-has-nav){scroll-padding-block-end:calc(88px + env(safe-area-inset-bottom));}
+.play-main.game-shell{width:min(calc(100% - 24px),1180px);margin-inline:auto;padding:0 0 24px;gap:12px;}
+.play-main.ux3-has-nav{padding-bottom:calc(104px + env(safe-area-inset-bottom));}
+.ux3 .top{height:auto;min-height:64px;gap:10px;padding:8px 0;flex-wrap:nowrap;}
+.ux3 .top .brand{width:112px;flex:0 0 auto;min-height:44px;}
+.ux3 .top .brand img{width:100%;height:auto;}
+.ux3 .top .brand:disabled{opacity:1;cursor:default;}
+.ux3-context{flex:1 1 auto;min-width:0;color:var(--muted);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ux3-context strong{color:var(--fg);}
+.ux3-top-actions{display:flex;gap:8px;flex:0 0 auto;}
+.ux3 .top .iconbtn:disabled{opacity:.5;}
+.ux3 .iconbtn:focus-visible,.ux3 .tab:focus-visible,.ux3 .brand:focus-visible{outline:3px solid var(--cyan);outline-offset:2px;}
+.ux3-screen{display:block;width:100%;min-width:0;}
+.ux3-screen .ux3-content{display:grid;gap:13px;min-width:0;}
+.ux3 .ux3-select{min-height:44px;background:#172540;border:1px solid #536c89;border-radius:10px;padding:8px;flex:1;color:inherit;}
+.ux3 .tab:disabled{opacity:.55;}
+@media(max-width:360px){.ux3 .top .brand{width:92px;}.ux3-context{font-size:.76rem;}}
+.ux3{min-width:0;}
+.play-main.game-shell.play-main--nova{width:calc(100% - 16px);padding-bottom:48px;gap:10px;}
+.play-main.game-shell.play-main--nova.ux3-has-nav{padding-bottom:calc(104px + env(safe-area-inset-bottom));}
+@media(max-width:360px){.play-main.game-shell.play-main--nova{width:calc(100% - 6px);}}
+.story-context-back{min-height:44px;min-width:44px;max-width:100%;justify-self:start;align-self:start;}

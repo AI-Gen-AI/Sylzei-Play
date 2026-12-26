@@ -1,0 +1,395 @@
+{
+  "version": "DP06-NOVA-ART-V01",
+  "status": "PREVIEW_ONLY / geometry candidate; no final art or runtime acceptance",
+  "scene": "Nova N2 only; N3 layout independent",
+  "logical_size": [
+    1280,
+    720
+  ],
+  "background": "ciudadela-n2-v03.webp",
+  "sources": {
+    "ciudadela-n2-v03.webp": {
+      "source_file": "Create_organic_laboratory_terrace_9dfe7d41_2K.webp",
+      "source_sha256": "1df393663adacf19e106a67cb3bbc36e2a48e0b61d6dc0bde0835b9ddcf6f68f",
+      "source_dimensions": [
+        2048,
+        1143
+      ],
+      "derived_sha256": "0a1af6e4d3423b5ee3137cab925dc0559452d211afbfb77c2c84067e86b7b1c1",
+      "derived_bytes": 255230,
+      "dimensions": [
+        1600,
+        900
+      ],
+      "mode": "RGB"
+    },
+    "core-inactive.webp": {
+      "source_file": "Designing_energy_core_device_51700b22_2K.webp",
+      "source_sha256": "c461ee823607745a6bbb7096a1d31fd451343711522495acde383037b726a907",
+      "source_dimensions": [
+        2048,
+        2048
+      ],
+      "derived_sha256": "49050209efdbcddd26324e4bab6c9f52563b8d1d279649036725bd2bc14512a4",
+      "derived_bytes": 54300,
+      "dimensions": [
+        367,
+        512
+      ],
+      "mode": "RGBA"
+    },
+    "channel-inactive.webp": {
+      "source_file": "Energy_channel_regulator_design_2ec23f52.webp",
+      "source_sha256": "aafcee61fcd667e90b90efaee7f2c3b705bf7f45f912f7cffcb077de7baf0a27",
+      "source_dimensions": [
+        1024,
+        1024
+      ],
+      "derived_sha256": "f01151c1201b3d92035e3826e4928ee85352984073aa483189c4ccb7bdefe9c9",
+      "derived_bytes": 68356,
+      "dimensions": [
+        512,
+        435
+      ],
+      "mode": "RGBA"
+    },
+    "emitter-inactive.webp": {
+      "source_file": "Create_energy_emitter_device_asset_c465994e.webp",
+      "source_sha256": "2e35f230ea86675b91aca3ea68e92e22d70820c459f9809327b625b2d775c4b2",
+      "source_dimensions": [
+        1024,
+        1024
+      ],
+      "derived_sha256": "e77d7fcb2f429636189cce0af8cab8acf910e00d18d7b1a074f0f47358de6267",
+      "derived_bytes": 56180,
+      "dimensions": [
+        372,
+        512
+      ],
+      "mode": "RGBA"
+    }
+  },
+  "walkable_polygon": [
+    [
+      245,
+      401
+    ],
+    [
+      535,
+      386
+    ],
+    [
+      767,
+      390
+    ],
+    [
+      946,
+      423
+    ],
+    [
+      967,
+      491
+    ],
+    [
+      941,
+      555
+    ],
+    [
+      829,
+      579
+    ],
+    [
+      568,
+      590
+    ],
+    [
+      403,
+      578
+    ],
+    [
+      260,
+      556
+    ],
+    [
+      230,
+      477
+    ]
+  ],
+  "actor_spawn": [
+    470,
+    544
+  ],
+  "actor_ground_ellipse": [
+    62,
+    22
+  ],
+  "actor_display_frame": [
+    162,
+    130
+  ],
+  "actor_reference": "Existing Nova F01 V02 fallback, not included in production assets; use existing runtime",
+  "stations": [
+    {
+      "id": "stabilize_core",
+      "name": "Núcleo",
+      "asset": "core-inactive.webp",
+      "base": [
+        315,
+        455
+      ],
+      "approach": [
+        315,
+        515
+      ],
+      "display_height": 145,
+      "footprint": [
+        79,
+        30
+      ],
+      "anchor_ratio": [
+        0.5,
+        0.91
+      ],
+      "display_size": [
+        104,
+        145
+      ]
+    },
+    {
+      "id": "channel_a",
+      "name": "Canal A",
+      "asset": "channel-inactive.webp",
+      "base": [
+        600,
+        420
+      ],
+      "approach": [
+        600,
+        470
+      ],
+      "display_height": 91,
+      "footprint": [
+        83,
+        29
+      ],
+      "anchor_ratio": [
+        0.5,
+        0.89
+      ],
+      "display_size": [
+        107,
+        91
+      ]
+    },
+    {
+      "id": "channel_b",
+      "name": "Canal B",
+      "asset": "channel-inactive.webp",
+      "base": [
+        688,
+        543
+      ],
+      "approach": [
+        688,
+        488
+      ],
+      "display_height": 102,
+      "footprint": [
+        93,
+        33
+      ],
+      "anchor_ratio": [
+        0.5,
+        0.89
+      ],
+      "display_size": [
+        120,
+        102
+      ]
+    },
+    {
+      "id": "calibrate_emitter",
+      "name": "Emisor",
+      "asset": "emitter-inactive.webp",
+      "base": [
+        880,
+        453
+      ],
+      "approach": [
+        880,
+        514
+      ],
+      "display_height": 150,
+      "footprint": [
+        84,
+        32
+      ],
+      "anchor_ratio": [
+        0.5,
+        0.91
+      ],
+      "display_size": [
+        109,
+        150
+      ]
+    }
+  ],
+  "walk_paths": [
+    [
+      [
+        315,
+        515
+      ],
+      [
+        450,
+        515
+      ]
+    ],
+    [
+      [
+        450,
+        515
+      ],
+      [
+        470,
+        544
+      ]
+    ],
+    [
+      [
+        450,
+        515
+      ],
+      [
+        510,
+        490
+      ],
+      [
+        600,
+        490
+      ],
+      [
+        600,
+        470
+      ]
+    ],
+    [
+      [
+        600,
+        490
+      ],
+      [
+        688,
+        488
+      ]
+    ],
+    [
+      [
+        688,
+        488
+      ],
+      [
+        800,
+        495
+      ],
+      [
+        880,
+        514
+      ]
+    ]
+  ],
+  "conduits": [
+    {
+      "from": "stabilize_core",
+      "to": "channel_a",
+      "path": [
+        [
+          315,
+          455
+        ],
+        [
+          423,
+          432
+        ],
+        [
+          600,
+          420
+        ]
+      ]
+    },
+    {
+      "from": "stabilize_core",
+      "to": "channel_b",
+      "path": [
+        [
+          315,
+          455
+        ],
+        [
+          422,
+          519
+        ],
+        [
+          688,
+          543
+        ]
+      ]
+    },
+    {
+      "from": "channel_a",
+      "to": "calibrate_emitter",
+      "path": [
+        [
+          600,
+          420
+        ],
+        [
+          751,
+          428
+        ],
+        [
+          880,
+          453
+        ]
+      ]
+    },
+    {
+      "from": "channel_b",
+      "to": "calibrate_emitter",
+      "path": [
+        [
+          688,
+          543
+        ],
+        [
+          805,
+          522
+        ],
+        [
+          880,
+          453
+        ]
+      ]
+    }
+  ],
+  "layer_order": [
+    "environment",
+    "conduits",
+    "ground shadows",
+    "actors and devices sorted by base y",
+    "feedback",
+    "accessible HUD"
+  ],
+  "validation": {
+    "geometry": "Sampled every <=2 logical px, actor ellipse within proposed polygon and no station footprint intersections; not runtime or physical test",
+    "assets": "Deterministic extraction from original source, neutral background and shadow removal; candidate edges require visual review",
+    "states": "Inactive base only; connected effects controlled by confirmed saved state. Do not light decorative scene as if it were R2 state."
+  },
+  "limitations": [
+    "V01 paths from earlier contract are superseded for N2 only by this proposed source-specific layout; G1 must revalidate",
+    "No baked text, gameplay state, or new routes in N3",
+    "Existing scenery contains luminous decoration; do not confuse it with relays",
+    "Emitter has two visible arms, not three as prompt requested; silhouette accepted for preview",
+    "No real animation, mobile legibility or render performance tested"
+  ]
+}

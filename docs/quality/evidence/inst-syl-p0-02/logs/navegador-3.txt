@@ -1,0 +1,15 @@
+PASS WBS 3.2.1.03: storage persistence outcomes never prevent saving
+PASS WBS 3.2.3.02: invalid destination cannot create a fourth slot
+PASS WBS 3.2.2.02: repeated event remains idempotent and cannot cross slots
+PASS WBS 2.2.1.03: load the actual five-node graph with five independent authored variants per challenge
+PASS WBS 2.2.1.02/.04: internal policy validation and catalog identity
+PASS N1: exposure saves N2 and reopens without mastery or evidence
+PASS Nova checkpoint: stale concurrent actions cannot overwrite valid prefix
+PASS UX intermediate: create slot, return to selector, reload and reopen
+PASS UX exploration: Nova enters the existing relay without awarding competence or modifying saved Max
+PASS DP03 Nova: actual reduced-motion preference preserves static fallback and saved flow
+PASS DP01 Nova journey: failed activation write stays dark; A2 survives reset and reentry
+PASS UX sound: optional challenge bed plays only on request, successful turn cues once, and exit stops audio
+PASS MAX-UX-C03 primary scene: independent responses, drag and keyboard, reload and replay across both entries
+PASS DP05 Nova arrival gate: no premature activation, retarget, cancel and reentry
+STORAGE_BROWSER 14/14

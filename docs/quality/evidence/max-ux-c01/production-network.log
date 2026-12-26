@@ -1,0 +1,11 @@
+file:///home/aigenadmin/sylzei-play-dp06-b/apps/web/scripts/test-production-network.mjs:37
+  if(!port)throw Error("Chrome did not start: "+chromeError);
+                 ^
+
+Error: Chrome did not start: [1586855:1586855:1213/203501.117937:ERROR:base/threading/platform_thread_posix.cc:163] pthread_create: Resource temporarily unavailable (11)
+[1213/203501.135380:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq: No such file or directory (2)
+[1213/203501.135472:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq: No such file or directory (2)
+
+    at file:///home/aigenadmin/sylzei-play-dp06-b/apps/web/scripts/test-production-network.mjs:37:18
+
+Node.js v22.23.4

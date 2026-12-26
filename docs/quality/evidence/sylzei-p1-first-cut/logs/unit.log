@@ -1,0 +1,37 @@
+
+> sylzei-play-monorepo@0.1.0-alpha.0 test /workspace/sylzei
+> pnpm -r test
+
+Scope: 3 of 4 workspace projects
+packages/content-schemas test$ vitest run
+packages/content-schemas test:  RUN  v2.1.9 /workspace/sylzei/packages/content-schemas
+packages/content-schemas test:  ✓ tests/domain-contracts.test.ts (30 tests) 16ms
+packages/content-schemas test:  ✓ tests/schemas.test.ts (3 tests) 12ms
+packages/content-schemas test:  ✓ tests/max-c03-save.test.ts (3 tests) 9ms
+packages/content-schemas test:  Test Files  3 passed (3)
+packages/content-schemas test:       Tests  36 passed (36)
+packages/content-schemas test:    Start at  01:41:58
+packages/content-schemas test:    Duration  2.93s (transform 406ms, setup 0ms, collect 701ms, tests 37ms, environment 0ms, prepare 1.09s)
+packages/content-schemas test: Done
+packages/core test$ vitest run
+packages/core test:  RUN  v2.1.9 /workspace/sylzei/packages/core
+packages/core test:  ✓ tests/core-invariants.test.ts (3 tests) 6ms
+packages/core test:  ✓ tests/r1-geometry.test.ts (37 tests) 70ms
+packages/core test:  ✓ tests/variants.test.ts (16 tests) 26ms
+packages/core test:  ✓ tests/competency.test.ts (8 tests) 10ms
+packages/core test:  ✓ tests/eligibility.test.ts (21 tests) 9ms
+packages/core test:  ✓ tests/r2-dag.test.ts (12 tests) 7ms
+packages/core test:  ✓ tests/max-c03.test.ts (3 tests) 4ms
+packages/core test:  Test Files  7 passed (7)
+packages/core test:       Tests  100 passed (100)
+packages/core test:    Start at  01:42:02
+packages/core test:    Duration  5.53s (transform 447ms, setup 0ms, collect 902ms, tests 130ms, environment 1ms, prepare 1.56s)
+packages/core test: Done
+apps/web test$ vitest run tests/local-exploration.test.ts
+apps/web test:  RUN  v2.1.9 /workspace/sylzei/apps/web
+apps/web test:  ✓ tests/local-exploration.test.ts (6 tests) 5ms
+apps/web test:  Test Files  1 passed (1)
+apps/web test:       Tests  6 passed (6)
+apps/web test:    Start at  01:42:09
+apps/web test:    Duration  648ms (transform 66ms, setup 0ms, collect 101ms, tests 5ms, environment 0ms, prepare 119ms)
+apps/web test: Done

@@ -1,0 +1,2 @@
+FAIL G5 AC-WORLD-01: read error cannot reopen stale slot or create a save; retry preserves progress — Error: Failed reading exposes stale world or creation
+STORAGE_BROWSER 0/1

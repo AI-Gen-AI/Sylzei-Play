@@ -1,0 +1,202 @@
+# Encargo de Desarrollo · cortes A, B y C
+
+Dirección, 26/12/2026. Todo lo que queda de Desarrollo hasta la prueba con niños, listo para hacerse seguido. El contrato común está en [README.md](README.md); aquí va lo que falta para empezar cada tarea sin preguntar.
+
+## La base ya está unida
+
+`claude/friendly-goldberg-svinlp` (**rama base**) contiene el #44 (`c642c0e`), el #45 y todo el cimiento v0.7. Por eso 1.1.4.05 queda aceptada y **las pantallas no esperan a 1.1.4.03**.
+
+- Las ramas nuevas salen de la rama base y sus PR apuntan a ella.
+- **No esperes a que se fusione un PR para seguir.** Si la tarea siguiente depende de él, sácala de su rama y dilo en el PR.
+- Dirección fusiona en la rama base los PR revisados y en verde (autorizado por Presidencia el 26/12). `integration/v0.1-alpha` y `main` los decide Presidencia.
+- **Una revisión pendiente tampoco para el carril.** Sigue con la tarea siguiente encima; las correcciones se hacen en la rama revisada y se traen con una fusión.
+- Máximo cuatro PR encadenados sin revisar **por carril**. Al llegar ahí, cambia de carril.
+- Las revisiones de Dirección están en cada PR y se avisan en #22.
+
+## Cuatro carriles a la vez
+
+Cada carril tiene sus archivos, para no pisarse. Dentro de un carril, el orden es el de la tabla.
+
+| Carril | Tareas, en orden | Archivos |
+|---|---|---|
+| **1 · Plataforma** | 1.1.4.02 → 1.1.4.03 → 1.1.4.04 → 3.4.6.02 → 3.4.6.01 | `.github`, configuración, ayudas de prueba |
+| **2 · Partida** | 3.2.5.01 → 2.3.1.03 → 3.4.4.02 → 3.2.5.02 → 5.2.1.06 | `apps/web/src/storage`, `packages/core/src/progression`, pantallas actuales |
+| **3 · Juego** | 3.4.2.01 → 3.4.2.02 → 3.4.2.03 → 3.4.3.01 → 3.4.3.02 → 3.4.3.03 → 3.4.3.04 → 3.4.4.01 → 3.4.1.01 → 3.4.1.02 → 3.4.5.01 → 3.4.5.02 → 3.4.5.05 | `apps/web/src/adventure/` (carpeta nueva) |
+| **4 · Independientes** | 3.2.5.03 → 2.2.3.05 → 3.4.5.03 → 3.4.5.04 → 3.4.5.02 (a) | `max-story.ts`, `eligibility.ts`, `competency-engine.ts`; `apps/web/src/adventure/map/` y `apps/web/src/adventure/album/` |
+
+**Cómo no se esperan el 2 y el 3.** Lo primero de 3.2.5.01 es un PR pequeño solo con este puerto y una versión en memoria. El carril 3 trabaja contra ella y no toca Dexie. Los nombres son una propuesta; si encuentras algo mejor, cámbialo en ese primer PR.
+
+```ts
+export interface AdventureSave {
+  story: StoryState | null;
+  trial: TrialState | null;
+  events: readonly JourneyEvent[];
+  grantedFormTier: FormTier;
+  revision: string;
+}
+export interface AdventureStore {
+  load(slotId: SlotId, hero: Hero): Promise<AdventureSave>;
+  /** Todo o nada. STALE: otra pestaña escribió antes; se recarga y el gesto se descarta. */
+  commit(slotId: SlotId, hero: Hero, from: string, change: { story?: StoryState; trial?: TrialState; moments?: readonly JourneyEvent[] }):
+    Promise<{ status: "SAVED"; save: AdventureSave } | { status: "STALE"; save: AdventureSave }>;
+}
+```
+
+**Dónde se ve mientras se construye.** En `/jugar/torre`. La entrada actual no cambia hasta 3.4.1.01.
+
+## Reglas de cada PR
+
+1. Un ID del WBS por PR. Si pasa de unas 600 líneas sin contar pruebas ni datos, pártelo.
+2. Prueba que falla, código, prueba que pasa. Pega los dos resultados y el SHA.
+3. En pantallas, captura a 1180×820, 820×1180, 390×844 y 320×568.
+4. No cambies `packages/content-schemas`, `packages/core/src/{journey,songs,story,trial}` ni `apps/web/src/content/torre`. Si algo no encaja, escribe en #22 una prueba que lo demuestre y sigue con otra cosa.
+5. Ningún texto nuevo para el niño sin apuntarlo en el PR: hay que revisarlo y grabarlo.
+6. Una duda no para el carril: elige la opción más fácil de deshacer, anótala en el PR y continúa.
+
+Estos no paran nada, pero un PR con uno de ellos no se acepta: pierde una partida, acredita algo no aprendido, deja al niño sin salida o expone datos.
+
+---
+
+## Carril 1 · Plataforma
+
+### 1.1.4.02 Comprobaciones en cada PR
+- **Trabajos:** tipos; unitarias; compilación y control de depuración; navegador en dos bloques. Añade los dos validadores del WBS.
+- **Cuándo:** en todos los PR, también los encadenados sobre otra rama de trabajo. Un empuje nuevo cancela el anterior.
+- **0 EUR:** el repositorio pasará a privado, y entonces los minutos gratuitos tienen tope mensual. Calcula los minutos por PR y ponlos en la descripción. Caché de pnpm y del navegador. Un cambio solo de documentos no lanza el navegador.
+- **Permisos:** solo lectura, sin secretos y sin `pull_request_target`.
+- **AC-122:** un fallo puesto a propósito deja el PR en rojo; al quitarlo, verde. **AC-123:** menos de 10 minutos.
+
+### 1.1.4.03 Unir la pila
+- Como la rama base ya lo contiene todo, el PR final puede ser **rama base → `integration/v0.1-alpha`**. Prepáralo y déjalo verde; fusiona Presidencia.
+- Etiqueta antes las ramas de #10, #31 y las de evidencias. Después cierra los intermedios y el #28, cada uno con un enlace al commit que contiene su trabajo.
+- **AC-124:** todo PR cerrado cita un commit alcanzable desde la rama base, o explica por qué se descarta.
+
+### 1.1.4.04 Vista previa privada en el iPad
+- Prepara dos caminos a 0 EUR y recomienda uno: arreglar el autor de los commits en Vercel, o servir el paquete compilado en la red local.
+- No crees cuentas ni cambies permisos. Lo que solo pueda hacer Presidencia, escríbelo en pasos de una línea.
+- **AC-125:** pide acceso, lleva `noindex` y enseña el SHA en la zona de adultos.
+
+### 3.4.6.02 Accesibilidad del recorrido
+- Empieza ya por lo reutilizable: una prueba que recorra la pantalla y falle si hay texto de menos de 14 px, blancos de menos de 44 px, contraste por debajo de AA, foco perdido o deslizamiento lateral. El carril 3 la usa en cada pantalla.
+- **AC-126:** se termina la aventura entera solo con teclado.
+
+### 3.4.6.01 Carga y fluidez
+- Presupuesto automático: la primera escena, con código, imágenes y su primera voz, pesa menos de 2,5 MB. Las voces se cargan por momento, nunca las 288 juntas.
+- **AC-127:** abrir el inicio no descarga ningún audio de la aventura. La medida en iPad real es aparte y no se sustituye.
+
+---
+
+## Carril 2 · Partida
+
+### 3.2.5.01 Guardar el recorrido
+- **Trozos:** (a) puerto y versión en memoria; (b) versión 3 de la base con `journeyEvents`, `storyRuns` y `trialRuns`, y migración; (c) revisión y dos pestañas.
+- Los eventos solo se crean con `newMoment` o `greatTrialMoment`. Al leer, `journeyFromEvidence` añade los méritos antiguos sin escribirlos.
+- Un premio y el paso de historia que lo produce van en la misma transacción.
+- **Casos:** TC-078, TC-079 y TC-080. **AC-128:** una partida de la versión 2 se abre con los mismos méritos y formas, y se puede volver a abrir.
+
+### 2.3.1.03 La forma sale solo del recorrido
+- Todas las pantallas preguntan a `journeyStatus`. La evolución antigua deja de conceder formas; las ya concedidas se leen como `grantedFormTier`.
+- **Casos:** TC-082 y TC-083. **AC-129:** ningún archivo de `apps/web` decide una forma por su cuenta. Compruébalo con una prueba que busque las llamadas antiguas.
+
+### 3.4.4.02 Medidor y próxima forma
+- Tres puntos con forma y nombre distintos, no solo color. El medidor sale de `journeyStatus`; cuando la gran prueba está abierta, está lleno y la meta escrita es `door.goal`.
+- No enseña cuánto falta con números: enseña qué se puede hacer ahora.
+- **Caso:** TC-092 en pantalla.
+
+### 3.2.5.02 Copia de seguridad
+- Usa lo que ya hay en `db.ts` y añade las tablas nuevas. Una copia antigua se importa igual.
+- **Caso:** TC-081. **AC-130:** una fila dañada se aparta y se cuenta; el resto se importa.
+
+### 5.2.1.06 Partida de cada niño
+- Pantalla en la zona de adultos: «Guardar como N1» y «Recuperar N1». Códigos de N1 a N12, sin campo para escribir un nombre. Todo se queda en el iPad.
+- **AC-131:** dos partidas alternadas en el mismo iPad conservan momento, puntos y forma. Sobrescribir un código pide confirmación.
+
+### 3.2.5.03 No pisar una práctica a medias
+- `recoverReplay` ya dice si hay otra (`status: "other"`). Falta avisar y dejar elegir: seguir con ella o empezar esta.
+- **AC-132:** cerrar el aviso sin elegir conserva la práctica guardada.
+
+### 2.2.3.05 Registro de comprensión y cinco reparaciones
+- `max-story.ts`, `eligibility.ts` y `competency-engine.ts`. La explicación de N2 deja constancia. Quien haya visto las cinco soluciones recibe un caso nuevo generado.
+- **AC-133:** desde cualquier partida existe al menos un camino para demostrar cada competencia. Compruébalo recorriendo estados, no con un ejemplo.
+
+### 3.4.5.04 Mis Sylzei
+- Dos grupos que se entienden sin leer: los que conoce y los que faltan. El que falta es una silueta con una pregunta, nunca un candado. Sin porcentajes ni «0 de 1.000».
+- **AC-134:** solo se dibuja un Sylzei si está en la lista de diseños aprobados; cualquier otro sale en silueta.
+
+---
+
+## Carril 3 · Juego
+
+Referencia: [maqueta 3](maqueta-3/README.md), con sus cuatro defectos que no hay que copiar.
+
+### 3.4.2.01 Escena que se camina
+- **Trozos:** (a) pintar capas y héroe con `SCENES`, `stackOrder` y `heroHeight`; (b) caminar por `walk`, con camino que rodea; (c) cámara, rastro de luz y destino con `guideSpot`.
+- `ARRIVE` se envía al llegar. Tocar otro sitio a mitad de camino cambia el destino.
+- El dibujo de cada personaje entra por un único componente `Actor` (`quieto`, `anda`, `habla`, `piensa`, `celebra`). Si falta un movimiento usa `quieto`, y si falta el personaje, su imagen fija actual. Así las animaciones buenas entran después sin tocar escenas.
+- **Casos:** TC-085 y TC-086. **AC-135:** el héroe nunca pisa fuera de `walk`, tampoco al cambiar de destino. Compruébalo con cien pares de puntos al azar.
+
+### 3.4.2.02 Diálogos
+- Quién habla sale de `castLine`; `null` no se enseña. El globo de Static se rotula «…» (AC-107). Nunca más de dos personajes hablando en un momento.
+- Avanza el niño, no el reloj. «Otra vez» repite la frase. El globo no tapa a quien habla ni el destino.
+- **Caso:** TC-087.
+
+### 3.4.2.03 Voz
+- Un solo reproductor. Avanzar corta la frase anterior. El primer toque del niño despierta el sonido en Safari.
+- Precarga solo las frases del momento actual y del siguiente. Los audios pueden cambiar con el mismo nombre: añade su huella a la dirección.
+- **Caso:** TC-088. **AC-136:** en cien avances rápidos nunca suenan dos frases a la vez.
+
+### 3.4.3.01 Retos sobre la piedra
+- **Trozos:** (a) la fila de piedras, compartida por retos, canciones y gran prueba; (b) `IDEAS`; (c) `BUILD`.
+- Los números se dibujan como ramas y también se dicen. Al fallar se queda lo acertado. A 320 px, seis piedras en dos filas de tres si hace falta.
+- La respuesta lista de Static sigue puesta hasta destapar la piedra que la desmiente (AC-106).
+- **Casos:** TC-089, TC-090 y TC-106 en pantalla.
+
+### 3.4.3.02 Ejemplo guiado
+- Se ofrece una vez. Saltar y aprender pesan lo mismo a la vista. El niño pone la última piedra.
+- **AC-137:** el ejemplo no crea ningún `JourneyEvent`, ni entero ni repetido.
+
+### 3.4.3.03 Enseñar y vínculo Syn
+- Las razones se barajan una vez por visita y se envía la posición original. El hilo de luz une al niño con su Sylzei, no a dos Sylzei entre sí.
+- **Caso:** TC-091.
+
+### 3.4.3.04 Canción de las piedras
+- `TORRE_SONGS`, `songHelp`, `freshSong` y `afterSong` lo deciden todo. Se entra en cualquier nivel. Al acabar se explica la regla.
+- **AC-138:** rechazar «¿subimos?» o bajar de nivel no cambia puntos ni muestra un mensaje triste.
+
+### 3.4.4.01 Final
+- Primero cambia el mundo, luego llegan los puntos y después el texto. La última frase es el enganche del guion.
+- **AC-139:** al terminar hay una acción clara para seguir y otra para parar, y parar no pierde nada.
+
+### 3.4.1.01 Inicio con dos héroes
+- Un toque y se está en la Torre. Quien vuelve ve primero a su héroe y «Seguir». Los dos héroes ocupan lo mismo.
+- Aquí `/jugar` pasa a abrir la aventura nueva. La anterior sigue accesible para no perder prácticas.
+- **Caso:** TC-084.
+
+### 3.4.1.02 Zona de adultos
+- Se abre manteniendo pulsado y no guarda nada del adulto. Dentro: copia de seguridad, sonido, movimiento, partidas de la prueba, créditos de voces y versión.
+- **AC-140:** una búsqueda automática en las pantallas del niño no encuentra «guardado local», «acreditación», «provisional», «evidencia» ni códigos.
+
+### 3.4.5.01 Gran prueba y transformación
+- **Trozos:** (a) la puerta en el patio con `knockDoor`, `DOOR` y `doorLook`; (b) las dos hojas; (c) la sala y la forma nueva.
+- En el plano cercano no se pinta la capa `carteles`.
+- Mientras no exista el dibujo grande de Nova Aprendiz, (c) usa la imagen fija disponible de cada forma, detrás del mismo `Actor`.
+- **Casos:** TC-116 en pantalla, TC-119 y TC-120. **AC-141:** cerrar en cada paso de la sala y volver enseña la transformación una vez y no la pierde.
+
+### 3.4.5.03 Mapa
+- `WORLD`, `routeBetween` y `curveTo`. No repitas posiciones en el código: salen de `mapa.json`.
+- **Casos:** TC-109 y TC-110 en pantalla.
+
+### 3.4.5.02 Usar la habilidad
+- Quita la niebla según `abilityOf`. La actividad del Techdomo (2.3.3.05) la entrega Dirección; hasta entonces, el sitio abre el relé de Nova que ya existe.
+- **Trozo (a), se puede hacer ya:** una ficha de decisión (ADR) y un contenedor vacío para retos con piezas en 3D. Compara `three` cargado aparte, solo al entrar en ese reto, con no usarlo. Mide el peso y los fotogramas con unas 12 piezas. Debe liberar la memoria al salir y enseñar una imagen fija y botones si no hay WebGL. No añade nada a la primera escena. El aspecto del reto lo decide Presidencia y llega después.
+- **AC-142:** desde el final de la transformación se llega a usar la habilidad en tres toques o menos.
+
+### 3.4.5.05 Canción de cada día
+- Se elige con `localDay` como semilla sobre `FRESH_LEVELS`. Ya hecha, se puede repetir sin puntos.
+- **AC-143:** saltarse días no cambia nada visible. No hay racha, aviso ni contador.
+
+---
+
+## Antes de empezar cada carril
+
+En 1.2.5.02, pon horas mínima y máxima a cada trozo de este documento. Hazlo al empezar cada tarea y no como un paso previo: la estimación no para el trabajo.

@@ -1,0 +1,29 @@
+
+> sylzei-play-monorepo@0.1.0-alpha.0 test /workspace/syl-p002/repo
+> pnpm -r test
+
+Scope: 3 of 4 workspace projects
+packages/content-schemas test$ vitest run
+packages/content-schemas test:  RUN  v2.1.9 /workspace/syl-p002/repo/packages/content-schemas
+packages/content-schemas test:  ✓ tests/domain-contracts.test.ts (30 tests) 13ms
+packages/content-schemas test:  ✓ tests/schemas.test.ts (3 tests) 4ms
+packages/content-schemas test:  ✓ tests/max-c03-save.test.ts (3 tests) 6ms
+packages/content-schemas test:  Test Files  3 passed (3)
+packages/content-schemas test:       Tests  36 passed (36)
+packages/content-schemas test:    Start at  01:13:44
+packages/content-schemas test:    Duration  1.98s (transform 348ms, setup 0ms, collect 441ms, tests 22ms, environment 0ms, prepare 966ms)
+packages/content-schemas test: Done
+packages/core test$ vitest run
+packages/core test:  RUN  v2.1.9 /workspace/syl-p002/repo/packages/core
+packages/core test:  ✓ tests/core-invariants.test.ts (3 tests) 5ms
+packages/core test:  ✓ tests/r1-geometry.test.ts (37 tests) 11ms
+packages/core test:  ✓ tests/variants.test.ts (16 tests) 9ms
+packages/core test:  ✓ tests/competency.test.ts (8 tests) 9ms
+packages/core test:  ✓ tests/eligibility.test.ts (21 tests) 12ms
+packages/core test:  ✓ tests/r2-dag.test.ts (12 tests) 5ms
+packages/core test:  ✓ tests/max-c03.test.ts (3 tests) 3ms
+packages/core test:  Test Files  7 passed (7)
+packages/core test:       Tests  100 passed (100)
+packages/core test:    Start at  01:13:47
+packages/core test:    Duration  3.10s (transform 239ms, setup 0ms, collect 563ms, tests 53ms, environment 1ms, prepare 1.21s)
+packages/core test: Done

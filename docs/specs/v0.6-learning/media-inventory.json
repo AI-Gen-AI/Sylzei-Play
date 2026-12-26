@@ -1,0 +1,114 @@
+{
+  "version": "0.1.0",
+  "status": "AUTHOR_INVENTORY_NOT_RELEASE",
+  "entries": [
+    {
+      "episode": "SYL-K01-S02",
+      "version": "edit-v7/production-final",
+      "status": "LOCAL_EXPORT_PRESENT_APPROVAL_PUBLICATION_RIGHTS_UNVERIFIED",
+      "asset": {
+        "path": "/home/aigenadmin/sylzei-studio/productions/SYL-K01-S02/edit-v7/production-final/horizontal-1280x720.mp4",
+        "sha256": "8c0d9912dfe43099a670806e9f05b329c7c6453a251a90a4c864c1601fadf416",
+        "bytes": 27827691,
+        "metadata": {
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "codec_type": "video",
+              "width": 1280,
+              "height": 720
+            },
+            {
+              "codec_name": "aac",
+              "codec_type": "audio"
+            }
+          ],
+          "format": {
+            "duration": "108.845000",
+            "size": "27827691"
+          }
+        }
+      },
+      "captions": {
+        "path": "/home/aigenadmin/sylzei-studio/productions/SYL-K01-S02/edit-v7/production-final/captions.es.srt",
+        "sha256": "e3fff392aa5569f89132c0437977a10abe9af371ec328767ad1dc77dfddbab13",
+        "language": "es"
+      },
+      "concept": "LS-DEP",
+      "segment_seconds": [
+        37.1,
+        73.51
+      ],
+      "relationship": "Transcripción: observar, estudiar, identificar ritmo de una esfera y probar de otra forma. Relación de estrategia/indagación; NO enseña el grafo de dos requisitos ni prueba transferencia. Verificar imagen, audio, publicación y derechos antes de vincular.",
+      "runtimeEnabled": false,
+      "fallback": "Resumen textual e imagen revisada; acceso directo al juego."
+    },
+    {
+      "episode": "SYL-K01-S01",
+      "version": "short-v4/exports-v2",
+      "status": "LOCAL_EXPORT_PRESENT_APPROVAL_PUBLICATION_RIGHTS_UNVERIFIED",
+      "asset": {
+        "path": "/home/aigenadmin/sylzei-studio/productions/SYL-K01-S01/short-v4/exports-v2/horizontal-1280x720.mp4",
+        "sha256": "b834bcad09a8ad03365e64537c05141886f2714e74982dde6b85d1c72959db18",
+        "bytes": 15571420,
+        "metadata": {
+          "programs": [],
+          "streams": [
+            {
+              "codec_name": "h264",
+              "codec_type": "video",
+              "width": 1280,
+              "height": 720
+            },
+            {
+              "codec_name": "aac",
+              "codec_type": "audio"
+            }
+          ],
+          "format": {
+            "duration": "47.625000",
+            "size": "15571420"
+          }
+        }
+      },
+      "captions": {
+        "path": "/home/aigenadmin/sylzei-studio/productions/SYL-K01-S01/short-v4/exports-v2/captions.es.srt",
+        "sha256": "de825d10a26c942e0e463fbaca67f9fd0656a9e6fdd744ef9e8948c0542336af",
+        "language": "es"
+      },
+      "concept": "LS-DEP",
+      "segment_seconds": null,
+      "relationship": "Presentación/origen y curiosidad por tecnología. No enseñanza explícita de dependencias; no usar como ficha causal.",
+      "runtimeEnabled": false,
+      "fallback": "Resumen textual e imagen revisada; acceso directo al juego."
+    },
+    {
+      "episode": "S04",
+      "version": "Mezcla audiovisual V1 ES",
+      "status": "APPROVED_MASTER_RECORD_BYTES_NOT_RETRIEVED",
+      "recordPath": "/home/aigenadmin/sylzei-studio/productions/S04/multitrack-production-v1/master-approval-v1.json",
+      "recordSha256": "81dd370f5c2bc2c4748b083ce2c9978ab70d065dc6ec2a94fa6dd7907086aa1e",
+      "masterDriveId": "1WZwFseaMXQYDqZlRzl06nbgsHaK3teXU",
+      "declaredMasterSha256": "1581f8ed45f73c634b98a945300fbcf28e6242f619afab1c68da16c7579bbfc4",
+      "duration_s": 95,
+      "publicationStatus": "NOT_PUBLISHED_BY_THIS_OPERATION",
+      "rights": "NOT_INDEPENDENTLY_VERIFIED",
+      "captions": {
+        "path": "/home/aigenadmin/sylzei-studio/productions/S04/audio-v5-performance-review/Sylzei_S04_Subtitulos_ES_V5.srt",
+        "sha256": "932f26c34aa258ae63024fd1887ba592b2a68b669bd1093a7db5604f96f04af2",
+        "language": "es",
+        "scope": "V5 subtítulos locales; cotejar sincronía con máster exacto"
+      },
+      "concept": "LS-SIM",
+      "segment_seconds": [
+        46,
+        66.4
+      ],
+      "relationship": "Transcripción local explica reflejo en espejo y simetría. Correspondencia explícita de concepto; exactitud de figuras y montaje no verificada sin máster. No confundir recortes ilustrados internos con máster.",
+      "runtimeEnabled": false,
+      "fallback": "Diagrama exacto LS-SIM y explicación local; práctica desde juego."
+    }
+  ],
+  "limits": "Metadatos y huellas locales; no acreditar revisión de escucha, publicación, licencia ni que subtítulos de S04 coincidan visualmente con máster. Nova S02 puede servir de puente de estrategia, no explicación causal. G4 debe confirmar segmento exacto, pistas, versión, derecho y fallback antes de habilitar uno por protagonista. No feed/autoplay ni crédito por vídeo."
+}

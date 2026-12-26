@@ -1,0 +1,346 @@
+{
+  "version": "v02",
+  "status": "PREVIEW_ONLY / candidate; not an approved runtime release",
+  "fps": 12,
+  "frame_size": [
+    320,
+    256
+  ],
+  "anchor_px": [
+    175,
+    244
+  ],
+  "sources": {
+    "idle": {
+      "file": "Nova_character_idle_animation_loop_fc894583.mp4",
+      "sha256": "7bc96a4bce34eea16f522e79ec702e2faf1185080c75ec422663d02309a244eb",
+      "frames": 96,
+      "fps": 24,
+      "dimensions": [
+        640,
+        360
+      ],
+      "audio": {
+        "codec": "aac",
+        "channels": 2,
+        "sample_rate_hz": 48000,
+        "mean_volume": "-30.7 dB",
+        "max_volume": "-13.1 dB",
+        "listening_review": "NOT_EVALUATED; retained in original, omitted from runtime preview"
+      }
+    },
+    "walk": {
+      "file": "Nova_quadrupedal_walk_cycle_anim…_6e072033.mp4",
+      "sha256": "4a902df8404bda1466fd5492544e2371171a542c5fe9a38a886460844d0f9831",
+      "frames": 96,
+      "fps": 24,
+      "dimensions": [
+        640,
+        360
+      ],
+      "audio": {
+        "codec": "aac",
+        "channels": 2,
+        "sample_rate_hz": 48000,
+        "mean_volume": "-38.2 dB",
+        "max_volume": "-17.6 dB",
+        "listening_review": "NOT_EVALUATED; retained in original, omitted from runtime preview"
+      }
+    },
+    "activate": {
+      "file": "Nova_character_activation_animation_3a6c5943.mp4",
+      "sha256": "9198828dc864136900cb29914adc3ac126f83659794f75dd5f35d029143b4dc6",
+      "frames": 96,
+      "fps": 24,
+      "dimensions": [
+        640,
+        360
+      ],
+      "audio": {
+        "codec": "aac",
+        "channels": 2,
+        "sample_rate_hz": 48000,
+        "mean_volume": "-33.1 dB",
+        "max_volume": "-7.9 dB",
+        "listening_review": "NOT_EVALUATED; retained in original, omitted from runtime preview"
+      }
+    }
+  },
+  "clips": {
+    "idle": {
+      "file": "idle.webp",
+      "frames": 48,
+      "fps": 12,
+      "columns": 8,
+      "rows": 6,
+      "duration_s": 4.0,
+      "loop": true,
+      "source_frame_indices": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70,
+        72,
+        74,
+        76,
+        78,
+        80,
+        82,
+        84,
+        86,
+        88,
+        90,
+        92,
+        94
+      ],
+      "source_crop": [
+        78,
+        0,
+        518,
+        352
+      ],
+      "bytes": 764398,
+      "sha256": "a6c43b9b6a69a3adad8c54101c099dd4ad77d35efda967f17699e97e09eb1cb4",
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    },
+    "walk": {
+      "file": "walk.webp",
+      "frames": 23,
+      "fps": 12,
+      "columns": 8,
+      "rows": 3,
+      "duration_s": 1.9166666666666667,
+      "loop": true,
+      "source_frame_indices": [
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66
+      ],
+      "source_crop": [
+        60,
+        0,
+        500,
+        352
+      ],
+      "bytes": 372528,
+      "sha256": "f2c00c0705d2d81d9798dc2a4205ae6ffa430bad96033120c7eb49ea72514f06",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "source_interval_end_exclusive": 68,
+      "revision": "color-guided lower silhouette, localized morphological cleanup; all samples from original, no invented pose"
+    },
+    "activate": {
+      "file": "activate.webp",
+      "frames": 48,
+      "fps": 12,
+      "columns": 8,
+      "rows": 6,
+      "duration_s": 4.0,
+      "loop": false,
+      "source_frame_indices": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70,
+        72,
+        74,
+        76,
+        78,
+        80,
+        82,
+        84,
+        86,
+        88,
+        90,
+        92,
+        94
+      ],
+      "source_crop": [
+        78,
+        0,
+        518,
+        352
+      ],
+      "bytes": 711456,
+      "sha256": "793ccf8981678138572e09afbcd1a7f7ca30a496addb5ee39b980d536477a0cb",
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    }
+  },
+  "limits": [
+    "Only WALK revised. IDLE and ACTIVATE bit-identical V01.",
+    "Manual guide plus color-based lower silhouette and small morphology; WALK still shows residual shadow, rough lower edges and some partial fur/foot cuts, especially source 34, 54, 58, 62. PREVIEW_ONLY.",
+    "Side walk vs three-quarter IDLE/ACTIVATE: visible perspective cut; no synthesized turns or mirror flipping.",
+    "No claim of seamlessness, full runtime integration or independent G5.",
+    "Native audio retained in originals only, demo silent.",
+    "Mobile viewer failure reported by founder for V01 HTML. No physical iOS playback evidence of corrected assets."
+  ],
+  "decoded_atlas_rgba_bytes": 39321600,
+  "total_encoded_bytes": 1848382,
+  "mobile": {
+    "frame_size": [
+      192,
+      154
+    ],
+    "anchor_px": [
+      105,
+      147
+    ],
+    "clips": {
+      "idle": {
+        "file": "idle-mobile.webp",
+        "bytes": 389414,
+        "sha256": "9f9985bf9229777d35fadabcea51ae604cf639d84db382bd271cd977a1eeedfa",
+        "width": 1536,
+        "height": 924,
+        "frames": 48,
+        "columns": 8,
+        "rows": 6,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "walk-mobile.webp",
+        "bytes": 188064,
+        "sha256": "28c24432e0ceb634e5add37bbf07d29e41120cede8ba08d5f0a12b1bac5d306e",
+        "width": 1536,
+        "height": 462,
+        "frames": 23,
+        "columns": 8,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "activate": {
+        "file": "activate-mobile.webp",
+        "bytes": 353188,
+        "sha256": "f5b52c89237af463d05648f7fa94acda28335fa4dc7ad4bc9fa8c340afa2688f",
+        "width": 1536,
+        "height": 924,
+        "frames": 48,
+        "columns": 8,
+        "rows": 6,
+        "fps": 12,
+        "loop": false
+      }
+    },
+    "total_encoded_bytes": 930666,
+    "decoded_atlas_rgba_bytes": 14192640
+  },
+  "browser_evidence": "browser_tests.json: 8 local checks on revised atlas configuration, Chromium 390 and 1000 CSS px, no JS errors observed; not integrated nor physical-device QA.",
+  "previous_version": "v01",
+  "loop_selection": {
+    "old_interval": [
+      22,
+      54
+    ],
+    "new_interval": [
+      22,
+      68
+    ],
+    "score_old": 0.09091906,
+    "score_new": 0.06864018738269806,
+    "definition": "Heuristic raw source frame appearance and next-frame-change difference; lower better. Does not certify gait, foot contact or seamless playback."
+  },
+  "asset_revision_scope": "WALK updated only; IDLE and ACTIVATE retained unchanged from V01.",
+  "runtime_delivery": {
+    "status": "PREVIEW_ONLY",
+    "fallback": {
+      "file": "fallback.png",
+      "bytes": 82169,
+      "sha256": "ccdf45e29423c424faafc19a20672a37692e3e7c590f760e53ead4d74346d0ea"
+    },
+    "mobile_atlases_bytes": 930666
+  }
+}

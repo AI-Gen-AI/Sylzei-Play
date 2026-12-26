@@ -1,0 +1,45 @@
+.nova-relay[data-nova-scene-art="true"] {max-width:980px;}
+.nova-world-frame[data-nova-scene-art="true"]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:none;padding:0;gap:6px;border:0;background:transparent;}
+.nova-world-frame[data-nova-scene-art="true"]>.nova-feedback,.nova-world-frame[data-nova-scene-art="true"]>.nova-world-restored{grid-area:auto;}
+.n2-art-shell {position:relative;min-width:0;display:grid;gap:8px;}
+.n2-art-view.nova-network{height:auto;min-height:0;grid-area:auto;isolation:isolate;overflow:clip;border-radius:12px;border:0;background:#142b2a;}
+.n2-art-world{position:absolute;width:1280px;height:720px;transform-origin:top left;pointer-events:none;}
+.n2-art-background,.n2-art-conduits{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.n2-art-conduits{pointer-events:none;}
+.n2-conduit-base,.n2-conduit-flow{fill:none;stroke-linecap:round;stroke-linejoin:round;}
+.n2-conduit-base{stroke:#252923;stroke-width:11;}
+.n2-conduit-flow{stroke:#70614b;stroke-width:5;}
+.n2-conduit-flow[data-powered="true"]{stroke:#9bffcc;filter:drop-shadow(0 0 4px #5ef8c6);}
+.n2-art-machine,.n2-art-shadow,.n2-art-halo,.n2-art-actor{position:absolute;pointer-events:none;}
+.n2-art-machine img{display:block;width:100%;height:100%;object-fit:contain;}
+.n2-art-machine[data-connected="true"] img{filter:drop-shadow(0 0 8px #8cfec9);}
+.n2-art-machine[data-blocked="true"] img{filter:drop-shadow(0 0 7px #ffb595);}
+.n2-art-shadow{border-radius:50%;background:#14151166;filter:blur(4px);z-index:1;}
+.n2-art-halo{border-radius:50%;border:2px solid #e4d7a2;opacity:0;z-index:2;}
+.n2-art-halo[data-current="true"]{opacity:.9;}
+.n2-art-halo[data-connected="true"]{border-color:#a1ffc5;opacity:.7;}
+.n2-art-halo[data-blocked="true"]{border-color:#ffb595;opacity:.9;}
+.n2-art-actor.nova-scene-companion{transform:none;transition:none;max-width:none;}
+.n2-art-actor .scene-companion::before{display:none;}
+.n2-art-hits{position:absolute;inset:0;pointer-events:none;}
+.n2-art-hit.nova-module{pointer-events:auto;background:transparent!important;border:0!important;transform:none;padding:0;min-width:44px;min-height:44px;max-width:none;display:block;}
+.n2-art-label{position:absolute;z-index:4;transform:translateX(-50%);max-width:110px;white-space:nowrap;pointer-events:none;font-size:12px;background:#102229ef;color:#f8fafc;padding:3px 6px;border:1px solid #93b7b4;border-radius:10px;}
+.n2-art-label[hidden]{display:none;}
+.n2-art-label[data-here="true"]{border-color:#ffe09a;}
+.n2-art-label[data-connected="true"]{border-color:#a1ffc5;}
+.n2-art-context{position:absolute;top:8px;width:252px;max-width:calc(100% - 16px);z-index:7;display:grid;gap:5px;background:#102229f2;border:1px solid #9dbbb4;border-radius:12px;padding:8px;}
+.n2-art-context .nova-inspect{grid-area:auto;min-width:0;width:100%;background:transparent;border:0;padding:0;grid-template-columns:minmax(0,1fr);}
+.n2-art-context .nova-context-object{display:block;}
+.n2-art-context .nova-context-object .relay-device-art{display:none;}
+.n2-art-context .nova-context-object p{font-size:.82rem;}
+.n2-art-context .nova-check{width:100%;max-width:none;}
+.n2-art-context .nova-check[hidden]{display:none;}
+.n2-art-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
+.n2-art-options .button{min-height:44px;white-space:normal;padding:5px;font-size:.81rem;}
+.n2-art-options [aria-pressed="true"]{border-color:#ffe09a;}
+@media(max-width:760px){.n2-art-context{position:relative;top:auto;left:auto!important;width:100%;max-width:none;}.n2-art-options{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:600px){.game-shell--adventure:has([data-nova-scene-art="true"]) {width:calc(100% - 8px);}.game-shell--adventure>.play-stage:has([data-nova-scene-art="true"]){padding:4px 2px;}.nova-relay[data-nova-scene-art="true"]{padding:5px 2px;gap:5px;}.n2-art-label{font-size:11px;}}
+
+.n2-art-conduits .n2-conduit-flow[data-powered="true"]{stroke-width:6;stroke-dasharray:13 7;animation:nova-verified-flow 1.1s linear infinite;}
+@keyframes nova-verified-flow{to{stroke-dashoffset:-20;}}
+@media(prefers-reduced-motion:reduce){.n2-art-conduits .n2-conduit-flow[data-powered="true"]{animation:none;}}

@@ -1,6 +1,9 @@
 import Dexie, { type Table } from "dexie";
 import {
   SlotBackupPackageSchema,
+  SlotBackupPayloadV2Schema,
+  ReplayCheckpointSchema,
+  type ReplayCheckpoint,
   SaveSlotSchema,
   SlotIdSchema,
   CompetencyProgressStateSchema,
@@ -17,11 +20,22 @@ import {
   type SlotBackupPackage,
   type SlotId,
   type VariantAttemptLedger,
+  type Hero,
+  type JourneyEvent,
+  type StoryState,
+  type TrialState,
 } from "@sylzei/content-schemas";
 import {
   createInitialVariantLedger, recordAssistanceOnLedger, resolveChallengeTurn,
   type CoreTurnResolution, type EvaluationSubmissionInput,
 } from "@sylzei/core";
+
+type LegacyReplayMarker={slotId:SlotId;adventureId:string;step:string};
+export type LocalReplayCheckpoint=(ReplayCheckpoint & {localRevision?:string}) | LegacyReplayMarker;
+
+/** The story row holds the adventure revision even if only a trial or moment was written. */
+export interface LocalStoryRun { slotId: SlotId; hero: Hero; story: StoryState | null; revision: string }
+export interface LocalTrialRun { slotId: SlotId; hero: Hero; trial: TrialState }
 
 export class SylzeiPlayDatabase extends Dexie {
   saveSlots!: Table<SaveSlot, SlotId>;
@@ -30,7 +44,11 @@ export class SylzeiPlayDatabase extends Dexie {
   competencyProgress!: Table<CompetencyProgressState, [SlotId, string]>;
   variantLedger!: Table<VariantAttemptLedger, [SlotId, string]>;
   evidenceRecords!: Table<EvidenceRecord, string>;
+  replayCheckpoints!: Table<LocalReplayCheckpoint, [SlotId, string]>;
   pendingPresentations!: Table<PendingPresentation, string>;
+  journeyEvents!: Table<JourneyEvent, [SlotId, string, string]>;
+  storyRuns!: Table<LocalStoryRun, [SlotId, Hero]>;
+  trialRuns!: Table<LocalTrialRun, [SlotId, Hero]>;
 
   constructor(dbName: string) {
     super(dbName);
@@ -42,6 +60,14 @@ export class SylzeiPlayDatabase extends Dexie {
       variantLedger: "[slotId+variantId], [slotId+semanticGroup], everRevealedA2",
       evidenceRecords: "eventId, [slotId+competencyId], [slotId+protagonistCharacterId]",
       pendingPresentations: "presentationId, [slotId+status]",
+    });
+    // One replaceable replay checkpoint per slot and adventure. Never learning evidence.
+    this.version(2).stores({replayCheckpoints:"[slotId+adventureId]"});
+    // No writes on upgrade. The read adapter projects old merits without copying evidence.
+    this.version(3).stores({
+      journeyEvents: "[slotId+characterId+eventId], [slotId+characterId], slotId",
+      storyRuns: "[slotId+hero], slotId",
+      trialRuns: "[slotId+hero], slotId",
     });
   }
 }
@@ -197,33 +223,42 @@ function computeSimpleChecksum(rawJson: string): string {
 export async function exportSlotBackup(
   slotId: SlotId,
   exportedAtIso: string
-): Promise<SlotBackupPackage> {
-  const slot = await db.saveSlots.get(slotId);
-  if (!slot) {
-    throw new Error(`No existe partida activa en ${slotId}`);
-  }
-  const payload = {
-    slot,
-    narrativeProgress: await db.narrativeProgress.where("slotId").equals(slotId).toArray(),
-    characterProgress: await db.characterProgress.where("slotId").equals(slotId).toArray(),
-    competencyProgress: await db.competencyProgress.where("slotId").equals(slotId).toArray(),
-    variantLedger: await db.variantLedger.where("slotId").equals(slotId).toArray(),
-    evidenceRecords: await db.evidenceRecords
-      .filter((ev) => ev.slotId === slotId)
-      .toArray(),
-    pendingPresentations: await db.pendingPresentations
-      .filter((p) => p.slotId === slotId)
-      .toArray(),
-  };
-
-  const checksumHex = computeSimpleChecksum(JSON.stringify(payload));
-  return SlotBackupPackageSchema.parse({
-    format: "sylzei-play-slot-backup",
-    saveSchemaVersion: 1,
-    exportedAtIso,
-    checksumHex,
-    payload,
+): Promise<Extract<SlotBackupPackage,{saveSchemaVersion:2}>> {
+  // A concurrent learning turn may update several tables atomically. Export
+  // must see one committed state, not an interleaving of independent reads.
+  const rows = await db.transaction("r", [
+    db.saveSlots, db.narrativeProgress, db.characterProgress,
+    db.competencyProgress, db.variantLedger, db.evidenceRecords,
+    db.pendingPresentations, db.replayCheckpoints,
+  ], async () => {
+    const slot = await db.saveSlots.get(slotId);
+    if (!slot) {
+      throw new Error(`No existe partida activa en ${slotId}`);
+    }
+    return {
+      slot,
+      narrativeProgress: await db.narrativeProgress.where("slotId").equals(slotId).toArray(),
+      characterProgress: await db.characterProgress.where("slotId").equals(slotId).toArray(),
+      competencyProgress: await db.competencyProgress.where("slotId").equals(slotId).toArray(),
+      variantLedger: await db.variantLedger.where("slotId").equals(slotId).toArray(),
+      evidenceRecords: await db.evidenceRecords
+        .filter((ev) => ev.slotId === slotId)
+        .toArray(),
+      pendingPresentations: await db.pendingPresentations
+        .filter((p) => p.slotId === slotId)
+        .toArray(),
+      replayCheckpoints:(await db.replayCheckpoints.filter(row=>row.slotId===slotId).toArray()).flatMap(row=>{
+        if("step" in row)return []; // Old markers did not contain a rehydratable cursor.
+        return [ReplayCheckpointSchema.parse(row)];
+      }),
+    };
   });
+
+  const payload=SlotBackupPayloadV2Schema.parse(rows);
+  const checksumHex = computeSimpleChecksum(JSON.stringify(payload));
+  const packageV2={format:"sylzei-play-slot-backup",saveSchemaVersion:2,exportedAtIso,checksumHex,payload} as const;
+  SlotBackupPackageSchema.parse(packageV2);
+  return packageV2;
 }
 
 export async function importSlotBackupSafely(
@@ -247,6 +282,7 @@ export async function importSlotBackupSafely(
       db.variantLedger,
       db.evidenceRecords,
       db.pendingPresentations,
+      db.replayCheckpoints,
     ],
     async () => {
       // Global primary keys must not be overwritten in another slot. Check
@@ -267,8 +303,11 @@ export async function importSlotBackupSafely(
       await db.variantLedger.where("slotId").equals(targetSlotId).delete();
       await db.evidenceRecords.filter((e) => e.slotId === targetSlotId).delete();
       await db.pendingPresentations.filter((p) => p.slotId === targetSlotId).delete();
+      await db.replayCheckpoints.filter(row=>row.slotId===targetSlotId).delete();
 
-      await db.saveSlots.put({ ...parsed.payload.slot, slotId: targetSlotId });
+      // Even a restore with no replay point or an identical cursor invalidates open views.
+      // This revision is local metadata, deliberately omitted from portable backups.
+      await db.saveSlots.put({ ...parsed.payload.slot, slotId: targetSlotId, replayImportRevision:crypto.randomUUID() });
       await db.narrativeProgress.bulkPut(
         parsed.payload.narrativeProgress.map((r) => ({ ...r, slotId: targetSlotId }))
       );
@@ -287,6 +326,7 @@ export async function importSlotBackupSafely(
       await db.pendingPresentations.bulkPut(
         parsed.payload.pendingPresentations.map((r) => ({ ...r, slotId: targetSlotId }))
       );
+      if(parsed.saveSchemaVersion===2)await db.replayCheckpoints.bulkPut(parsed.payload.replayCheckpoints.map(row=>({...row,slotId:targetSlotId})));
     }
   );
 }

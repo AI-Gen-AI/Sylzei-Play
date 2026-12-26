@@ -1,0 +1,5 @@
+PASS DP06 C1 Max: arrival, retarget, cancel, preserved draft and no travel credit
+PASS MAX-UX-C01: three real seal permutations, explicit two-step draft and single R1 response
+FAIL MAX-UX-C01: failed final write, A1/A2, reentry and one confirmed story event — Error: Missing enabled button: /Mostrar guía de Max/
+PASS UX N2: failed assistance write must never reveal the guide
+STORAGE_BROWSER 3/4
