@@ -161,25 +161,54 @@ describe("AC-174 a AC-176: canciones 11 a 30", () => {
       expect(alive(c, heard.filter((i) => i < last)).length).toBeGreaterThan(1);
     }
   });
-  it("AC-175: en 21–30 todas las tarjetas encajan con lo oído y solo se acepta una de las mejores piedras", () => {
+  it("AC-175: en 21–30 todas las tarjetas encajan con lo oído y solo se abre una piedra que descarte alguna", () => {
     for (let level = 21; level <= 30; level++) for (const c of make(level, 100)) {
       expect(alive(c, known(c))).toHaveLength(c.cards.length);
       expect(count(c, "HEARD")).toBeGreaterThanOrEqual(3);
-      const start = ideaFamily.start(c), good = useful(c);
+      const start = ideaFamily.start(c);
       for (const i of at(c, "COVERED")) {
         const r = ideaFamily.step(c, start, { kind: "open", index: i });
-        if (good.includes(i)) expect(r.state.opened).toEqual([i]);
-        else expect(r).toEqual({ state: start, effects: [`${voices(c, i) > 1 ? "weak" : "same"}:stone:${i}`] });
+        if (voices(c, i) > 1) expect(r.state.opened).toEqual([i]);
+        else expect(r).toEqual({ state: start, effects: [`same:stone:${i}`, "new-case"] });
       }
     }
   });
   it("el 28 a veces se puede saber y a veces no, sin que las piedras rotas lo delaten", () => {
     const cs = make(28), no = cs.filter((c) => !useful(c).length), yes = cs.filter((c) => useful(c).length);
-    expect(no.length).toBeGreaterThan(100);
-    expect(yes.length).toBeGreaterThan(100);
+    expect(no.length).toBeGreaterThan(cs.length * 0.17);
+    expect(no.length).toBeLessThan(cs.length * 0.33);
     const mean = (xs: SongIdeas[]) => xs.reduce((n, c) => n + count(c, "BROKEN"), 0) / xs.length;
     expect(Math.abs(mean(no) - mean(yes))).toBeLessThan(0.5);
     expect(new Set(cs.map((c) => count(c, "COVERED"))).size).toBe(1);
+  });
+  it("25: con una piedra que solo descarta una tarjeta se puede seguir hasta el final", () => {
+    for (const c of make(25, 100)) for (const i of at(c, "COVERED").filter((k) => voices(c, k) === 2)) {
+      let s = ideaFamily.step(c, ideaFamily.start(c), { kind: "open", index: i }).state;
+      if (alive(c, known(c, s)).length > 1) s = ideaFamily.step(c, s, { kind: "open", index: useful(c, known(c, s))[0]! }).state;
+      expect(alive(c, known(c, s))).toEqual([c.truth]);
+    }
+  });
+  it("28: decir que no se puede saber cuando sí se puede saca otro caso", () => {
+    const c = make(28).find((x) => useful(x).length)!, s = ideaFamily.start(c);
+    expect(ideaFamily.step(c, s, { kind: "cannot-know" })).toEqual({ state: s, effects: ["can-know", "new-case"] });
+  });
+  it("11–20: las piedras que faltan nunca son iguales en la tarjeta buena y en otra", () => {
+    for (let level = 11; level <= 20; level++) for (const c of make(level)) {
+      const rest = songs(c).map((n) => at(c, "MISSING").map((i) => n[i]).join());
+      expect(rest.filter((r) => r === rest[c.truth]), `${level}`).toHaveLength(1);
+    }
+  });
+  it("26 y 30: destapar siempre la última no es un atajo", () => {
+    for (const level of [26, 30]) expect(make(level).filter((c) => useful(c).includes(at(c, "COVERED").at(-1)!)).length, String(level)).toBeLessThan(195);
+  });
+  it("lo imposible no cambia nada", () => {
+    const c = make(11, 1)[0]!, d = make(21, 1)[0]!, s = ideaFamily.start(c);
+    const same = (cs: SongIdeas, st: IdeaState, a: unknown) => expect(ideaFamily.step(cs, st, a as IdeaAction)).toEqual({ state: st, effects: [] });
+    for (const stone of [0, 7, 99, 1.5]) same(c, s, { kind: "place", index: at(c, "MISSING")[0], stone });
+    for (const card of ["length", "0", -1, 2, 0.5]) same(c, s, { kind: "strike", card });
+    const [a, b] = at(d, "COVERED").filter((i) => voices(d, i) > 1);
+    const sure = ideaFamily.step(d, ideaFamily.start(d), { kind: "open", index: a! }).state;
+    same(d, sure, { kind: "open", index: b });
   });
   it("acertar sin haber destapado no vale", () => {
     const c = make(21, 1)[0]!;
@@ -209,6 +238,10 @@ describe("AC-174 a AC-176: canciones 11 a 30", () => {
     expect(bad({ spots: c.spots.map((s, i) => (i > 2 ? "BROKEN" : s)) })).toThrow(/nothing-to-do/);
     const d = make(21, 1)[0]!;
     expect(() => ideaFamily.parseCase({ ...d, spots: d.spots.map(() => "HEARD") })).toThrow(/nothing-to-do|decided/);
+    const covered = (n: number) => d.spots.map((s, i) => (i >= d.spots.length - n ? "MISSING" : s));
+    expect(() => ideaFamily.parseCase({ ...d, spots: covered(1) })).toThrow(/two-games/);
+    const known1 = at(d, "COVERED").find((i) => voices(d, i) > 1)!;
+    expect(() => ideaFamily.parseCase({ ...d, spots: d.spots.map((s, i) => (i === known1 ? "HEARD" : s)) })).toThrow(/already-decided/);
     const e = make(28).find((x) => !useful(x).length)!;
     expect(() => ideaFamily.parseCase({ ...e, unknowable: false })).toThrow(/not-decided/);
   });

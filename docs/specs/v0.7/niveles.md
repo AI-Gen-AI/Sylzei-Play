@@ -51,7 +51,7 @@ En el tramo 3, «no se puede saber todavía» es una respuesta de pleno derecho 
 - `ChallengeFamily.levels?: number`, de 1 a 100. Sin él, la familia tiene diez: nada de lo hecho se rompe.
 - `checkGenerationInput(seed, level, levels = 10)`.
 - La batería recorre todos los niveles declarados.
-- **AC-165:** una familia con 30 niveles pasa la batería en los 30; pedir el 31 se rechaza; las canciones siguen con 10 y sus pruebas no cambian.
+- **AC-165:** una familia con 30 niveles pasa la batería en los 30; pedir el 31 se rechaza; la familia de diez canciones sigue con 10 y sus pruebas no cambian. La escalera de treinta la contiene (AC-173).
 
 ## Techdomo, niveles 1 a 30
 
@@ -123,7 +123,7 @@ Los diez primeros no cambian. Se midieron todas las canciones posibles con las d
 
 **Despistes (11–20).** Hay dos o tres tarjetas. Las primeras piedras encajan con varias; alguna de las que ya suenan descarta las demás. El niño aparta las tarjetas que no valen y pone las piedras que faltan. El gesto es el de siempre. Apartar una tarjeta no la juzga: se puede devolver, y todo se comprueba al pulsar el botón.
 
-**Desmentir (21–30).** Las piedras que suenan encajan con todas las tarjetas y el resto está tapado. El niño destapa **una** piedra: la que hará que las tarjetas no estén de acuerdo. Si elige una que da igual, la oye, ve que no ha cambiado nada y sale otro caso. Destapar no cuesta puntos. Después aparta las tarjetas que no valen. No se puede terminar sin haber destapado: acertar de casualidad no es saber. El 21 y el 22 solo presentan el gesto y ahí es fácil acertar. Desde el 23 puede haber **piedras rotas**, que no suenan ni se destapan. Enseña a buscar la prueba que puede quitarnos la razón, no la que nos la da.
+**Desmentir (21–30).** Las piedras que suenan encajan con todas las tarjetas y el resto está tapado. El niño destapa una piedra que haga que las tarjetas no estén de acuerdo. Vale cualquiera que descarte alguna; si no basta, destapa otra. Si elige una que da igual, la oye, ve que no ha cambiado nada y sale otro caso: así no se acierta probando todas. No cuesta puntos. Después aparta las tarjetas que no valen. No se puede terminar sin haber destapado, salvo al decir «no se puede saber»: acertar de casualidad no es saber. El 21 y el 22 solo presentan el gesto y ahí es fácil acertar. Desde el 23 puede haber **piedras rotas**, que no suenan ni se destapan. Enseña a buscar la prueba que puede quitarnos la razón, no la que nos la da.
 
 Los niveles que presentan un gesto (11, 12, 14, 21 y 22) usan solo canciones que se siguen de oído, sin contar ni sumar.
 
@@ -145,7 +145,7 @@ Medido antes de programar: hay cientos de parejas de cada clase, salvo dos canci
 | 22 | Solo la mitad de las tapadas las separa |
 | 23 | Hay piedras rotas y solo una de las tapadas las separa |
 | 24 | Cinco tapadas, una sola útil, y no es la siguiente |
-| 25 | Tres tarjetas; una piedra las separa todas |
+| 25 | Tres tarjetas; una piedra las separa todas y otras solo descartan una |
 | 26 | Tres tarjetas; pueden hacer falta dos piedras y hay que elegir bien la primera |
 | 27 | Después de destapar, se termina la canción |
 | 28 | A veces solo se separan en las piedras rotas: «no se puede saber» |
@@ -154,8 +154,9 @@ Medido antes de programar: hay cientos de parejas de cada clase, salvo dos canci
 
 - **AC-173:** los niveles 1 a 10 dan exactamente las mismas canciones que antes para la misma semilla.
 - **AC-174:** en 11–20, un comprobador escrito aparte confirma que con las piedras oídas queda una sola tarjeta y que con una menos de las que separan quedaban al menos dos.
-- **AC-175:** en 21–30, todas las tarjetas encajan con lo oído. Se acepta cualquier piedra que separe tantas tarjetas como la mejor, y ninguna que no separe.
-- **AC-176:** cada nivel cumple la novedad de su fila, el azar gana menos de uno de cada cinco casos desde el 23, y la batería común pasa.
+- **AC-175:** en 21–30, todas las tarjetas encajan con lo oído. Se acepta cualquier piedra que separe alguna y ninguna que no separe. Una que no separa, o un «no se puede saber» equivocado, avisan con `new-case`.
+- **AC-176:** cada nivel cumple la novedad de su fila, el azar gana menos de uno de cada cinco casos desde el 23, y la batería común pasa. En el 28 no se puede saber una de cada cuatro veces, así que contestar siempre eso gana solo esas.
+- **AC-178:** al recibir `new-case`, la pantalla saca otro caso del mismo nivel después de dejar oír la piedra. No resta nada ni cuenta como repetición para los puntos.
 
 ## Avanzar por la escalera
 

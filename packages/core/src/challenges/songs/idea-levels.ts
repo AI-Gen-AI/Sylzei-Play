@@ -53,7 +53,7 @@ const REFUTE: readonly Refute[] = [
   { ...three, shared: 3, covered: [[2, 1, 1], [1, 2, 1], [2, 2, 1]], broken: [0, 1, 2, 3] },
   { ...three, shared: 3, covered: [[2, 3, 0], [1, 4, 0], [3, 2, 0]], broken: [0, 1, 2, 3], twice: true },
   { ...two, shared: 3, covered: [[3, 1, 0], [2, 2, 0]], broken: [0, 1, 2, 3], finish: true },
-  { ...two, shared: 3, covered: [[4, 0, 0], [3, 1, 0]], broken: [1, 2, 3], unknowable: true },
+  { ...two, shared: 3, covered: [[4, 0, 0], [3, 1, 0], [3, 1, 0], [3, 1, 0]], broken: [1, 2, 3], unknowable: true },
   { ...three, shared: 3, covered: [[4, 0, 1], [3, 0, 1]], broken: [0, 1, 2, 3] },
   { ...three, shared: 3, covered: [[2, 3, 0], [1, 4, 0], [3, 2, 0]], broken: [0, 1, 2, 3], twice: true, finish: true },
 ];
@@ -125,6 +125,8 @@ export function generateIdeas(seed: number, index: number): SongIdeas {
   const song = (pool: Pool) => pick(pool.get(pick([...pool.keys()].filter((type) => !recipe.plain || !HARD.has(type))))!);
   // Se decide antes de buscar: así las piedras rotas no delatan cuándo «no se puede saber».
   const fixed = "covered" in recipe && recipe.unknowable ? { mix: pick(recipe.covered), broken: pick(recipe.broken) } : null;
+  // La última tapada suele separar: la mitad de las veces se busca que no.
+  const lastIsUseless = "twice" in recipe && random() < 0.5;
   const truth = Math.floor(random() * recipe.cards);
 
   for (let attempt = 0; attempt < 200_000; attempt++) {
@@ -138,6 +140,8 @@ export function generateIdeas(seed: number, index: number): SongIdeas {
 
     if ("missing" in recipe) {
       const heard = length - recipe.missing, against = cards.filter((_, i) => i !== truth).map((s) => splitAt(s.notes, real));
+      // Si lo que falta fuera igual en dos tarjetas, se terminaría sin haber descartado.
+      if (cards.some((s, i) => i !== truth && s.notes.slice(heard).join() === real.slice(heard).join())) continue;
       if (Math.max(...against) >= heard || recipe.heardFits?.(heard, against) === false) continue;
       return { ...base, spots: real.map((_, i) => (i < heard ? "HEARD" : "MISSING")) };
     }
@@ -151,6 +155,7 @@ export function generateIdeas(seed: number, index: number): SongIdeas {
     const count = (spot: IdeaSpot) => spots.filter((s) => s === spot).length;
     if (count("BROKEN") !== broken || count("HEARD") < 3) continue;
     if (recipe.firstIsUseless && voices[spots.indexOf("COVERED")]! > 1) continue;
+    if (lastIsUseless && voices[spots.lastIndexOf("COVERED")]! > 1) continue;
     const c: SongIdeas = { ...base, spots, finish: !!recipe.finish, unknowable: !!recipe.unknowable };
     if (recipe.twice && !mayNeedTwo(c)) continue;
     return c;

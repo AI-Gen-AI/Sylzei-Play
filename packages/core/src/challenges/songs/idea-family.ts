@@ -1,4 +1,4 @@
-import { SongIdeasSchema, type SongIdeas, type Stone } from "@sylzei/content-schemas";
+import { SongIdeasSchema, StoneSchema, type SongIdeas, type Stone } from "@sylzei/content-schemas";
 import { checkGenerationInput, type ChallengeFamily } from "../challenge-family.js";
 import { bestStones, cardsLeft, coveredStones, ideaSongs, missingStones, stonesToPlace, voicesAt } from "./idea-engine.js";
 import { IDEA_LEVELS, generateIdeas } from "./idea-levels.js";
@@ -64,7 +64,7 @@ export const ideaFamily: ChallengeFamily<SongIdeas, IdeaState, IdeaAction> = {
     switch (action.kind) {
       case "hint": return to({ hintLevel: 2 });
       case "strike": {
-        if (!c.cards[action.card] || state.struck.includes(action.card)) return same();
+        if (!Object.hasOwn(c.cards, action.card) || typeof action.card !== "number" || state.struck.includes(action.card)) return same();
         if (state.struck.length === c.cards.length - 1) return same("last-card");
         return to({ struck: [...state.struck, action.card].sort((a, b) => a - b) });
       }
@@ -72,12 +72,14 @@ export const ideaFamily: ChallengeFamily<SongIdeas, IdeaState, IdeaAction> = {
       case "open": {
         const { index } = action;
         if (c.spots[index] !== "COVERED" || state.opened.includes(index) || cardsLeft(c, state.opened).length === 1) return same();
-        if (bestStones(c, state.opened).includes(index)) return to({ opened: [...state.opened, index] }, `opened:stone:${index}`);
-        return same(`${voicesAt(c, state.opened, index) > 1 ? "weak" : "same"}:stone:${index}`);
+        // Una que no separa se oye y cierra el caso: probarlas todas no es pensar.
+        if (voicesAt(c, state.opened, index) === 1) return same(`same:stone:${index}`, "new-case");
+        return to({ opened: [...state.opened, index] }, `opened:stone:${index}`);
       }
       case "place":
       case "clear": {
         if (!stonesToPlace(c, state.opened).includes(action.index)) return same();
+        if (action.kind === "place" && !StoneSchema.safeParse(action.stone).success) return same();
         const slots = state.slots.slice();
         slots[action.index] = action.kind === "clear" ? null : action.stone;
         return to({ slots });
@@ -85,7 +87,7 @@ export const ideaFamily: ChallengeFamily<SongIdeas, IdeaState, IdeaAction> = {
       case "cannot-know": {
         if (!c.unknowable) return same();
         const open = cardsLeft(c, state.opened).length > 1 && !bestStones(c, state.opened).length;
-        return open ? to({ won: true }, "completed") : same("can-know");
+        return open ? to({ won: true }, "completed") : same("can-know", "new-case");
       }
       case "submit": {
         if (cardsLeft(c, state.opened).length > 1) return same("not-sure-yet");
