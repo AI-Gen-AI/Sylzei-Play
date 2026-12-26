@@ -1,11 +1,12 @@
 import {createServer} from "vite";
 import {spawn} from "node:child_process";
-import {mkdtemp,readFile,rm,mkdir,writeFile} from "node:fs/promises";
+import {mkdtemp,rm,mkdir,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {once} from "node:events";
 import {createServer as createPortProbe} from "node:net";
+import {devToolsPort} from "./devtools-port.mjs";
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const root=resolve(fileURLToPath(new URL("..",import.meta.url)));
 const profile=await mkdtemp(join(tmpdir(),"sylzei-browser-test-"));
@@ -33,12 +34,7 @@ try {
   ],{stdio:["ignore","ignore","pipe"]});
   chrome.stderr.on("data",b=>{chromeError=(chromeError+b.toString()).slice(-4000);});
   chrome.on("error",e=>{chromeError+=String(e);});
-  let port;
-  for(let i=0;i<100;i++){
-    try {port=(await readFile(join(profile,"DevToolsActivePort"),"utf8")).split("\n")[0];break;}catch{}
-    if(chrome.exitCode!==null)break;
-    await sleep(100);
-  }
+  const port=await devToolsPort(join(profile,"DevToolsActivePort"),{alive:()=>chrome.exitCode===null});
   if(!port)throw Error("Chrome did not start: "+chromeError);
   let page;
   for(let i=0;i<100;i++){
