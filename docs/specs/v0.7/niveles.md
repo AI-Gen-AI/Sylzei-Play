@@ -121,9 +121,13 @@ Sale del boceto jugable. La pantalla final lo respeta:
 
 Los diez primeros no cambian. Se midieron todas las canciones posibles con las diez reglas actuales: casi ninguna empieza igual que otra (cuatro formas distintas de parecerse). «Dos reglas que empiezan igual» no da para diez niveles si hay que adivinarlas de la nada. Por eso **las ideas están a la vista**, cada una en su tarjeta con su dibujo y su sonido, y se comparan entre ellas.
 
-**Despistes (11–20).** Hay dos o tres tarjetas. Las primeras piedras encajan con varias; alguna de las que ya suenan descarta las demás. El niño aparta las tarjetas que no valen y pone las piedras que faltan. El gesto es el de siempre.
+**Despistes (11–20).** Hay dos o tres tarjetas. Las primeras piedras encajan con varias; alguna de las que ya suenan descarta las demás. El niño aparta las tarjetas que no valen y pone las piedras que faltan. El gesto es el de siempre. Apartar una tarjeta no la juzga: se puede devolver, y todo se comprueba al pulsar el botón.
 
-**Desmentir (21–30).** Las piedras que suenan encajan con todas las tarjetas y el resto está tapado. El niño destapa **una** piedra: la que hará que las tarjetas no estén de acuerdo. Si elige una que da igual, la oye, ve que no ha cambiado nada y sale otro caso. Destapar no cuesta puntos. Enseña a buscar la prueba que puede quitarnos la razón, no la que nos la da.
+**Desmentir (21–30).** Las piedras que suenan encajan con todas las tarjetas y el resto está tapado. El niño destapa **una** piedra: la que hará que las tarjetas no estén de acuerdo. Si elige una que da igual, la oye, ve que no ha cambiado nada y sale otro caso. Destapar no cuesta puntos. Después aparta las tarjetas que no valen. No se puede terminar sin haber destapado: acertar de casualidad no es saber. El 21 y el 22 solo presentan el gesto y ahí es fácil acertar. Desde el 23 puede haber **piedras rotas**, que no suenan ni se destapan. Enseña a buscar la prueba que puede quitarnos la razón, no la que nos la da.
+
+Los niveles que presentan un gesto (11, 12, 14, 21 y 22) usan solo canciones que se siguen de oído, sin contar ni sumar.
+
+Medido antes de programar: hay cientos de parejas de cada clase, salvo dos canciones que solo se diferencien en una piedra, que casi no existen (una entre miles). Por eso las filas 15, 23 y 28 no lo piden.
 
 | Nivel | Qué aparece de nuevo |
 |---|---|
@@ -131,22 +135,22 @@ Los diez primeros no cambian. Se midieron todas las canciones posibles con las d
 | 12 | Se separan más tarde |
 | 13 | Dos grupos que se repiten, uno más largo que el otro |
 | 14 | Tres tarjetas |
-| 15 | Dos tarjetas iguales salvo en una piedra |
-| 16 | Subir de uno en uno o saltar cada vez más |
+| 15 | Dos tarjetas que coinciden en más de la mitad de las piedras |
+| 16 | Una tarjeta salta cada vez más |
 | 17 | Una tarjeta mezcla dos canciones |
 | 18 | Tres tarjetas y se separan tarde |
-| 19 | La tarjeta que parece mejor al principio es la falsa |
+| 19 | Una tarjeta falsa encaja hasta la última piedra que suena |
 | 20 | Especial: tres tarjetas y faltan cuatro piedras |
-| 21 | Dos tarjetas; casi cualquier piedra las separa |
+| 21 | Dos tarjetas; casi cualquier piedra las separa (al menos cuatro de cada cinco) |
 | 22 | Solo la mitad de las tapadas las separa |
-| 23 | Solo una de las tapadas las separa |
-| 24 | La que las separa no es la siguiente |
+| 23 | Hay piedras rotas y solo una de las tapadas las separa |
+| 24 | Cinco tapadas, una sola útil, y no es la siguiente |
 | 25 | Tres tarjetas; una piedra las separa todas |
-| 26 | Tres tarjetas; hacen falta dos piedras y hay que elegir bien la primera |
+| 26 | Tres tarjetas; pueden hacer falta dos piedras y hay que elegir bien la primera |
 | 27 | Después de destapar, se termina la canción |
-| 28 | Una pareja no se puede separar con lo que hay tapado: «no se puede saber» |
+| 28 | A veces solo se separan en las piedras rotas: «no se puede saber» |
 | 29 | Tres tarjetas y una sola piedra útil |
-| 30 | Especial: tres tarjetas, dos pruebas y terminar la canción |
+| 30 | Especial: tres tarjetas, hasta dos pruebas y terminar la canción |
 
 - **AC-173:** los niveles 1 a 10 dan exactamente las mismas canciones que antes para la misma semilla.
 - **AC-174:** en 11–20, un comprobador escrito aparte confirma que con las piedras oídas queda una sola tarjeta y que con una menos de las que separan quedaban al menos dos.

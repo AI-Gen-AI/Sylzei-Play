@@ -32,3 +32,25 @@ export const SongSchema = z.object({
   rule: SongRuleSchema,
 }).refine((s) => s.visible < s.length, "Debe faltar al menos una piedra.");
 export type Song = z.infer<typeof SongSchema>;
+
+/**
+ * HEARD suena desde el principio. COVERED está tapada y se puede destapar. MISSING la pone quien juega.
+ * BROKEN no suena ni se destapa.
+ */
+export const IdeaSpotSchema = z.enum(["HEARD", "COVERED", "MISSING", "BROKEN"]);
+export type IdeaSpot = z.infer<typeof IdeaSpotSchema>;
+
+/** Niveles 11 a 30: las ideas están a la vista, en tarjetas, y se comparan entre ellas. */
+export const SongIdeasSchema = z.strictObject({
+  level: z.number().int().min(11).max(30),
+  cards: z.array(SongRuleSchema).min(2).max(3),
+  /** Tarjeta de la canción que suena de verdad. */
+  truth: z.number().int().min(0).max(2),
+  /** Una por piedra de la canción. */
+  spots: z.array(IdeaSpotSchema).min(6).max(12),
+  /** Al saber cuál es, hay que poner las piedras tapadas que queden. */
+  finish: z.boolean(),
+  /** Se ofrece «no se puede saber». */
+  unknowable: z.boolean(),
+});
+export type SongIdeas = z.infer<typeof SongIdeasSchema>;

@@ -20,7 +20,7 @@ const fail = (check: string, at: string): never => { throw new Error(`${check}: 
 
 export function verifyFamily<C, S, A>(
   f: ChallengeFamily<C, S, A>, i: FamilyInspection<C, S, A>,
-  options: { seedsPerLevel: number; examples: readonly C[] },
+  options: { seedsPerLevel: number; examples: readonly C[]; /** Niveles que solo presentan un gesto nuevo: acertar al azar ahí es fácil a propósito. */ gentle?: readonly number[] },
 ): { cases: number; checkedExampleGraphs: number } {
   if (!Number.isSafeInteger(options.seedsPerLevel) || options.seedsPerLevel < 1) throw new RangeError("seedsPerLevel");
   const replay = (c: C, actions: readonly A[]) => {
@@ -100,7 +100,7 @@ export function verifyFamily<C, S, A>(
       cases++;
     }
     // The threshold is strict for every level, not averaged across levels.
-    if (level >= 3 && randomWins * 5 >= options.seedsPerLevel) fail("random", `level=${level};wins=${randomWins}`);
+    if (level >= 3 && !options.gentle?.includes(level) && randomWins * 5 >= options.seedsPerLevel) fail("random", `level=${level};wins=${randomWins}`);
     const sample = f.parseCase(f.generate(0, level));
     graph(sample, `level=${level};graph`);
     checkedExampleGraphs++;

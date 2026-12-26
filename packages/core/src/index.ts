@@ -18,5 +18,8 @@ export * from "./journey/ability.js";
 export * from "./sorter/sorter-runner.js";
 export * from "./challenges/challenge-family.js";
 export * from "./challenges/songs/song-family.js";
+export * from "./challenges/songs/idea-family.js";
+export * from "./challenges/songs/song-ladder.js";
+export { cardsLeft as songCardsLeft, ideaSongs, stonesToPlace as songStonesToPlace } from "./challenges/songs/idea-engine.js";
 export * from "./challenges/teach/teach-family.js";
 export { ideasLeft as teachIdeasLeft, predict as teachPredict } from "./challenges/teach/teach-machine.js";
