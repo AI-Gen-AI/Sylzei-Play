@@ -1,28 +1,61 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
-import { castLine, currentBeat, guideSpot, spotReady, startStory, stepStory } from "@sylzei/core";
-import { TORRE } from "../content/torre/guion.js";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { castLine, currentBeat, guideSpot, resumeStory, spotReady, startStory, stepStory } from "@sylzei/core";
+import type { Hero } from "@sylzei/content-schemas";
+import { zones } from "../zones/registry.js";
 import { WalkingScene } from "./WalkingScene.js";
 
-// The separate route exercises walking; the regular entry and existing saved practices stay unchanged.
+type Pack = Awaited<ReturnType<typeof zones.load>>;
+
+// This private test route leaves the regular entry and saved practices unchanged.
 export function WalkingPreview() {
-  const [state, setState] = useState(() => stepStory(TORRE, startStory(TORRE, "max").state, { type: "NEXT" }).state);
-  const beat = currentBeat(TORRE, state);
+  const [pack, setPack] = useState<Pack>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setFailed(false);
+    void zones.load("torre").then(p => { if (active) setPack(p); }, () => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [attempt]);
+  const query = new URLSearchParams(window.location.search);
+  const hero = query.get("hero") === "nova" ? "nova" : "max";
+  const gardens = query.get("scene") === "jardines";
+  if (pack) return <WalkFromPack pack={pack} hero={hero} gardens={gardens} />;
+  return <main className="torre-walk-preview">
+    <header className="torre-walk-heading"><a className="torre-walk-back" href="/jugar">Volver</a>
+      {failed ? <><p role="alert">No se pudo abrir la vista previa.</p><button className="torre-walk-back" onClick={() => retry(v => v + 1)}>Reintentar</button></>
+        : <p role="status">Abriendo la vista previa…</p>}</header>
+  </main>;
+}
+
+function WalkFromPack({pack,hero,gardens}: {pack: Pack; hero: Hero; gardens: boolean}) {
+  const story = pack.story;
+  const [state, setState] = useState(() => {
+    const start = startStory(story, hero).state;
+    // A test checkpoint, not an unlock or a saved story on the child's device.
+    if (gardens) return resumeStory(story, { ...start, beatId: "jardines-paseo", opened: [...start.opened, "jardines"] }, hero).state;
+    return stepStory(story, start, { type: "NEXT" }).state;
+  });
+  const beat = currentBeat(story, state);
   const [arrived, setArrived] = useState(false);
   const end = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => { if (arrived) end.current?.focus({preventScroll:true}); }, [arrived]);
-  if (beat.kind !== "WALK" || (beat.place !== "torre" && beat.place !== "jardines")) return <a href="/jugar">Volver</a>;
+  const place = pack.places[beat.place];
+  const scene = place?.kind === "scene" && pack.scenes[place.sceneId];
+  if (beat.kind !== "WALK" || place?.kind !== "scene" || !scene) return <a href="/jugar">Volver</a>;
   const guide = guideSpot(beat, state), goal = guide.goal && castLine(guide.goal, state.hero);
   return (
-    <main className="torre-walk-preview" aria-label={TORRE.title}>
+    <main className="torre-walk-preview" aria-label={story.title}>
       <header className="torre-walk-heading">
         <a className="torre-walk-back" href="/jugar">Volver</a>
         {arrived ? <p ref={end} className="torre-walk-arrival" role="status" tabIndex={-1}>{guide.label}</p>
           : <p aria-live="polite">{goal?.text ?? guide.label}</p>}
       </header>
-      <WalkingScene sceneId={beat.place} hero={state.hero} start={[50, 92]} guide={guide}
+      <WalkingScene key={place.sceneId} sceneId={place.sceneId} scene={scene} sceneAssetRoot={pack.sceneAssetRoot}
+        hero={state.hero} start={[50, 92]} guide={guide}
         spots={arrived ? [] : beat.spots.filter(spot => spotReady(beat, state, spot))} onArrive={input => {
-          const result = stepStory(TORRE, state, input);
-          if (currentBeat(TORRE, result.state).kind === "WALK") setState(result.state);
+          const result = stepStory(story, state, input);
+          if (currentBeat(story, result.state).kind === "WALK") setState(result.state);
           else setArrived(true);
         }} />
     </main>

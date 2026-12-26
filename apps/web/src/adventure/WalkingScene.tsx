@@ -1,21 +1,19 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Hero, Spot } from "@sylzei/content-schemas";
-import { heroHeight, SCENES, stackOrder, type Point } from "../content/torre/escenas.js";
+import { heroHeight, stackOrder, type Point, type Scene } from "../content/torre/escenas.js";
 import { Actor } from "./Actor.js";
 import { walkRoute } from "./scene-walk.js";
 import { cameraFrame, cameraLeft, facingOf, HERO_SPEED, labelPosition, type Facing } from "./walk-frame.js";
 import "./walking-scene.css";
 
-type SceneName = keyof typeof SCENES;
 const asPercent = (n: number) => `${n}%`;
 const length = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function WalkingScene({ sceneId, hero, start, spots, guide, onArrive }: {
-  sceneId: SceneName; hero: Hero; start: Point; spots: readonly Spot[]; guide: Spot;
+export function WalkingScene({ sceneId, scene, sceneAssetRoot, hero, start, spots, guide, onArrive }: {
+  sceneId: string; scene: Scene; sceneAssetRoot?: string; hero: Hero; start: Point; spots: readonly Spot[]; guide: Spot;
   onArrive: (input: { type: "ARRIVE"; spotId: string }) => void;
 }) {
-  const scene = SCENES[sceneId];
   const viewport = useRef<HTMLDivElement>(null);
   const walkFrame = useRef<number | null>(null);
   const current = useRef<Point>(start);
@@ -140,9 +138,9 @@ export function WalkingScene({ sceneId, hero, start, spots, guide, onArrive }: {
   const trailPoints = trail ? [...trail, target.at] : [];
   return (
     <div className="torre-walk-viewport" tabIndex={-1} ref={viewport} onKeyDown={event => { if (event.key === "Escape") cancel(); }}>
-      <div className="torre-walk-stage" style={{ width: stageWidth, height: stageHeight, left: -offset }}>
-        {scene.layers.map(layer => (
-          <img key={layer.id} className="torre-walk-layer" src={`/assets/environments/${sceneId}/${layer.id}.webp`} alt="" draggable={false}
+      <div className="torre-walk-stage" data-scene-id={sceneId} style={{ width: stageWidth, height: stageHeight, left: -offset }}>
+        {sceneAssetRoot && scene.layers.map(layer => (
+          <img key={layer.id} className="torre-walk-layer" src={`${sceneAssetRoot}/${sceneId}/${layer.id}.webp`} alt="" draggable={false}
             style={{ left: asPercent(layer.x), top: asPercent(layer.y), width: asPercent(layer.w), height: asPercent(layer.h), zIndex: stackOrder(layer) }} />
         ))}
         <div className="torre-walk-actor" style={{ left: asPercent(point[0]), top: asPercent(point[1]), height: asPercent(heightPct), width: actorSize*1.1, zIndex: stackOrder({ y: point[1] }) }}>
