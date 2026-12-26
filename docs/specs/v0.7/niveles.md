@@ -52,6 +52,7 @@ En el tramo 3, «no se puede saber todavía» es una respuesta de pleno derecho 
 - `checkGenerationInput(seed, level, levels = 10)`.
 - La batería recorre todos los niveles declarados.
 - **AC-165:** una familia con 30 niveles pasa la batería en los 30; pedir el 31 se rechaza; la familia de diez canciones sigue con 10 y sus pruebas no cambian. La escalera de treinta la contiene (AC-173).
+- **AC-179:** en todas las familias, ninguna estrategia que no mira el caso (tocar siempre el mismo sitio, probar todo, responder siempre lo mismo, comprobar para que el juego diga qué sobra) gana uno de cada cinco casos o más. Se mide con 1.000 casos por nivel; los niveles fáciles a propósito se declaran en su ficha.
 
 ## Techdomo, niveles 1 a 30
 
