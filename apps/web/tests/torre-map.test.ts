@@ -21,6 +21,11 @@ describe("mapa del mundo a escala", () => {
       expect(f.x >= 0 && f.y >= 0 && f.x + f.w <= 100 && f.y + f.h <= 100, id).toBe(true);
     }
   });
+  it("los edificios no se pisan entre sí ni se tapan unos a otros", () => {
+    const figures = places.flatMap(([id, p]) => p.figure ? [{ id, ...p.figure }] : []);
+    for (const a of figures) for (const b of figures) if (a.id < b.id)
+      expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${a.id} y ${b.id}`).toBe(true);
+  });
   it("el héroe se para al lado del edificio y por delante, nunca detrás", () => {
     for (const [id, p] of places) if (p.figure) expect(p.stand[1], id).toBeGreaterThan(p.figure.y + p.figure.h);
   });
@@ -44,7 +49,7 @@ describe("mapa del mundo a escala", () => {
     expect(new Set(WORLD.unknown.map((u) => u.hint)).size).toBe(WORLD.unknown.length);
   });
   it("los archivos son los descritos, no sobra ninguno y pesan menos de 1,2 MB", () => {
-    const manifest = JSON.parse(readFileSync(MANIFEST, "utf8")) as { sources: { status: string; sourceSha256: string }[]; assets: { publicPath: string; sha256: string; bytes: number }[] };
+    const manifest = JSON.parse(readFileSync(MANIFEST, "utf8")) as { sources: { usedFor: string; status: string; sourceSha256: string }[]; assets: { publicPath: string; sha256: string; bytes: number }[] };
     const expected = ["mundo", ...places.flatMap(([id, p]) => p.figure ? [id] : [])].map((n) => `${n}.webp`).sort();
     expect(readdirSync(`${PUBLIC}/assets/environments/mapa`).sort()).toEqual(expected);
     expect(manifest.assets.map((a) => a.publicPath.split("/").at(-1)).sort()).toEqual(expected);
@@ -53,6 +58,6 @@ describe("mapa del mundo a escala", () => {
       expect([a.publicPath, a.bytes, a.sha256]).toEqual([a.publicPath, file.length, createHash("sha256").update(file).digest("hex")]);
     }
     expect(manifest.assets.reduce((n, a) => n + a.bytes, 0)).toBeLessThan(1_200_000);
-    for (const s of manifest.sources) expect([s.status, s.sourceSha256.length]).toEqual(["APPROVED_BY_PRESIDENCIA", 64]);
+    for (const s of manifest.sources) expect([s.status, s.sourceSha256.length]).toEqual([s.usedFor === "mundo" ? "PROVIDED_BY_PRESIDENCIA" : "APPROVED_BY_PRESIDENCIA", 64]);
   });
 });

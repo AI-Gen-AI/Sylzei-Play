@@ -1,14 +1,14 @@
 {
  "scope": "Solo vista previa privada. Sin autorización de publicación.",
- "made": "Edificios recortados con SAM (Apache-2.0) y PyMatting (MIT). El mapa se ha ampliado al doble con Swin2SR (Apache-2.0).",
- "notCanon": "Se han quitado los rótulos pintados y tapado su hueco con LaMa (Apache-2.0) y con bosque del propio mapa. La punta de la Torre no sale en la lámina y se ha completado. El Techdomo es un recorte de su entrada: no hay lámina de su exterior.",
+ "made": "Edificios recortados con SAM (Apache-2.0) y PyMatting (MIT). El mundo es la lámina de Presidencia, recortada 11 px de alto y pasada a webp.",
+ "notCanon": "La lámina del mundo es nueva y se hizo para el juego a partir de SYL-NEX-01. La punta de la Torre no sale en la lámina y se ha completado. El Techdomo es un recorte de su entrada: no hay lámina de su exterior.",
  "sources": [
   {
    "usedFor": "mundo",
-   "sourceName": "SYL-NEX-01_Nexo_del_Saber_Panoramica_Maestra_V1_APROBADA.png",
-   "sourceDriveUrl": "https://drive.google.com/file/d/1AcQNuePVVQFvMGp3w056AIMSDmPN1TXJ/view",
-   "sourceSha256": "30c64373cfab4bd655f1eac64fe5ea598a46130520515ba76a037b2464e5ad70",
-   "status": "APPROVED_BY_PRESIDENCIA"
+   "sourceName": "301021298_1798247657087943.jpeg",
+   "madeFrom": "SYL-NEX-01",
+   "sourceSha256": "e0a77bcb3da15c6f259aaba4e5c9f2ecee57568b0cd8057bb4b2cd9fea0a96e0",
+   "status": "PROVIDED_BY_PRESIDENCIA"
   },
   {
    "usedFor": "torre",
@@ -40,8 +40,8 @@
   },
   {
    "publicPath": "/assets/environments/mapa/mundo.webp",
-   "sha256": "e629c26c70c37e096e5a81ff05aea93939cab5fb2567f0e5ed1872d23299431d",
-   "bytes": 970604
+   "sha256": "c590dc9cbf89a67952692d37d59662633767fd70ff53fbf7f131b069eaf72e01",
+   "bytes": 725140
   },
   {
    "publicPath": "/assets/environments/mapa/techdomo.webp",

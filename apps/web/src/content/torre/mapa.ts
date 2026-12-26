@@ -3,7 +3,7 @@ import mapa from "./mapa.json";
 
 /**
  * El mundo visto desde arriba. Todo va en % del dibujo. El héroe se ve pequeño a propósito:
- * así el mundo parece grande. Las posiciones de Techdomo, Torre y Jardines son provisionales.
+ * así el mundo parece grande. Techdomo, Torre y Jardines están en los tres claros de la lámina.
  */
 export type PlaceId = "ciudadela" | "techdomo" | "torre" | "jardines";
 export interface MapPlace {
