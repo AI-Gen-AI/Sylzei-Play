@@ -34,7 +34,10 @@ describe("voces de la Torre", () => {
   });
   it("pesan poco y ninguna frase se hace larga", () => {
     const { assets } = manifest();
-    expect(assets.reduce((n, a) => n + a.bytes, 0)).toBeLessThan(9_000_000);
+    // La gran prueba (del 300 en adelante) se descarga aparte de la aventura.
+    const weigh = (trial: boolean) => assets.filter((a) => Number(a.id.slice(-3)) >= 300 === trial).reduce((n, a) => n + a.bytes, 0);
+    expect(weigh(false)).toBeLessThan(9_000_000);
+    expect(weigh(true)).toBeLessThan(4_000_000);
     for (const a of assets) { expect(a.bytes).toBeLessThan(150_000); expect(a.seconds).toBeGreaterThan(0.5); expect(a.seconds).toBeLessThan(9); }
   });
 });
