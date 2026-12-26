@@ -35,12 +35,14 @@ export async function torreWorldMapCases(test:Register){
       root.render(<WorldMapView hero="nova" start="torre" open={["ciudadela","torre","jardines"]} travel={["jardines","techdomo"]} onTravel={to=>traveled.push(to)} onBack={()=>{}}/>);await paint();
       const open=mount.querySelector<HTMLButtonElement>('[data-world-place="jardines"] button');
       if(!open||!mount.querySelector('[src$="/mapa/jardines.webp"]')||mount.querySelector('[data-world-place="techdomo"] button'))throw Error("Open/closed state is not projected from the owner's route");
-      open.click();await paint();
+      open.focus();open.click();await paint();
       if(!mount.querySelector('[data-world-moving="true"]'))throw Error("Hero did not start the path");
       const xPath=mount.querySelector('[data-world-path]')?.getAttribute('d')??'';
       if(!xPath.includes('Q'))throw Error("Map path did not use registered curves");
       for(let i=0;i<100&&traveled.length===0;i++)await sleep(20);
       if(String(traveled)!=="jardines"||mount.querySelector('[aria-current="location"]')?.textContent!=="Jardines Naturzei")throw Error("Walk did not finish exactly once at the open place");
+      await paint();
+      if(document.activeElement!==mount.querySelector('[aria-current="location"]'))throw Error("Arriving dropped the keyboard focus");
     }finally{root.unmount();mount.remove();}
   });
 }

@@ -7,6 +7,17 @@ const env={...process.env};
 delete env.SYLZEI_TEST_FILTER;
 delete env.SYLZEI_EVIDENCE_DIR;
 
+// Each opens its own page and touches it through Chrome; they exit non-zero on the first broken case.
+const pages=['test-challenge-touch-browser.mjs','test-challenge-level-list-browser.mjs','test-orders-and-paths-browser.mjs'];
+
+function launchPage(name){
+ return new Promise(resolve=>{
+  const child=spawn(process.execPath,[fileURLToPath(new URL(`./${name}`,import.meta.url))],{env,stdio:'inherit'});
+  child.on('error',()=>resolve({name,code:1}));
+  child.on('close',code=>resolve({name,code}));
+ });
+}
+
 function launch(shard){
  return new Promise(resolve=>{
   const start=new Date().toISOString();
@@ -49,6 +60,10 @@ for(const {shard,pid,start,end,code,signal,stdout,stderr} of results){
 }
 if(registrations.size!==1||!registrations.has(names.size)){
  failures.push(`Chrome inventory mismatch: ${names.size} passing unique cases, registered count(s): ${[...registrations].join(', ')||'unknown'}`);
+}
+for(const page of pages){
+ const {name,code}=await launchPage(page);
+ if(code!==0)failures.push(`${name} did not pass`);
 }
 if(failures.length){
  for(const failure of failures)console.error(failure);

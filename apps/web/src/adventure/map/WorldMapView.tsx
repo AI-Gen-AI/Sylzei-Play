@@ -23,7 +23,7 @@ const pathD="M"+WORLD.places[WORLD.path[0]!.to].foot.join(" ")+WORLD.path.slice(
 /** Map projection; route access and saving belong to the calling adventure. */
 export function WorldMapView({hero,start,open,travel,onTravel,onBack}:WorldMapViewProps){
   const viewport=useRef<HTMLDivElement>(null),frame=useRef<number|null>(null);
-  const currentRef=useRef(start);
+  const currentRef=useRef(start),refocus=useRef(false);
   const live=useRef({open,travel,onTravel});live.current={open,travel,onTravel};
   const drag=useRef<{id:number;x:number;y:number;left:number;top:number}|null>(null);
   const [viewportSize,measure]=useState({width:390,height:500});
@@ -45,15 +45,24 @@ export function WorldMapView({hero,start,open,travel,onTravel,onBack}:WorldMapVi
     const target=viewport.current!,point=WORLD.places[current].stand;
     target.scrollTo({left:near?sceneWidth*point[0]/100-target.clientWidth/2:0,top:near?sceneHeight*point[1]/100-target.clientHeight/2:0});
   },[near,sceneWidth,sceneHeight,current]);
+  // The chosen button becomes the current place; keep the reader where they were.
+  useLayoutEffect(()=>{
+    if(!refocus.current)return;
+    refocus.current=false;viewport.current!.querySelector<HTMLElement>('[aria-current="location"]')?.focus({preventScroll:true});
+  },[current]);
   useEffect(()=>()=>{if(frame.current!==null)cancelAnimationFrame(frame.current);},[]);
   function move(to:PlaceId){
     const from=currentRef.current;
     if(frame.current!==null||to===from||!open.includes(to)||!travel.includes(to))return;
     const points=[WORLD.places[from].stand,...routeBetween(from,to),WORLD.places[to].stand];
+    const hadFocus=!!(document.activeElement as HTMLElement|null)?.closest("[data-world-destination]");
     const done=()=>{
       frame.current=null;setMoving(false);
       const {open,travel,onTravel}=live.current;
       if(!open.includes(to)||!travel.includes(to)){setPosition(WORLD.places[from].stand);return;}
+      // Only if nothing else took the focus while walking.
+      const active=document.activeElement as HTMLElement|null;
+      refocus.current=hadFocus&&(!active||active===document.body||!!active.closest("[data-world-destination]"));
       currentRef.current=to;setPosition(WORLD.places[to].stand);setCurrent(to);onTravel(to);
     };
     if(reduced()){done();return;}
@@ -96,8 +105,8 @@ export function WorldMapView({hero,start,open,travel,onTravel,onBack}:WorldMapVi
             {shown&&figure&&<img draggable={false} src={`${assetRoot}/${to}.webp`} alt="" className="world-map__figure" style={{...at([figure.x,figure.y]),width:`${figure.w}%`,height:`${figure.h}%`}}/>}
             {!shown&&<span className="world-map__mist" aria-hidden="true" style={at(place.label)}/>}
             {compact&&shown?<span className="world-map__legend-pin" data-current={to===current||undefined} style={at(place.label)} aria-hidden="true"/>:null}
-            {!compact&&(to===current?<span className="world-map__label world-map__current" style={at(place.label)} aria-current="location">{place.name}</span>
-              :shown&&travel.includes(to)?<button className="world-map__label" style={at(place.label)} type="button" disabled={moving} onClick={()=>move(to)}>{place.name}</button>
+            {!compact&&(to===current?<span className="world-map__label world-map__current" style={at(place.label)} tabIndex={-1} aria-current="location">{place.name}</span>
+              :shown&&travel.includes(to)?<button data-world-destination className="world-map__label" style={at(place.label)} type="button" disabled={moving} onClick={()=>move(to)}>{place.name}</button>
               :shown?<span className="world-map__label" style={at(place.label)}>{place.name}</span>:null)}
           </div>;
         })}
@@ -110,9 +119,9 @@ export function WorldMapView({hero,start,open,travel,onTravel,onBack}:WorldMapVi
       {compact&&<div className="world-map__legend">
         <div className="world-map__legend-places">{WORLD.path.map(({to})=>{
           const name=WORLD.places[to].name;
-          if(to===current)return <span key={to} aria-current="location">{name}</span>;
+          if(to===current)return <span key={to} tabIndex={-1} aria-current="location">{name}</span>;
           if(!open.includes(to))return null;
-          return travel.includes(to)?<button key={to} type="button" disabled={moving} onClick={()=>move(to)}>{name}</button>:<span key={to}>{name}</span>;
+          return travel.includes(to)?<button key={to} data-world-destination type="button" disabled={moving} onClick={()=>move(to)}>{name}</button>:<span key={to}>{name}</span>;
         })}</div>
         <p>Por descubrir</p>
         <div className="world-map__legend-hints">{WORLD.unknown.map((place,i)=><button key={place.id} type="button" data-world-unknown

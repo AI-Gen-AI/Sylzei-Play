@@ -23,8 +23,8 @@ export async function playWalk(frame: HTMLIFrameElement, journey: Journey, {capt
   const target = (spot: string) => viewport()?.querySelector<HTMLButtonElement>(`button[data-target][data-spot-id="${spot}"]:not(:disabled)`);
   const arrival = () => doc()?.querySelector<HTMLElement>(".torre-walk-arrival[role=status]");
 
-  async function waitFor<T>(read: () => T | null | undefined | false, moment: string, reason: string) {
-    const deadline = performance.now() + stepTimeout;
+  async function waitFor<T>(read: () => T | null | undefined | false, moment: string, reason: string, budget = stepTimeout) {
+    const deadline = performance.now() + budget;
     do {
       const outcome = read();
       if (outcome) return outcome;
@@ -51,7 +51,8 @@ export async function playWalk(frame: HTMLIFrameElement, journey: Journey, {capt
     await waitFor(() => !button.hasAttribute("data-test-user-gesture"), moment, "Chrome no confirmó el toque");
   }
 
-  const first = await waitFor(() => target(journey.first), "entrada", `no apareció el destino ${journey.first}`);
+  // Opening the page includes a cold local compile; a slow start is not a dead end in the game.
+  const first = await waitFor(() => target(journey.first), "entrada", `no apareció el destino ${journey.first}`, 30_000);
   if (journey.scene !== "prueba") {
     await waitFor(() => scene()?.querySelector<HTMLImageElement>(`.torre-actor-image[src*="${journey.hero}-explorer"]`),
       "entrada", `no apareció ${journey.hero}`);
