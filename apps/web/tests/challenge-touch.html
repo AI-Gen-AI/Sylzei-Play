@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Gesto común · prueba local</title>
+<style>
+body{margin:0;font:16px system-ui;color:#13243a;background:#f0f5fc}main{padding:14px}#surface{position:relative;height:170px}#box,#tray{position:absolute;top:60px;width:132px;height:95px;border:2px solid #344e67;box-sizing:border-box;border-radius:8px;padding:8px}#box{left:6px;background:#d5e6f8}#tray{left:112px;padding-left:34px;background:#f7e8be}#piece{position:absolute;z-index:2;left:27px;top:101px;min-width:64px;min-height:44px;touch-action:none}#piece[data-location="tray"]{left:144px}button{font:inherit}#fallback{min-height:44px}
+</style></head><body><main>
+<h1>Toque y arrastre</h1><p>Prueba de interacción sin reglas de juego.</p>
+<div id="surface"><div id="tray">Bandeja</div><div id="box">Caja</div><button id="piece" type="button" data-location="box">Pieza</button></div>
+<button id="fallback" type="button" hidden>↶ Devolver a la caja</button><p role="status" id="status">Lista para probar.</p>
+</main><script type="module" src="./challenge-touch-fixture.ts"></script></body></html>
