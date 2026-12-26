@@ -274,4 +274,4 @@ await maxStoryCases(test);
 await novaStoryCases(test);
 await playUiCases(test);
 await db.delete();
-(window as any).__sylzeiStorageTests={tests,filter};
+(window as any).__sylzeiStorageTests={tests,filter,registered};

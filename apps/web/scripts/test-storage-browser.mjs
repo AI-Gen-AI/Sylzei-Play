@@ -97,13 +97,19 @@ try {
       const button=frame?.contentDocument?.querySelector("[data-test-user-gesture]");
       if(!button)return null;
       const mode=button.getAttribute("data-test-user-gesture");
-      const stableTap=mode?.startsWith("touch-sheet:")||button.matches('[data-nova-module][data-test-user-gesture="touch"]');
+      const checkedTap=mode?.startsWith("touch-stable:");
+      const stableTap=checkedTap||button.matches('[data-nova-module][data-test-user-gesture="touch"]');
       frame.scrollIntoView({block:"center",inline:"start",behavior:stableTap?"instant":"auto"});
       if(!button.closest("[data-immersive-campo]"))button.scrollIntoView({block:"center",inline:"center",behavior:stableTap?"instant":"auto"});
       if(stableTap){
         const win=frame.contentWindow;
-        await new Promise(resolve=>win.requestAnimationFrame(()=>win.requestAnimationFrame(resolve)));
+        const painted=()=>new Promise(resolve=>win.requestAnimationFrame(resolve));
+        const geometry=()=>[frame.getBoundingClientRect(),button.getBoundingClientRect()].flatMap(({x,y,width,height})=>[x,y,width,height]);
+        await painted();
+        const before=checkedTap?geometry():null;
+        await painted();
         if(!button.isConnected||button.disabled||button.getAttribute("data-test-user-gesture")!==mode)return null;
+        if(before&&geometry().some((value,i)=>Math.abs(value-before[i])>.25))return null;
         const hit=button.getBoundingClientRect();
         if(!button.contains(frame.contentDocument.elementFromPoint(hit.x+hit.width/2,hit.y+hit.height/2)))return null;
       }
@@ -168,6 +174,7 @@ try {
   if(!result.tests.length)throw Error("No browser tests matched the selector");
   if(result.filter)console.log("FOCAL_BROWSER_FILTER "+result.filter);
   for(const test of result.tests)console.log((test.ok?"PASS ":"FAIL ")+test.name+(test.ok?"":" — "+test.error));
+  console.log("STORAGE_BROWSER_REGISTERED "+result.registered);
   console.log("STORAGE_BROWSER "+result.tests.filter(t=>t.ok).length+"/"+result.tests.length);
   process.exitCode=result.tests.every(t=>t.ok)?0:1;
 } finally {
