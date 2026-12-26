@@ -18,3 +18,5 @@ export * from "./journey/ability.js";
 export * from "./sorter/sorter-runner.js";
 export * from "./challenges/challenge-family.js";
 export * from "./challenges/songs/song-family.js";
+export * from "./challenges/teach/teach-family.js";
+export { ideasLeft as teachIdeasLeft, predict as teachPredict } from "./challenges/teach/teach-machine.js";

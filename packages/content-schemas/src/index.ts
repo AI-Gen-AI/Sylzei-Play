@@ -8,3 +8,4 @@ export * from "./journey.schema.js";
 export * from "./story.schema.js";
 export * from "./trial.schema.js";
 export * from "./sorter.schema.js";
+export * from "./teach.schema.js";

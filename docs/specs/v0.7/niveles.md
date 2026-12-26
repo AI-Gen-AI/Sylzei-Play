@@ -68,38 +68,38 @@ Motor sin pantalla: `packages/core/src/challenges/teach/`. Las piezas tienen for
 | Nivel | Qué aparece de nuevo |
 |---|---|
 | 1 | Cuatro piezas; solo cambian forma y color |
-| 2 | Seis piezas |
-| 3 | Agujero |
-| 4 | Tamaño |
+| 2 | Agujero; seis piezas |
+| 3 | Tamaño: cuatro cosas a la vez y una sola pareja buena |
+| 4 | Parejas que se parecen mucho, pero cambian dos cosas |
 | 5 | La regla es el agujero |
 | 6 | La regla es el tamaño |
-| 7 | Un ejemplo mal puesto |
+| 7 | Un ejemplo mal puesto. Es un respiro: más fácil que el 6 |
 | 8 | No hay dos casi iguales: hacen falta tres ejemplos |
-| 9 | La regla es el color; ocho piezas |
-| 10 | Especial: tres ejemplos y cualquier regla |
+| 9 | La regla es el color; siete piezas |
+| 10 | Especial: tres ejemplos, cualquier regla, pocas soluciones |
 | 11 | Tercer color |
 | 12 | Dibujo: lisa o con rayas |
 | 13 | La regla es el dibujo |
-| 14 | Cinco rasgos a la vez y una sola pareja buena |
-| 15 | Tres ejemplos con tres colores |
+| 14 | Ocho piezas, cinco cosas a la vez y una sola pareja buena |
+| 15 | Muchas parejas trampa |
 | 16 | Tercera forma, que despista |
-| 17 | Parejas trampa: casi iguales, pero cambian dos cosas |
-| 18 | Tres ejemplos y cinco rasgos |
-| 19 | Las dos cosas: parejas trampa y tres ejemplos |
-| 20 | Especial: tres ejemplos, cinco rasgos, muy pocas soluciones |
+| 17 | Tres ejemplos con tres colores |
+| 18 | Tres ejemplos y cinco cosas a la vez |
+| 19 | Lo mismo con tres colores |
+| 20 | Especial: ocho piezas y un solo trío que sirve |
 | 21 | Predecir tres piezas; la máquina aprendió bien |
-| 22 | Predecir; la máquina aprendió mal |
-| 23 | Más rasgos a la vez |
-| 24 | Los ejemplos dejan dos ideas; una pieza ya colocada por la máquina las separa |
-| 25 | Dos piezas de muestra y tres ideas |
+| 22 | La máquina aprendió mal: una pieza que ya ha colocado la delata |
+| 23 | Cuatro cosas a la vez |
+| 24 | Los ejemplos dejan tres ideas; una pieza basta para separarlas |
+| 25 | Hacen falta las dos piezas que ha colocado |
 | 26 | Aparece «no se puede saber» |
-| 27 | Tercer color: un valor que la máquina no ha visto nunca |
+| 27 | Un color que la máquina no ha visto nunca |
 | 28 | Cuatro piezas por predecir |
 | 29 | Muchas ideas vivas y pocas pistas |
-| 30 | Especial: cuatro piezas, cinco rasgos, de todo un poco |
+| 30 | Especial: cuatro piezas, cinco cosas y una máquina que aprendió mal |
 
 - **AC-166:** los 30 niveles pasan la batería común con 10.000 casos por nivel.
-- **AC-167:** ningún nivel sale igual que el anterior aunque se repita la semilla, cada nivel cumple la novedad de su fila en todos los casos, y la dificultad media no baja dentro de un tramo salvo en su primer nivel.
+- **AC-167:** ningún nivel sale igual que el anterior aunque se repita la semilla, cada nivel cumple la novedad de su fila en todos los casos, y la dificultad media no baja dentro de un tramo, salvo en su primer nivel y en el respiro del 7.
 - **AC-168:** quitar y cambiar una pieza siempre es posible antes de probar. La máquina no empieza hasta que se pulsa el botón.
 
 ## Avanzar por la escalera
