@@ -25,7 +25,9 @@ Cada pieza tiene cuatro rasgos con dos valores: forma (redonda, cuadrada), color
 | 2 | 4 | 3 | 6 | 8 | 2 de 28 |
 | 3 | 4 | 3 | 6 | 8 | 1 de 28 |
 
-- Salen al azar los rasgos, el que mira la máquina, el que necesita el taller y qué bandeja toca a cada valor.
+- La bandeja izquierda es redonda y la derecha cuadrada, como en el dibujo del Techdomo (`SYL-TEC-03`). La primera máquina pide siempre la forma: una redonda en la bandeja cuadrada se ve mal sin explicarlo.
+- Lo demás sale al azar: los rasgos, el que mira la máquina, el que necesita el taller desde la segunda y qué bandeja toca a cada valor.
+- Si el taller pide otra cosa, cada bandeja lleva un cartel con lo que va en ella.
 - La máquina nunca mira ya lo que el taller necesita: siempre hay algo que arreglar.
 - Los cuatro ejemplos del principio descartan justo un rasgo. La habilidad lo hace visible; quien se fije puede verlo antes.
 

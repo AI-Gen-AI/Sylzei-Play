@@ -88,8 +88,13 @@ describe("TC-145 · las máquinas son justas", () => {
     const seen = new Set<string>(), trays = new Set<string>();
     every((m) => { seen.add(`${m.hidden}>${m.target}`); trays.add(`${m.hidden}${m.examples[0]![m.hidden]}${trayFor(m, m.hidden, m.examples[0]!)}`); });
     expect(seen.size).toBe(12);
-    expect(trays.size).toBe(16);
+    // La forma no cambia de sitio: lo redondo va siempre a la bandeja redonda, que es la izquierda.
+    expect(trays.size).toBe(14);
   });
+  it("la primera pide siempre la forma: una redonda en la bandeja cuadrada se ve mal sin explicarlo", () => every((m, level) => {
+    if (level === 1) expect(m.target).toBe("shape");
+    expect(m.left.shape).toBe(0);
+  }));
   it("lo que pasa al final por la máquina incluye piezas en las que antes fallaba", () => every((m) => {
     expect(m.fresh.some((p) => trayFor(m, m.hidden, p) !== trayFor(m, m.target, p))).toBe(true);
     expect(new Set(m.fresh.map((p) => trayFor(m, m.target, p))).size).toBe(2);

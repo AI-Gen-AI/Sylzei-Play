@@ -65,8 +65,11 @@ export function dealMachine({ seed, dealt, level, swapped = 0 }: Pick<SorterStat
     return out;
   };
   const bit = (): 0 | 1 => (rnd() < 0.5 ? 0 : 1);
-  const some: Piece = { shape: bit(), color: bit(), mark: bit(), size: bit() }, left: Piece = { shape: bit(), color: bit(), mark: bit(), size: bit() };
-  const roles = mix(FEATURES).slice(0, level === 1 ? 3 : 4), [hidden, target, ruledOut] = roles as [Feature, Feature, Feature];
+  const some: Piece = { shape: bit(), color: bit(), mark: 0, size: 0 }, left: Piece = { shape: 0, color: bit(), mark: bit(), size: bit() };
+  // La bandeja izquierda es redonda y la derecha cuadrada: por eso la primera máquina pide la forma, que se ve sola.
+  const mixed = mix(FEATURES), order: Feature[] = level === 1 ? mixed.filter((f) => f !== "shape") : mixed;
+  if (level === 1) order.splice(1, 0, "shape");
+  const roles = order.slice(0, level === 1 ? 3 : 4), [hidden, target, ruledOut] = roles as [Feature, Feature, Feature];
   const features = FEATURES.filter((f) => roles.includes(f)), alive = features.filter((f) => f !== ruledOut);
   // Todas las piezas posibles; el rasgo que no cambia en esta máquina se queda fijo.
   const all = features.reduce<Piece[]>((ps, f) => ps.flatMap((p) => [{ ...p, [f]: 0 }, { ...p, [f]: 1 }]), [some]);
