@@ -3,6 +3,11 @@ import { journeyFromEvidence } from "@sylzei/core";
 import type { AdventureSave } from "./adventure-store.js";
 import type { SylzeiPlayDatabase } from "./db.js";
 
+/** One string per state of a save. The writer and the reader must agree on it. */
+export function saveRevision(slot: { replayImportRevision?: string; createdAtIso: string }, storyRevision: string | null): string {
+  return JSON.stringify([slot.replayImportRevision ?? slot.createdAtIso, storyRevision]);
+}
+
 /** Read everything from one IndexedDB snapshot. Legacy evidence is projected, never rewritten. */
 export async function readAdventureSnapshot(db: SylzeiPlayDatabase, slotId: SlotId, hero: Hero): Promise<AdventureSave> {
   const characterId = `char.${hero}`;
@@ -24,7 +29,7 @@ export async function readAdventureSnapshot(db: SylzeiPlayDatabase, slotId: Slot
       trial: trialRun?.trial ?? null,
       events: [...events.values()],
       grantedFormTier: character?.currentFormTier ?? 1,
-      revision: JSON.stringify([slotId, hero, slot.replayImportRevision ?? slot.createdAtIso, storyRun?.revision ?? null]),
+      revision: saveRevision(slot, storyRun?.revision ?? null),
     };
   });
 }
