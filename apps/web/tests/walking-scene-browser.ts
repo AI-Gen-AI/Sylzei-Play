@@ -1,3 +1,4 @@
+import {SCENES} from "../src/content/torre/escenas.js";
 const sizes = [[1180,820],[820,1180],[390,844],[320,568]] as const;
 const delay = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 async function until<T>(pick: () => T | null | undefined, reason: string): Promise<T> {
@@ -44,6 +45,12 @@ export async function walkingSceneCases(test: (name: string, run: () => Promise<
       for (const label of doc().querySelectorAll<HTMLButtonElement>(".torre-walk-spot")) {
         if (overlap(a,label.getBoundingClientRect())) throw Error(`Label covered actor: ${label.getAttribute("aria-label")}`);
       }
+      const trace = doc().querySelector<SVGElement>(".torre-walk-trail")!;
+      const ground = doc().querySelector<HTMLImageElement>('.torre-walk-layer[src$="/ground.webp"]')!;
+      const near = doc().querySelector<HTMLImageElement>('.torre-walk-layer[src$="/near-1.webp"]')!;
+      const draw = (node: Element) => Number(doc().defaultView!.getComputedStyle(node).zIndex);
+      if (!(draw(ground)<draw(trace)&&draw(trace)<draw(foot)&&draw(trace)<draw(near))) throw Error("The light trail must stay on the ground, behind the actor and foreground");
+      if (doc().defaultView!.getComputedStyle(trace).pointerEvents!=="none") throw Error("The trail intercepts input");
       const trail = [...doc().querySelectorAll(".torre-walk-trail line")];
       const last = trail.at(-1)!;
       if (last.getAttribute("x1")!=="51" || last.getAttribute("y1")!=="94" || last.getAttribute("x2")!=="36" || last.getAttribute("y2")!=="70") throw Error("Trail did not pass through stand and finish at the target artwork");
@@ -53,6 +60,31 @@ export async function walkingSceneCases(test: (name: string, run: () => Promise<
           doc().querySelector(".torre-walk-heading")?.textContent?.includes("Ahora, ve a las baldosas")) throw Error("Last arrival hid its name, kept the old instruction or lost focus");
 
     } finally { frame.remove(); }
+  });
+  for (const hero of ["max","nova"] as const) await test(`AC-151: registered scenes carry the selected ${hero} through Torre and Jardines`, async () => {
+    const frame=document.createElement("iframe");Object.assign(frame.style,{width:"390px",height:"844px",border:"0"});
+    document.body.append(frame);
+    const {zones}=await import("../src/zones/registry.js");
+    const pack=await zones.load("torre");
+    try {
+      for (const [scene,first,last] of [["torre","Un mensaje","Las baldosas"],["jardines","Las seis plantas","Los dibujos"]] as const) {
+        frame.src=`/jugar/torre?hero=${hero}&scene=${scene}`;
+        const stage=await until(()=>frame.contentDocument?.querySelector<HTMLElement>(`[data-scene-id="${scene}"]`),`${scene} didn't load through the registry`);
+        const doc=stage.ownerDocument;
+        const layer=stage.querySelector<HTMLImageElement>(`.torre-walk-layer[src$="/${scene}/ground.webp"]`);
+        if(layer?.getAttribute("src")!==`${pack.sceneAssetRoot}/${scene}/ground.webp`)throw Error("The scene did not use its registered asset root");
+        await layer.decode();
+        const actor=stage.querySelector<HTMLImageElement>(".torre-actor-image")!;
+        if(!actor.getAttribute("src")?.includes(`${hero}-explorer`))throw Error("Selected hero was lost");
+        const target=(label:string)=>until(()=>doc.querySelector<HTMLButtonElement>(`[data-target][aria-label="${label}"]`),`Missing guide: ${label}`);
+        (await target(first)).click();
+        (await target(last)).click();
+        const status=await until(()=>doc.querySelector<HTMLElement>(".torre-walk-arrival"),"Missing arrival from registered scene");
+        const expected=scene==="torre"?[51,94]:[61,78];
+        const foot=stage.querySelector<HTMLElement>(".torre-walk-actor")!;
+        if(status.textContent!==last||doc.activeElement!==status||parseFloat(foot.style.left)!==expected[0]||parseFloat(foot.style.top)!==expected[1])throw Error("Arrival did not preserve the canonical destination");
+      }
+    } finally {frame.remove();}
   });
   await test("AC-135: two mid-walk redirects face along the new segment and only arrive at the final stand", async () => {
     const [{createRoot}, {createElement}, {WalkingScene}] = await Promise.all([
@@ -66,7 +98,7 @@ export async function walkingSceneCases(test: (name: string, run: () => Promise<
     const left = { id:"left", label:"Left fixture", stand:[35,90], at:[35,60] } as const;
     const right = { id:"right", label:"Right fixture", stand:[60,90], at:[60,60] } as const;
     try {
-      root.render(createElement(WalkingScene, {sceneId:"torre",hero:"max",start:[50,90],spots:[left,right],guide:right,onArrive: e => { arrivals.push(e.spotId); }}));
+      root.render(createElement(WalkingScene, {sceneId:"torre",scene:SCENES.torre,sceneAssetRoot:"/assets/environments",hero:"max",start:[50,90],spots:[left,right],guide:right,onArrive: e => { arrivals.push(e.spotId); }}));
       const button = (id: string) => shell.querySelector<HTMLButtonElement>(`[data-spot-id="${id}"]`);
       const select = async (id: string) => (await until(() => button(id), `Button ${id} missing`)).click();
       const actor = await until(() => shell.querySelector<HTMLImageElement>(".torre-actor-image"), "Actor missing");
@@ -101,7 +133,7 @@ export async function walkingSceneCases(test: (name: string, run: () => Promise<
     const segments = [[[31,86],[50,86],"derecha"],[[50,86],[62,74],"derecha"],[[62,74],[57,64],"arriba"]] as const;
     const counts = [0,0,0], failed: string[] = [];
     try {
-      root.render(createElement(WalkingScene,{sceneId:"torre",hero:"max",start:[31,86],spots:[target],guide:target,onArrive:()=>{reached=true;}}));
+      root.render(createElement(WalkingScene,{sceneId:"torre",scene:SCENES.torre,sceneAssetRoot:"/assets/environments",hero:"max",start:[31,86],spots:[target],guide:target,onArrive:()=>{reached=true;}}));
       const button=await until(()=>mount.querySelector<HTMLButtonElement>("[data-target]"),"Missing route target");
       const actor=mount.querySelector<HTMLImageElement>(".torre-actor-image")!;
       const foot=actor.closest<HTMLElement>(".torre-walk-actor")!;

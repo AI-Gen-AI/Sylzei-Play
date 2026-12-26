@@ -38,7 +38,7 @@
 .torre-walk-actor { position: absolute; transform: translate(-50%, -100%); pointer-events: none; }
 .torre-actor-image { display: block; height: 100%; width: 100%; object-fit: contain; }
 .torre-actor-image[data-facing="derecha"] { transform: scaleX(-1); }
-.torre-walk-trail { position: absolute; inset: 0; height: 100%; width: 100%; z-index: 2001; pointer-events: none; }
+.torre-walk-trail { position: absolute; inset: 0; height: 100%; width: 100%; z-index: 2; pointer-events: none; }
 .torre-walk-trail line { stroke: #fff4a8; stroke-width: 3px; stroke-dasharray: 2px 8px; stroke-linecap: round; }
 .torre-walk-spot {
   position: absolute;
