@@ -93,6 +93,29 @@ const paso = stepTrial(PUERTA, estado, accion);
 - **La sala** es `DOOR.room`: llena la pantalla, centrada en el héroe, que se coloca y se mide con `DOOR.room.hero`.
 - **La puerta en el patio** es un sitio opcional con `activity: "TRIAL"`. No tiene frases propias: las da `knockDoor`.
 
+### La máquina del Techdomo
+
+Texto propuesto y reglas: [techdomo.md](techdomo.md). Acción → estado y efectos → guardar → contar, como la historia.
+
+```ts
+const inicio = resumeSorter(MAQUINA, guardado, heroe, status.formTier, { seed, level: nextMachineLevel(momentos, heroe), explained });
+const paso = stepSorter(MAQUINA, estado, accion);
+const maquina = dealMachine(estado);   // piezas, bandejas y rasgos de la máquina que toca
+```
+
+| Momento | Qué muestra la pantalla | Acción |
+|---|---|---|
+| `MEET`, `AGAIN` | La máquina parada y sus dos botones | `PICK` |
+| `WATCH` | `examples`, una a una, caen en `trayFor(maquina, hidden, pieza)` | `NEXT` al terminar |
+| `SCAN` | La máquina con un ojo por cada rasgo de `features` | `USE` al tocarla |
+| `TEST` | Las piezas `tests`, las tarjetas de ideas (apagada la de `ruledOut`) y las dos bandejas con lo ya probado. Brillan `glowingPieces(estado)` | `TEST`, `NAME`, `HINT` |
+| `TEACH` | Las piezas `lessons`, los dos huecos y cada bandeja con el dibujo de lo que necesita el taller | `PLACE`, `CHECK`, `HINT` |
+| `EXPLAIN` | Las razones, en orden barajado | `PICK` con la posición original |
+
+- La pantalla nunca enseña `hidden` antes de que el niño lo diga.
+- `explained` es si este héroe ya tiene `merit.techdomo.explicar`.
+- Cada `AWARD` se guarda en la misma transacción que el estado, con `newMoment`.
+
 ## Datos que se guardan
 
 - `journeyEvents`: un `JourneyEvent` por premio, creado siempre con `newMoment(anteriores, momento)`: si hoy ya se usó más ayuda en ese mérito, la conserva. Clave `eventId`; índice `[slotId+characterId]`. Nunca se borra ni se corrige uno: los puntos se recalculan.
@@ -188,6 +211,12 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 3.4.5.01 | AC-141 Cerrar en cada paso de la sala y volver enseña la transformación una vez y no la pierde | TC-141 | por escribir |
 | 3.4.5.02 | AC-142 Desde el final de la transformación se llega a usar la habilidad en tres toques o menos | TC-142 | por escribir |
 | 3.4.5.05 | AC-143 Saltarse días no cambia nada visible. No hay racha, aviso ni contador | TC-143 | por escribir |
+| 2.3.3.05 | AC-144 El Techdomo solo empieza con la habilidad que lo abre, y salir no gasta nada | TC-144 | `apps/web/tests/techdomo-sorter.test.ts` |
+| 2.3.3.05 | AC-145 Toda máquina tiene solución: los ejemplos descartan justo un rasgo, hay prueba que decide y una o dos parejas que enseñan bien | TC-145 | igual |
+| 2.3.3.05 | AC-146 Acertar en qué se fija sin tener la prueba no vale, y una idea desmentida enseña por qué | TC-146 | igual |
+| 2.3.3.05 | AC-147 Solo enseña la pareja igual en todo menos en lo que importa; al tercer fallo cambian las piezas y no se pierde nada | TC-147 | igual |
+| 2.3.3.05 | AC-148 Se termina con los dos héroes; tocar al azar no rompe ni cobra dos veces; cerrar y volver sigue en el mismo punto | TC-148 | igual |
+| 2.3.3.05 | AC-149 Cada frase cabe en un globo y no hablan más de dos | TC-149 | igual |
 
 ### Decisiones de la revisión del 25/12
 

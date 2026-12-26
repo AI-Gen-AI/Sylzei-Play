@@ -15,3 +15,4 @@ export * from "./story/story-runner.js";
 export * from "./journey/journey-legacy.js";
 export * from "./trial/trial-runner.js";
 export * from "./journey/ability.js";
+export * from "./sorter/sorter-runner.js";
