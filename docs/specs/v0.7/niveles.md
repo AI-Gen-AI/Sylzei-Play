@@ -154,7 +154,7 @@ Medido antes de programar: hay cientos de parejas de cada clase, salvo dos canci
 
 - **AC-173:** los niveles 1 a 10 dan exactamente las mismas canciones que antes para la misma semilla.
 - **AC-174:** en 11–20, un comprobador escrito aparte confirma que con las piedras oídas queda una sola tarjeta y que con una menos de las que separan quedaban al menos dos.
-- **AC-175:** en 21–30, todas las tarjetas encajan con lo oído. Se acepta cualquier piedra que separe alguna y ninguna que no separe. Una que no separa, o un «no se puede saber» equivocado, avisan con `new-case`.
+- **AC-175:** en 21–30, todas las tarjetas encajan con lo oído. Se acepta cualquier piedra que separe alguna y ninguna que no separe. Una que no separa, un «no se puede saber» equivocado o haber apartado la tarjeta buena avisan con `new-case`: tampoco se prueban las tarjetas una a una. En 11–30, comprobar con más de una tarjeta sin apartar solo dice `cards-left`, no cuál sobra.
 - **AC-176:** cada nivel cumple la novedad de su fila, el azar gana menos de uno de cada cinco casos desde el 23, y la batería común pasa. En el 28 no se puede saber una de cada cuatro veces, así que contestar siempre eso gana solo esas.
 - **AC-178:** al recibir `new-case`, la pantalla saca otro caso del mismo nivel después de dejar oír la piedra. No resta nada ni cuenta como repetición para los puntos.
 

@@ -71,7 +71,7 @@ export const ideaFamily: ChallengeFamily<SongIdeas, IdeaState, IdeaAction> = {
       case "unstrike": return state.struck.includes(action.card) ? to({ struck: state.struck.filter((i) => i !== action.card) }) : same();
       case "open": {
         const { index } = action;
-        if (c.spots[index] !== "COVERED" || state.opened.includes(index) || cardsLeft(c, state.opened).length === 1) return same();
+        if (typeof index !== "number" || c.spots[index] !== "COVERED" || state.opened.includes(index) || cardsLeft(c, state.opened).length === 1) return same();
         // Una que no separa se oye y cierra el caso: probarlas todas no es pensar.
         if (voicesAt(c, state.opened, index) === 1) return same(`same:stone:${index}`, "new-case");
         return to({ opened: [...state.opened, index] }, `opened:stone:${index}`);
@@ -91,9 +91,13 @@ export const ideaFamily: ChallengeFamily<SongIdeas, IdeaState, IdeaAction> = {
       }
       case "submit": {
         if (cardsLeft(c, state.opened).length > 1) return same("not-sure-yet");
+        // Decir cuál sobra sin que el niño elija sería darle la respuesta.
+        if (state.struck.length < c.cards.length - 1) return same("cards-left");
+        if (state.struck.includes(c.truth)) return same(`wrong:card:${c.truth}`, ...(c.spots.includes("COVERED") ? ["new-case"] : []));
         const at = wrong(c, state);
         return at ? same(`wrong:${at}`) : to({ won: true }, "completed");
       }
+      default: return same();
     }
   },
   solve(c) {

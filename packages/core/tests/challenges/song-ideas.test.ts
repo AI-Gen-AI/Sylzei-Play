@@ -209,6 +209,8 @@ describe("AC-174 a AC-176: canciones 11 a 30", () => {
     const [a, b] = at(d, "COVERED").filter((i) => voices(d, i) > 1);
     const sure = ideaFamily.step(d, ideaFamily.start(d), { kind: "open", index: a! }).state;
     same(d, sure, { kind: "open", index: b });
+    for (const index of [String(a), -1, 99, 0.5]) same(d, ideaFamily.start(d), { kind: "open", index });
+    same(c, s, { kind: "nada" });
   });
   it("acertar sin haber destapado no vale", () => {
     const c = make(21, 1)[0]!;
@@ -220,9 +222,20 @@ describe("AC-174 a AC-176: canciones 11 a 30", () => {
     const c = make(11, 1)[0]!, other = 1 - c.truth;
     const say = (s: IdeaState) => ideaFamily.step(c, s, { kind: "submit" }).effects;
     let s = ideaFamily.start(c);
-    expect(say(s)).toEqual([`wrong:card:${other}`]);
+    expect(say(s)).toEqual(["cards-left"]);
+    expect(say(ideaFamily.step(c, s, { kind: "strike", card: c.truth }).state)).toEqual([`wrong:card:${c.truth}`]);
     s = ideaFamily.step(c, s, { kind: "strike", card: other }).state;
     expect(say(s)).toEqual([`wrong:stone:${at(c, "MISSING")[0]}`]);
+  });
+  it("21–30: comprobar no descubre la tarjeta, y apartar la buena saca otro caso", () => {
+    for (let level = 21; level <= 30; level++) for (const c of make(level, 40)) {
+      let s = ideaFamily.start(c);
+      while (alive(c, known(c, s)).length > 1 && useful(c, known(c, s)).length) s = ideaFamily.step(c, s, { kind: "open", index: useful(c, known(c, s))[0]! }).state;
+      if (alive(c, known(c, s)).length > 1) continue;
+      expect(ideaFamily.step(c, s, { kind: "submit" }).effects).toEqual(["cards-left"]);
+      for (const card of c.cards.keys()) if (card !== (c.truth + 1) % c.cards.length) s = ideaFamily.step(c, s, { kind: "strike", card }).state;
+      expect(ideaFamily.step(c, s, { kind: "submit" })).toEqual({ state: s, effects: [`wrong:card:${c.truth}`, "new-case"] });
+    }
   });
   it("no se pueden apartar todas las tarjetas", () => {
     const c = make(11, 1)[0]!, one = ideaFamily.step(c, ideaFamily.start(c), { kind: "strike", card: 0 }).state;
