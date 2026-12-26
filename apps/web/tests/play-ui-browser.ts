@@ -430,7 +430,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  await test("P1 AC-02: reversible core, vector and static fallback, reload and all slots unchanged",()=>withPlay(async(frame,doc)=>{
   await newExploration(doc);
   await db.saveSlots.add({...(await db.saveSlots.get("slot_1"))!,slotId:"slot_2",emblemId:"STAR"});
-  if(db.tables.length!==8)throw Error("Verify every persisted table, including replay checkpoints");
+  if(db.tables.length!==11)throw Error("Verify every persisted table, including replay checkpoints");
   const snapshot=async()=>JSON.stringify(await Promise.all(db.tables.map(t=>t.toArray().then(rows=>rows.map(row=>{
    if(t.name!=="saveSlots")return row;
    const {lastActiveAtIso:_,...saved}=row;return saved;
@@ -2151,7 +2151,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(JSON.stringify(await point())!==JSON.stringify(confirmed))throw Error("Reload changed the confirmed C checkpoint");
   await captureViewport(frame,doc,"gx04-p1e2-max-c-reanudada",390,844);
  }));
- await test("GX04 P1e2 UI: a failed A2 in a saved replay reveals no guide and changes none of the eight tables",()=>withPlay(async(frame,doc)=>{
+ await test("GX04 P1e2 UI: a failed A2 in a saved replay reveals no guide and changes none of the eleven tables",()=>withPlay(async(frame,doc)=>{
   click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
   await completeBothAdventures();
   await openNovaPractice(doc);
@@ -2176,7 +2176,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(doc().querySelector("[data-tech-scan]"))throw Error("A failed A2 guide appeared after reopen");
   if(!doc().querySelector('[data-nova-selected="stabilize_core"]')||doc().querySelectorAll("[data-relay-wire]").length)throw Error("Reopen restored a different circuit or revealed the guide");
   if(JSON.stringify(await novaCheckpoint())!==JSON.stringify(before))throw Error("Reopen changed the cursor or its local revision");
-  if(await storedTables()!==tablesBefore)throw Error("Failed guidance or reopen changed one of the eight tables");
+  if(await storedTables()!==tablesBefore)throw Error("Failed guidance or reopen changed one of the eleven tables");
  }));
  await test("GX04 P1f UI: recovery opens the journey that is really saved and moves focus into it",()=>withPlay(async(frame,doc)=>{
   click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
@@ -2257,12 +2257,12 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(!summary.querySelector('[data-closure-credit]')?.textContent?.includes("Comprender")||summary.querySelector('[data-new-form]'))throw Error("Guided closure hid prior credit or announced a new form");
   if(await storedTables(true)!==before)throw Error("Guided closure wrote to progress, form, ledger or another saved table");
  }));
- await test("GX04 P1f UI: free Ciudadela exploration preserves all eight tables after navigation and reload",()=>withPlay(async(frame,doc)=>{
+ await test("GX04 P1f UI: free Ciudadela exploration preserves all eleven tables after navigation and reload",()=>withPlay(async(frame,doc)=>{
   click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
   await completeBothAdventures();
   const {activateSlot}=await import("../src/storage/db");
   await activateSlot("slot_2","STAR","2026-12-24T08:00:00Z");
-  if(db.tables.length!==8)throw Error("Expected all eight stored tables");
+  if(db.tables.length!==11)throw Error("Expected all eleven stored tables");
   const exact=async()=>JSON.stringify(await Promise.all(db.tables.map(table=>table.toArray())));
   const beforeExact=await exact(),before=await storedTables();
   await openExploration(doc);
@@ -2272,7 +2272,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/^Investigar relé$/);
   await waitFor(()=>button(doc(),/^Abrir relé de Nova$/),"Exploration did not confirm the investigation");
   await captureViewport(frame,doc,"gx04-p1f-ciudadela-libre",390,844);
-  if(await exact()!==beforeExact)throw Error("Free exploration, travel or investigation wrote to one of the eight tables");
+  if(await exact()!==beforeExact)throw Error("Free exploration, travel or investigation wrote to one of the eleven tables");
   const prior=doc();frame.contentWindow!.location.reload();
   await waitFor(()=>doc()!==prior,"Reload did not replace the exploration document");
   await resumeWorld(doc);
