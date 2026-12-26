@@ -1,3 +1,4 @@
+import {adventureMigrationCases} from "./adventure-migration-browser";
 import {maxStoryCases} from "./max-story-browser";
 import {maxContentCases} from "./max-content-browser";
 import {atomicLearningCases} from "./atomic-learning-browser";
@@ -104,7 +105,7 @@ const presentation={
  createdAtIso:t1,status:"PENDING" as const
 };
 async function snapshot(portable=false){
- return Promise.all([db.saveSlots,db.narrativeProgress,db.characterProgress,db.competencyProgress,db.variantLedger,db.evidenceRecords,db.pendingPresentations,db.replayCheckpoints].map(async t=>{
+ return Promise.all([db.saveSlots,db.narrativeProgress,db.characterProgress,db.competencyProgress,db.variantLedger,db.evidenceRecords,db.pendingPresentations,db.replayCheckpoints,db.journeyEvents,db.storyRuns,db.trialRuns].map(async t=>{
   const rows=await t.toArray();
   if(!portable||t.name!=="saveSlots")return rows;
   return rows.map(row=>{const {replayImportRevision:_,...exported}=row;return exported;});
@@ -184,7 +185,7 @@ await test("GX04 P1e backup V2: exact replay round trip, cross-slot remap, legac
  db.replayCheckpoints.hook("creating",fail);
  try{await rejects(()=>importSlotBackupSafely(backup,"slot_2"),"failed replay write accepted");}
  finally{db.replayCheckpoints.hook("creating").unsubscribe(fail);}
- equal(await snapshot(),before,"failed restore is atomic across all eight tables");
+ equal(await snapshot(),before,"failed restore is atomic across all eleven tables");
  await importSlotBackupSafely(JSON.parse(JSON.stringify(backup)),"slot_2");
  const {expected:_restoredToken,...restored}=await openReplay("slot_2",hero,null);
  equal(restored,{cursor:point,status:"resumed",usesC03:false},"restored exact practice after remap");
@@ -273,5 +274,6 @@ await maxContentCases(test);
 await maxStoryCases(test);
 await novaStoryCases(test);
 await playUiCases(test);
+await adventureMigrationCases(test);
 await db.delete();
-(window as any).__sylzeiStorageTests={tests,filter};
+(window as any).__sylzeiStorageTests={tests,filter,registered};

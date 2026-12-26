@@ -20,6 +20,10 @@ import {
   type SlotBackupPackage,
   type SlotId,
   type VariantAttemptLedger,
+  type Hero,
+  type JourneyEvent,
+  type StoryState,
+  type TrialState,
 } from "@sylzei/content-schemas";
 import {
   createInitialVariantLedger, recordAssistanceOnLedger, resolveChallengeTurn,
@@ -28,6 +32,10 @@ import {
 
 type LegacyReplayMarker={slotId:SlotId;adventureId:string;step:string};
 export type LocalReplayCheckpoint=(ReplayCheckpoint & {localRevision?:string}) | LegacyReplayMarker;
+
+/** The story row holds the adventure revision even if only a trial or moment was written. */
+export interface LocalStoryRun { slotId: SlotId; hero: Hero; story: StoryState | null; revision: string }
+export interface LocalTrialRun { slotId: SlotId; hero: Hero; trial: TrialState }
 
 export class SylzeiPlayDatabase extends Dexie {
   saveSlots!: Table<SaveSlot, SlotId>;
@@ -38,6 +46,9 @@ export class SylzeiPlayDatabase extends Dexie {
   evidenceRecords!: Table<EvidenceRecord, string>;
   replayCheckpoints!: Table<LocalReplayCheckpoint, [SlotId, string]>;
   pendingPresentations!: Table<PendingPresentation, string>;
+  journeyEvents!: Table<JourneyEvent, [SlotId, string, string]>;
+  storyRuns!: Table<LocalStoryRun, [SlotId, Hero]>;
+  trialRuns!: Table<LocalTrialRun, [SlotId, Hero]>;
 
   constructor(dbName: string) {
     super(dbName);
@@ -52,6 +63,12 @@ export class SylzeiPlayDatabase extends Dexie {
     });
     // One replaceable replay checkpoint per slot and adventure. Never learning evidence.
     this.version(2).stores({replayCheckpoints:"[slotId+adventureId]"});
+    // No writes on upgrade. The read adapter projects old merits without copying evidence.
+    this.version(3).stores({
+      journeyEvents: "[slotId+characterId+eventId], [slotId+characterId], slotId",
+      storyRuns: "[slotId+hero], slotId",
+      trialRuns: "[slotId+hero], slotId",
+    });
   }
 }
 

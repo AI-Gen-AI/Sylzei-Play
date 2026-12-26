@@ -8,6 +8,7 @@ Dirección, 26/12/2026. Todo lo que queda de Desarrollo hasta la prueba con niñ
 
 - Las ramas nuevas salen de la rama base y sus PR apuntan a ella.
 - **No esperes a que se fusione un PR para seguir.** Si la tarea siguiente depende de él, sácala de su rama y dilo en el PR.
+- Dirección fusiona en la rama base los PR revisados y en verde (autorizado por Presidencia el 26/12). `integration/v0.1-alpha` y `main` los decide Presidencia.
 - Máximo cuatro PR encadenados sin revisar. Al llegar ahí, cambia de carril.
 
 ## Tres carriles a la vez
@@ -57,7 +58,7 @@ Estos no paran nada, pero un PR con uno de ellos no se acepta: pierde una partid
 
 ### 1.1.4.02 Comprobaciones en cada PR
 - **Trabajos:** tipos; unitarias; compilación y control de depuración; navegador en dos bloques. Añade los dos validadores del WBS.
-- **Cuándo:** en cada PR hacia la rama base o hacia `integration/v0.1-alpha`. Un empuje nuevo cancela el anterior.
+- **Cuándo:** en todos los PR, también los encadenados sobre otra rama de trabajo. Un empuje nuevo cancela el anterior.
 - **0 EUR:** el repositorio pasará a privado, y entonces los minutos gratuitos tienen tope mensual. Calcula los minutos por PR y ponlos en la descripción. Caché de pnpm y del navegador. Un cambio solo de documentos no lanza el navegador.
 - **Permisos:** solo lectura, sin secretos y sin `pull_request_target`.
 - **AC-122:** un fallo puesto a propósito deja el PR en rojo; al quitarlo, verde. **AC-123:** menos de 10 minutos.

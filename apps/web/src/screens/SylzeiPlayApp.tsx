@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SaveSlotSchema, type SaveSlot, type SlotId } from "@sylzei/content-schemas";
 import { HomeScreen } from "./ux3/HomeScreen.js";
 import { RetosScreen } from "./ux3/RetosScreen.js";
@@ -72,7 +72,8 @@ export const SylzeiPlayApp: React.FC = () => {
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [helpOpen,setHelpOpen]=useState(false);
   const helpTrigger=useRef<HTMLButtonElement>(null),settingsTrigger=useRef<HTMLButtonElement>(null);
-  useEffect(()=>{setHelpOpen(false);setSettingsOpen(false);stopGameAudio();},[screen]);
+  // In the same commit, before anyone can tap: a later effect would close a panel opened on the new screen.
+  useLayoutEffect(()=>{setHelpOpen(false);setSettingsOpen(false);stopGameAudio();},[screen]);
   useEffect(()=>{
     const media=window.matchMedia("(prefers-reduced-motion: reduce)");
     const stop=()=>{if(media.matches)stopGameAudio();};

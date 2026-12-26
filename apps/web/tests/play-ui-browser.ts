@@ -135,7 +135,13 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  }));
  await test("UX intermediate: preferences saved per slot, not copied between slots",()=>withPlay(async(_,doc)=>{
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Missing Spiral");
+  // Tap Settings in the very commit that shows it: arriving at a screen must not close what was just opened.
+  let tapped=false;
+  const eager=new (doc().defaultView as any).MutationObserver(()=>{const b=button(doc(),/^Configuración$/);if(b&&!tapped){tapped=true;b.click();}});
+  eager.observe(doc().body,{childList:true,subtree:true,attributes:true});
   click(doc(),/Nueva travesía.*Espiral/i);
+  await waitFor(()=>tapped,"Settings never appeared");eager.disconnect();
+  await waitFor(()=>doc().querySelector("[data-settings-panel]"),"Arriving at the screen closed the settings just opened");
   await openSettings(doc);await waitFor(()=>button(doc(),/Audio activado/i),"No audio preference");
   click(doc(),/Audio activado/i);
   await openSettings(doc);await waitFor(()=>button(doc(),/Audio silenciado/i),"Audio not muted");
@@ -424,7 +430,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  await test("P1 AC-02: reversible core, vector and static fallback, reload and all slots unchanged",()=>withPlay(async(frame,doc)=>{
   await newExploration(doc);
   await db.saveSlots.add({...(await db.saveSlots.get("slot_1"))!,slotId:"slot_2",emblemId:"STAR"});
-  if(db.tables.length!==8)throw Error("Verify every persisted table, including replay checkpoints");
+  if(db.tables.length!==11)throw Error("Verify every persisted table, including replay checkpoints");
   const snapshot=async()=>JSON.stringify(await Promise.all(db.tables.map(t=>t.toArray().then(rows=>rows.map(row=>{
    if(t.name!=="saveSlots")return row;
    const {lastActiveAtIso:_,...saved}=row;return saved;
@@ -1245,9 +1251,20 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/^Volver a la aventura$/);await waitNode(doc,"N5");await worldStatus(doc,"max","COMPLETADA");
   await reload();await openWorldAdventure(doc,"max");await waitNode(doc,"N5");
   await waitFor(()=>button(doc(),/Continuar con Max Aprendiz/),"Pending evolution not resumed");
+  // Read before tapping: the closing screen must already be subscribed to changes, not only have taken its first look.
+  await delay(1500);
   if(doc().querySelector('[data-new-form]'))throw Error("Historic closure invented the origin of a pending transformation");
   click(doc(),/Continuar con Max Aprendiz/);
-  await waitFor(()=>button(doc(),/^Probar otro reto$/),"Practice unavailable after presentation");
+  try {
+   await waitFor(()=>button(doc(),/^Probar otro reto$/),"Practice unavailable after presentation");
+  } catch (error) {
+   // Keep the original assertion. On failure report whether the user action reached IndexedDB and the view.
+   const presentationStates=await db.pendingPresentations.where("[slotId+status]")
+    .anyOf([[slotId,"PENDING"],[slotId,"PRESENTED"]]).toArray().then(rows=>rows.map(p=>p.status));
+   const closure=doc().querySelector("[data-closure-summary]");
+   const buttons=Array.from(closure?.querySelectorAll("button")??[]).map(b=>({label:b.textContent?.trim(),disabled:b.disabled}));
+   throw Error(`${String(error)}; presentation states=${JSON.stringify(presentationStates)}; closure buttons=${JSON.stringify(buttons)}; alert=${doc().querySelector('[role="alert"]')?.textContent??"none"}`);
+  }
   if(doc().querySelector('[data-closure-summary] [data-current-form]')?.textContent!=="Forma actual: Aprendiz"||doc().querySelector('[data-new-form]'))throw Error("Closure did not switch to the current form after presentation");
   const verifyReadOnly=await storedTables();
   await reload();await ensureMap(doc);
@@ -1604,15 +1621,15 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   target.setAttribute("data-test-user-key",key);
   await waitFor(()=>!target.isConnected||!target.hasAttribute("data-test-user-key"),"Keyboard input did not reach the browser");
  }
- let sheetTouchSequence=0;
- async function trustedSheetTouch(target:HTMLElement){
+ let stableTapSequence=0;
+ async function trustedStableTap(target:HTMLElement){
   let clicked=false;
-  const request="touch-sheet:"+(++sheetTouchSequence);
+  const request="touch-stable:"+(++stableTapSequence);
   const label=target.getAttribute("aria-label")||target.textContent?.trim()||target.tagName;
   const onClick=(event:Event)=>{if(event.isTrusted)clicked=true;};
   target.addEventListener("click",onClick);
   target.setAttribute("data-test-user-gesture",request);
-  try{await waitFor(()=>clicked,"Sheet control did not receive a trusted tap: "+label+" at "+target.ownerDocument.defaultView?.innerWidth+"x"+target.ownerDocument.defaultView?.innerHeight);}
+  try{await waitFor(()=>clicked,"Control did not receive a trusted tap: "+label+" at "+target.ownerDocument.defaultView?.innerWidth+"x"+target.ownerDocument.defaultView?.innerHeight);}
   finally{
    target.removeEventListener("click",onClick);
    if(target.getAttribute("data-test-user-gesture")===request)target.removeAttribute("data-test-user-gesture");
@@ -1632,7 +1649,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    await resizePlayFrame(frame,doc,width,height);
    for(const kind of ["help","settings"]){
     const opener=await waitFor(()=>button(doc(),kind==="help"?/^Ayuda$/:/^Configuración$/),"Sheet opener unavailable at "+width+"x"+height+": "+kind);
-    await trustedSheetTouch(opener);
+    await trustedStableTap(opener);
     const sheet=await waitFor(()=>doc().querySelector<HTMLDialogElement>('[data-gx4-sheet="'+kind+'"]:modal'),"Sheet never entered the top layer at "+width+"x"+height+": "+kind);
     const close=sheet.querySelector<HTMLButtonElement>("header button")!;
     await waitFor(()=>doc().activeElement===close&&visibleHit(doc(),close),"Close not visible/focused at "+width+"x"+height);
@@ -1640,7 +1657,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
     await new Promise<void>(resolve=>doc().defaultView!.requestAnimationFrame(()=>resolve()));
     if(!visibleHit(doc(),close))throw Error("Sticky close scrolled away at "+width+"x"+height);
     if(width===667&&kind==="settings")await captureScene(doc(),'[data-gx4-sheet="settings"]','p1-gx04-settings-landscape');
-    if(width===1280)await trustedKey(close,"Escape");else await trustedSheetTouch(close);
+    if(width===1280)await trustedKey(close,"Escape");else await trustedStableTap(close);
     await waitFor(()=>!sheet.isConnected&&doc().activeElement===opener,"Closing sheet failed or lost focus");
     if(entry().getAttribute("aria-description")!==draft||!doc().querySelector('[data-max-draft="true"]'))throw Error("Opening/closing sheet reset the draft");
    }
@@ -1854,7 +1871,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(await db.evidenceRecords.count()||await db.variantLedger.count())throw Error("Direct edits wrote learning records");
  }));
  await test("GX04 P1 Max: native hold and drag keep course state, with explicit movement and Undo",()=>withPlay(async(frame,doc)=>{
-  frame.width="768";frame.height="1024";await delay(130);
+  await resizePlayFrame(frame,doc,768,1024);
   await prepareCanvas(doc);
   const cell=(id:string)=>doc().querySelector<HTMLButtonElement>('[data-direct-cell="'+id+'"]')!;
   async function gesture(target:HTMLElement,value:string){target.setAttribute("data-test-user-gesture",value);await waitFor(()=>!target.hasAttribute("data-test-user-gesture"),"No touch: "+value);}
@@ -1866,8 +1883,13 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(box.bottom>item.top&&box.top<item.bottom)throw Error("Context actions cover their own piece");
   await gesture(cell("6,1"),"touch-move:6,2");
   await waitFor(()=>cell("6,2").getAttribute("aria-description")?.endsWith("arriba")&&cell("6,1").getAttribute("aria-description")==="Casilla libre","Drag lost orientation or failed to move");
-  await trustedTouch(button(doc(),/^Deshacer desde la pieza$/)!);
-  await waitFor(()=>cell("6,1").getAttribute("aria-description")?.endsWith("arriba"),"Context Undo lost original position");
+  const undo=await waitFor(()=>{
+   const menu=doc().querySelector<HTMLElement>('.gx4-piece-tools[data-shown="true"]');
+   if(!menu||cell("6,2").getAttribute("aria-controls")!==menu.id)return null;
+   return menu.querySelector<HTMLButtonElement>('[aria-label="Deshacer desde la pieza"]:not(:disabled)');
+  },"Undo was not ready on the moved piece");
+  await trustedStableTap(undo);
+  await waitFor(()=>cell("6,1").getAttribute("aria-description")?.endsWith("arriba")&&cell("6,2").getAttribute("aria-description")==="Casilla libre","Context Undo did not restore the piece and free the destination");
   await trustedTouch(cell("6,1"));await trustedTouch(button(doc(),/^Mover pieza$/)!);
   await trustedTouch(cell("6,2"));
   await waitFor(()=>cell("6,2").getAttribute("aria-description")?.endsWith("arriba"),"Alternative tap-to-move failed");
@@ -2129,7 +2151,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(JSON.stringify(await point())!==JSON.stringify(confirmed))throw Error("Reload changed the confirmed C checkpoint");
   await captureViewport(frame,doc,"gx04-p1e2-max-c-reanudada",390,844);
  }));
- await test("GX04 P1e2 UI: a failed A2 in a saved replay reveals no guide and changes none of the eight tables",()=>withPlay(async(frame,doc)=>{
+ await test("GX04 P1e2 UI: a failed A2 in a saved replay reveals no guide and changes none of the eleven tables",()=>withPlay(async(frame,doc)=>{
   click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
   await completeBothAdventures();
   await openNovaPractice(doc);
@@ -2154,7 +2176,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(doc().querySelector("[data-tech-scan]"))throw Error("A failed A2 guide appeared after reopen");
   if(!doc().querySelector('[data-nova-selected="stabilize_core"]')||doc().querySelectorAll("[data-relay-wire]").length)throw Error("Reopen restored a different circuit or revealed the guide");
   if(JSON.stringify(await novaCheckpoint())!==JSON.stringify(before))throw Error("Reopen changed the cursor or its local revision");
-  if(await storedTables()!==tablesBefore)throw Error("Failed guidance or reopen changed one of the eight tables");
+  if(await storedTables()!==tablesBefore)throw Error("Failed guidance or reopen changed one of the eleven tables");
  }));
  await test("GX04 P1f UI: recovery opens the journey that is really saved and moves focus into it",()=>withPlay(async(frame,doc)=>{
   click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
@@ -2235,12 +2257,12 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(!summary.querySelector('[data-closure-credit]')?.textContent?.includes("Comprender")||summary.querySelector('[data-new-form]'))throw Error("Guided closure hid prior credit or announced a new form");
   if(await storedTables(true)!==before)throw Error("Guided closure wrote to progress, form, ledger or another saved table");
  }));
- await test("GX04 P1f UI: free Ciudadela exploration preserves all eight tables after navigation and reload",()=>withPlay(async(frame,doc)=>{
+ await test("GX04 P1f UI: free Ciudadela exploration preserves all eleven tables after navigation and reload",()=>withPlay(async(frame,doc)=>{
   click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
   await completeBothAdventures();
   const {activateSlot}=await import("../src/storage/db");
   await activateSlot("slot_2","STAR","2026-12-24T08:00:00Z");
-  if(db.tables.length!==8)throw Error("Expected all eight stored tables");
+  if(db.tables.length!==11)throw Error("Expected all eleven stored tables");
   const exact=async()=>JSON.stringify(await Promise.all(db.tables.map(table=>table.toArray())));
   const beforeExact=await exact(),before=await storedTables();
   await openExploration(doc);
@@ -2250,7 +2272,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/^Investigar relé$/);
   await waitFor(()=>button(doc(),/^Abrir relé de Nova$/),"Exploration did not confirm the investigation");
   await captureViewport(frame,doc,"gx04-p1f-ciudadela-libre",390,844);
-  if(await exact()!==beforeExact)throw Error("Free exploration, travel or investigation wrote to one of the eight tables");
+  if(await exact()!==beforeExact)throw Error("Free exploration, travel or investigation wrote to one of the eleven tables");
   const prior=doc();frame.contentWindow!.location.reload();
   await waitFor(()=>doc()!==prior,"Reload did not replace the exploration document");
   await resumeWorld(doc);
