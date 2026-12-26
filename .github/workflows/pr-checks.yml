@@ -1,0 +1,42 @@
+name: Sylzei Play PR
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sylzei-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Tipos, unitarias, compilación y Chrome
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.24.0'
+          package-manager-cache: false
+      - name: Versiones e instalación congelada
+        run: |
+          git rev-parse HEAD
+          node --version
+          google-chrome --version
+          corepack pnpm install --frozen-lockfile
+      - name: Tipos
+        run: corepack pnpm -r --workspace-concurrency=1 typecheck
+      - name: Unitarias
+        run: corepack pnpm -r --workspace-concurrency=1 test
+      - name: Compilación
+        run: corepack pnpm -r --workspace-concurrency=1 build
+      - name: Sin depuración
+        run: node apps/web/scripts/verify-no-debug.mjs
+      - name: Chrome (cuatro bloques, dos a la vez)
+        run: node apps/web/scripts/test-browser-pr.mjs

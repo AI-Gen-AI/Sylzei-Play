@@ -1604,15 +1604,15 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   target.setAttribute("data-test-user-key",key);
   await waitFor(()=>!target.isConnected||!target.hasAttribute("data-test-user-key"),"Keyboard input did not reach the browser");
  }
- let sheetTouchSequence=0;
- async function trustedSheetTouch(target:HTMLElement){
+ let stableTapSequence=0;
+ async function trustedStableTap(target:HTMLElement){
   let clicked=false;
-  const request="touch-sheet:"+(++sheetTouchSequence);
+  const request="touch-stable:"+(++stableTapSequence);
   const label=target.getAttribute("aria-label")||target.textContent?.trim()||target.tagName;
   const onClick=(event:Event)=>{if(event.isTrusted)clicked=true;};
   target.addEventListener("click",onClick);
   target.setAttribute("data-test-user-gesture",request);
-  try{await waitFor(()=>clicked,"Sheet control did not receive a trusted tap: "+label+" at "+target.ownerDocument.defaultView?.innerWidth+"x"+target.ownerDocument.defaultView?.innerHeight);}
+  try{await waitFor(()=>clicked,"Control did not receive a trusted tap: "+label+" at "+target.ownerDocument.defaultView?.innerWidth+"x"+target.ownerDocument.defaultView?.innerHeight);}
   finally{
    target.removeEventListener("click",onClick);
    if(target.getAttribute("data-test-user-gesture")===request)target.removeAttribute("data-test-user-gesture");
@@ -1632,7 +1632,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    await resizePlayFrame(frame,doc,width,height);
    for(const kind of ["help","settings"]){
     const opener=await waitFor(()=>button(doc(),kind==="help"?/^Ayuda$/:/^Configuración$/),"Sheet opener unavailable at "+width+"x"+height+": "+kind);
-    await trustedSheetTouch(opener);
+    await trustedStableTap(opener);
     const sheet=await waitFor(()=>doc().querySelector<HTMLDialogElement>('[data-gx4-sheet="'+kind+'"]:modal'),"Sheet never entered the top layer at "+width+"x"+height+": "+kind);
     const close=sheet.querySelector<HTMLButtonElement>("header button")!;
     await waitFor(()=>doc().activeElement===close&&visibleHit(doc(),close),"Close not visible/focused at "+width+"x"+height);
@@ -1640,7 +1640,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
     await new Promise<void>(resolve=>doc().defaultView!.requestAnimationFrame(()=>resolve()));
     if(!visibleHit(doc(),close))throw Error("Sticky close scrolled away at "+width+"x"+height);
     if(width===667&&kind==="settings")await captureScene(doc(),'[data-gx4-sheet="settings"]','p1-gx04-settings-landscape');
-    if(width===1280)await trustedKey(close,"Escape");else await trustedSheetTouch(close);
+    if(width===1280)await trustedKey(close,"Escape");else await trustedStableTap(close);
     await waitFor(()=>!sheet.isConnected&&doc().activeElement===opener,"Closing sheet failed or lost focus");
     if(entry().getAttribute("aria-description")!==draft||!doc().querySelector('[data-max-draft="true"]'))throw Error("Opening/closing sheet reset the draft");
    }
@@ -1854,7 +1854,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(await db.evidenceRecords.count()||await db.variantLedger.count())throw Error("Direct edits wrote learning records");
  }));
  await test("GX04 P1 Max: native hold and drag keep course state, with explicit movement and Undo",()=>withPlay(async(frame,doc)=>{
-  frame.width="768";frame.height="1024";await delay(130);
+  await resizePlayFrame(frame,doc,768,1024);
   await prepareCanvas(doc);
   const cell=(id:string)=>doc().querySelector<HTMLButtonElement>('[data-direct-cell="'+id+'"]')!;
   async function gesture(target:HTMLElement,value:string){target.setAttribute("data-test-user-gesture",value);await waitFor(()=>!target.hasAttribute("data-test-user-gesture"),"No touch: "+value);}
@@ -1866,8 +1866,13 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(box.bottom>item.top&&box.top<item.bottom)throw Error("Context actions cover their own piece");
   await gesture(cell("6,1"),"touch-move:6,2");
   await waitFor(()=>cell("6,2").getAttribute("aria-description")?.endsWith("arriba")&&cell("6,1").getAttribute("aria-description")==="Casilla libre","Drag lost orientation or failed to move");
-  await trustedTouch(button(doc(),/^Deshacer desde la pieza$/)!);
-  await waitFor(()=>cell("6,1").getAttribute("aria-description")?.endsWith("arriba"),"Context Undo lost original position");
+  const undo=await waitFor(()=>{
+   const menu=doc().querySelector<HTMLElement>('.gx4-piece-tools[data-shown="true"]');
+   if(!menu||cell("6,2").getAttribute("aria-controls")!==menu.id)return null;
+   return menu.querySelector<HTMLButtonElement>('[aria-label="Deshacer desde la pieza"]:not(:disabled)');
+  },"Undo was not ready on the moved piece");
+  await trustedStableTap(undo);
+  await waitFor(()=>cell("6,1").getAttribute("aria-description")?.endsWith("arriba")&&cell("6,2").getAttribute("aria-description")==="Casilla libre","Context Undo did not restore the piece and free the destination");
   await trustedTouch(cell("6,1"));await trustedTouch(button(doc(),/^Mover pieza$/)!);
   await trustedTouch(cell("6,2"));
   await waitFor(()=>cell("6,2").getAttribute("aria-description")?.endsWith("arriba"),"Alternative tap-to-move failed");
