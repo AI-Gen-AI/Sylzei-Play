@@ -40,7 +40,15 @@ const inspection: FamilyInspection<TeachCase, TeachState, TeachAction> = {
     return [...order.map((piece): TeachAction => ({ kind: "place", piece, place: home(c, c.pieces[piece]!) as TeachPlace })), { kind: "check" }];
   },
   hintAction: { kind: "hint" },
-  hintTarget: (c, s, level) => teachFamily.hint(c, { ...s, hintLevel: level })!.target,
+  hintTarget: (c, s, level) => {
+    if (level === 1) return c.mode === "PREDICT" ? "examples" : `feature:${c.target}`;
+    if (c.mode === "SPOT") return `piece:${c.trays.findIndex((t, i) => t !== home(c, c.pieces[i]!))}`;
+    if (good(c, s)) return "check";
+    if (c.mode === "PREDICT") return `piece:${c.pieces.findIndex((p, i) => s.placed.find((x) => x.piece === i)?.place !== answer(c, p))}`;
+    // Aquí valen varias; que lleve al final se comprueba aparte. Solo se exige que sea una jugada que cambie algo.
+    const t = teachFamily.hint(c, { ...s, hintLevel: 2 })!.target, n = Number(t.split(":").pop()), on = s.placed.some((x) => x.piece === n);
+    return t === (on ? `remove:piece:${n}` : `piece:${n}`) ? t : "ayuda imposible";
+  },
 };
 
 const make = (level: number, seeds = 300) => all(seeds, (seed) => teachFamily.generate(seed, level));
@@ -84,16 +92,18 @@ const novelty: Record<number, (c: TeachCase) => boolean> = {
   22: (c) => first(c) === 2 && last(c) === 1 && errs(c),
   23: (c) => varying(c).length === 4 && first(c) === 2 && last(c) === 1,
   24: (c) => first(c) === 3 && last(c) === 1 && exact(c).shown.length === 1,
-  25: (c) => first(c) >= 3 && last(c) === 1 && exact(c).shown.length === 2 && exact(c).shown.every((_, i) => ideas(c, [...exact(c).examples, exact(c).shown[i]!].map((e) => ({ p: e.piece, t: e.tray }))).length > 1),
+  25: (c) => first(c) >= 3 && last(c) === 1 && exact(c).shown.length === 2 && exact(c).shown.every((_, i) => ideas(c, [...exact(c).examples, exact(c).shown[i]!].map((e) => ({ p: e.piece, t: e.tray }))).length > 1)
+    && exact(c).shown.every((e) => c.pieces.some((p) => answer({ ...exact(c), shown: [e] }, p) !== answer(c, p))),
   26: (c) => exact(c).unsure && unsure(c) >= 1 && unsure(c) < c.pieces.length && last(c) >= 2,
-  27: (c) => c.pieces.some((p) => !known(c).some((k) => k.p.color === p.color)) && ideas(c, known(c)).includes("color") && unsure(c) >= 1,
+  27: (c) => c.pieces.some((p) => !known(c).some((k) => k.p.color === p.color) && answer(c, p) === "UNSURE" && answer({ ...c, features: c.features.filter((f) => f !== "color") }, p) !== "UNSURE"),
   28: (c) => c.pieces.length === 4,
   29: (c) => first(c) >= 4 && last(c) >= 2,
   30: (c) => c.pieces.length === 4 && varying(c).length === 5 && unsure(c) >= 1 && errs(c),
 };
 
 describe("AC-166 y AC-167: los treinta niveles del Techdomo", () => {
-  const seedsPerLevel = Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.TEACH_SEEDS ?? 200);
+  // Con menos de 200, el azar falla por mala suerte y no por el nivel.
+  const seedsPerLevel = Math.max(200, Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.TEACH_SEEDS ?? 200));
   it("pasan la batería común", () => {
     expect(verifyFamily(teachFamily, inspection, { seedsPerLevel, examples: [] }).cases).toBe(30 * seedsPerLevel);
   }, 3_600_000);
@@ -123,6 +133,19 @@ describe("AC-166 y AC-167: los treinta niveles del Techdomo", () => {
       expect(s.won, `nivel ${level}`).toBe(true);
     }
   });
+  it("con la misma semilla, ningún nivel sale igual que el anterior", () => {
+    for (let level = 2; level <= 30; level++) for (let seed = 0; seed < 50; seed++) expect(teachFamily.generate(seed, level)).not.toEqual(teachFamily.generate(seed, level - 1));
+  });
+  it("nada delata la solución: ni el orden de los rasgos ni el sitio de la pieza mal puesta", () => {
+    expect(new Set(make(18, 60).map((c) => c.features.indexOf(c.target))).size).toBe(5);
+    expect(new Set(make(7, 60).map((c) => (c.mode === "SPOT" ? c.trays.findIndex((t, i) => t !== home(c, c.pieces[i]!)) : -1))).size).toBe(6);
+  });
+  it("al predecir, las piezas seguras no van todas al mismo lado", () => {
+    for (let level = 21; level <= 30; level++) for (const c of make(level, 100)) {
+      const sure = c.pieces.map((p) => answer(c, p)).filter((x) => x !== "UNSURE");
+      if (sure.length > 1) expect(new Set(sure).size, `nivel ${level}`).toBe(2);
+    }
+  });
   it("no hay dos piezas iguales delante", () => {
     for (let level = 1; level <= 30; level++) for (const c of make(level, 60)) expect(new Set(present(c).map((p) => JSON.stringify(p))).size).toBe(present(c).length);
   });
@@ -148,6 +171,14 @@ describe("AC-168: cambiar de idea antes de probar", () => {
   it("con tres ejemplos nunca caben tres en la misma bandeja", () => {
     const c: TeachCase = teachFamily.generate(1, 10), left = c.pieces.flatMap((p, i) => (p[c.target] ? [] : [i]));
     expect(play(c, ...left.map((i) => put(i, "LEFT"))).state.placed.map((x) => x.piece)).toEqual(left.slice(-2));
+  });
+  it("si ya están las tres, la que lleva más tiempo vuelve a la caja", () => {
+    const c: TeachCase = teachFamily.generate(1, 10), [a, b] = c.pieces.flatMap((p, i) => (p[c.target] ? [] : [i])), [d, e] = c.pieces.flatMap((p, i) => (p[c.target] ? [i] : []));
+    const r = play(c, put(a!, "LEFT"), put(b!, "LEFT"), put(d!, "RIGHT"), put(e!, "RIGHT"));
+    expect(r.effects).toEqual([`returned:piece:${a}`]);
+  });
+  it("después de ganar ya no se mueve nada ni se gana otra vez", () => {
+    expect(play(teach, put(0, "LEFT"), put(3, "RIGHT"), { kind: "check" }, { kind: "remove", piece: 0 }, put(1, "RIGHT"), { kind: "hint" }, { kind: "check" })).toEqual({ state: { placed: [{ piece: 0, place: "LEFT" }, { piece: 3, place: "RIGHT" }], won: true, hintLevel: 1 }, effects: ["completed"] });
   });
   it("en la bandeja que no es, no se queda, y lo dice", () => expect(play(teach, put(0, "RIGHT"))).toMatchObject({ state: { placed: [] }, effects: ["wrong-tray:piece:0"] }));
   it("si faltan piezas, el botón no prueba", () => expect(play(teach, put(0, "LEFT"), { kind: "check" }).effects).toEqual(["missing"]));
@@ -183,8 +214,19 @@ describe("un caso escrito a mano que no se puede jugar se rechaza", () => {
     no({ ...spot, trays: ["LEFT"] }, /one-wrong/);
   });
   it("si pide predecir algo que no se sabe y no ofrece decirlo", () => {
-    no({ mode: "PREDICT", target: "shape", features: ["color", "shape"], pieces: [P(0, 1), P(1, 0), P(0, 0, 0)], examples: [{ piece: P(0, 0), tray: "LEFT" }, { piece: P(1, 1), tray: "RIGHT" }], shown: [], unsure: false }, /repeated|unsure/);
+    no({ mode: "PREDICT", target: "shape", features: ["color", "shape", "hole"], pieces: [P(0, 1), P(1, 0), P(0, 0, 1)], examples: [{ piece: P(0, 0), tray: "LEFT" }, { piece: P(1, 1), tray: "RIGHT" }], shown: [], unsure: false }, /unsure-not-offered/);
   });
+  const guess = { mode: "PREDICT", target: "shape", features: ["color", "hole", "shape"], pieces: [P(0, 0, 1), P(1, 1, 0), P(1, 0, 1)], examples: [{ piece: P(0, 0), tray: "LEFT" }, { piece: P(1, 1, 1), tray: "RIGHT" }], shown: [], unsure: true };
+  it("el de control sí se acepta, y sin ofrecer la duda no se puede usar", () => {
+    const c = teachFamily.parseCase({ ...guess, features: ["hole", "shape", "color"], shown: [{ piece: P(0, 1), tray: "LEFT" }] });
+    expect(play(c, put(0, "UNSURE")).state.placed).toHaveLength(1);
+    expect(play({ ...c, unsure: false } as TeachCase, put(0, "UNSURE")).state.placed).toEqual([]);
+  });
+  it("si la regla no está entre los rasgos", () => no({ ...teach, target: "size" }, /target-not-declared/));
+  it("si un ejemplo está en la bandeja que no es", () => no({ ...guess, examples: [{ piece: P(0, 0), tray: "RIGHT" }, { piece: P(1, 1, 1), tray: "LEFT" }] }, /bad-example/));
+  it("si todos los ejemplos están en la misma bandeja", () => no({ ...guess, examples: [{ piece: P(0, 0), tray: "LEFT" }, { piece: P(0, 1), tray: "LEFT" }] }, /one-tray/));
+  it("si no se puede saber nada de ninguna pieza", () => no(guess, /all-unsure/));
+  it("si al buscar la mala solo hay piezas de una clase", () => no({ mode: "SPOT", target: "shape", features: ["shape", "color", "hole"], pieces: [P(0, 0), P(0, 1), P(0, 0, 1)], trays: ["LEFT", "LEFT", "RIGHT"] }, /one-tray/));
   it("si la máquina hace algo que ninguna idea explica", () => {
     no({ mode: "PREDICT", target: "shape", features: ["color", "shape"], pieces: [P(0, 1), P(1, 0), P(1, 2)], examples: [{ piece: P(0, 0), tray: "LEFT" }, { piece: P(1, 1), tray: "RIGHT" }], shown: [{ piece: P(0, 2), tray: "RIGHT" }], unsure: true }, /no-idea|undecided/);
   });

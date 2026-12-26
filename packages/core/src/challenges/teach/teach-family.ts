@@ -28,6 +28,8 @@ function parseCase(raw: unknown): TeachCase {
   if (all.some((p) => p[c.target] > 1)) no("third-value");
   if (new Set(all.map((p) => TEACH_FEATURES.map((f) => p[f]).join())).size !== all.length) no("repeated-piece");
   if (TEACH_FEATURES.some((f) => !c.features.includes(f) && new Set(all.map((p) => p[f])).size > 1)) no("undeclared-feature");
+  const trays = c.mode === "SPOT" ? c.pieces.map((p) => homeTray(p, c.target)) : c.mode === "PREDICT" ? c.examples.map((e) => e.tray) : ["LEFT", "RIGHT"];
+  if (new Set(trays).size < 2) no("one-tray");
   if (c.mode === "TEACH" && !teachSolutions(c).length) no("no-solution");
   if (c.mode === "SPOT" && (c.trays.length !== c.pieces.length || c.pieces.filter((p, i) => c.trays[i] !== homeTray(p, c.target)).length !== 1)) no("one-wrong");
   if (c.mode === "PREDICT") {
@@ -35,6 +37,7 @@ function parseCase(raw: unknown): TeachCase {
     const ideas = ideasLeft(c.features, seenBy(c));
     // Alguna idea viva tiene que explicar por sí sola todo lo que la máquina ya ha colocado.
     if (!ideas.some((f) => c.shown.every((s) => c.examples.some((e) => e.tray === s.tray && e.piece[f] === s.piece[f])))) no("no-idea");
+    if (c.pieces.every((p) => predict(c.features, seenBy(c), p) === "UNSURE")) no("all-unsure");
     if (!c.unsure && c.pieces.some((p) => predict(c.features, seenBy(c), p) === "UNSURE")) no("unsure-not-offered");
   }
   return c;

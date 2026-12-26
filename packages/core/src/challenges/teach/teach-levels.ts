@@ -42,10 +42,10 @@ const guess = (o: Omit<Predict, "mode">): Predict => ({ mode: "PREDICT", ...o })
 const RECIPES: readonly Recipe[] = [
   teach({ target: ["shape"], values: { shape: 2, color: 2 }, n: 4, slots: 2, twins: [2, 2], solutions: [2, 2] }),
   teach({ target: ["shape"], values: { shape: 2, color: 2, hole: 2 }, n: 6, slots: 2, twins: [2, 2], solutions: [2, 2] }),
-  teach({ target: ["shape"], values: four, n: 6, slots: 2, twins: one, traps: [0, 2], solutions: one }),
-  teach({ target: ["shape"], values: four, n: 6, slots: 2, twins: one, traps: [3, 5], solutions: one }),
-  teach({ target: ["hole"], values: four, n: 6, slots: 2, twins: one, traps: [3, 5], solutions: one }),
-  teach({ target: ["size"], values: four, n: 6, slots: 2, twins: one, traps: [3, 5], solutions: one }),
+  teach({ target: ["shape"], values: four, n: 6, slots: 2, twins: one, traps: [2, 2], solutions: one }),
+  teach({ target: ["shape"], values: four, n: 6, slots: 2, twins: one, traps: [3, 3], solutions: one }),
+  teach({ target: ["hole"], values: four, n: 6, slots: 2, twins: one, traps: [4, 4], solutions: one }),
+  teach({ target: ["size"], values: four, n: 6, slots: 2, twins: one, traps: [5, 5], solutions: one }),
   { mode: "SPOT", target: ANY, values: four, n: 6 },
   teach({ target: ["shape"], values: four, n: 6, slots: 3, twins: none, solutions: [2, 2] }),
   teach({ target: ["color"], values: four, n: 7, slots: 3, twins: none, solutions: [3, 3] }),
@@ -55,8 +55,8 @@ const RECIPES: readonly Recipe[] = [
   teach({ target: ["shape", "hole"], values: { shape: 2, color: 3, hole: 2, mark: 2 }, n: 6, slots: 2, twins: one, traps: [2, 5], solutions: one }),
   teach({ target: ["mark"], values: { shape: 2, color: 3, size: 2, mark: 2 }, n: 6, slots: 2, twins: one, traps: [2, 5], solutions: one }),
   teach({ target: ["shape", "hole", "size", "mark"], values: { ...five, color: 3 }, n: 8, slots: 2, twins: one, traps: [0, 3], solutions: one }),
-  teach({ target: ["shape", "hole", "size", "mark"], values: { ...five, color: 3 }, n: 8, slots: 2, twins: one, traps: [4, 9], solutions: one }),
-  teach({ target: ["hole", "size", "mark"], values: { ...five, shape: 3, color: 3 }, n: 8, slots: 2, twins: one, traps: [4, 9], solutions: one }),
+  teach({ target: ["shape", "hole", "size", "mark"], values: { ...five, color: 3 }, n: 8, slots: 2, twins: one, traps: [4, 4], solutions: one }),
+  teach({ target: ["hole", "size", "mark"], values: { ...five, shape: 3, color: 3 }, n: 8, slots: 2, twins: one, traps: [4, 7], solutions: one }),
   teach({ target: ["shape", "hole", "size"], values: { shape: 2, color: 3, hole: 2, size: 2 }, n: 8, slots: 3, twins: none, solutions: [1, 3] }),
   teach({ target: [...ANY, "mark"], values: five, n: 8, slots: 3, twins: none, solutions: [2, 4] }),
   teach({ target: ["shape", "hole", "size", "mark"], values: { ...five, color: 3 }, n: 8, slots: 3, twins: none, solutions: [2, 2] }),
@@ -93,7 +93,8 @@ export function generateTeach(seed: number, level: number): TeachCase {
   };
   const varied = TEACH_FEATURES.filter((f) => recipe.values[f]);
   const target = pick(recipe.target);
-  const features = [...shuffle(varied.filter((f) => f !== target)), target];
+  // Revueltos: si la regla fuera siempre la última, la pantalla la delataría.
+  const features = shuffle(varied);
   const base = { target, features };
   const piece = (fixed: Partial<TeachPiece> = {}) =>
     ({ ...Object.fromEntries(TEACH_FEATURES.map((f) => [f, recipe.values[f] ? below(recipe.values[f]!) : 0])), ...fixed }) as TeachPiece;
@@ -125,7 +126,7 @@ export function generateTeach(seed: number, level: number): TeachCase {
     const used = new Set<string>();
     // Los dos primeros ejemplos se diferencian justo en las ideas que tienen que quedar vivas.
     const alive = recipe.first[0] + below(Math.min(recipe.first[1], features.length) - recipe.first[0] + 1);
-    const rivals = features.slice(0, -1), apart = new Set<TeachFeature>([target, ...shuffle(rivals).slice(0, alive - 1)]);
+    const rivals = features.filter((f) => f !== target), apart = new Set<TeachFeature>([target, ...shuffle(rivals).slice(0, alive - 1)]);
     const a = piece({ [target]: 0 });
     const b = Object.fromEntries(TEACH_FEATURES.map((f) => [f, !apart.has(f) ? a[f] : f === target ? 1 : (a[f] + 1 + below(recipe.values[f]! - 1)) % recipe.values[f]!])) as TeachPiece;
     used.add(key(a)); used.add(key(b));
@@ -138,14 +139,14 @@ export function generateTeach(seed: number, level: number): TeachCase {
     if (shown.some((s) => !s.tray)) continue;
     const seen = [...examples, ...(shown as TeachSorted[])];
     if (!inside(ideasLeft(features, seen).length, recipe.last)) continue;
-    // Con dos piezas de muestra, ninguna basta por sí sola.
-    if (shown.length === 2 && shown.some((s) => ideasLeft(features, [...examples, s as TeachSorted]).length <= recipe.last[0])) continue;
     const pieces = fresh(recipe.n, used, () => piece()), answers = pieces.map((p) => predict(features, seen, p));
+    // Con dos piezas de muestra, ninguna basta por sí sola para acertarlo todo.
+    if (shown.length === 2 && shown.some((s) => pieces.every((p, i) => predict(features, [...examples, s as TeachSorted], p) === answers[i]))) continue;
     const unknown = answers.filter((x) => x === "UNSURE").length, sure = answers.filter((x) => x !== "UNSURE");
     if (!inside(unknown, recipe.unknown) || (sure.length > 1 && new Set(sure).size === 1)) continue;
     if (recipe.wrong !== pieces.some((p, i) => answers[i] !== "UNSURE" && answers[i] !== homeTray(p, target))) continue;
     if (!allVary([...seen.map((s) => s.piece), ...pieces])) continue;
-    if (recipe.newColor && !(ideasLeft(features, seen).includes("color") && pieces.some((p) => !seen.some((s) => s.piece.color === p.color)))) continue;
+    if (recipe.newColor && !pieces.some((p, i) => !seen.some((s) => s.piece.color === p.color) && answers[i] === "UNSURE" && predict(features.filter((f) => f !== "color"), seen, p) !== "UNSURE")) continue;
     return { mode: "PREDICT", ...base, pieces, examples, shown: shown as TeachSorted[], unsure: recipe.unknown[1] > 0 };
   }
   throw new Error(`teach.no-case: level=${level};seed=${seed}`);

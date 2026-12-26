@@ -6,7 +6,7 @@ Dirección, 26/12/2026. **Aprobada por Presidencia el 26/12**, para todas las fa
 
 1. **Sube porque hay que pensar más, no porque haya más piezas.** Cada diez niveles, un tramo, entra una forma nueva de pensar. Un tramo que solo añade piezas se rechaza.
 2. **El gesto no cambia.** Lo que se aprende a tocar en el nivel 1 sirve en el 100.
-3. **El primer nivel de cada tramo enseña la idea nueva** y se resuelve casi solo. El décimo es especial: junta todo lo del tramo.
+3. **El primer nivel de cada tramo enseña la idea nueva** y es más fácil que el último del tramo anterior. El décimo es especial: junta todo lo del tramo.
 4. **Cien es el techo, no una cuota.** Cada familia declara cuántos niveles tiene de verdad. Cuarenta buenos valen más que cien repetidos.
 5. **La historia termina antes.** Ninguna aventura pide un nivel por encima del 30. Lo demás es reto y premio.
 6. **Nadie se queda atascado ni se aburre.** Fallar no cierra nada. Desde cualquier tramo abierto se puede probar el especial: si sale, abre el tramo siguiente.
@@ -57,13 +57,13 @@ En el tramo 3, «no se puede saber todavía» es una respuesta de pleno derecho 
 
 Motor sin pantalla: `packages/core/src/challenges/teach/`. Las piezas tienen forma, color, agujero, tamaño y dibujo. En cada nivel cambian algunos rasgos y los demás se quedan quietos.
 
-**Lo que hace la máquina.** Mira una sola cosa. Un rasgo «encaja» si ningún valor suyo aparece en las dos bandejas. Con varios que encajan, elige el que no toca.
+**Lo que hace la máquina.** Mira una sola cosa. Un rasgo «encaja» si ningún valor suyo aparece en las dos bandejas. Al enseñar, con varios que encajan elige el que no toca: así un ejemplo flojo siempre se nota. Al predecir no se le atribuye ninguno: si no se ponen de acuerdo, la respuesta es «no se puede saber».
 
 **Enseñar (1–20, menos el 7).** El niño pone unos pocos ejemplos. Gana solo si el único rasgo que encaja es el que importa. Vale cualquier grupo que lo cumpla.
 
-**Encontrar el malo (7).** Hay ejemplos ya puestos y uno está en la bandeja que no es. Adelanta el tramo 4.
+**Encontrar el malo (7).** Hay ejemplos ya puestos y uno está en la bandeja que no es. Basta con tocarlo: no hay botón. La pantalla enseña la regla, porque sin ella puede haber dos respuestas. Adelanta el tramo 4.
 
-**Predecir (21–30).** Los ejemplos ya están puestos. El niño lleva cada pieza a la bandeja donde cree que la pondrá la máquina, o al estante de «no se sabe» cuando las ideas que encajan no se ponen de acuerdo. Después la máquina las coloca a la vista. A veces ha aprendido otra cosa: hay que predecir lo que hará, no lo que querría el taller.
+**Predecir (21–30).** Los ejemplos ya están puestos. El niño lleva cada pieza a la bandeja donde cree que la pondrá la máquina, o al estante de «no se sabe» cuando las ideas que encajan no se ponen de acuerdo. Después la máquina las coloca a la vista; las que no se pueden saber se quedan en el estante. A veces ha aprendido otra cosa: hay que predecir lo que hará, no lo que querría el taller.
 
 | Nivel | Qué aparece de nuevo |
 |---|---|
@@ -76,7 +76,7 @@ Motor sin pantalla: `packages/core/src/challenges/teach/`. Las piezas tienen for
 | 7 | Un ejemplo mal puesto. Es un respiro: más fácil que el 6 |
 | 8 | No hay dos casi iguales: hacen falta tres ejemplos |
 | 9 | La regla es el color; siete piezas |
-| 10 | Especial: tres ejemplos, cualquier regla, pocas soluciones |
+| 10 | Especial: tres ejemplos y cualquier regla. Mide lo mismo que el 9: con cuatro cosas y siete piezas no hay casos más difíciles |
 | 11 | Tercer color |
 | 12 | Dibujo: lisa o con rayas |
 | 13 | La regla es el dibujo |
@@ -106,14 +106,15 @@ Sale del boceto jugable. La pantalla final lo respeta:
 - **Predecir:** las bandejas quedan lisas y la pizarra pregunta «¿En qué se fija la máquina?», con una tarjeta por cada cosa que cambia. Al terminar se tachan las ideas que no encajan. Nuestra regla no aparece: mezclar las dos cosas parecía un error del juego.
 - La pieza que ha colocado la máquina lleva su cara. La que se puede devolver lleva una flecha.
 - El sitio de «no se puede saber» está en la misma caja, a la derecha, con una interrogación.
-- Al fallar una predicción sale **otro caso** del mismo nivel, porque el anterior ya ha enseñado la respuesta. A partir del tercero, las ideas imposibles vienen tachadas.
+- Al fallar una predicción sale **otro caso** del mismo nivel, porque el anterior ya ha enseñado la respuesta. Repitiendo el mismo se ganaría por descarte.
+- «A la primera» solo cuenta si no ha habido ningún fallo, tampoco en el 7. A partir del tercero, las ideas imposibles vienen tachadas.
 - Al fallar enseñando se repite el mismo caso. Al tercero, brilla un grupo que sirve.
 - Si la máquina ha aprendido otra cosa pero acierta con todas las piezas que quedan, llega una más que lo descubre. Sin ella, perder parecería injusto.
 - El tercer color es rosa claro: azul, naranja y rosa se distinguen también por lo claros que son.
 
-- **AC-166:** los 30 niveles pasan la batería común con 10.000 casos por nivel.
+- **AC-166:** los 30 niveles pasan la batería común con 10.000 casos por nivel. En cada cambio se pasan 200; los 10.000 se pasan a mano al tocar el generador (`TEACH_SEEDS=10000`, unos diez minutos) y se anota el resultado en el WBS.
 - **AC-167:** ningún nivel sale igual que el anterior aunque se repita la semilla, cada nivel cumple la novedad de su fila en todos los casos, y la dificultad media no baja dentro de un tramo, salvo en su primer nivel y en el respiro del 7.
-- **AC-168:** quitar y cambiar una pieza siempre es posible antes de probar. La máquina no empieza hasta que se pulsa el botón.
+- **AC-168:** quitar y cambiar una pieza siempre es posible antes de probar. La máquina no empieza hasta que se pulsa el botón. En el 7 no hay nada que probar y no se aplica.
 
 ## Avanzar por la escalera
 
