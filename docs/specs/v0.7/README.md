@@ -89,6 +89,8 @@ const paso = stepTrial(PUERTA, estado, accion);
 - **`TRIAL_PASSED`:** en esa misma transacción se guarda `greatTrialMoment(status, { …, assistance })`. Después se cuentan los efectos.
 - **Pasos de la sala:** `ENTER` se cierra la puerta; `RESONANCE` late la luz; `MEMORIES` aparecen `memoriesOf(…)`; `ATTUNE` mantener el dedo, con un botón de un toque al lado; `REST` el capullo, que se puede pasar; `EMERGE` primero la silueta y después la forma II; `BOND` el brillo entre los dos.
 - **El Techdomo:** la niebla se quita según `abilityOf(heroe, status.formTier)`, no según `OPEN_PLACE`, que solo dice cuándo contarlo.
+- **El dibujo de la puerta** está en `puerta-dibujo.ts`. `doorLook(door, estado)` dice cuántas luces brillan y cuántas hojas están abiertas. Las piezas van encima del suelo y debajo de objetos y personajes. En el plano cercano de la prueba no se pinta la capa `carteles`, que tapa el pie de la puerta.
+- **La sala** es `DOOR.room`: llena la pantalla, centrada en el héroe, que se coloca y se mide con `DOOR.room.hero`.
 - **La puerta en el patio** es un sitio opcional con `activity: "TRIAL"`. No tiene frases propias: las da `knockDoor`.
 
 ## Datos que se guardan
@@ -163,6 +165,7 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 2.3.1.04 | AC-118 Regla de la habilidad: cada héroe tiene la suya desde la forma II, abre el Techdomo y no hace falta para terminar una historia. Verlo en pantalla es de 3.4.5.02 | TC-118 | igual |
 | 3.4.5.01 | AC-119 Mantener el dedo y tocar una vez llevan al mismo sitio, y soltar no pierde nada | TC-119 | por escribir |
 | 3.4.5.01 | AC-120 A 320 px cada luz mide 44 px o más: la fila de doce se parte en dos de seis | TC-120 | por escribir |
+| 4.1.6.07 | AC-121 La puerta dibujada enseña en qué punto está la prueba, encaja en la Torre y pesa menos de 150 KB con la sala | TC-121 | `apps/web/tests/torre-door.test.ts` |
 
 ### Decisiones de la revisión del 25/12
 

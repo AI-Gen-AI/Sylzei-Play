@@ -1,0 +1,38 @@
+{
+ "scope": "Solo vista previa privada. Sin autorización de publicación.",
+ "made": "Dibujado con código por Dirección (Claude) sobre la puerta de la lámina SYL-TOR-09, ya aprobada. La sala es esa misma puerta con luz de noche.",
+ "status": "APPROVED_BY_PRESIDENCIA",
+ "approvedOn": "2026-12-26",
+ "assets": [
+  {
+   "publicPath": "/assets/environments/puerta/gems.webp",
+   "sha256": "53efd286ef05f989ac2c70071b201136e2335258a732702c9a3de7e46f37af99",
+   "bytes": 18750
+  },
+  {
+   "publicPath": "/assets/environments/puerta/inside.webp",
+   "sha256": "81ee587665925be6930c83fa28f9e6f25cca5d3040bec79dab851d131acc1795",
+   "bytes": 15422
+  },
+  {
+   "publicPath": "/assets/environments/puerta/leaf-1.webp",
+   "sha256": "43aa37b6a71ac17a4c26664ffea4d9fae8f2d876c208235244edb49fc82f63b4",
+   "bytes": 6514
+  },
+  {
+   "publicPath": "/assets/environments/puerta/leaf-2.webp",
+   "sha256": "e70ee0a77ebac5eaccaa9aad14e62ff770547d3fd9c72fdd9476f89a814b13a5",
+   "bytes": 6464
+  },
+  {
+   "publicPath": "/assets/environments/puerta/light.webp",
+   "sha256": "d34e505a2b4ac7610fcbca200f435f57f917578d992d759a5f15c3f9b49f5723",
+   "bytes": 5386
+  },
+  {
+   "publicPath": "/assets/environments/puerta/room.webp",
+   "sha256": "9b8710270fee4ab565858773117c08584c1235f8c6c14bd5a6579a42e27258e1",
+   "bytes": 29690
+  }
+ ]
+}
