@@ -4,7 +4,7 @@ import { TrialScriptSchema, type Hero, type JourneyEvent, type Line, type Sparks
  * «La puerta de la Torre»: gran prueba y paso a la forma II. Texto aprobado por Presidencia el
  * 26/12/2026 en docs/specs/v0.7/gran-prueba.md; aquí no se cambia ninguna frase sin volver allí.
  */
-const pair = (who: Speaker) => (n: number, text: string): Line => ({ who, text, voice: { nova: `nova_n${n}`, max: `max_m${n + 1}` } });
+const pair = (who: Speaker) => (n: number, text: string, show?: Line["show"]): Line => ({ who, text, voice: { nova: `nova_n${n}`, max: `max_m${n + 1}` }, ...(show && { show }) });
 const hero = pair("hero"), buddy = pair("buddy");
 const only = (onlyFor: Hero, n: number, text: string): Line => ({ who: "hero", onlyFor, text, voice: onlyFor === "nova" ? `nova_n${n}` : `max_m${n + 1}` });
 const SAME_OR_BACKWARDS = "Cada grupo es igual que el primero, o está al revés.";
@@ -25,9 +25,9 @@ export const PUERTA = TrialScriptSchema.parse({
     MEET: [buddy(308, "Se abre con una canción. Y nunca canta dos veces la misma."), hero(310, "¿Lo intentamos? Si hoy no sale, no perdemos nada.")],
     EXAMPLE: [
       hero(312, "Tiene dos hojas. Esta la abrimos tú y yo."),
-      buddy(314, "Mirad: primero hago espejo. Uno, dos, dos, uno."),
-      buddy(316, "Y después, todo eso vuelve a empezar."),
-      buddy(318, "Si cambio el orden, sale otra canción. ¿Cuál será la de la puerta?"),
+      buddy(314, "Mirad: primero hago espejo. Uno, dos, dos, uno.", [1, 2, 2, 1]),
+      buddy(316, "Y después, todo eso vuelve a empezar.", [1, 2, 2, 1, 1, 2, 2, 1]),
+      buddy(318, "Si cambio el orden, sale otra canción. ¿Cuál será la de la puerta?", [1, 2, 1, 2, 2, 1, 2, 1]),
     ],
     DEFEND: [hero(320, "Elige una idea, aunque dudes. Yo me quedo con la otra.")],
     REVEAL: [hero(322, "Busca una luz con números distintos en las dos ideas. Tócala.")],
@@ -46,6 +46,8 @@ export const PUERTA = TrialScriptSchema.parse({
     MEET: ["Vamos", "Ahora no"],
     DEFEND: ["Primero espejo", "Primero vuelve a empezar"],
     OFFER: ["Ver la respuesta", "No, gracias"],
+    check: "Escuchar la canción",
+    hint: "Una pista",
     offerNote: "Esta fila no contará. Después habrá otra",
     OUT: ["Probar con otra", "Practicar una canción", "Volver otro día"],
   },

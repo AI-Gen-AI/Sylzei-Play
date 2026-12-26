@@ -80,7 +80,7 @@ export function knockDoor(script: TrialScript, status: JourneyStatus, firstTime:
 export function startTrial(script: TrialScript, hero: Hero, status: JourneyStatus, seed: number): TrialStep | null {
   if (!isOpen(script, status)) return null;
   return {
-    state: { trialId: script.id, hero, phase: "MEET", seed: Math.abs(Math.trunc(seed)), dealt: 0, leaf: 1, row: null, board: null, defended: null, offered: false, helped: false },
+    state: { trialId: script.id, hero, phase: "MEET", seed: Number.isSafeInteger(Math.trunc(seed)) ? Math.abs(Math.trunc(seed)) : 0, dealt: 0, leaf: 1, row: null, board: null, defended: null, offered: false, helped: false },
     effects: [],
   };
 }
@@ -97,8 +97,10 @@ function makesSense(s: TrialState): boolean {
   if (s.phase !== "OUT" && (s.phase === "ALONE" || s.phase === "OFFER") !== (s.leaf === 2)) return false;
   if ((board.misses >= TRIAL_MISSES) !== (s.phase === "OUT")) return false;
   if ((s.phase === "REVEAL" || s.phase === "TOGETHER") && !s.defended) return false;
-  // Con la luz que decide ya destapada, aquí no quedaría nada que hacer.
+  // Mientras se comparan las ideas no se enciende nada a mano: con más luces puestas no quedaría nada que tocar.
+  if (s.phase === "DEFEND" && board.revealed.length) return false;
   if (s.phase === "REVEAL" && board.revealed.some(decides)) return false;
+  if ((s.phase === "DEFEND" || s.phase === "REVEAL") && board.placed.some((n, i) => n !== null && !lit(row, board.revealed, i))) return false;
   return trialNotes(s).every((n, i) => !lit(row, board.revealed, i) || board.placed[i] === n);
 }
 

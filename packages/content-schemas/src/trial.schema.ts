@@ -45,7 +45,7 @@ export const TrialScriptSchema = z.strictObject({
   /** Textos de los botones, en el orden de `PICK`. */
   buttons: z.strictObject({
     MEET: z.tuple([z.string(), z.string()]), DEFEND: z.tuple([z.string(), z.string()]),
-    OFFER: z.tuple([z.string(), z.string()]), offerNote: z.string(), OUT: z.tuple([z.string(), z.string(), z.string()]),
+    OFFER: z.tuple([z.string(), z.string()]), offerNote: z.string(), check: z.string(), hint: z.string(), OUT: z.tuple([z.string(), z.string(), z.string()]),
   }),
   say: z.strictObject({
     agree: LineSchema, yours: LineSchema, mine: LineSchema, miss: LineSchema,
@@ -82,9 +82,9 @@ export const TrialStateSchema = z.strictObject({
   hero: HeroSchema,
   phase: TrialPhaseSchema,
   /** De aquí salen todas las filas: cerrar y volver no cambia la que toca. */
-  seed: z.number().int().nonnegative(),
+  seed: z.number().int().nonnegative().safe(),
   /** Filas repartidas hasta ahora. */
-  dealt: z.number().int().nonnegative(),
+  dealt: z.number().int().nonnegative().safe(),
   leaf: z.union([z.literal(1), z.literal(2)]),
   /** `loose` es la luz suelta de la segunda hoja. */
   row: z.strictObject({ trio: Trio, order: TrialOrderSchema, loose: Light.nullable() }).nullable(),

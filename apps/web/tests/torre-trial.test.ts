@@ -297,9 +297,41 @@ describe("la puerta de la Torre: un guardado que se contradice", () => {
     ["la segunda hoja en la primera", () => ({ ...rowed(at("ALONE"), { ...at("ALONE").row!, loose: null }), leaf: 1 })],
     ["la segunda hoja sin luz suelta", () => rowed(at("ALONE"), { ...at("ALONE").row!, loose: null })],
     ["una luz suelta que no decide", () => rowed(at("ALONE"), { ...at("ALONE").row!, loose: 4 })],
+    ["la fila ya encendida al comparar", () => { const s = at("REVEAL"); return { ...s, board: { ...s.board!, placed: trialIdea(s.row!.trio, s.row!.order) } }; }],
+    ["una luz tapada ya puesta al comparar", () => { const s = at("REVEAL"); return { ...s, board: { ...s.board!, placed: s.board!.placed.map((n, i) => (i === 3 ? s.row!.trio[0] : n)) } }; }],
+    ["las luces destapadas antes de elegir", () => rowed(at("DEFEND"), at("DEFEND").row!, [3, 5, 6, 8])],
+    ["la fila encendida antes de elegir", () => { const s = at("DEFEND"); return { ...s, board: { ...s.board!, placed: trialIdea(s.row!.trio, s.row!.order) } }; }],
+    ["una semilla imposible", () => ({ ...at("ALONE"), seed: 1e300 })],
+    ["un número de filas imposible", () => ({ ...at("ALONE"), dealt: 1e300 })],
   ];
   it.each(cases)("con %s empieza de nuevo", (_, saved) => {
     expect(resumeTrial(PUERTA, saved(), "nova", open("nova"), 5)!.state.phase).toBe("MEET");
+  });
+});
+
+describe("la puerta de la Torre: nada deja sin salida", () => {
+  it("cualquier guardado que se acepte se puede terminar", () => {
+    let x = 7; const rnd = (n: number) => (x = (Math.imul(x, 48271) >>> 0) % 2147483647) % n;
+    const phases = ["DEFEND", "REVEAL", "TOGETHER", "ALONE", "OFFER"] as const, seen = new Set<string>();
+    for (let i = 0; i < 600; i++) {
+      const base = at(phases[i % 4]!, "nova", i % 40), good = trialNotes(base), revealed = base.board!.placed.flatMap((_, k) => (rnd(8) === 0 ? [k] : []));
+      const saved: TrialState = {
+        ...base, phase: rnd(5) ? base.phase : phases[rnd(5)]!, defended: rnd(3) ? base.defended : null, offered: rnd(2) === 0,
+        board: { ...base.board!, revealed, misses: rnd(4), hints: rnd(3), placed: good.map((n, k) => (k < 3 || revealed.includes(k) || k === base.row!.loose || rnd(12) === 0 ? n : null)) },
+      };
+      const back = resumeTrial(PUERTA, saved, "nova", open("nova"), i)!;
+      if (back.state.phase !== "MEET") seen.add(back.state.phase);
+      expect(play(back, right, () => false, 80).state.phase).toBe("DONE");
+    }
+    expect([...seen].sort()).toEqual([...phases].sort());
+  });
+});
+
+describe("la puerta de la Torre: semillas raras", () => {
+  it.each([NaN, Infinity, -Infinity, 1e300, -7, 2.5, Date.now()])("con %s empieza, se guarda y se retoma igual", (seed) => {
+    const s = play(startTrial(PUERTA, "nova", open("nova"), seed)!, right, (st) => st.phase === "ALONE").state;
+    expect(s.phase).toBe("ALONE");
+    expect(resumeTrial(PUERTA, JSON.parse(JSON.stringify(s)), "nova", open("nova"), 5)!.state).toEqual(s);
   });
 });
 
@@ -314,6 +346,10 @@ describe("la puerta de la Torre: lo que se dice", () => {
       expect(run.state.phase).toBe("DONE");
       for (const p of ["MEET", "EXAMPLE", "DEFEND", "REVEAL", "TOGETHER", "ALONE", "EXPLAIN", "ROOM", "EYES"] as const) expect(who(trialScene(PUERTA, at(p, hero)).lines).size).toBeLessThanOrEqual(2);
     }
+  });
+  it("el ejemplo trae sus filas, y los botones de la fila su texto", () => {
+    expect(PUERTA.scenes.EXAMPLE.map((l) => l.show ?? null)).toEqual([null, [1, 2, 2, 1], [1, 2, 2, 1, 1, 2, 2, 1], [1, 2, 1, 2, 2, 1, 2, 1]]);
+    expect(PUERTA.buttons).toMatchObject({ check: "Escuchar la canción", hint: "Una pista" });
   });
   it("la sala sigue las cuatro fases del Libro I, en orden, y solo la metamorfosis va sin voz", () => {
     expect(PUERTA.room.map((r) => r.cue)).toEqual(["ENTER", "RESONANCE", "MEMORIES", "ATTUNE", "REST", "EMERGE", "EMERGE", "EMERGE", "BOND"]);

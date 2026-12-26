@@ -71,16 +71,19 @@ const paso = stepTrial(PUERTA, estado, accion);
 | Momento | Qué muestra la pantalla | Acción |
 |---|---|---|
 | `MEET` | La puerta y `buttons.MEET` | `PICK` |
-| `EXAMPLE` | Frase a frase: `1 2 · 2 1`; la misma entera; las dos filas de ejemplo | `NEXT` |
+| `EXAMPLE` | Frase a frase. Cada una trae su fila en `show`; la última se pone debajo de la anterior | `NEXT` |
 | `DEFEND` | Las tres primeras luces y las dos ideas: `trialIdea(row.trio, "MIRROR_FIRST")` y `"REPEAT_FIRST"` | `PICK`: 0 espejo, 1 volver a empezar |
 | `REVEAL` | Las dos ideas y la fila. Brillan `glowingStones(state)` | `REVEAL` |
-| `TOGETHER`, `ALONE` | La fila con huecos, los tres números y «Una pista». En `ALONE`, sin las ideas | `PLACE`, `CHECK`, `HINT` |
+| `TOGETHER`, `ALONE` | La fila con huecos, los tres números, `buttons.check` y `buttons.hint`. En `ALONE`, sin las ideas | `PLACE`, `CHECK`, `HINT` |
 | `OFFER` | La pantalla de piedra, con `offerNote` bajo el primer botón | `PICK` |
 | `OUT` | La fila apagada | `PICK` |
 | `EXPLAIN` | Las tres razones, en orden barajado | `PICK` con la posición original |
 | `ROOM` | Los pasos de `PUERTA.room`, uno a uno | `NEXT` al terminar todos |
 | `EYES` | Fuera, con la forma nueva | `USE` al tocar la pantalla de piedra |
 
+- **La puerta que canta:** `knockDoor` no trae frases en `SINGING`, porque al tocarla empieza `MEET`. `door.sings` se dice una vez, al llegar los puntos, y `door.goal` es la meta que queda escrita.
+- **`trialScene`:** se dice al entrar en un momento desde otro y al abrir el juego. No se repite al pasar de `OFFER` a `ALONE`: ahí manda lo que traen los efectos.
+- **Color de los recuerdos:** el mismo de cada punto en el medidor, también el de Syn.
 - **`PICK` de `OUT`:** 0 otra fila, 1 canciones, 2 salir.
 - **Semilla:** un entero nuevo cada vez que se empieza. Las filas salen de ella: cerrar y volver no las cambia.
 - **`TRIAL_PASSED`:** en esa misma transacción se guarda `greatTrialMoment(status, { …, assistance })`. Después se cuentan los efectos.
@@ -157,7 +160,7 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 2.3.3.04 | AC-115 Al tercer fallo se apaga la fila, y se conservan los puntos y la hoja abierta | TC-115 | igual |
 | 2.3.3.04 | AC-116 Cerrar y volver sigue donde estaba; con la forma ganada, enseña la transformación; un guardado dañado empieza de nuevo | TC-116 | igual; falta en pantalla (3.4.5.01) |
 | 2.3.3.04 | AC-117 Los recuerdos de la sala son solo cosas que se han vivido | TC-117 | igual |
-| 2.3.1.04 | AC-118 Cada héroe tiene su habilidad desde la forma II, abre el Techdomo y no hace falta para terminar una historia | TC-118 | igual |
+| 2.3.1.04 | AC-118 Regla de la habilidad: cada héroe tiene la suya desde la forma II, abre el Techdomo y no hace falta para terminar una historia. Verlo en pantalla es de 3.4.5.02 | TC-118 | igual |
 | 3.4.5.01 | AC-119 Mantener el dedo y tocar una vez llevan al mismo sitio, y soltar no pierde nada | TC-119 | por escribir |
 | 3.4.5.01 | AC-120 A 320 px cada luz mide 44 px o más: la fila de doce se parte en dos de seis | TC-120 | por escribir |
 
