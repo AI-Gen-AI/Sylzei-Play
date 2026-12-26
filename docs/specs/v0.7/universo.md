@@ -78,7 +78,7 @@ Archivos: `packages/content-schemas/src/zone.schema.ts`, `apps/web/src/zones/`.
 - **AC-154:** con dieciséis zonas se lee a 390 px y se recorre con teclado.
 
 ### 3.6.1.05 Biblioteca en gris
-- Primera zona hecha con la fábrica, con el guion que entrega Dirección (2.6.1.02) y el reto de órdenes.
+- Primera zona hecha con la fábrica, con el guion que entrega Dirección (2.6.1.02) y el reto de órdenes. Los tableros ya están: [biblioteca.md](biblioteca.md).
 - **AC-155:** se termina con los dos héroes sin escribir código propio de la zona, salvo el dibujo del reto.
 
 ## Frente 6 · Familias de retos
