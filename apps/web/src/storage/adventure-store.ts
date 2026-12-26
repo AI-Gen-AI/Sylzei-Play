@@ -23,6 +23,24 @@ export interface AdventureStore {
   commit(slotId: SlotId, hero: Hero, from: string, change: AdventureChange): Promise<AdventureCommit>;
 }
 
+/** Validate new moments against the whole snapshot and earlier items in this batch. */
+export function newAdventureEvents(slotId: SlotId, hero: Hero, known: readonly JourneyEvent[], inputs: readonly JourneyEvent[]): JourneyEvent[] {
+  const events = new Map(known.map(event => [event.eventId, event]));
+  const added: JourneyEvent[] = [];
+  for (const input of inputs) {
+    const event = JourneyEventSchema.parse(input);
+    if (event.slotId !== slotId || event.characterId !== `char.${hero}`) throw Error("Moment belongs to another slot or hero");
+    const previous = events.get(event.eventId);
+    if (previous) {
+      if (JSON.stringify(JourneyEventSchema.parse(previous)) !== JSON.stringify(event)) throw Error("Moment ID already belongs to different data");
+    } else {
+      events.set(event.eventId, event);
+      added.push(event);
+    }
+  }
+  return added;
+}
+
 /** Volatile adapter for the new screens. Never a substitute for the child's persisted save. */
 export function createMemoryAdventureStore(): AdventureStore {
   const saves = new Map<string, AdventureSave>();
@@ -44,18 +62,8 @@ export function createMemoryAdventureStore(): AdventureStore {
       const trial = change.trial === undefined ? before.trial : TrialStateSchema.parse(change.trial);
       if ((story && story.hero !== hero) || (trial && trial.hero !== hero)) throw Error("Checkpoint belongs to another hero");
 
-      const events = new Map(before.events.map(event => [event.eventId, event]));
-      for (const input of change.moments ?? []) {
-        const event = JourneyEventSchema.parse(input);
-        if (event.slotId !== slotId || event.characterId !== `char.${hero}`) throw Error("Moment belongs to another slot or hero");
-        const previous = events.get(event.eventId);
-        if (previous) {
-          if (JSON.stringify(previous) !== JSON.stringify(event)) throw Error("Moment ID already belongs to different data");
-        } else {
-          events.set(event.eventId, event);
-        }
-      }
-      const after = { ...before, story, trial, events: [...events.values()], revision: `${key}:${++revision}` };
+      const added = newAdventureEvents(slotId, hero, before.events, change.moments ?? []);
+      const after = { ...before, story, trial, events: [...before.events, ...added], revision: `${key}:${++revision}` };
       saves.set(key, after);
       return { status: "SAVED", save: structuredClone(after) };
     },
