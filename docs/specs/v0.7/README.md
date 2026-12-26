@@ -81,7 +81,7 @@ const paso = stepTrial(PUERTA, estado, accion);
 | `ROOM` | Los pasos de `PUERTA.room`, uno a uno | `NEXT` al terminar todos |
 | `EYES` | Fuera, con la forma nueva | `USE` al tocar la pantalla de piedra |
 
-- **La puerta que canta:** `knockDoor` no trae frases en `SINGING`, porque al tocarla empieza `MEET`. `door.sings` se dice una vez, al llegar los puntos, y `door.goal` es la meta que queda escrita.
+- **La puerta que canta:** `knockDoor` no trae frases en `SINGING`, porque al tocarla empieza `MEET`. `door.sings` se dice una vez, al llegar los puntos (la pantalla guarda que ya se dijo), y `door.goal` es la meta que queda escrita.
 - **`trialScene`:** se dice al entrar en un momento desde otro y al abrir el juego. No se repite al pasar de `OFFER` a `ALONE`: ahí manda lo que traen los efectos.
 - **Color de los recuerdos:** el mismo de cada punto en el medidor, también el de Syn.
 - **`PICK` de `OUT`:** 0 otra fila, 1 canciones, 2 salir.
