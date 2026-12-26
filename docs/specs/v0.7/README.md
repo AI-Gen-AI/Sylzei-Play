@@ -1,6 +1,6 @@
 # Especificación v0.7 — aventura de la Torre
 
-Contrato entre el cimiento (sin pantalla) y las pantallas. Escrito por Dirección el 25/12/2026; Desarrollo lo revisa antes de pasar cada tarea a SPEC_READY. Plan: [WBS v0.7](../../project/wbs/v0.7/README.md). Qué construye Desarrollo y en qué orden: [encargo](encargo-desarrollo.md).
+Contrato entre el cimiento (sin pantalla) y las pantallas. Escrito por Dirección el 25/12/2026; Desarrollo lo revisa antes de pasar cada tarea a SPEC_READY. Plan: [WBS v0.7](../../project/wbs/v0.7/README.md). Qué construye Desarrollo y en qué orden: [encargo](encargo-desarrollo.md). Todas las zonas y los frentes 5 a 8: [universo](universo.md).
 
 ## Regla general
 

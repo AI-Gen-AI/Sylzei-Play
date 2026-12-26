@@ -2,9 +2,9 @@
 
 Fecha: 25/12/2026. Mandato de Presidencia del mismo día: Claude dirige Sylzei Play (producto y coordinación) e Instinct lidera el desarrollo. Sustituye como plan activo a v0.5.1 y a la candidata v0.6, y a los nombramientos anteriores de dirección. Los identificadores y los CSV anteriores no se tocan.
 
-**Objetivo:** una sola aventura, «El patrón que cambió», terminada con calidad de producto y probada con 5–8 niños de 8 a 10 años en dos días distintos. Hasta entonces no se empieza otra.
+**Objetivo:** una sola aventura, «El patrón que cambió», terminada con calidad de producto y probada con 5–8 niños de 8 a 10 años en dos días distintos. Hasta entonces ninguna otra se termina con arte y voces finales. Desde el 26/12, por encargo de Presidencia, las demás zonas avanzan en gris y los retos se construyen en paralelo: [el universo entero](../../../specs/v0.7/universo.md).
 
-- [Actividades](actividades.csv): 72 tareas con responsable, revisor, dependencias, talla y criterio.
+- [Actividades](actividades.csv): 96 tareas con responsable, revisor, dependencias, talla y criterio.
 - [Conciliación](conciliacion.csv): qué pasa con cada una de las 171 anteriores. 78 se conservan, 81 continúan en una tarea nueva y 12 se aplazan.
 - [Contratos y casos de prueba](../../../specs/v0.7/README.md).
 - Comprobación: `python3 docs/quality/validate_wbs_v07.py`.
@@ -33,12 +33,13 @@ Cada corte termina en algo que se puede jugar. El siguiente no empieza hasta cum
 | D. Prueba con niños | Dos sesiones y una decisión | Informe comparado con los umbrales |
 | E. Consolidar | Arreglos y ajuste de puntos según lo observado | Las cuatro condiciones de consolidación |
 | F. Aventura 2 | «La semilla impaciente» sobre la misma base | Mismos umbrales |
+| G. Universo, en paralelo | Fábrica de zonas, ocho familias de retos, taller y jugador automático | Una zona nueva se juega en gris el día que se escribe su guion |
 
 Orden dentro del corte B: guardado (3.2.5.01) → inicio (3.4.1.01) → escena (3.4.2.01) → retos (3.4.3.01) → el resto. El mapa, Mis Sylzei y la canción diaria no retrasan la prueba con niños: si no están a tiempo, se terminan antes de consolidar la aventura. La preparación de la prueba con niños (5.2.1.01 y .02) avanza en paralelo, porque reunir familias tarda más que programar.
 
-Desde el 26/12 Desarrollo trabaja en tres carriles a la vez, sin esperar fusiones: [encargo](../../../specs/v0.7/encargo-desarrollo.md). La condición de salida de cada corte no cambia.
+Desde el 26/12 Desarrollo trabaja en ocho frentes a la vez, cuatro de la aventura 1 y cuatro del universo, sin esperar fusiones: [encargo](../../../specs/v0.7/encargo-desarrollo.md). La condición de salida de cada corte no cambia.
 
-Las aventuras 3 a 5 se detallan al consolidar la 1. Todavía no hay fechas.
+El orden de las zonas es una propuesta pendiente de Presidencia. Todavía no hay fechas.
 
 Horas activas estimadas por Desarrollo el 25/12/2026, sin contar esperas de revisión ni de Presidencia: corte A, 12–27 h; las cuatro primeras tareas del corte B, 27–51 h (guardado 7–13, inicio 3–6, escena 9–17, retos 8–15). El resto del corte B se estima al terminar el A.
 
