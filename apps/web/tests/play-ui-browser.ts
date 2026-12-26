@@ -1586,8 +1586,13 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   }
   await openWorldAdventure(doc,"max");await waitNode(doc,"N3");
  }
+ async function resizePlayFrame(frame:HTMLIFrameElement,doc:()=>Document,width:number,height:number){
+  frame.width=String(width);frame.height=String(height);
+  await waitFor(()=>doc().defaultView?.innerWidth===width&&doc().defaultView?.innerHeight===height,"Test viewport did not resize to "+width+"x"+height);
+  await new Promise<void>(resolve=>doc().defaultView!.requestAnimationFrame(()=>doc().defaultView!.requestAnimationFrame(()=>resolve())));
+ }
  async function captureViewport(frame:HTMLIFrameElement,doc:()=>Document,name:string,width:number,height:number){
-  frame.width=String(width);frame.height=String(height);await delay(120);
+  await resizePlayFrame(frame,doc,width,height);
   doc().defaultView!.scrollTo(0,0);await captureScene(doc(),"html",name+"-"+width+"x"+height);
  }
  async function trustedTouch(target:HTMLElement){
@@ -1599,6 +1604,20 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   target.setAttribute("data-test-user-key",key);
   await waitFor(()=>!target.isConnected||!target.hasAttribute("data-test-user-key"),"Keyboard input did not reach the browser");
  }
+ let sheetTouchSequence=0;
+ async function trustedSheetTouch(target:HTMLElement){
+  let clicked=false;
+  const request="touch-sheet:"+(++sheetTouchSequence);
+  const label=target.getAttribute("aria-label")||target.textContent?.trim()||target.tagName;
+  const onClick=(event:Event)=>{if(event.isTrusted)clicked=true;};
+  target.addEventListener("click",onClick);
+  target.setAttribute("data-test-user-gesture",request);
+  try{await waitFor(()=>clicked,"Sheet control did not receive a trusted tap: "+label+" at "+target.ownerDocument.defaultView?.innerWidth+"x"+target.ownerDocument.defaultView?.innerHeight);}
+  finally{
+   target.removeEventListener("click",onClick);
+   if(target.getAttribute("data-test-user-gesture")===request)target.removeAttribute("data-test-user-gesture");
+  }
+ }
  function visibleHit(doc:Document,el:HTMLElement){
   const r=el.getBoundingClientRect(),win=doc.defaultView!;
   return r.width>=43.5&&r.height>=43.5&&r.top>=0&&r.left>=0&&r.bottom<=win.innerHeight&&r.right<=win.innerWidth&&!!doc.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest("button")?.isSameNode(el);
@@ -1609,23 +1628,24 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/^Pieza Cristal$/);await gestureClick(doc(),/^Colocar o retirar pieza 6,1$/);
   const draft=entry().getAttribute("aria-description");
   if(!draft?.endsWith("arriba"))throw Error("Fixture draft was not placed");
-  for(const [width,height] of [[320,568],[390,844],[667,375],[768,1024],[1024,768],[1280,800]]){
-   frame.width=String(width);frame.height=String(height);await delay(160);
+  for(const [width,height] of [[320,568],[390,844],[667,375],[768,1024],[1024,768],[1280,800]] as const){
+   await resizePlayFrame(frame,doc,width,height);
    for(const kind of ["help","settings"]){
-    const opener=button(doc(),kind==="help"?/^Ayuda$/:/^Configuración$/)!;
-    await trustedTouch(opener);
-    const sheet=await waitFor(()=>doc().querySelector<HTMLDialogElement>('[data-gx4-sheet="'+kind+'"]:modal'),"Sheet never entered the top layer");
+    const opener=await waitFor(()=>button(doc(),kind==="help"?/^Ayuda$/:/^Configuración$/),"Sheet opener unavailable at "+width+"x"+height+": "+kind);
+    await trustedSheetTouch(opener);
+    const sheet=await waitFor(()=>doc().querySelector<HTMLDialogElement>('[data-gx4-sheet="'+kind+'"]:modal'),"Sheet never entered the top layer at "+width+"x"+height+": "+kind);
     const close=sheet.querySelector<HTMLButtonElement>("header button")!;
-    if(doc().activeElement!==close||!visibleHit(doc(),close))throw Error("Close not visible/focused at "+width+"x"+height);
-    sheet.scrollTop=sheet.scrollHeight;await delay(60);
+    await waitFor(()=>doc().activeElement===close&&visibleHit(doc(),close),"Close not visible/focused at "+width+"x"+height);
+    sheet.scrollTop=sheet.scrollHeight;
+    await new Promise<void>(resolve=>doc().defaultView!.requestAnimationFrame(()=>resolve()));
     if(!visibleHit(doc(),close))throw Error("Sticky close scrolled away at "+width+"x"+height);
     if(width===667&&kind==="settings")await captureScene(doc(),'[data-gx4-sheet="settings"]','p1-gx04-settings-landscape');
-    if(width===1280)await trustedKey(close,"Escape");else await trustedTouch(close);
+    if(width===1280)await trustedKey(close,"Escape");else await trustedSheetTouch(close);
     await waitFor(()=>!sheet.isConnected&&doc().activeElement===opener,"Closing sheet failed or lost focus");
     if(entry().getAttribute("aria-description")!==draft||!doc().querySelector('[data-max-draft="true"]'))throw Error("Opening/closing sheet reset the draft");
    }
   }
-  frame.width="390";frame.height="844";await delay(180);
+  await resizePlayFrame(frame,doc,390,844);
   const disclosure=[...doc().querySelectorAll<HTMLElement>(".direct-utilities summary")].find(e=>e.textContent==="Ayuda de Max")!;
   await trustedTouch(disclosure);
   const close=await waitFor(()=>button(doc(),/^Cerrar ayuda de Max$/),"Max help close missing");
@@ -1920,8 +1940,9 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   async function catalog(){await ensureMap(doc);click(doc(),/Mis aventuras/);await waitFor(()=>doc().querySelector('[data-adventure-card="max"]')?.textContent?.includes('Completada'),"Completed seal absent");}
   await catalog();
   for(const [w,h] of [[1280,800],[1024,768],[768,1024],[390,844]])await captureViewport(frame,doc,"completed",w!,h!);
-  const replay=async(hero:string)=>{const b=doc().querySelector<HTMLButtonElement>('[data-adventure-replay="'+hero+'"]');if(!b||b.disabled)throw Error("Completed replay absent: "+hero);b.click();await waitFor(()=>doc().querySelector('[data-adventure-practice="'+hero+'"]'),"Replay did not reopen "+hero);};
-  await replay("max");click(doc(),/Activar Visión de Patrones/);
+  const replay=async(hero:"max"|"nova")=>enterReplay(doc,hero);
+  await replay("max");
+  (await waitFor(()=>button(doc(),/^Activar Visión de Patrones$/),"Max replay entry is not ready")).click();
   const press=async(q:string)=>{const b=await waitFor(()=>doc().querySelector<HTMLButtonElement>(q),"Missing replay control "+q);b.click();};
   await press('[data-c03-choice="1"]');await waitFor(()=>button(doc(),/^Siguiente$/),"A replay failed");click(doc(),/^Siguiente$/);
   await press('[data-c03-piece="3:0"]');await waitFor(()=>button(doc(),/^Siguiente$/),"B replay failed");click(doc(),/^Siguiente$/);
@@ -1946,7 +1967,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await waitFor(()=>doc().querySelector('[data-replay-resume="resumed"]')&&doc().querySelector('[data-practice-saved="C"]'),"Max did not resume its confirmed C result");
   await captureViewport(frame,doc,"gx04-p1e-max-reanudado",1280,800);
   click(doc(),/^Volver a Mis aventuras$/);await waitFor(()=>doc().querySelector('[data-ux3-screen="adventures"]'),"Max replay exit lost the route");
-  await replay("nova");click(doc(),/Investigar la conexión/);
+  await replay("nova");
+  (await waitFor(()=>button(doc(),/^Investigar la conexión$/),"Nova replay entry is not ready")).click();
   await waitFor(()=>doc().querySelector('[data-nova-module="stabilize_core"]'),"Nova replay did not reopen the network");
   await activateNova(doc,"Estabilizar núcleo","stabilize_core");
   await activateNova(doc,"Abrir canal B","channel_b");
@@ -2002,10 +2024,12 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  }
  async function openMaxAtC(doc:()=>Document){
   await enterReplay(doc,"max");
-  const press=async(q:string)=>{const b=await waitFor(()=>doc().querySelector<HTMLButtonElement>(q),"Missing replay control "+q);b.click();};
-  // A second page may already resume the prefix the first one saved.
-  if(doc().querySelector('[data-max-c03-step="C"]'))return press;
-  const entry=await waitFor(()=>button(doc(),/Activar Visión de Patrones/),"Replay entry missing: "+(doc().querySelector("[data-adventure-practice]")?.textContent??"no practice"),20000);
+  const press=async(q:string)=>{
+   const b=await waitFor(()=>doc().querySelector<HTMLButtonElement>(q+":not(:disabled)"),"Missing replay control "+q);b.click();
+  };
+  // The shell can mount before IndexedDB reopens the point. Wait for either playable path.
+  const entry=await waitFor(()=>doc().querySelector('[data-max-c03-step="C"]')?"resumed":button(doc(),/^Activar Visión de Patrones$/),"Neither the saved C phase nor the new replay entry opened",20000);
+  if(entry==="resumed")return press;
   entry.click();
   await press('[data-c03-choice="1"]');await waitFor(()=>button(doc(),/^Siguiente$/),"A replay failed");click(doc(),/^Siguiente$/);
   await press('[data-c03-piece="3:0"]');await waitFor(()=>button(doc(),/^Siguiente$/),"B replay failed");click(doc(),/^Siguiente$/);
@@ -2172,12 +2196,14 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
   await completeBothAdventures();
   await ensureMap(doc);click(doc(),/Mis aventuras/);
-  const card=await waitFor(()=>doc().querySelector('[data-adventure-card="max"]'),"Completed card missing");
-  if(!card.textContent?.includes("Completada"))throw Error("Completion seal missing");
-  await waitFor(()=>card.querySelector('[data-adventure-replay="max"]')&&card.querySelector('[data-adventure-other="max"]'),"Catalog does not separate practicing again from an eligible challenge");
+  const closeMax=await waitFor(()=>{
+   const card=doc().querySelector('[data-adventure-card="max"]');
+   if(!card?.textContent?.includes("Completada")||!card.querySelector('[data-adventure-replay="max"]')||!card.querySelector('[data-adventure-other="max"]'))return null;
+   return [...card.querySelectorAll("button")].find(b=>b.textContent?.trim()==="Ver el cierre"&&!b.disabled);
+  },"Completed Max card did not separate replay, an eligible challenge and the closure view");
+  await waitFor(()=>doc().querySelector('[data-adventure-replay="nova"]'),"Nova completion did not load");
   if(doc().querySelector('[data-adventure-other="nova"]'))throw Error("Nova offered a challenge without an eligible selector result");
-  if(!button(doc(),/^Ver el cierre$/))throw Error("Catalog lost the closure view");
-  click(doc(),/^Ver el cierre$/);
+  closeMax.click();
   const summary=await waitFor(()=>doc().querySelector("[data-closure-summary]"),"Closure summary missing");
   await captureViewport(frame,doc,"gx04-p1f-cierre-max",1280,800);
   const world=summary.querySelector("[data-closure-world]")?.textContent??"";
