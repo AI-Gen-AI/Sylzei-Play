@@ -47,6 +47,11 @@ export async function walkingSceneCases(test: (name: string, run: () => Promise<
       const trail = [...doc().querySelectorAll(".torre-walk-trail line")];
       const last = trail.at(-1)!;
       if (last.getAttribute("x1")!=="51" || last.getAttribute("y1")!=="94" || last.getAttribute("x2")!=="36" || last.getAttribute("y2")!=="70") throw Error("Trail did not pass through stand and finish at the target artwork");
+      const final = clickGuide(); final.focus(); final.click();
+      const announcement = await until(() => doc().querySelector<HTMLElement>(".torre-walk-arrival"), "The last destination did not announce arrival");
+      if (announcement.textContent!=="Las baldosas" || doc().activeElement!==announcement || announcement.getBoundingClientRect().height<14 ||
+          doc().querySelector(".torre-walk-heading")?.textContent?.includes("Ahora, ve a las baldosas")) throw Error("Last arrival hid its name, kept the old instruction or lost focus");
+
     } finally { frame.remove(); }
   });
   await test("AC-135: two mid-walk redirects face along the new segment and only arrive at the final stand", async () => {
@@ -82,6 +87,39 @@ export async function walkingSceneCases(test: (name: string, run: () => Promise<
       await delay(90);
       if (arrivals.join() !== "right" || x() !== 60 || foot.style.top !== "90%") throw Error("Not exactly one arrival at the final stand");
     } finally { root.unmount(); shell.remove(); }
+  });
+
+  await test("AC-135: every segment of a real route has the logical facing and only right reflects the fallback", async () => {
+    const [{createRoot}, {createElement}, {WalkingScene}] = await Promise.all([
+      import("react-dom/client"), import("react"), import("../src/adventure/WalkingScene.js"),
+    ]);
+    const mount=document.createElement("div");mount.className="torre-walk-preview";
+    Object.assign(mount.style,{width:"930px",height:"480px"});document.body.append(mount);
+    const root=createRoot(mount);
+    const target={id:"route",label:"Route fixture",stand:[57,64],at:[57,45]} as const;
+    let reached=false,stop=false;
+    const segments = [[[31,86],[50,86],"derecha"],[[50,86],[62,74],"derecha"],[[62,74],[57,64],"arriba"]] as const;
+    const counts = [0,0,0], failed: string[] = [];
+    try {
+      root.render(createElement(WalkingScene,{sceneId:"torre",hero:"max",start:[31,86],spots:[target],guide:target,onArrive:()=>{reached=true;}}));
+      const button=await until(()=>mount.querySelector<HTMLButtonElement>("[data-target]"),"Missing route target");
+      const actor=mount.querySelector<HTMLImageElement>(".torre-actor-image")!;
+      const foot=actor.closest<HTMLElement>(".torre-walk-actor")!;
+      function collect(){
+        const x=Number.parseFloat(foot.style.left), y=Number.parseFloat(foot.style.top);
+        segments.forEach(([[ax,ay],[bx,by],heading],i)=>{
+          const dx=bx-ax, dy=by-ay;
+          const t=((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy);
+          if(t<.15||t>.85||Math.hypot(x-ax-t*dx,y-ay-t*dy)>.02)return;
+          counts[i]=(counts[i]??0)+1;
+          if(actor.dataset.facing!==heading||(getComputedStyle(actor).transform!=="none")!==(heading==="derecha")) failed.push(`segment ${i}: ${actor.dataset.facing}`);
+        });
+        if(!stop)requestAnimationFrame(collect);
+      }
+      requestAnimationFrame(collect);button.click();
+      await until(()=>reached?true:null,"Multi-segment walk did not arrive");
+      if(counts.some(n=>n<3)||failed.length)throw Error(`Coverage ${counts}; wrong facing ${failed.slice(0,3)}`);
+    } finally {stop=true;root.unmount();mount.remove();}
   });
 
 }

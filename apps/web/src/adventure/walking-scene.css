@@ -49,4 +49,4 @@
 }
 .torre-walk-spot[data-target] { border-color: #fff4a8; box-shadow: 0 0 11px #ffe780a8; z-index: 2003; }
 .torre-walk-spot[data-edge] { font-size: 1.4rem; }
-.torre-walk-arrival { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.torre-walk-arrival:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
