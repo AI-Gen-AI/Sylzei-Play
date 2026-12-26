@@ -1,6 +1,6 @@
 # Especificación v0.7 — aventura de la Torre
 
-Contrato entre el cimiento (sin pantalla) y las pantallas. Escrito por Dirección el 25/12/2026; Desarrollo lo revisa antes de pasar cada tarea a SPEC_READY. Plan: [WBS v0.7](../../project/wbs/v0.7/README.md).
+Contrato entre el cimiento (sin pantalla) y las pantallas. Escrito por Dirección el 25/12/2026; Desarrollo lo revisa antes de pasar cada tarea a SPEC_READY. Plan: [WBS v0.7](../../project/wbs/v0.7/README.md). Qué construye Desarrollo y en qué orden: [encargo](encargo-desarrollo.md).
 
 ## Regla general
 
@@ -166,6 +166,28 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 3.4.5.01 | AC-119 Mantener el dedo y tocar una vez llevan al mismo sitio, y soltar no pierde nada | TC-119 | por escribir |
 | 3.4.5.01 | AC-120 A 320 px cada luz mide 44 px o más: la fila de doce se parte en dos de seis | TC-120 | por escribir |
 | 4.1.6.07 | AC-121 La puerta dibujada enseña en qué punto está la prueba, encaja en la Torre y pesa menos de 150 KB con la sala | TC-121 | `apps/web/tests/torre-door.test.ts` |
+| 1.1.4.02 | AC-122 Un fallo puesto a propósito deja el PR en rojo; al quitarlo, verde | TC-122 | por escribir |
+| 1.1.4.02 | AC-123 Menos de 10 minutos | TC-123 | por escribir |
+| 1.1.4.03 | AC-124 Todo PR cerrado cita un commit alcanzable desde la rama base, o explica por qué se descarta | TC-124 | por escribir |
+| 1.1.4.04 | AC-125 Pide acceso, lleva `noindex` y enseña el SHA en la zona de adultos | TC-125 | por escribir |
+| 3.4.6.02 | AC-126 Se termina la aventura entera solo con teclado | TC-126 | por escribir |
+| 3.4.6.01 | AC-127 Abrir el inicio no descarga ningún audio de la aventura. La medida en iPad real es aparte y no se sustituye | TC-127 | por escribir |
+| 3.2.5.01 | AC-128 Una partida de la versión 2 se abre con los mismos méritos y formas, y se puede volver a abrir | TC-128 | por escribir |
+| 2.3.1.03 | AC-129 Ningún archivo de `apps/web` decide una forma por su cuenta. Compruébalo con una prueba que busque las llamadas antiguas | TC-129 | por escribir |
+| 3.2.5.02 | AC-130 Una fila dañada se aparta y se cuenta; el resto se importa | TC-130 | por escribir |
+| 5.2.1.06 | AC-131 Dos partidas alternadas en el mismo iPad conservan momento, puntos y forma. Sobrescribir un código pide confirmación | TC-131 | por escribir |
+| 3.2.5.03 | AC-132 Cerrar el aviso sin elegir conserva la práctica guardada | TC-132 | por escribir |
+| 2.2.3.05 | AC-133 Desde cualquier partida existe al menos un camino para demostrar cada competencia. Compruébalo recorriendo estados, no con un ejemplo | TC-133 | por escribir |
+| 3.4.5.04 | AC-134 Solo se dibuja un Sylzei si está en la lista de diseños aprobados; cualquier otro sale en silueta | TC-134 | por escribir |
+| 3.4.2.01 | AC-135 El héroe nunca pisa fuera de `walk`, tampoco al cambiar de destino. Compruébalo con cien pares de puntos al azar | TC-135 | por escribir |
+| 3.4.2.03 | AC-136 En cien avances rápidos nunca suenan dos frases a la vez | TC-136 | por escribir |
+| 3.4.3.02 | AC-137 El ejemplo no crea ningún `JourneyEvent`, ni entero ni repetido | TC-137 | por escribir |
+| 3.4.3.04 | AC-138 Rechazar «¿subimos?» o bajar de nivel no cambia puntos ni muestra un mensaje triste | TC-138 | por escribir |
+| 3.4.4.01 | AC-139 Al terminar hay una acción clara para seguir y otra para parar, y parar no pierde nada | TC-139 | por escribir |
+| 3.4.1.02 | AC-140 Una búsqueda automática en las pantallas del niño no encuentra «guardado local», «acreditación», «provisional», «evidencia» ni códigos | TC-140 | por escribir |
+| 3.4.5.01 | AC-141 Cerrar en cada paso de la sala y volver enseña la transformación una vez y no la pierde | TC-141 | por escribir |
+| 3.4.5.02 | AC-142 Desde el final de la transformación se llega a usar la habilidad en tres toques o menos | TC-142 | por escribir |
+| 3.4.5.05 | AC-143 Saltarse días no cambia nada visible. No hay racha, aviso ni contador | TC-143 | por escribir |
 
 ### Decisiones de la revisión del 25/12
 

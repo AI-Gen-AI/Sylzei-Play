@@ -32,3 +32,15 @@ Arte de uso interno: no se publica ni se lleva a `apps/web` sin pasar por Arte y
 2. Las etiquetas de los sitios quedan encima del héroe cuando llega. Deben ocultarse al llegar.
 3. En móvil el héroe se sale del encuadre en la escena de la pantalla «Listo».
 4. En móvil las piedras quedan pequeñas en la fila de seis; hay sitio de sobra debajo para agrandarlas o partirlas en dos filas de tres.
+
+## Código de la maqueta
+
+En [codigo/](codigo/) está el código de la última versión, para mirar cómo se resolvió algo. Es desechable: sin tipos ni pruebas, y sin las imágenes ni los audios, así que no arranca. **No se copia a `apps/web`.** Lo más útil de `juego.js`:
+
+| Qué | Busca |
+|---|---|
+| Camino por las zonas de suelo, sin atravesar lo que no se pisa | `pisa`, `recta`, `cerca`, `ruta`, `anda`, `mueve` |
+| Cámara que encuadra una zona sin enseñar bordes | `mide`, `encuadra`, `bucle` |
+| Sonido en iPad: se despierta con el primer toque | `dice`, `chiton` |
+| Rastro de luz y aviso si el niño se queda parado | `guia`, `siguiente`, `ensena1` |
+| Mapa de cerca, arrastre y «Ver todo» | `mapa`, `viaja`, `camina` |
