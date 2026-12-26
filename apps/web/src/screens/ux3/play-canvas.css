@@ -53,6 +53,7 @@
 .adventure-seal{display:inline-flex;align-items:center;gap:4px;width:max-content;max-width:100%;padding:4px 9px;border:1px solid #77dca7;border-radius:999px;color:#dbfbea;background:#174a3f;font-weight:800;}
 .adventure-seal svg{width:15px;height:15px;}
 .replay-stage .replay-exit{justify-self:start;min-height:44px;}
+.replay-stage .replay-choice-actions{margin-block-start:8px;}
 .direct-replay-heading{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;}
 .direct-replay-heading h1{margin:0;}.replay-warning{margin:0;color:#ffd4c6;}
 [data-game-canvas] .nova-relay{padding:5px;gap:5px;}

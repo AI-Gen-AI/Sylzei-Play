@@ -152,8 +152,10 @@ export function AdventureReplayScreen({save,scope:entryScope,onBack,backLabel,on
     {conflict.status==="resume"&&<button ref={recoverButton} type="button" className="button button--ghost" disabled={busy} onClick={()=>reopen(true)}>Abrir el punto guardado</button>}
     {conflict.status==="other"&&<>
      <p data-replay-other-journey={conflict.destination===null?"completo":"reto"}>El punto guardado es de {conflict.destination===null?"la aventura completa":"un reto individual"}. {conflict.canStartHere?"Puedes abrirlo o empezar este recorrido. Si empiezas aquí, el punto se reemplazará cuando confirmes.":"Este recorrido ya no está disponible en la partida actual."}</p>
+     <div className="play-actions replay-choice-actions">
      <button ref={recoverButton} type="button" className="button button--ghost" disabled={busy} onClick={()=>reopen(true,{hero:scope.hero,destination:conflict.destination??undefined})}>Abrir {conflict.destination===null?"la aventura completa":"el reto guardado"}</button>
      {conflict.canStartHere&&<button type="button" className="button button--ghost" disabled={busy} onClick={()=>reopen(false)}>Empezar aquí</button>}
+     </div>
     </>}
     {conflict.status==="none"&&<>
      <p data-replay-other-journey="ninguno">No hay ningún punto guardado para este recorrido.</p>
