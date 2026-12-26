@@ -35,6 +35,14 @@ export async function dialoguePanelCases(test:(name:string,run:()=>Promise<void>
       if(text()||delivered!==3)throw Error("Last line repeated or stayed visible");
     } finally {root.unmount();mount.remove();}
   });
+  function verifyHeldEnter(target: HTMLElement) {
+    const KeyboardEventClass=target.ownerDocument.defaultView!.KeyboardEvent;
+    const repeat=new KeyboardEventClass("keydown",{key:"Enter",repeat:true,bubbles:true,cancelable:true});
+    if(target.dispatchEvent(repeat))throw Error("Held Enter can activate the newly focused walk destination");
+    const fresh=new KeyboardEventClass("keydown",{key:"Enter",bubbles:true,cancelable:true});
+    if(!target.dispatchEvent(fresh))throw Error("A new Enter press was wrongly suppressed");
+  }
+
   for (const hero of ["max","nova"] as const) await test(`TC-087 live route: ${hero} can speak, walk, and hear the message`,async()=>{
     const frame=document.createElement("iframe");frame.width=hero==="nova"?"320":"390";frame.height="844";
     frame.src=`/jugar/torre?modo=dialogo&hero=${hero}`;document.body.append(frame);
@@ -50,6 +58,7 @@ export async function dialoguePanelCases(test:(name:string,run:()=>Promise<void>
       await click(next);
       const first=await wait(()=>get('[data-target][data-spot-id="carta"]'));
       if(frame.contentDocument?.activeElement!==first)throw Error("Focus did not move to the letter after the welcome");
+      verifyHeldEnter(first);
       first.click();await cue("la conexión está cortada");
       const panel=await wait(()=>get('[data-dialogue-panel]'));
       const stage=await wait(()=>get('.torre-walk-viewport'));
@@ -68,7 +77,8 @@ export async function dialoguePanelCases(test:(name:string,run:()=>Promise<void>
     const wait=async(selector:string,text?:string)=>{for(let i=0;i<300;i++){const el=frame.contentDocument?.querySelector<HTMLElement>(selector);if(el&&(!text||el.textContent?.includes(text)))return el;await new Promise(r=>setTimeout(r,20));}throw Error("Jardines did not reach "+selector);};
     try{
       await wait('[data-dialogue-text]','seis plantas iguales');(await wait('[data-dialogue-next]')).click();
-      (await wait('[data-target][data-spot-id="plantas"]')).click();await wait('[data-dialogue-text]','Una mira hacia otro lado');
+      const plants=await wait('[data-target][data-spot-id="plantas"]');
+      verifyHeldEnter(plants);plants.click();await wait('[data-dialogue-text]','Una mira hacia otro lado');
       (await wait('[data-dialogue-next]')).click();await wait('[data-dialogue-text]','Si cambiamos todo');await wait('[data-dialogue-speaker]','Max');
       (await wait('[data-dialogue-next]')).click();await wait('[data-target][data-spot-id="dibujos"]');
     }finally{frame.remove();}

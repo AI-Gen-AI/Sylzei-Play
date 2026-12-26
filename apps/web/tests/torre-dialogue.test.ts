@@ -23,6 +23,10 @@ describe("TC-087: walking dialogue projection", () => {
     const next = stepDialogue(current,lines,{kind:"NEXT",shown:current});
     expect(readDialogue(next,lines)?.name).toBe("Nova");
   });
+  it("uses the established Spanish display name for the Nulos", () => {
+    expect(dialogueLines([{who:"nulls",text:"Diálogo",voice:"test_nulos"}],"nova"))
+      .toEqual([{who:"nulls",name:"Los Nulos",text:"Diálogo",voice:"test_nulos"}]);
+  });
   it("repeat keeps the line, delivery of the same NEXT twice cannot skip, and explicit skip does not loop", () => {
     const lines = dialogueLines(sample,"max");
     const a = initialDialogue("example",lines);

@@ -155,7 +155,9 @@ export function WalkingScene({ sceneId, scene, sceneAssetRoot, hero, start, spot
       </div>
       {labels.map(({spot,p}) => <button key={spot.id} type="button" className="torre-walk-spot" style={{left:p.x, top:p.y, width:p.width}}
         data-spot-id={spot.id} data-edge={p.side ?? undefined} data-target={target?.id === spot.id || undefined}
-        aria-label={spot.label} aria-current={target?.id === spot.id ? "location" : undefined} onClick={() => go(spot)}>
+        aria-label={spot.label} aria-current={target?.id === spot.id ? "location" : undefined}
+        onKeyDown={event => { if (event.key === "Enter" && event.repeat) event.preventDefault(); }}
+        onClick={() => go(spot)}>
         {p.side ? <span aria-hidden="true">{p.side === "left" ? "←" : "→"}</span> : spot.label}
       </button>)}
     </div>

@@ -3,7 +3,7 @@ import type { Hero, Line } from "@sylzei/content-schemas";
 
 type Cast = NonNullable<ReturnType<typeof castLine>>;
 export type SpokenLine = Cast & { name: string };
-const names = { max:"Max", nova:"Nova", pixel:"Pixel", static:"…", nulls:"Nulls" } satisfies Record<Cast["who"],string>;
+const names = { max:"Max", nova:"Nova", pixel:"Pixel", static:"…", nulls:"Los Nulos" } satisfies Record<Cast["who"],string>;
 
 export function dialogueLines(lines: readonly Line[], hero: Hero): SpokenLine[] {
   return lines.flatMap(line => {
