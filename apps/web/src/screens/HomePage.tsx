@@ -48,7 +48,15 @@ export const HomePage: React.FC = () => (
       />
     </main>
     <footer className="site-footer">
-      <div className="container">Sylzei · Universo educativo</div>
+      <div className="container">
+        Sylzei · Universo educativo
+        <details>
+          <summary>Información de la vista previa para adultos</summary>
+          <p style={{ overflowWrap: "anywhere" }}>
+            SHA de compilación: {__SYLZEI_BUILD_SHA__ ? <code>{__SYLZEI_BUILD_SHA__}</code> : "No disponible"}
+          </p>
+        </details>
+      </div>
     </footer>
   </>
 );
