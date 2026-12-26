@@ -124,7 +124,7 @@ export const TORRE = StoryScriptSchema.parse({
       { id: "canciones", label: "La canción de las piedras", at: [17, 52], stand: [31, 86], optional: true, activity: "SONGS" },
     ] },
     { id: "mapa", place: "mapa", kind: "WALK", spots: [
-      { id: "jardines", label: "Jardines Naturzei", at: [38, 57], stand: [49, 64], goal: hero(107, "La niebla se ha ido. Toca los Jardines."), next: "jardines-llegada" },
+      { id: "jardines", label: "Jardines Naturzei", at: [38, 57], stand: [42.3, 61.3], goal: hero(107, "La niebla se ha ido. Toca los Jardines."), next: "jardines-llegada" },
     ] },
     { id: "jardines-llegada", place: "jardines", kind: "TALK", next: "jardines-paseo",
       lines: [hero(53, "Jungla a un lado y campo seco al otro. ¡Y seis plantas iguales!")] },

@@ -33,7 +33,10 @@ Una acción fuera de lugar devuelve el mismo estado sin efectos. Por eso un dobl
 | `SCENES`, `PARALLAX` | `apps/web/src/content/torre/escenas.ts` | Capas de la Torre y los Jardines, zonas por las que se camina y tamaño del héroe. El orden de `layers` es solo el de carga: para pintar se usa `stackOrder` |
 | `stackOrder`, `heroHeight`, `isWalkable` | igual | Quién tapa a quién, altura del héroe según lo lejos que está y si un punto es suelo |
 | `/assets/environments/{escena}/{id}.webp` | `apps/web/public` | Imagen de cada capa |
+| `WORLD`, `routeBetween`, `curveTo` | `apps/web/src/content/torre/mapa.ts` | Mapa del mundo: tamaño del héroe, edificios en pie, camino dibujado y sitios por descubrir. `zoom.near` es para pantalla ancha y `nearPortrait` para pantalla alta |
+| `/assets/environments/mapa/{id}.webp` | `apps/web/public` | `mundo` es el fondo; los demás, un edificio por sitio |
 | `scene-layers-preview-assets.json` | `docs/canon` | Manifiesto de las capas. No se carga en el juego. Se rehace con `apps/web/scripts/build-scene-manifest.mjs` |
+| `world-map-preview-assets.json` | `docs/canon` | Manifiesto del mapa y de lo que no es canon en él. No se carga en el juego. Se rehace con `apps/web/scripts/build-map-manifest.mjs` |
 | `voice-preview-assets.json` | `docs/canon` | Manifiesto de los audios. No se carga en el juego. Se rehace con `apps/web/scripts/build-voice-manifest.mjs` |
 
 ### Momentos del guion
@@ -109,6 +112,9 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 2.3.2.01 | AC-105 Una versión nueva no admite otro final razonable, tampoco el de volver a empezar entera | TC-105 | `packages/core/tests/songs.test.ts` |
 | 2.3.3.02 | AC-106 Quien acepta la respuesta lista descubre que falla al destapar la piedra, no porque alguien lo diga antes | TC-106 | `apps/web/tests/torre-content.test.ts`; falta en pantalla (3.4.3.01) |
 | 2.3.3.02 | AC-107 Ningún texto del juego nombra a Static. Su globo se rotula «…» | TC-107 | `apps/web/tests/torre-content.test.ts`; falta en pantalla (3.4.2.02) |
+| 4.1.6.04 | AC-108 En el mapa, la Torre mide más de cinco veces lo que el héroe y los demás edificios más de dos | TC-108 | `apps/web/tests/torre-map.test.ts` |
+| 4.1.6.04 | AC-109 El héroe va de un sitio a otro por el camino dibujado, en los dos sentidos, y se para delante del edificio | TC-109 | igual; falta en pantalla (3.4.5.03) |
+| 3.4.5.03 | AC-110 El mapa se abre de cerca, se arrastra hasta sus bordes y «Ver todo» lo enseña entero y vuelve | TC-110 | falta (3.4.5.03) |
 
 ### Decisiones de la revisión del 25/12
 

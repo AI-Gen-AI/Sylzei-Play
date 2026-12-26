@@ -1,0 +1,132 @@
+{
+ "width": 3344,
+ "height": 1882,
+ "heroHeight": 3.7,
+ "zoom": {
+  "all": 1,
+  "near": 1.85,
+  "nearPortrait": 1.6
+ },
+ "places": {
+  "ciudadela": {
+   "name": "Ciudadela",
+   "foot": [53, 54],
+   "label": [51, 52],
+   "stand": [58, 52]
+  },
+  "techdomo": {
+   "name": "Techdomo",
+   "foot": [63, 54.5],
+   "label": [63, 54.5],
+   "stand": [67.61, 55.3],
+   "figure": {
+    "x": 58.99,
+    "y": 45.9,
+    "w": 8.024,
+    "h": 8.6,
+    "ratio": 1.6578
+   }
+  },
+  "torre": {
+   "name": "Torre Logizei",
+   "foot": [56, 68.5],
+   "label": [56, 68.5],
+   "stand": [58.76, 69.3],
+   "figure": {
+    "x": 52.24,
+    "y": 49.5,
+    "w": 7.517,
+    "h": 19,
+    "ratio": 0.703
+   }
+  },
+  "jardines": {
+   "name": "Jardines Naturzei",
+   "foot": [38, 60.5],
+   "label": [38, 60.5],
+   "stand": [42.3, 61.3],
+   "figure": {
+    "x": 34.3,
+    "y": 51.9,
+    "w": 7.406,
+    "h": 8.6,
+    "ratio": 1.5301
+   }
+  }
+ },
+ "path": [
+  {
+   "to": "ciudadela"
+  },
+  {
+   "to": "techdomo",
+   "bend": [0, 4]
+  },
+  {
+   "to": "torre",
+   "bend": [2.8, 4]
+  },
+  {
+   "to": "jardines",
+   "bend": [0, 4]
+  }
+ ],
+ "unknown": [
+  {
+   "id": "montanas",
+   "name": "Montañas del revés",
+   "x": 43,
+   "y": 18,
+   "hint": "Arriba también hay suelo. ¿Cómo se sube a una montaña que cuelga?"
+  },
+  {
+   "id": "canones",
+   "name": "Cañones",
+   "x": 9,
+   "y": 35,
+   "hint": "Se oyen dos voces que no se ponen de acuerdo."
+  },
+  {
+   "id": "bosques",
+   "name": "Bosques de Conexión",
+   "x": 23,
+   "y": 52,
+   "hint": "Los árboles se pasan mensajes por las raíces."
+  },
+  {
+   "id": "llanuras",
+   "name": "Llanuras de la Práctica",
+   "x": 20,
+   "y": 80,
+   "hint": "Lo que practicas aquí hace crecer el suelo."
+  },
+  {
+   "id": "mar",
+   "name": "Mar de las Ideas",
+   "x": 61,
+   "y": 84,
+   "hint": "Algunas olas son ideas que aún no son de nadie."
+  },
+  {
+   "id": "islas",
+   "name": "Islas Emergentes",
+   "x": 87,
+   "y": 80,
+   "hint": "Está naciendo algo que todavía no tiene nombre."
+  },
+  {
+   "id": "refugios",
+   "name": "Refugios Ancestrales",
+   "x": 86,
+   "y": 34,
+   "hint": "Una luz guarda recuerdos muy antiguos."
+  },
+  {
+   "id": "abismo",
+   "name": "Abismo del Olvido",
+   "x": 85,
+   "y": 17,
+   "hint": "Aquí va lo que nadie recuerda. Se mira de lejos."
+  }
+ ]
+}
