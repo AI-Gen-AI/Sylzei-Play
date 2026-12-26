@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { castLine, currentBeat, guideSpot, resumeStory, spotReady, startStory, stepStory } from "@sylzei/core";
 import type { Hero } from "@sylzei/content-schemas";
 import { zones } from "../zones/registry.js";
+import {DialogueWalkPreview} from "./dialogue/DialogueWalkPreview.js";
 import { WalkingScene } from "./WalkingScene.js";
 
 type Pack = Awaited<ReturnType<typeof zones.load>>;
@@ -20,7 +21,7 @@ export function WalkingPreview() {
   const query = new URLSearchParams(window.location.search);
   const hero = query.get("hero") === "nova" ? "nova" : "max";
   const gardens = query.get("scene") === "jardines";
-  if (pack) return <WalkFromPack pack={pack} hero={hero} gardens={gardens} />;
+  if (pack) return query.get("modo")==="dialogo" ? <DialogueWalkPreview pack={pack} hero={hero} gardens={gardens}/> : <WalkFromPack pack={pack} hero={hero} gardens={gardens} />;
   return <main className="torre-walk-preview">
     <header className="torre-walk-heading"><a className="torre-walk-back" href="/jugar">Volver</a>
       {failed ? <><p role="alert">No se pudo abrir la vista previa.</p><button className="torre-walk-back" onClick={() => retry(v => v + 1)}>Reintentar</button></>
