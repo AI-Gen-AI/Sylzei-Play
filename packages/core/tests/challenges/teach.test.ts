@@ -69,7 +69,7 @@ const unsure = (c: TeachCase) => c.pieces.filter((p) => answer(c, p) === "UNSURE
 /** La novedad de cada fila de la tabla de niveles.md. */
 const novelty: Record<number, (c: TeachCase) => boolean> = {
   1: (c) => c.mode === "TEACH" && c.pieces.length === 4 && varying(c).join() === "shape,color",
-  2: (c) => c.pieces.length === 6 && varying(c).join() === "shape,color,hole",
+  2: (c) => c.pieces.length === 6 && varying(c).join() === "shape,color,hole" && nearTwins(c) === 2,
   3: (c) => varying(c).join() === "shape,color,hole,size" && nearTwins(c) === 1,
   4: (c) => c.target === "shape" && nearTwins(c) === 1 && traps(c) >= 3,
   5: (c) => c.target === "hole" && nearTwins(c) === 1,

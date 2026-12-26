@@ -115,6 +115,7 @@ Sale del boceto jugable. La pantalla final lo respeta:
 - **AC-166:** los 30 niveles pasan la batería común con 10.000 casos por nivel. En cada cambio se pasan 200; los 10.000 se pasan a mano al tocar el generador (`TEACH_SEEDS=10000`, unos diez minutos) y se anota el resultado en el WBS.
 - **AC-167:** ningún nivel sale igual que el anterior aunque se repita la semilla, cada nivel cumple la novedad de su fila en todos los casos, y la dificultad media no baja dentro de un tramo, salvo en su primer nivel y en el respiro del 7.
 - **AC-168:** quitar y cambiar una pieza siempre es posible antes de probar. La máquina no empieza hasta que se pulsa el botón. En el 7 no hay nada que probar y no se aplica.
+- **AC-177:** la pantalla cumple «Cómo se ve». En particular, al fallar una predicción sale otro caso, desde el tercero se tachan las ideas imposibles y «a la primera» no se da si hubo algún fallo. El motor no lo impone.
 
 ## Canciones de piedras, niveles 11 a 30
 
