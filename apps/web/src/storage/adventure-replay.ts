@@ -86,7 +86,11 @@ export function sameReplayExpectation(a:ReplayExpectation,b:ReplayExpectation){
  return a.slotId===b.slotId&&a.adventureId===b.adventureId&&a.destination===b.destination&&
   a.importRevision===b.importRevision&&a.pointRevision===b.pointRevision;
 }
-export async function openReplay(slotId:SlotId,scope:ReplayScope,content:MaxStoryContent|null){
+type OpenReplayResult = {
+ cursor:ReplayCursor; status:"fresh"|"incompatible"|"resumed"; usesC03:boolean; expected:ReplayExpectation;
+ other?:Extract<ReplayRecovery,{status:"other"}>;
+};
+export async function openReplay(slotId:SlotId,scope:ReplayScope,content:MaxStoryContent|null):Promise<OpenReplayResult>{
  return db.transaction("r",[db.saveSlots,db.narrativeProgress,db.replayCheckpoints],async()=>{
   const slot=await checkedSlot(slotId);
   const saved=await validateReplay(slot.slotId,scope);
@@ -94,20 +98,20 @@ export async function openReplay(slotId:SlotId,scope:ReplayScope,content:MaxStor
   const fallback=replayCursorAt(replayEntry(scope),scope,content,usesC03);
   const raw=await db.replayCheckpoints.get([saved.slotId,saved.adventureId]);
   const expected=replayExpectation(slot,scope,raw);
-  if(!raw)return {cursor:fallback,status:"fresh" as const,usesC03,expected,other:null};
+  if(!raw)return {cursor:fallback,status:"fresh" as const,usesC03,expected};
   const row=ReplayCheckpointSchema.safeParse(raw);
   if(row.success&&row.data.destination!==(scope.destination??null)){
    const otherScope={hero:scope.hero,destination:row.data.destination??undefined};
-   const other:Extract<ReplayRecovery,{status:"other"}>|null=row.data.slotId===saved.slotId&&row.data.adventureId===saved.adventureId&&
+   const other:Extract<ReplayRecovery,{status:"other"}>|undefined=row.data.slotId===saved.slotId&&row.data.adventureId===saved.adventureId&&
     row.data.contentVersion===contentVersion(scope,content)&&row.data.cursor.stage!=="done"&&canOpenReplay(saved,otherScope)&&
-    validCursor(row.data.cursor,otherScope,content,usesC03)?{status:"other",destination:row.data.destination,canStartHere:true,expected}:null;
-   return {cursor:fallback,status:"fresh" as const,usesC03,expected,other};
+    validCursor(row.data.cursor,otherScope,content,usesC03)?{status:"other",destination:row.data.destination,canStartHere:true,expected}:undefined;
+   return {cursor:fallback,status:"fresh" as const,usesC03,expected,...(other?{other}:{})};
   }
   if(!row.success||row.data.slotId!==saved.slotId||row.data.adventureId!==saved.adventureId||
       row.data.contentVersion!==contentVersion(scope,content)||!validCursor(row.data.cursor,scope,content,usesC03)){
-   return {cursor:fallback,status:"incompatible" as const,usesC03,expected,other:null};
+   return {cursor:fallback,status:"incompatible" as const,usesC03,expected};
   }
-  return {cursor:row.data.cursor,status:"resumed" as const,usesC03,expected,other:null};
+  return {cursor:row.data.cursor,status:"resumed" as const,usesC03,expected};
  });
 }
 export type ReplayRecovery=
