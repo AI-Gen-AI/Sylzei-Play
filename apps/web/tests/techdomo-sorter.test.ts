@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FEATURES, SorterStateSchema, linesIn, words, type Hero, type Piece, type SorterLevel, type SorterState } from "@sylzei/content-schemas";
 import {
-  JOURNEY_POLICY, castLine, dealMachine, journeyStatus, glowingPieces, liveIdeas, nextMachineLevel, resumeSorter, sorterScene, splittingPieces, startSorter, stepSorter, trayFor, twinLessons,
+  JOURNEY_POLICY, castLine, crossedIdeas, dealMachine, journeyStatus, glowingPieces, liveIdeas, nextMachineLevel, resumeSorter, sorterScene, splittingPieces, startSorter, stepSorter, trayFor, twinLessons,
   type Machine, type SorterEffect, type SorterInput, type SorterStep,
 } from "@sylzei/core";
 import { MAQUINA } from "../src/content/techdomo/maquina";
@@ -18,7 +18,7 @@ function right(s: SorterState): SorterInput {
   const m = dealMachine(s);
   switch (s.phase) {
     case "MEET": case "AGAIN": return { type: "PICK", option: 0 };
-    case "WATCH": return { type: "NEXT" };
+    case "WATCH": case "SHOW": return { type: "NEXT" };
     case "SCAN": return { type: "USE" };
     case "TEST": return liveIdeas(s).length === 1 ? { type: "NAME", feature: m.hidden } : { type: "TEST", piece: splittingPieces(s)[0]! };
     case "TEACH": {
@@ -106,7 +106,7 @@ describe("TC-146 · averiguar en qué se fija", () => {
     for (const hero of HEROES) {
       const s = at("SCAN", hero), step = stepSorter(MAQUINA, s, { type: "USE" }), m = dealMachine(s);
       expect(step.effects[0]).toEqual({ type: "RULED_OUT", feature: m.ruledOut });
-      expect(step.effects.flatMap((e) => (e.type === "SAY" ? [castLine(e.line, hero)?.text] : [])).filter(Boolean)).toEqual([hero === "nova" ? "A este ojo no le llega luz. Ahí no se fija." : "Esto no se repite en cada bandeja. Ahí no se fija."]);
+      expect(step.effects.flatMap((e) => (e.type === "SAY" ? [castLine(e.line, hero)?.text] : [])).filter(Boolean)).toEqual([hero === "nova" ? "A este ojo no le llega luz. Ahí no se fija." : "En las dos bandejas hay de los dos tipos. Ahí no se fija."]);
       expect(liveIdeas(step.state)).toHaveLength(2);
       expect(step.state.hints).toBe(0);
     }
@@ -118,10 +118,29 @@ describe("TC-146 · averiguar en qué se fija", () => {
       for (const piece of [0, 1, 2, 3, 4, 5].filter((i) => !split.includes(i)).slice(0, 2)) {
         const step = stepSorter(MAQUINA, s, { type: "TEST", piece });
         expect(step.effects[0]).toMatchObject({ type: "SORTED", splits: false });
-        expect(said(step.effects)).toEqual(["Con esa pieza, todas las ideas dicen lo mismo. Prueba otra."]);
+        expect(said(step.effects)).toEqual(["Con esa pieza, las ideas que quedan dicen lo mismo. Prueba otra."]);
         s = step.state; dull++;
         expect(glowingPieces(s)).toEqual(dull >= 2 ? split : []);
       }
+    }
+  });
+  it("dice cuántas ideas quedan, también al volver, y la que desmiente una pieza se tacha sin dar la respuesta", () => {
+    for (const level of LEVELS) for (let seed = 0; seed < 40; seed++) {
+      let s = at("TEST", "nova", seed, level);
+      const text = () => sorterScene(MAQUINA, s).lines.map((l) => l.text), m = dealMachine(s);
+      expect(text()).toEqual([level === 1 ? "Quedan dos ideas. Busca una pieza que manden a bandejas distintas." : "Quedan tres ideas. Busca una pieza que no manden todas a la misma bandeja."]);
+      expect(crossedIdeas(s)).toEqual([]);
+      while (liveIdeas(s).length > 1) {
+        const before = crossedIdeas(s), step = stepSorter(MAQUINA, s, right(s)); s = step.state;
+        const live = liveIdeas(s);
+        if (live.length > 1) {
+          expect(said(step.effects)).toEqual(["¡Esta sí! Ya podemos tachar una idea."]);
+          expect(crossedIdeas(s)).toHaveLength(1);
+          expect([...crossedIdeas(s), ...live, m.ruledOut].sort()).toEqual([...m.features].sort());
+        } else expect(crossedIdeas(s)).toEqual(before);
+        expect(m.features.length - 1 - crossedIdeas(s).length).toBeGreaterThanOrEqual(2);
+      }
+      expect(text()).toEqual(["Ya lo tenemos. ¿En qué se fija la máquina?"]);
     }
   });
   it("acertar antes de tener la prueba no vale", () => {
@@ -140,23 +159,53 @@ describe("TC-146 · averiguar en qué se fija", () => {
         expect(s.tested).toContain(shown.piece);
         const p = m.tests[shown.piece]!;
         expect(trayFor(m, feature, p)).not.toBe(trayFor(m, m.hidden, p));
-        expect(step.state).toEqual(s);
+        // Explicarle por qué no es ya es una ayuda: probar nombres hasta acertar no vale lo mismo que pensarlo.
+        expect(step.state).toEqual({ ...s, helped: true });
+        expect(awards(stepSorter(MAQUINA, step.state, { type: "NAME", feature: m.hidden }).effects)[0]![2]).toBe("A1");
       }
     }
   });
   it("dice en qué se fijaba, paga una vez y nombra lo que necesita el taller", () => {
     const s = play(start(), (x) => x.phase === "TEST" && liveIdeas(x).length === 1).state, m = dealMachine(s);
     const step = stepSorter(MAQUINA, s, { type: "NAME", feature: m.hidden });
-    expect(step.state.phase).toBe("TEACH");
+    expect(step.state.phase).toBe("SHOW");
     expect(awards(step.effects)).toEqual([["RECOGNIZE", "merit.techdomo.maquina_1.averiguar", "A0"]]);
     expect(said(step.effects)).toEqual([MAQUINA.say.found[m.hidden].text]);
-    expect(sorterScene(MAQUINA, step.state).lines.map((l) => l.text)).toEqual([MAQUINA.say.needed[m.target].text, "Vamos a enseñarle otra vez. Solo caben dos piezas."]);
+    expect(sorterScene(MAQUINA, at("TEACH")).lines.map((l) => l.text)).toEqual([MAQUINA.say.needed.shape.text, "Vamos a enseñarle otra vez. Solo caben dos piezas."]);
   });
   it("la pista baja el premio de este paso, pero no el del siguiente", () => {
     const s = stepSorter(MAQUINA, at("TEST"), { type: "HINT" });
-    expect(said(s.effects)).toEqual(["Imagina una pieza. ¿A qué bandeja la mandaría cada idea?"]);
+    expect(said(s.effects)).toEqual(["Mira una pieza. ¿A qué bandeja la mandaría cada idea?"]);
     const end = play({ state: s.state, effects: [] }, (x) => x.phase === "EXPLAIN");
     expect(awards(end.effects).map((a) => a[2])).toEqual(["A1", "A0"]);
+  });
+});
+
+describe("TC-150 · un ejemplo hecho antes de enseñar, y la ayuda llega sola", () => {
+  it("la primera vez enseña una pareja mala y una buena, sin resolver la suya", () => {
+    every((m) => {
+      expect(differ(m, ...m.demo.bad)).toEqual(m.features);
+      expect(differ(m, ...m.demo.good)).toHaveLength(1);
+      expect(differ(m, ...m.demo.good)).not.toContain(m.target);
+    });
+    const s = at("SHOW");
+    expect(sorterScene(MAQUINA, s).lines.map((l) => l.text)).toEqual(["Estas dos son distintas en todo. No sabría en qué fijarse.", "Estas dos solo cambian en una cosa. Así aprende a mirar esa."]);
+    expect(stepSorter(MAQUINA, s, { type: "NEXT" })).toEqual({ state: { ...s, phase: "TEACH" }, effects: [] });
+    expect(play(start("nova", 1, 2), (x) => x.phase === "TEACH").path).not.toContain("SHOW");
+  });
+  it("al segundo fallo recuerda el ejemplo sin pedirlo, y eso cuenta como ayuda", () => {
+    for (const level of LEVELS) {
+      let s = at("TEACH", "max", 5, level);
+      const m = dealMachine(s), bad = m.lessons.findIndex((_, i) => i > 0 && !twinLessons(m).some((t) => t.includes(0) && t.includes(i)));
+      const one = stepSorter(MAQUINA, place(s, 0, bad), { type: "CHECK" });
+      expect(one.state.helped).toBe(false);
+      expect(one.effects.some((e) => e.type === "REMIND")).toBe(false);
+      const two = stepSorter(MAQUINA, place(one.state, 0, bad), { type: "CHECK" });
+      expect(two.effects.slice(-2)).toEqual([{ type: "REMIND" }, { type: "SAY", line: MAQUINA.say.teachHints[1] }]);
+      s = two.state;
+      expect(s.helped).toBe(true);
+      expect(awards(play({ state: s, effects: [] }, (x) => x.phase === "EXPLAIN").effects)[0]).toEqual(["BUILD", `merit.techdomo.maquina_${level}.ensenar`, "A1"]);
+    }
   });
 });
 
@@ -172,6 +221,9 @@ describe("TC-147 · enseñar con dos piezas", () => {
           if (first.type !== "LEARNED_WRONG") throw new Error("LEARNED_WRONG");
           expect(differ(m, pa, pb)).toContain(first.feature);
           expect(first.feature).not.toBe(m.target);
+          // La que ya no miraba solo se culpa cuando no hay otra; y la frase dice «ahora», porque ha cambiado.
+          if (differ(m, pa, pb).some((f) => f !== m.target && f !== m.ruledOut)) expect(first.feature).not.toBe(m.ruledOut);
+          expect(said(step.effects)[0]).toBe("Tus piezas cambian en más de una cosa. Ahora mira la que no es.");
           // Con lo que ha entendido, esa pieza acaba de verdad en la bandeja que no es.
           const like = first.piece[first.feature] === pa[first.feature] ? pa : pb;
           expect(like[m.target]).not.toBe(first.piece[m.target]);
@@ -218,7 +270,7 @@ describe("TC-148 · de principio a fin", () => {
   it("se termina con los dos héroes y todas las máquinas, y sigue con una más difícil", () => {
     for (const hero of HEROES) for (let seed = 0; seed < 30; seed++) {
       const end = play(start(hero, seed), (s) => s.phase === "AGAIN");
-      expect(end.path).toEqual(["MEET", "WATCH", "SCAN", "TEST", "TEACH", "EXPLAIN", "AGAIN"]);
+      expect(end.path).toEqual(["MEET", "WATCH", "SCAN", "TEST", "SHOW", "TEACH", "EXPLAIN", "AGAIN"]);
       expect(awards(end.effects)).toEqual([["RECOGNIZE", "merit.techdomo.maquina_1.averiguar", "A0"], ["BUILD", "merit.techdomo.maquina_1.ensenar", "A0"], ["TEACH", "merit.techdomo.explicar", "A0"]]);
       const two = play({ state: end.state, effects: [] }, (s) => s.phase === "AGAIN" && s.level === 2);
       expect(two.path).toEqual(["AGAIN", "WATCH", "SCAN", "TEST", "TEACH", "AGAIN"]);
@@ -236,7 +288,10 @@ describe("TC-148 · de principio a fin", () => {
       const step = stepSorter(MAQUINA, s, { type: "PICK", option: i });
       expect(step.state.phase).toBe(i === MAQUINA.why.answer ? "AGAIN" : "EXPLAIN");
       expect(said(step.effects)).toHaveLength(1);
+      expect(step.state.helped).toBe(i !== MAQUINA.why.answer);
     });
+    const late = play(stepSorter(MAQUINA, s, { type: "PICK", option: 1 }), (x) => x.phase === "AGAIN");
+    expect(awards(late.effects)).toEqual([["TEACH", "merit.techdomo.explicar", "A1"]]);
   });
   it("tocar al azar no rompe, no cobra dos veces y siempre se puede seguir", () => {
     for (let seed = 1; seed <= 60; seed++) {
@@ -251,7 +306,7 @@ describe("TC-148 · de principio a fin", () => {
     const opts = { seed: 9, level: 1 as const, explained: false }, mid = place(at("TEACH", "nova", 3), 1);
     expect(resumeSorter(MAQUINA, JSON.parse(JSON.stringify(mid)), "nova", 2, opts)!.state).toEqual(mid);
     expect(resumeSorter(MAQUINA, mid, "nova", 1, opts)).toBeNull();
-    for (const broken of [null, {}, { ...mid, hero: "max" }, { ...mid, placed: [1, 1] }, { ...mid, placed: [7] }, { ...mid, tested: [2, 2] }, { ...mid, misses: 3 }, { ...mid, hints: 9 }, { ...mid, tested: [] }, { ...mid, sorterId: "sorter.otra.cosa" }])
+    for (const broken of [null, {}, { ...mid, hero: "max" }, { ...mid, placed: [1, 1] }, { ...mid, placed: [7] }, { ...mid, tested: [2, 2] }, { ...mid, misses: 3 }, { ...mid, hints: 9 }, { ...mid, hints: 1, helped: false }, { ...mid, phase: "SHOW" }, { ...mid, phase: "SHOW", placed: [], level: 2 }, { ...mid, tested: [] }, { ...mid, sorterId: "sorter.otra.cosa" }])
       expect(resumeSorter(MAQUINA, broken, "nova", 2, opts)!.state).toMatchObject({ phase: "MEET", seed: 9 });
   });
   it("la siguiente máquina sale de lo que ya ha enseñado este héroe", () => {

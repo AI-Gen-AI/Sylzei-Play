@@ -19,8 +19,8 @@ export const SorterPhaseSchema = z.enum([
   "WATCH", "SCAN",
   /** Probar piezas y decir en qué se fija. */
   "TEST",
-  /** Enseñarle con dos piezas. */
-  "TEACH",
+  /** Un ejemplo hecho, solo en la primera máquina; y enseñarle con dos piezas. */
+  "SHOW", "TEACH",
   /** Solo la primera vez. */
   "EXPLAIN", "AGAIN",
 ]);
@@ -35,13 +35,13 @@ export const SorterScriptSchema = z.strictObject({
   title: z.string().min(3),
   /** Sitio del mapa. La habilidad del héroe tiene que abrirlo. */
   place: z.string().min(2),
-  /** Lo que se dice al entrar en cada momento, también al volver. En `TEACH` va delante `say.needed`. */
-  scenes: z.strictObject({ MEET: Lines, WATCH: Lines, SCAN: Lines, TEST: Lines, TEACH: Lines, EXPLAIN: Lines, AGAIN: Lines }),
+  /** Lo que se dice al entrar en cada momento, también al volver. En `TEST` se dice cuántas ideas quedan, y en `TEACH` va delante `say.needed`. */
+  scenes: z.strictObject({ MEET: Lines, WATCH: Lines, SCAN: Lines, SHOW: z.tuple([LineSchema, LineSchema]), TEACH: Lines, EXPLAIN: Lines, AGAIN: Lines }),
   buttons: z.strictObject({ MEET: z.tuple([Button, Button]), AGAIN: z.tuple([Button, Button]), hint: Button, check: Button }),
   /** Texto de las tarjetas de ideas y de los dos valores de cada rasgo. */
   ideas: z.record(FeatureSchema, z.strictObject({ name: z.string().min(2).max(16), values: z.tuple([z.string(), z.string()]) })),
   say: z.strictObject({
-    ruledOut: Lines, dull: LineSchema, splits: LineSchema, decided: LineSchema, notYet: LineSchema, contradicted: LineSchema, testHint: LineSchema,
+    ruledOut: Lines, twoIdeas: LineSchema, threeIdeas: LineSchema, dull: LineSchema, splits: LineSchema, decided: LineSchema, notYet: LineSchema, contradicted: LineSchema, testHint: LineSchema,
     found: PerFeature, needed: PerFeature,
     oneTray: LineSchema, learnedWrong: LineSchema, teachHints: z.tuple([LineSchema, LineSchema]), swapped: LineSchema, taught: LineSchema, explained: LineSchema,
   }),
@@ -73,6 +73,8 @@ export const SorterStateSchema = z.strictObject({
   misses: z.number().int().min(0).max(SORTER_MISSES - 1),
   /** Pistas pedidas en el paso que toca. */
   hints: z.number().int().min(0).max(2),
+  /** Ya ha tenido ayuda en este paso, pedida o no. */
+  helped: z.boolean(),
   explained: z.boolean(),
 });
 export type SorterState = z.infer<typeof SorterStateSchema>;

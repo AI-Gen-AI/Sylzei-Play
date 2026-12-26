@@ -1,6 +1,6 @@
 # El Techdomo · ¿En qué se fija la máquina?
 
-- **WBS:** 2.3.3.05. **Estado:** PROPUESTA. Las reglas y su motor se prueban ya; el texto no se graba hasta que Presidencia lo apruebe.
+- **WBS:** 2.3.3.05. **Estado:** PROPUESTA. Las reglas y su motor se prueban ya. Revisión independiente (26/12/2026): 12 hallazgos; se corrigen todos menos uno. Las máquinas 2 y 3 añaden poco, y se decide con lo que se vea en la prueba con niños. El texto no se graba hasta que Presidencia lo apruebe.
 - **En el juego:** `apps/web/src/content/techdomo/maquina.ts` (texto) y `packages/core/src/sorter` (reglas). La pantalla es de 3.4.5.02.
 - **Fuentes:** Libro II, capítulo 21; decisiones de Presidencia del 24 al 26/12/2026.
 
@@ -10,7 +10,7 @@ En el Techdomo hay una máquina que separa piezas en dos bandejas y nunca falla.
 
 El niño hace dos cosas que hace un científico:
 
-1. **Averiguar.** Busca la pieza en la que las ideas no están de acuerdo. Es lo mismo que aprendió con las luces de la Torre, ahora con objetos.
+1. **Averiguar.** Busca la pieza que cada idea mandaría a una bandeja distinta. Es lo mismo que aprendió con las luces de la Torre, ahora con objetos.
 2. **Enseñar.** La máquina solo admite dos ejemplos. Funcionan los que son iguales en todo menos en lo que importa. Cambiar una sola cosa cada vez es la base de un experimento justo.
 
 No hace falta para terminar la aventura ni para llegar a otra forma. Se abre con la forma II.
@@ -36,11 +36,13 @@ Cada pieza tiene cuatro rasgos con dos valores: forma (redonda, cuadrada), color
 1. Solo empieza si el héroe tiene la habilidad que abre el Techdomo (`abilityOf`).
 2. La habilidad no cuenta como ayuda. Nova ve por dentro que un ojo no recibe luz. Max ve que ese rasgo no se repite en cada bandeja. Los dos descartan lo mismo.
 3. Se pueden probar todas las piezas que se quiera. Tras dos que no separan ninguna idea, brillan las que sí.
-4. Decir la idea buena antes de tener la prueba no vale: el héroe responde que otra idea también encaja. Decir una descartada enseña la pieza que la desmiente.
-5. Al enseñar, un fallo es poner las dos piezas y pulsar «Enseñar» sin que baste. La máquina enseña qué ha entendido mal con una pieza.
-6. Al tercer fallo se cambian las piezas. No se pierden puntos y se sigue en el mismo paso.
-7. Las pistas valen y dan menos puntos en ese paso. No hay tiempo límite.
-8. Cada máquina paga una vez por averiguar (`RECOGNIZE`) y otra por enseñar (`BUILD`). La explicación paga una vez (`TEACH`). Repetir se puede siempre.
+4. Cuando una pieza desmiente una idea y aún quedan dos, esa idea se tacha en la pantalla (`crossedIdeas`). La última no se tacha: la dice el niño.
+5. Decir la idea buena antes de tener la prueba no vale: el héroe responde que otra idea también encaja. Decir una desmentida enseña la pieza que la desmiente, y eso cuenta como ayuda.
+6. En la primera máquina, antes de enseñar, se ve un ejemplo hecho: una pareja que cambia en todo y otra que cambia en una sola cosa. Esa cosa nunca es la que pide el taller.
+7. Al enseñar, un fallo es poner las dos piezas y pulsar «Enseñar» sin que baste. La máquina enseña qué ha entendido mal con una pieza.
+8. Al segundo fallo la ayuda llega sola: vuelve la pareja buena del ejemplo. Al tercero se cambian las piezas. Se sigue en el mismo paso.
+9. Con ayuda, pedida o no, ese paso da menos puntos. Nunca se quitan puntos. No hay tiempo límite. Así, probar botones hasta acertar no vale lo mismo que pensarlo.
+10. Cada máquina paga una vez por averiguar (`RECOGNIZE`) y otra por enseñar (`BUILD`). La explicación paga una vez (`TEACH`). Repetir se puede siempre.
 
 ## Guion
 
@@ -54,25 +56,28 @@ Cada pieza tiene cuatro rasgos con dos valores: forma (redonda, cuadrada), color
 | C1 | Habilidad | Nova | Toca la máquina. Voy a mirarla por dentro. | |
 | C1 | | Max | Toca la máquina. Voy a buscar lo que se repite. | |
 | C2 | | Nova | A este ojo no le llega luz. Ahí no se fija. | Se apaga una idea |
-| C2 | | Max | Esto no se repite en cada bandeja. Ahí no se fija. | Se apaga una idea |
-| D1 | Averiguar | H | Mete una pieza donde las ideas no estén de acuerdo. | |
-| D2 | | H | Con esa pieza, todas las ideas dicen lo mismo. Prueba otra. | No separa |
-| D3 | | H | ¡Esta sí nos dice algo! | Separa, pero quedan dos ideas |
+| C2 | | Max | En las dos bandejas hay de los dos tipos. Ahí no se fija. | Se apaga una idea |
+| D1 | Averiguar | H | Quedan dos ideas. Busca una pieza que manden a bandejas distintas. | |
+| D1b | | H | Quedan tres ideas. Busca una pieza que no manden todas a la misma bandeja. | Desde la segunda máquina |
+| D2 | | H | Con esa pieza, las ideas que quedan dicen lo mismo. Prueba otra. | No separa |
+| D3 | | H | ¡Esta sí! Ya podemos tachar una idea. | Separa, pero quedan dos ideas |
 | D3b | | H | Ya lo tenemos. ¿En qué se fija la máquina? | Solo queda una idea posible |
 | D4 | | H | Puede ser. Pero otra idea también encaja. | Aún sin prueba |
 | D5 | | H | Si se fijara en eso, esta pieza habría ido a la otra bandeja. | Idea desmentida |
-| D6 | | H | Imagina una pieza. ¿A qué bandeja la mandaría cada idea? | Pista |
+| D6 | | H | Mira una pieza. ¿A qué bandeja la mandaría cada idea? | Pista |
 | D7 | | H | ¡Eso es! Se fijaba en el color. | También: la forma, el dibujo, el tamaño |
+| S1 | Ejemplo | H | Estas dos son distintas en todo. No sabría en qué fijarse. | Solo en la primera máquina |
+| S2 | | H | Estas dos solo cambian en una cosa. Así aprende a mirar esa. | |
 | E1 | Enseñar | P | Pues el taller necesita que mire la forma. | También: el color, el dibujo, el tamaño |
 | E2 | | H | Vamos a enseñarle otra vez. Solo caben dos piezas. | |
-| E3 | | H | Las dos van a la misma bandeja. Necesita una de cada. | Fallo |
-| E4 | | H | También se diferencian en otra cosa. Y se ha fijado en esa. | Fallo |
+| E3 | | H | Las dos tendrían que ir a la misma bandeja. Pon una de cada. | Fallo |
+| E4 | | H | Tus piezas cambian en más de una cosa. Ahora mira la que no es. | Fallo |
 | E5 | | H | Pon una pieza de cada bandeja. | Pista 1 |
-| E6 | | H | Que sean iguales en todo, menos en lo que importa. | Pista 2 |
+| E6 | | H | Que sean iguales en todo, menos en lo que importa. | Pista 2, y sola al segundo fallo |
 | E7 | | H | Cambiamos las piezas. Lo que sabemos sigue aquí. | Tercer fallo |
-| E8 | | P | ¡Acierta hasta con piezas que no había visto! | Pasan cuatro nuevas |
+| E8 | | P | ¡Mirad! Ahora se fija en lo que queremos y acierta todas. | Pasan cuatro más |
 | F1 | Explicar | H | Una cosa. ¿Por qué parecía que no fallaba nunca? | Solo la primera vez |
-| | | | «En sus ejemplos, dos cosas iban siempre juntas» | Buena |
+| | | | «Porque en sus ejemplos varias cosas iban siempre juntas» | Buena |
 | F2 | | H | Hacía siempre lo que había aprendido. No estaba rota. | «Porque estaba rota» |
 | F3 | | H | Con cien piezas iguales a esas, habría aprendido lo mismo. | «Porque había visto pocas piezas» |
 | F4 | | H | ¡Eso es! Acertar no basta. Hay que saber por qué. | |

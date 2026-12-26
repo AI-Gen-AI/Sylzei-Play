@@ -25,6 +25,8 @@ export type SorterEffect =
   /** Pieza ya probada que desmiente la idea elegida. */
   | { type: "CONTRADICTED"; piece: number }
   | { type: "ONE_TRAY" }
+  /** Vuelve a enseñar la pareja buena del ejemplo. */
+  | { type: "REMIND" }
   /** Lo que ha entendido mal, y una pieza que por eso acaba en la bandeja que no es. */
   | { type: "LEARNED_WRONG"; feature: Feature; piece: Piece; tray: Tray }
   | { type: "TAUGHT"; pieces: readonly Piece[] }
@@ -42,6 +44,8 @@ export interface Machine {
   examples: readonly Piece[];
   tests: readonly Piece[];
   lessons: readonly Piece[];
+  /** El ejemplo hecho: una pareja que cambia en todo y otra que cambia en una cosa, nunca la que hace falta. */
+  demo: { bad: readonly [Piece, Piece]; good: readonly [Piece, Piece] };
   /** Las que pasan al final, cuando ya ha aprendido. */
   fresh: readonly Piece[];
 }
@@ -80,9 +84,11 @@ export function dealMachine({ seed, dealt, level, swapped = 0 }: Pick<SorterStat
 
   // Piezas en las que las ideas vivas coinciden: dos por bandeja, con el rasgo descartado de las dos maneras.
   const examples = mix(all.filter(agree));
+  const flip = (p: Piece, fs: readonly Feature[]): Piece => fs.reduce((q, f) => ({ ...q, [f]: 1 - q[f] }), p), one = examples[0]!;
   const splits = (f: Feature, ps: readonly Piece[]) => ps.some((p) => trayFor({ left }, f, p) !== trayFor({ left }, hidden, p));
   return {
     features, hidden, target, ruledOut, left, examples,
+    demo: { bad: [one, flip(one, features)], good: [one, flip(one, [ruledOut])] },
     tests: until(SORTER_TESTS, all, stream(1), (ps) => ps.filter(agree).length >= 2 && alive.every((f) => f === hidden || splits(f, ps))),
     lessons: until(level === 1 ? 6 : 8, all, stream(2 + swapped), (ps) => twinLessons({ features, target, lessons: ps }).length === (level === 3 ? 1 : 2)),
     fresh: until(4, all.filter((p) => !examples.includes(p)), rnd, (ps) => splits(target, ps) && new Set(ps.map((p) => trayFor({ left }, target, p))).size === 2),
@@ -95,6 +101,13 @@ const splitsNow = (m: Machine, tested: readonly number[], piece: number) => idea
 
 /** Ideas que siguen encajando con todo lo visto. */
 export const liveIdeas = (state: SorterState): Feature[] => ideasAfter(dealMachine(state), state.tested);
+/** Ideas que ya se pueden tachar. Cuando solo queda una posible no se tacha la última: eso lo dice el niño. */
+export function crossedIdeas(state: SorterState): Feature[] {
+  const m = dealMachine(state);
+  let live = ideasAfter(m, []);
+  for (let n = 1; n <= state.tested.length; n++) { const next = ideasAfter(m, state.tested.slice(0, n)); if (next.length < 2) break; live = next; }
+  return m.features.filter((f) => f !== m.ruledOut && !live.includes(f));
+}
 /** Piezas sin probar en las que las ideas que quedan no están de acuerdo. */
 export function splittingPieces(state: SorterState): number[] {
   const m = dealMachine(state);
@@ -125,15 +138,17 @@ export interface SorterStart {
 export function startSorter(script: SorterScript, hero: Hero, formTier: FormTier, { seed, level, explained }: SorterStart): SorterStep | null {
   if (!abilityOf(hero, formTier)?.opens.includes(script.place)) return null;
   const whole = Math.abs(Math.trunc(seed));
-  return { state: { sorterId: script.id, hero, phase: "MEET", seed: Number.isSafeInteger(whole) ? whole : 0, dealt: 0, level, swapped: 0, tested: [], placed: [], misses: 0, hints: 0, explained }, effects: [] };
+  return { state: { sorterId: script.id, hero, phase: "MEET", seed: Number.isSafeInteger(whole) ? whole : 0, dealt: 0, level, swapped: 0, tested: [], placed: [], misses: 0, hints: 0, helped: false, explained }, effects: [] };
 }
 
 /** Un guardado dañado no debe enseñar algo imposible ni dejar sin salida. */
 function makesSense(s: SorterState): boolean {
   const within = (xs: readonly number[], size: number) => new Set(xs).size === xs.length && xs.every((i) => i < size);
   if (!within(s.tested, SORTER_TESTS)) return false;
-  if (["MEET", "WATCH", "SCAN"].includes(s.phase)) return !s.tested.length && !s.placed.length && !s.misses && !s.hints;
+  if (s.hints && !s.helped) return false;
+  if (["MEET", "WATCH", "SCAN"].includes(s.phase)) return !s.tested.length && !s.placed.length && !s.misses && !s.helped;
   if (s.phase === "TEST") return !s.placed.length && !s.misses && s.hints <= 1;
+  if (s.phase === "SHOW" && (s.level !== 1 || s.placed.length || s.misses || s.helped)) return false;
   return within(s.placed, dealMachine(s).lessons.length) && liveIdeas(s).length === 1;
 }
 /** Retoma lo guardado, o empieza si no se puede. Null si el sitio está cerrado. */
@@ -145,8 +160,9 @@ export function resumeSorter(script: SorterScript, saved: unknown, hero: Hero, f
 
 /** Lo que se dice al entrar en este momento, también al volver. */
 export function sorterScene(script: SorterScript, state: SorterState): { lines: Line[] } {
-  const lines = script.scenes[state.phase];
-  return { lines: state.phase === "TEACH" ? [script.say.needed[dealMachine(state).target], ...lines] : lines };
+  const { say, scenes } = script;
+  if (state.phase === "TEST") return { lines: [[say.decided, say.twoIdeas, say.threeIdeas][liveIdeas(state).length - 1]!] };
+  return { lines: state.phase === "TEACH" ? [say.needed[dealMachine(state).target], ...scenes.TEACH] : scenes[state.phase] };
 }
 
 const say = (...lines: Line[]): SorterEffect[] => lines.map((line) => ({ type: "SAY", line }));
@@ -158,7 +174,7 @@ const say = (...lines: Line[]): SorterEffect[] => lines.map((line) => ({ type: "
 export function stepSorter(script: SorterScript, state: SorterState, input: SorterInput): SorterStep {
   const stay: SorterStep = { state, effects: [] };
   const to = (patch: Partial<SorterState>, ...effects: SorterEffect[]): SorterStep => ({ state: { ...state, ...patch }, effects });
-  const pay = (kind: Award["kind"], meritKey: string): SorterEffect => ({ type: "AWARD", award: { kind, meritKey }, assistance: state.hints && kind !== "TEACH" ? "A1" : "A0" });
+  const pay = (kind: Award["kind"], meritKey: string): SorterEffect => ({ type: "AWARD", award: { kind, meritKey }, assistance: state.helped ? "A1" : "A0" });
   const option = input.type === "PICK" ? input.option : null;
 
   switch (state.phase) {
@@ -169,7 +185,7 @@ export function stepSorter(script: SorterScript, state: SorterState, input: Sort
     case "SCAN":
       return input.type === "USE" ? to({ phase: "TEST" }, { type: "RULED_OUT", feature: dealMachine(state).ruledOut }, ...say(...script.say.ruledOut)) : stay;
     case "TEST": {
-      if (input.type === "HINT") return state.hints ? stay : to({ hints: 1 }, ...say(script.say.testHint));
+      if (input.type === "HINT") return state.hints ? stay : to({ hints: 1, helped: true }, ...say(script.say.testHint));
       const m = dealMachine(state), live = ideasAfter(m, state.tested);
       if (input.type === "TEST") {
         const { piece } = input, shown = m.tests[piece];
@@ -181,20 +197,22 @@ export function stepSorter(script: SorterScript, state: SorterState, input: Sort
       }
       if (input.type !== "NAME" || !m.features.includes(input.feature) || input.feature === m.ruledOut) return stay;
       const against = state.tested.find((i) => !agrees(m, input.feature, i));
-      if (against !== undefined) return to({}, { type: "CONTRADICTED", piece: against }, ...say(script.say.contradicted));
+      if (against !== undefined) return to({ helped: true }, { type: "CONTRADICTED", piece: against }, ...say(script.say.contradicted));
       if (live.length > 1) return to({}, ...say(script.say.notYet));
-      return to({ phase: "TEACH", hints: 0 }, pay("RECOGNIZE", `merit.techdomo.maquina_${state.level}.averiguar`), ...say(script.say.found[m.hidden]));
+      return to({ phase: state.level === 1 ? "SHOW" : "TEACH", hints: 0, helped: false }, pay("RECOGNIZE", `merit.techdomo.maquina_${state.level}.averiguar`), ...say(script.say.found[m.hidden]));
     }
+    case "SHOW":
+      return input.type === "NEXT" ? to({ phase: "TEACH" }) : stay;
     case "TEACH":
       return teach(script, state, input, to, pay);
     case "EXPLAIN": {
       const why = option === null ? undefined : script.why.options[option];
       if (!why) return stay;
-      return why.reply ? to({}, ...say(why.reply)) : to({ phase: "AGAIN", explained: true }, pay("TEACH", "merit.techdomo.explicar"), ...say(script.say.explained));
+      return why.reply ? to({ helped: true }, ...say(why.reply)) : to({ phase: "AGAIN", explained: true, helped: false }, pay("TEACH", "merit.techdomo.explicar"), ...say(script.say.explained));
     }
     case "AGAIN":
       if (option === 1) return to({}, { type: "LEAVE" });
-      return option === 0 ? to({ phase: "WATCH", level: nextLevel(state.level), dealt: state.dealt + 1, swapped: 0, tested: [], placed: [], misses: 0, hints: 0 }) : stay;
+      return option === 0 ? to({ phase: "WATCH", level: nextLevel(state.level), dealt: state.dealt + 1, swapped: 0, tested: [], placed: [], misses: 0, hints: 0, helped: false }) : stay;
   }
 }
 
@@ -210,19 +228,21 @@ function teach(
   }
   if (input.type === "HINT") {
     const hint = script.say.teachHints[state.hints];
-    return hint ? to({ hints: state.hints + 1 }, ...say(hint)) : to({});
+    return hint ? to({ hints: state.hints + 1, helped: true }, ...say(hint)) : to({});
   }
   if (input.type !== "CHECK" || placed.length < SORTER_SLOTS) return to({});
 
   const [a, b] = [m.lessons[placed[0]!]!, m.lessons[placed[1]!]!], other = differences(m.features, a, b).filter((f) => f !== m.target);
   if (a[m.target] !== b[m.target] && !other.length)
-    return to({ phase: state.explained ? "AGAIN" : "EXPLAIN" }, { type: "TAUGHT", pieces: m.fresh }, pay("BUILD", taughtMerit(state.level)), ...say(script.say.taught));
+    return to({ phase: state.explained ? "AGAIN" : "EXPLAIN", helped: false }, { type: "TAUGHT", pieces: m.fresh }, pay("BUILD", taughtMerit(state.level)), ...say(script.say.taught));
 
-  const wrong = other.includes(m.hidden) ? m.hidden : other[0]!;
+  const wrong = other.includes(m.hidden) ? m.hidden : other.find((f) => f !== m.ruledOut) ?? m.ruledOut;
   const why: SorterEffect[] = a[m.target] === b[m.target] ? [{ type: "ONE_TRAY" }, ...say(script.say.oneTray)] : [
     // Se parece a `a` en lo que ha mirado y no en lo que importa: la manda con `a`, y no es ahí.
     { type: "LEARNED_WRONG", feature: wrong, piece: { ...a, [m.target]: b[m.target] }, tray: trayFor(m, m.target, a) }, ...say(script.say.learnedWrong),
   ];
-  const out = state.misses + 1 >= SORTER_MISSES;
-  return to({ placed: [], misses: out ? 0 : state.misses + 1, swapped: state.swapped + (out ? 1 : 0) }, ...why, ...(out ? say(script.say.swapped) : []));
+  const misses = state.misses + 1, out = misses >= SORTER_MISSES;
+  // Al segundo fallo la ayuda llega sola; al tercero, otras piezas.
+  if (misses === 2) return to({ placed: [], misses, helped: true }, ...why, { type: "REMIND" }, ...say(script.say.teachHints[1]));
+  return to({ placed: [], misses: out ? 0 : misses, swapped: state.swapped + (out ? 1 : 0) }, ...why, ...(out ? say(script.say.swapped) : []));
 }

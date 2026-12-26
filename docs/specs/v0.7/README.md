@@ -108,9 +108,13 @@ const maquina = dealMachine(estado);   // piezas, bandejas y rasgos de la máqui
 | `MEET`, `AGAIN` | La máquina parada y sus dos botones | `PICK` |
 | `WATCH` | `examples`, una a una, caen en `trayFor(maquina, hidden, pieza)` | `NEXT` al terminar |
 | `SCAN` | La máquina con un ojo por cada rasgo de `features` | `USE` al tocarla |
-| `TEST` | Las piezas `tests`, las tarjetas de ideas (apagada la de `ruledOut`) y las dos bandejas con lo ya probado. Brillan `glowingPieces(estado)` | `TEST`, `NAME`, `HINT` |
-| `TEACH` | Las piezas `lessons`, los dos huecos y cada bandeja con el dibujo de lo que necesita el taller | `PLACE`, `CHECK`, `HINT` |
+| `TEST` | Las piezas `tests`, las tarjetas de ideas (apagada la de `ruledOut`, tachadas las de `crossedIdeas(estado)`) y las dos bandejas con lo ya probado. Brillan `glowingPieces(estado)` | `TEST`, `NAME`, `HINT` |
+| `SHOW` | La pareja `demo.bad` con su frase y luego `demo.good` con la suya. Solo en la primera máquina | `NEXT` al terminar |
+| `TEACH` | Las piezas `lessons`, los dos huecos y cada bandeja con el dibujo de lo que necesita el taller. Con `REMIND` o la segunda pista, también la pareja `demo.good`, con el rótulo «Ejemplo» para que no parezca la solución | `PLACE`, `CHECK`, `HINT` |
 | `EXPLAIN` | Las razones, en orden barajado | `PICK` con la posición original |
+
+- **Tiempo para leer:** con «reducir movimiento» se quitan las animaciones, nunca el tiempo de lectura de cada frase.
+- **Teclado:** al repintar la mesa, el foco vuelve a la misma pieza o al primer botón útil.
 
 - La pantalla nunca enseña `hidden` antes de que el niño lo diga.
 - `explained` es si este héroe ya tiene `merit.techdomo.explicar`.
@@ -217,6 +221,7 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 2.3.3.05 | AC-147 Solo enseña la pareja igual en todo menos en lo que importa; al tercer fallo cambian las piezas y no se pierde nada | TC-147 | igual |
 | 2.3.3.05 | AC-148 Se termina con los dos héroes; tocar al azar no rompe ni cobra dos veces; cerrar y volver sigue en el mismo punto | TC-148 | igual |
 | 2.3.3.05 | AC-149 Cada frase cabe en un globo y no hablan más de dos | TC-149 | igual |
+| 2.3.3.05 | AC-150 Antes de enseñar por primera vez se ve un ejemplo hecho; al segundo fallo la ayuda llega sola; con ayuda el paso da menos puntos | TC-150 | igual |
 
 ### Decisiones de la revisión del 25/12
 
