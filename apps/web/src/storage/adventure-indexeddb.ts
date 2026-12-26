@@ -1,9 +1,7 @@
 import { StoryStateSchema, TrialStateSchema, type Hero, type SlotId } from "@sylzei/content-schemas";
-import { readAdventureSnapshot } from "./adventure-storage.js";
+import { adventureSnapshotTables as tables, readAdventureSnapshot } from "./adventure-storage.js";
 import { newAdventureEvents, type AdventureStore } from "./adventure-store.js";
 import type { SylzeiPlayDatabase } from "./db.js";
-
-const tables = (db: SylzeiPlayDatabase) => [db.saveSlots, db.storyRuns, db.trialRuns, db.journeyEvents, db.characterProgress, db.evidenceRecords];
 
 /**
  * The real save. Every commit re-reads the revision inside the same write transaction, so two tabs

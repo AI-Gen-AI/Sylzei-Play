@@ -5,16 +5,19 @@ import {
   type ChallengeVariant, type CharacterProgressState, type CompetencyProgressState,
   type NarrativeProgressState, type SlotId, type SylzeiCharacter, type PendingPresentation, type MaxC03Step,
 } from "@sylzei/content-schemas";
-import type { PlayerMechanicResponse } from "@sylzei/core";
+import type { JourneyStatus, PlayerMechanicResponse } from "@sylzei/core";
 import { loadMaxAdventureBundle, type MaxAdventureBundle } from "../content/max-adventure.js";
 import { c03Steps, validateMaxC03Answer, type C03Answer } from "../content/max-c03.js";
 import { db, saveMaxAssistance, submitMaxTurn, type MaxTurnResult } from "./db.js";
+
+import { adventureSnapshotTables, readAdventureForm } from "./adventure-form.js";
 
 export interface MaxStoryContent { bundle: MaxAdventureBundle; max: SylzeiCharacter }
 export interface MaxStorySnapshot {
   narrative: NarrativeProgressState;
   competency: CompetencyProgressState;
   character: CharacterProgressState;
+  journey: JourneyStatus;
   variant: ChallengeVariant | null;
   pendingPresentations: PendingPresentation[];
   previouslyRevealedA2: boolean;
@@ -41,12 +44,11 @@ export function maxFormName(c:MaxStoryContent,tier:number){
  return c.max.forms.find(f=>f.formTier===tier)?.canonicalDisplayName.replace(/^[IVX]+[.]\s+/u,"");
 }
 export async function readMaxFormName(c:MaxStoryContent,slotId:SlotId){
- const value=await db.characterProgress.get([slotId,c.max.id]);
- return value&&maxFormName(c,CharacterProgressStateSchema.parse(value).currentFormTier);
+ return maxFormName(c,(await readAdventureForm(db,slotId,"max")).formTier);
 }
 
-const tables = [db.saveSlots, db.narrativeProgress, db.competencyProgress, db.characterProgress,
-  db.variantLedger, db.evidenceRecords, db.pendingPresentations];
+const tables = [...adventureSnapshotTables(db), db.narrativeProgress, db.competencyProgress,
+  db.variantLedger, db.pendingPresentations];
 
 function routeFor(c: MaxStoryContent, nodeId: string): string[] {
   return nodeId === "N2" || nodeId === "N3" || nodeId === "N4" ? c.bundle.storyRoute[nodeId] : [];
@@ -81,7 +83,8 @@ async function currentSnapshot(c: MaxStoryContent, slotId: SlotId): Promise<MaxS
     variant = c.bundle.variants.find(v=>v.id===next)??null;
   }
   const previouslyRevealedA2=variant?!!(await db.variantLedger.get([slotId,variant.id]))?.everRevealedA2:false;
-  return { narrative:parsed, competency, character, variant, pendingPresentations, previouslyRevealedA2 };
+  const journey = await readAdventureForm(db,slotId,"max");
+  return { narrative:parsed, competency, character, journey, variant, pendingPresentations, previouslyRevealedA2 };
 }
 
 export async function openMaxStory(c: MaxStoryContent, slotId: SlotId, timestampIso: string): Promise<MaxStorySnapshot> {

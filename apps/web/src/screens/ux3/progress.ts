@@ -1,7 +1,8 @@
 import {liveQuery} from "dexie";
 import {useEffect,useState} from "react";
-import {CharacterProgressStateSchema,CompetencyProgressStateSchema,NarrativeProgressStateSchema,PendingPresentationSchema,type SlotId} from "@sylzei/content-schemas";
+import {CompetencyProgressStateSchema,NarrativeProgressStateSchema,PendingPresentationSchema,type SlotId} from "@sylzei/content-schemas";
 import {db} from "../../storage/db.js";
+import {adventureSnapshotTables,readAdventureForm} from "../../storage/adventure-form.js";
 import {FINISHED_BY_NODE,REPLAY_STORIES} from "../../storage/adventure-replay.js";
 
 export type Hero="Max"|"Nova";
@@ -24,13 +25,12 @@ function heroProgress(hero:Hero,raw:unknown):HeroProgress{
 }
 
 export async function loadWorldProgress(slotId:SlotId):Promise<WorldProgress>{
-  return db.transaction("r",[db.saveSlots,db.narrativeProgress,db.pendingPresentations,db.characterProgress,db.competencyProgress],async()=>{
+  return db.transaction("r",[...adventureSnapshotTables(db),db.narrativeProgress,db.pendingPresentations,db.competencyProgress],async()=>{
     if(!await db.saveSlots.get(slotId))throw Error("La partida ya no está disponible");
     const max=heroProgress("Max",await db.narrativeProgress.get([slotId,ADVENTURE_IDS.Max]));
     const nova=heroProgress("Nova",await db.narrativeProgress.get([slotId,ADVENTURE_IDS.Nova]));
     const pending=(await db.pendingPresentations.where("[slotId+status]").equals([slotId,"PENDING"]).filter(p=>p.characterId==="char.max").sortBy("createdAtIso")).map(p=>PendingPresentationSchema.parse(p));
-    const character=await db.characterProgress.get([slotId,"char.max"]);
-    const tier=character?CharacterProgressStateSchema.parse(character).currentFormTier:1;
+    const tier=(await readAdventureForm(db,slotId,"max")).formTier;
     const competency=await db.competencyProgress.get([slotId,MAX_COMPETENCY_ID]);
     return {Max:max,Nova:nova,maxPending:pending.length>0,maxTier:pending[0]?.fromFormTier??tier,
       maxStage:competency?CompetencyProgressStateSchema.parse(competency).accreditedStage:"NONE"};

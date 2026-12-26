@@ -83,13 +83,13 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
  const {content:c,snapshot:s}=j;
  const node=c.bundle.adventure.nodes.find(n=>n.id===s.narrative.currentNodeId);
  const v=s.variant, complete=s.narrative.status==="COMPLETED",pending=s.pendingPresentations[0];
- const actualForm=maxFormName(c,s.character.currentFormTier);
+ const actualForm=maxFormName(c,s.journey.formTier);
  const pendingForm=pending?maxFormName(c,pending.toFormTier):undefined;
  const announceForm=!!pending&&pending.presentationId===triggeredPresentation.current&&!!pendingForm;
  const presentationLabel=pendingForm?"Continuar con Max "+pendingForm:"Ver la presentación guardada";
  const currentForm=actualForm?<span data-current-form>Forma actual: {actualForm}</span>:null;
  const evolutionMessage=announceForm?<p data-new-form role="status">Max ha cambiado de forma: {pendingForm}.</p>:null;
- const displayTier=complete?s.character.currentFormTier:pending?pending.fromFormTier:s.character.currentFormTier;
+ const displayTier=complete?s.journey.formTier:pending?pending.fromFormTier:s.journey.formTier;
  const form=c.max.forms.find(f=>f.formTier===displayTier)??c.max.forms[0]!;
  const formLabel=maxFormName(c,displayTier)??form.canonicalDisplayName;
  const step=s.narrative.currentNodeId;
@@ -104,7 +104,7 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
   <h1 id={id} className="play-heading">{c.bundle.adventure.title}</h1>
  </header>;
  const scenery=(at:string)=><CampoStoryBackdrop node={at} stage={at==='N1'?'lit':stage} art={presentedArt} evolved={displayTier===2} aligned={!!campoEntry?.reflectionAligned} flash={stageFlash}/>;
- const learning=()=>!initialC03Replay&&!practiceMode&&<CampoLearning reading={{stage:s.competency.accreditedStage,transfer:s.competency.transferVerified,formTier:s.character.currentFormTier,formLabel:c.max.forms.find(f=>f.formTier===s.character.currentFormTier)?.canonicalDisplayName??form.canonicalDisplayName,...activities,pending:!!pending,storyStatus:s.narrative.status,capabilities:c.max.capabilities.filter(cap=>cap.unlockMode!=="INNATE_INITIAL"&&cap.requiredFormTier<=s.character.currentFormTier&&s.character.unlockedCapabilityIds.includes(cap.id)).map(cap=>cap.name)}}/>;
+ const learning=()=>!initialC03Replay&&!practiceMode&&<CampoLearning reading={{stage:s.competency.accreditedStage,transfer:s.competency.transferVerified,formTier:s.journey.formTier,formLabel:c.max.forms.find(f=>f.formTier===s.journey.formTier)?.canonicalDisplayName??form.canonicalDisplayName,...activities,pending:!!pending,storyStatus:s.narrative.status,capabilities:c.max.capabilities.filter(cap=>cap.unlockMode!=="INNATE_INITIAL"&&cap.requiredFormTier<=s.journey.formTier&&s.character.unlockedCapabilityIds.includes(cap.id)).map(cap=>cap.name)}}/>;
 
  const storyGuided=guided||(step==="N2"&&s.previouslyRevealedA2);
  const title=node?.nodeKind==="CHALLENGE_STAGE"?v?.title:node?.title;
@@ -222,7 +222,7 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
   const active=practiceVariant;
   const fresh=practice.options.filter(o=>o.fresh);
   const choices=[...practice.options].sort((a,b)=>Number(b.fresh)-Number(a.fresh));
-  const tier=pending?pending.fromFormTier:s.character.currentFormTier;
+  const tier=pending?pending.fromFormTier:s.journey.formTier;
   const practiceForm=c.max.forms.find(f=>f.formTier===tier)??c.max.forms[0]!;
   return <section className="play-stage play-stage--challenge" data-game-canvas={active?true:undefined} aria-label="Práctica voluntaria de Max" data-max-practice="" data-practice-used={practice.used} data-practice-cap={practice.cap} data-story-completed={complete}>
    <div className="play-stage__content max-story">

@@ -6,6 +6,7 @@ import {CHARACTERS} from "../content/characters.js";
 import {maxSceneBody} from "../mechanics/SceneCompanion.js";
 import {NovaAnimatedCompanion,NOVA_WALK_MS} from "../mechanics/NovaAnimatedCompanion.js";
 import {db} from "../storage/db.js";
+import {adventureSnapshotTables,readAdventureForm} from "../storage/adventure-form.js";
 import {loadMaxStoryContent} from "../storage/max-story.js";
 import {campoRestoration} from "../exploration/campo-journey.js";
 import {MaxExplorationScene} from "../exploration/MaxExplorationScene.js";
@@ -28,12 +29,11 @@ const directions=[
 
 async function readExploration(slotId:SlotId){
  const {bundle,max}=await loadMaxStoryContent();
- return db.transaction("r",[db.saveSlots,db.characterProgress,db.narrativeProgress,db.pendingPresentations,db.evidenceRecords],async()=>{
+ return db.transaction("r",[...adventureSnapshotTables(db),db.narrativeProgress,db.pendingPresentations],async()=>{
   if(!await db.saveSlots.get(slotId))throw Error("Partida no disponible");
-  const character=await db.characterProgress.get([slotId,max.id]);
   const narrative=await db.narrativeProgress.get([slotId,bundle.adventure.id]);
   const pending=await db.pendingPresentations.where("[slotId+status]").equals([slotId,"PENDING"]).filter(p=>p.characterId===max.id).first();
-  const tier=pending?.fromFormTier??character?.currentFormTier??1;
+  const tier=pending?.fromFormTier??(await readAdventureForm(db,slotId,"max")).formTier;
   const form=max.forms.find(f=>f.formTier===tier);
   if(!form)throw Error("Forma no disponible");
   const earned=narrative?.status==="COMPLETED"&&narrative.currentNodeId===bundle.adventure.closureNodeId&&

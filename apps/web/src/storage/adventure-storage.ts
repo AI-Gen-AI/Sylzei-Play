@@ -9,13 +9,16 @@ export function saveRevision(slot: { slotId: SlotId; replayImportRevision?: stri
   return JSON.stringify([slot.slotId, hero, slot.replayImportRevision ?? slot.createdAtIso, storyRevision]);
 }
 
+export const adventureSnapshotTables = (db: SylzeiPlayDatabase) =>
+  [db.saveSlots, db.storyRuns, db.trialRuns, db.journeyEvents, db.characterProgress, db.evidenceRecords];
+
 /** Read everything from one IndexedDB snapshot. Legacy evidence is projected, never rewritten. */
 export async function readAdventureSnapshot(
   db: SylzeiPlayDatabase, slotId: SlotId, hero: Hero,
   report = (counts: { invalidMoments: number; conflictingLegacyIds: number }) => console.warn("Adventure save: retained rows need review", counts),
 ): Promise<AdventureSave> {
   const characterId = `char.${hero}`;
-  return db.transaction("r", [db.saveSlots, db.storyRuns, db.trialRuns, db.journeyEvents, db.characterProgress, db.evidenceRecords], async () => {
+  return db.transaction("r", adventureSnapshotTables(db), async () => {
     const [slot, storyRun, trialRun, persisted, character, old] = await Promise.all([
       db.saveSlots.get(slotId), db.storyRuns.get([slotId, hero]), db.trialRuns.get([slotId, hero]),
       db.journeyEvents.where("[slotId+characterId]").equals([slotId, characterId]).toArray(),

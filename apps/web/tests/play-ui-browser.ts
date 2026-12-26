@@ -2079,6 +2079,25 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
    const {lastActiveAtIso:_,...saved}=row as {lastActiveAtIso?:string};return saved;
   })))));
  }
+ await test("TC-083: a stored trial changes the displayed form without rewriting the historic grant",()=>withPlay(async(_frame,doc)=>{
+  click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
+  const content=await completeBothAdventures();
+  const {JourneyEventSchema}=await import("@sylzei/content-schemas");
+  const {loadWorldProgress}=await import("../src/screens/ux3/progress");
+  const {readMaxFormName,openMaxStory}=await import("../src/storage/max-story");
+  const when="2026-12-26T12:00:00.000Z";
+  const before=await db.characterProgress.get(["slot_1","char.max"]);
+  if(before?.currentFormTier!==1)throw Error("Fixture had already earned a legacy form");
+  const trial=JourneyEventSchema.parse({eventId:"form.trial",slotId:"slot_1",characterId:"char.max",kind:"GREAT_TRIAL",toFormTier:2,
+   meritKey:"trial.max.apprentice",assistance:"A0",timestampIso:when,localDay:"2026-12-26"});
+  await db.journeyEvents.put(trial);
+  const world=await loadWorldProgress("slot_1"),current=await readMaxFormName(content,"slot_1");
+  const story=await openMaxStory(content,"slot_1",when);
+  if(world.maxTier!==2||current!=="Aprendiz"||story.journey?.formTier!==2)throw Error("Readers ignored the canonical completed trial");
+  await enterReplay(doc,"max");
+  await waitFor(()=>doc().querySelector('[data-current-form]')?.textContent==="Forma actual: Aprendiz","Replay ignored the canonical form");
+  if(JSON.stringify(await db.characterProgress.get(["slot_1","char.max"]))!==JSON.stringify(before))throw Error("A form read changed the historic grant");
+ }));
  await test("GX04 P1e2 UI: a stale practice tab and a page open across an import cannot overwrite the confirmed point",()=>withPlay(async(frame,doc)=>{
   click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
   const c=await completeBothAdventures();
