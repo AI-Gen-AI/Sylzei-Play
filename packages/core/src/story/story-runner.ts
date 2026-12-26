@@ -18,7 +18,7 @@ export type StoryEffect =
   /** Ofrecer una pista. Solo cuenta como ayuda si el niño la acepta (HINT). */
   | { type: "OFFER_HINT" }
   | { type: "SONG_COMPLETE" }
-  | { type: "OPEN_ACTIVITY"; activity: "SONGS" }
+  | { type: "OPEN_ACTIVITY"; activity: "SONGS" | "TRIAL" }
   | { type: "AWARD"; award: Award; assistance: AssistanceLevel }
   | { type: "OPEN_PLACE"; place: string }
   | { type: "ENTER"; beatId: string }

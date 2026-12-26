@@ -1,7 +1,7 @@
 # La puerta de la Torre · gran prueba y transformación a la forma II
 
-- **WBS:** 2.3.3.03. **Estado:** BORRADOR, pendiente de Presidencia. No autoriza a programar ni a grabar voces.
-- **Después:** 2.3.3.04 (formato y motor), 2.3.1.04 (habilidad), 3.4.5.01 y 3.4.5.02 (pantalla).
+- **WBS:** 2.3.3.03. **Estado:** APROBADO por Presidencia el 26/12/2026: el guion y lo que gana cada héroe al crecer. Presidencia hará en Flow el dibujo grande de Nova en la forma II.
+- **En el juego:** `apps/web/src/content/torre/puerta.ts` (texto) y `packages/core/src/trial` (reglas). Cómo se usa: [especificación](README.md#la-puerta-de-la-torre). La pantalla es de 3.4.5.01 y 3.4.5.02.
 - **Fuentes:** Libro I, 07.3 y 07.4; Libro III, 36.4, 37.1 y 38.1; Libro II, 22; decisiones de Presidencia del 24 y 25/12/2026.
 
 ## La idea
@@ -21,7 +21,7 @@ Tres números distintos del 1 al 6 forman el primer grupo. Los otros tres grupos
 
 - Hay 240 filas.
 - Las dos ideas se diferencian siempre en las luces 4, 6, 7 y 9. En las demás dicen lo mismo. Con las tres primeras y una de esas cuatro, el orden queda decidido en las 240.
-- Las dos filas son un `MIRROR` con la mitad `abccba` o `abcabc`: no hace falta una regla nueva. `isFairSong` solo mira comienzos seguidos, así que en 2.3.3.04 la unicidad se comprueba contra los dos órdenes.
+- Las dos filas son un `MIRROR` con la mitad `abccba` o `abcabc`: no hace falta una regla nueva. `isFairSong` solo mira comienzos seguidos, así que en TC-112 la unicidad se comprueba contra los dos órdenes.
 - No vale enseñar ocho luces seguidas en la hoja 2: el último grupo va al revés en los dos órdenes y se acertaría sin entenderlo.
 
 | | Hoja 1, juntos | Hoja 2, sin las ideas delante |

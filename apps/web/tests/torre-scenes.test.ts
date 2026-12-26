@@ -37,6 +37,12 @@ describe("fondos por capas", () => {
     for (const b of TORRE.beats) if (b.kind === "WALK" && b.place in SCENES)
       for (const spot of b.spots) expect(isWalkable(SCENES[b.place as keyof typeof SCENES], spot.stand), `${b.id}/${spot.id}`).toBe(true);
   });
+  it("ningún objeto tapa al héroe donde se para", () => {
+    for (const b of TORRE.beats) if (b.kind === "WALK" && b.place in SCENES) for (const { id, stand: [x, y] } of b.spots) {
+      const over = SCENES[b.place as keyof typeof SCENES].layers.filter((l) => l.base !== undefined && l.base > y && l.x < x && x < l.x + l.w && l.y < y);
+      expect([`${b.id}/${id}`, over.map((l) => l.id)]).toEqual([`${b.id}/${id}`, []]);
+    }
+  });
   it("el héroe se ve más pequeño cuanto más lejos está", () => {
     for (const [id, s] of scenes) {
       const ys = s.walk.flat().map(([, y]) => y), far = Math.min(...ys), near = Math.max(...ys);

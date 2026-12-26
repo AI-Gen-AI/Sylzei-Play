@@ -120,7 +120,8 @@ export function firstWrongStone(song: Pick<Song, "rule" | "length">, placed: rea
   return wrong < 0 ? null : wrong;
 }
 
-function random(seed: number): () => number {
+/** Azar que se puede repetir: la misma semilla da siempre lo mismo. */
+export function seededRandom(seed: number): () => number {
   let s = seed >>> 0;
   return () => {
     s = (s + 0x6d2b79f5) >>> 0;
@@ -138,7 +139,7 @@ export const VARIABLE_RULES = ["REPEAT", "MIRROR", "INTERLEAVE", "ROTATE", "SUM_
  * respuesta y para la gran prueba. Determinista: la misma semilla da la misma canción.
  */
 export function freshSong(song: Song, seed: number): Song | null {
-  const rnd = random(seed), pick = <T>(xs: readonly T[]) => xs[Math.floor(rnd() * xs.length)]!;
+  const rnd = seededRandom(seed), pick = <T>(xs: readonly T[]) => xs[Math.floor(rnd() * xs.length)]!;
   const some = (n: number) => Array.from({ length: n }, () => pick(NUMS));
   const original = songNotes(song).join();
   for (let attempt = 0; attempt < 400; attempt++) {

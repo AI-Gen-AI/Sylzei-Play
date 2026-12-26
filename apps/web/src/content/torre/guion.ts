@@ -45,6 +45,8 @@ export const TORRE = StoryScriptSchema.parse({
       { id: "baldosas", label: "Las baldosas", at: [36, 70], stand: [51, 94], goal: hero(91, "Ahora, ve a las baldosas."), next: "idea-de-max" },
       { id: "mesa", label: "Una mesa con huecos", at: [17, 52], stand: [31, 86], optional: true,
         lines: [hero(8, "Una mesa con huecos vacíos. Todavía no sé para qué sirve.")] },
+      // Lo que dice depende de los puntos: `knockDoor(PUERTA, …)`.
+      { id: "puerta", label: "La puerta", at: [51.3, 45], stand: [57, 64], optional: true, activity: "TRIAL" },
     ] },
     { id: "idea-de-max", place: "torre", kind: "TALK", next: "idea-de-pixel",
       lines: [max(10, "Una, dos, tres ramas. ¡Ahora vienen cuatro!", { show: CLIMBS })] },

@@ -29,6 +29,10 @@ Una acción fuera de lugar devuelve el mismo estado sin efectos. Por eso un dobl
 | `TORRE_SONGS`, `songHelp`, `songMerit`, `FRESH_LEVELS`, `afterSong` | `apps/web/src/content/torre/canciones.ts` | Niveles, pistas con su voz, mérito y qué ofrecer al acabar |
 | `songNotes`, `firstWrongStone`, `freshSong` | `packages/core/src/songs` | Solución, primer fallo y versión nueva |
 | `voces.json` | `apps/web/src/content/torre` | Texto de cada grabación |
+| `PUERTA`, `memoriesOf` | `apps/web/src/content/torre/puerta.ts` | Guion de la gran prueba y recuerdos reales que se enseñan en la sala |
+| `knockDoor`, `startTrial`, `stepTrial`, `resumeTrial`, `trialScene` | `packages/core/src/trial` | Qué hace la puerta, empezar, avanzar, retomar y qué se dice |
+| `trialIdea`, `glowingStones` | igual | Las dos filas que se comparan y las luces que brillan para orientar |
+| `abilityOf` | `packages/core/src/journey` | Habilidad de cada héroe y sitios que abre, según su forma |
 | `/assets/voice/torre/{voice}.mp3` | `apps/web/public` | Audio de cada frase: `voice` es la clave de `castLine` y de `voces.json` |
 | `SCENES`, `PARALLAX` | `apps/web/src/content/torre/escenas.ts` | Capas de la Torre y los Jardines, zonas por las que se camina y tamaño del héroe. El orden de `layers` es solo el de carga: para pintar se usa `stackOrder` |
 | `stackOrder`, `heroHeight`, `isWalkable` | igual | Quién tapa a quién, altura del héroe según lo lejos que está y si un punto es suelo |
@@ -54,6 +58,36 @@ Una acción fuera de lugar devuelve el mismo estado sin efectos. Por eso un dobl
 
 `TALK`, `ask`, `goal` y las frases de `IDEAS` se cuentan al entrar en el momento, también al reanudar. Los efectos `SAY` son lo nuevo que se dice a raíz de una acción.
 
+### La puerta de la Torre
+
+Texto y reglas aprobados: [gran-prueba.md](gran-prueba.md). Se usa igual que la historia: acción → estado y efectos → guardar → contar.
+
+```ts
+const { door, lines } = knockDoor(PUERTA, status, primeraVez);   // CLOSED, SINGING o CROSSED
+const inicio = resumeTrial(PUERTA, guardado, heroe, status, semilla);  // null: no hay nada que empezar
+const paso = stepTrial(PUERTA, estado, accion);
+```
+
+| Momento | Qué muestra la pantalla | Acción |
+|---|---|---|
+| `MEET` | La puerta y `buttons.MEET` | `PICK` |
+| `EXAMPLE` | Frase a frase: `1 2 · 2 1`; la misma entera; las dos filas de ejemplo | `NEXT` |
+| `DEFEND` | Las tres primeras luces y las dos ideas: `trialIdea(row.trio, "MIRROR_FIRST")` y `"REPEAT_FIRST"` | `PICK`: 0 espejo, 1 volver a empezar |
+| `REVEAL` | Las dos ideas y la fila. Brillan `glowingStones(state)` | `REVEAL` |
+| `TOGETHER`, `ALONE` | La fila con huecos, los tres números y «Una pista». En `ALONE`, sin las ideas | `PLACE`, `CHECK`, `HINT` |
+| `OFFER` | La pantalla de piedra, con `offerNote` bajo el primer botón | `PICK` |
+| `OUT` | La fila apagada | `PICK` |
+| `EXPLAIN` | Las tres razones, en orden barajado | `PICK` con la posición original |
+| `ROOM` | Los pasos de `PUERTA.room`, uno a uno | `NEXT` al terminar todos |
+| `EYES` | Fuera, con la forma nueva | `USE` al tocar la pantalla de piedra |
+
+- **`PICK` de `OUT`:** 0 otra fila, 1 canciones, 2 salir.
+- **Semilla:** un entero nuevo cada vez que se empieza. Las filas salen de ella: cerrar y volver no las cambia.
+- **`TRIAL_PASSED`:** en esa misma transacción se guarda `greatTrialMoment(status, { …, assistance })`. Después se cuentan los efectos.
+- **Pasos de la sala:** `ENTER` se cierra la puerta; `RESONANCE` late la luz; `MEMORIES` aparecen `memoriesOf(…)`; `ATTUNE` mantener el dedo, con un botón de un toque al lado; `REST` el capullo, que se puede pasar; `EMERGE` primero la silueta y después la forma II; `BOND` el brillo entre los dos.
+- **El Techdomo:** la niebla se quita según `abilityOf(heroe, status.formTier)`, no según `OPEN_PLACE`, que solo dice cuándo contarlo.
+- **La puerta en el patio** es un sitio opcional con `activity: "TRIAL"`. No tiene frases propias: las da `knockDoor`.
+
 ## Datos que se guardan
 
 - `journeyEvents`: un `JourneyEvent` por premio, creado siempre con `newMoment(anteriores, momento)`: si hoy ya se usó más ayuda en ese mérito, la conserva. Clave `eventId`; índice `[slotId+characterId]`. Nunca se borra ni se corrige uno: los puntos se recalculan.
@@ -63,6 +97,7 @@ Una acción fuera de lugar devuelve el mismo estado sin efectos. Por eso un dobl
 - Gran prueba: se guarda lo que devuelve `greatTrialMoment`. La forma sale de ese momento guardado y no se pierde aunque cambien los puntos necesarios.
 - `localDay`: `localDayOf(timestampIso)`.
 - `storyRuns`: un `StoryState` por partida, héroe y aventura.
+- La gran prueba guarda un `TrialState` por partida y héroe, con las mismas reglas de revisión y de dos pestañas.
 - La migración desde la versión 2 no toca las tablas actuales. Los méritos de Max se convierten con `journeyFromEvidence` al leer. La forma concedida entra como `grantedFormTier`.
 - Cada guardado comprueba la revisión de la que partía. Gana la primera escritura válida; la otra pestaña recarga lo vigente y **descarta su gesto**, también si la partida se borró o se importó una copia mientras tanto. No se avisa con un error: se muestra el momento actual.
 - Cerrar entre guardar y contar: el premio ya cuenta y no se repite. Al volver se cuenta la entrada del momento recuperado, sin repetir los efectos `SAY` ni la animación de puntos; el marcador ya sale con el total. Excepción para 3.4.5.01: si se cerró antes de ver la evolución, se enseña al volver, porque es el momento que el niño ha ganado.
@@ -115,6 +150,16 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 4.1.6.04 | AC-108 En el mapa, la Torre mide más de cinco veces lo que el héroe y los demás edificios más de dos | TC-108 | `apps/web/tests/torre-map.test.ts` |
 | 4.1.6.04 | AC-109 El héroe va de un sitio a otro por el camino dibujado, en los dos sentidos, y se para delante del edificio | TC-109 | igual; falta en pantalla (3.4.5.03) |
 | 3.4.5.03 | AC-110 El mapa se abre de cerca, se arrastra hasta sus bordes y «Ver todo» lo enseña entero y vuelve | TC-110 | falta (3.4.5.03) |
+| 2.3.3.04 | AC-111 La gran prueba solo empieza si los puntos la han abierto, y cerrada dice qué pasa | TC-111 | `apps/web/tests/torre-trial.test.ts` |
+| 2.3.3.04 | AC-112 Lo que se ve en cada fila deja un solo orden posible, y ninguna fila se repite seguida | TC-112 | igual |
+| 2.3.3.04 | AC-113 Se termina sin pantalla con los dos héroes y la forma se gana una vez, al encender la última luz | TC-113 | igual |
+| 2.3.3.04 | AC-114 Con pistas vale; ver la respuesta anula la fila y no abre nada | TC-114 | igual |
+| 2.3.3.04 | AC-115 Al tercer fallo se apaga la fila, y se conservan los puntos y la hoja abierta | TC-115 | igual |
+| 2.3.3.04 | AC-116 Cerrar y volver sigue donde estaba; con la forma ganada, enseña la transformación; un guardado dañado empieza de nuevo | TC-116 | igual; falta en pantalla (3.4.5.01) |
+| 2.3.3.04 | AC-117 Los recuerdos de la sala son solo cosas que se han vivido | TC-117 | igual |
+| 2.3.1.04 | AC-118 Cada héroe tiene su habilidad desde la forma II, abre el Techdomo y no hace falta para terminar una historia | TC-118 | igual |
+| 3.4.5.01 | AC-119 Mantener el dedo y tocar una vez llevan al mismo sitio, y soltar no pierde nada | TC-119 | por escribir |
+| 3.4.5.01 | AC-120 A 320 px cada luz mide 44 px o más: la fila de doce se parte en dos de seis | TC-120 | por escribir |
 
 ### Decisiones de la revisión del 25/12
 
@@ -133,5 +178,5 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 
 - Ninguna frase del juego dice «acreditación», «evidencia», «A1» o similares.
 - Voces y arte provisionales solo en la vista previa privada.
-- Un `GREAT_TRIAL` no se crea hasta terminar la tarea 2.3.3.04.
+- Un `GREAT_TRIAL` solo se crea al recibir `TRIAL_PASSED`.
 - La aventura de simetría de Max y el relé de Nova siguen accesibles como práctica.

@@ -41,7 +41,8 @@ export function speakersFor(lines: readonly Line[], hero: Hero): string[] {
   const cast: Partial<Record<Speaker, string>> = { hero, buddy: hero === "max" ? "nova" : "max" };
   return [...new Set(lines.filter((l) => !l.onlyFor || l.onlyFor === hero).map((l) => cast[l.who] ?? l.who))];
 }
-function linesIn(node: unknown): Line[] {
+/** Todas las frases que hay dentro de algo, estén donde estén. */
+export function linesIn(node: unknown): Line[] {
   if (!node || typeof node !== "object") return [];
   if ("who" in node && "voice" in node) return [node as Line];
   return Object.values(node).flatMap(linesIn);
@@ -61,8 +62,8 @@ export const SpotSchema = z.object({
   goal: LineSchema.optional(),
   lines: z.array(LineSchema).default([]),
   award: AwardSchema.optional(),
-  /** Abre un juego aparte y vuelve al mismo punto. */
-  activity: z.enum(["SONGS"]).optional(),
+  /** Abre un juego aparte y vuelve al mismo punto. `TRIAL` es la puerta: lo que dice depende de los puntos (`knockDoor`). */
+  activity: z.enum(["SONGS", "TRIAL"]).optional(),
   /** Si está, llegar aquí hace avanzar la historia. */
   next: BeatId.optional(),
   /** Se puede pasar de largo. */

@@ -13,3 +13,5 @@ export * from "./journey/journey-policy.js";
 export * from "./journey/journey-engine.js";
 export * from "./story/story-runner.js";
 export * from "./journey/journey-legacy.js";
+export * from "./trial/trial-runner.js";
+export * from "./journey/ability.js";

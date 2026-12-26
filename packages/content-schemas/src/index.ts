@@ -6,3 +6,4 @@ export * from "./save.schema.js";
 export * from "./song.schema.js";
 export * from "./journey.schema.js";
 export * from "./story.schema.js";
+export * from "./trial.schema.js";
