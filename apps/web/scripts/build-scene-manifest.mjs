@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 const root = new URL("../../../", import.meta.url);
 const scenes = JSON.parse(readFileSync(new URL("apps/web/src/content/torre/escenas.json", root), "utf8"));
 const source = (sourceName, driveId, sourceSha256) => ({
-  sourceName, sourceDriveUrl: `https://drive.google.com/file/d/${driveId}/view`, sourceSha256, status: "PENDING_G4_REVIEW",
+  sourceName, sourceDriveUrl: `https://drive.google.com/file/d/${driveId}/view`, sourceSha256, status: "APPROVED_BY_PRESIDENCIA",
 });
 const assets = Object.entries(scenes).flatMap(([scene, { layers }]) => layers.map(({ id }) => {
   const publicPath = `/assets/environments/${scene}/${id}.webp`, file = readFileSync(new URL(`apps/web/public${publicPath}`, root));

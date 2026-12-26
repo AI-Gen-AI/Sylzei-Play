@@ -119,6 +119,8 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 - **Static.** En el manuscrito del Libro II V0.16 se le identifica en el capítulo 24 y habla por primera vez en el 26. En el juego habla antes, sin nombre.
 - **Grabaciones en reserva.** `max_m017`, `nova_n016`, `pixel_p085`, `max_m106`, `nova_n105`, `max_m178`, `max_m180`, `nova_n177` y `nova_n179` no se usan en la Torre. No lanzarlas sin revisar antes si encajan.
 - **Orden de las canciones.** El nivel 8 puede ser más difícil que el 9 y el 10. Se decide con la prueba con niños.
+- **Tamaños en el mapa (26/12, Presidencia).** El mundo tiene que parecer grande. En el mapa el héroe mide un 3,7 % del alto del dibujo; la Torre, un 19 %, y el Techdomo y los Jardines, un 8,6 %. Se empieza de cerca y un botón enseña el mundo entero. Los rótulos son texto, nunca parte de la imagen.
+- **Movimiento dentro de cada zona.** No hace falta otro plano: se camina hacia los lados y hacia el fondo, y el tamaño del héroe cambia con la distancia. Una zona más grande se hace con un dibujo más ancho, no con otra pantalla intermedia.
 - **Con «menos movimiento»** activado, `PARALLAX` vale cero.
 
 ## Salvaguardas

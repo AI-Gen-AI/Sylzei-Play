@@ -53,7 +53,7 @@ describe("fondos por capas", () => {
       const dir = `${PUBLIC}/assets/environments/${id}`;
       expect(existsSync(dir) ? readdirSync(dir).length : 0).toBe(s.layers.length);
       expect(origin[id]!.sourceDriveUrl).toContain("drive.google.com");
-      expect(origin[id]!.status).toBe("PENDING_G4_REVIEW");
+      expect(origin[id]!.status).toBe("APPROVED_BY_PRESIDENCIA");
       // Lo que se descarga para entrar en una escena.
       expect(assets.filter((a) => a.publicPath.includes(`/${id}/`)).reduce((n, a) => n + a.bytes, 0)).toBeLessThan(900_000);
     }

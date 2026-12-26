@@ -6,13 +6,13 @@
    "sourceName": "SYL-TOR-09_Torre_Sendero.jpg",
    "sourceDriveUrl": "https://drive.google.com/file/d/1v7246D93bvdoNP-BFbjsm61Zoa03VhlQ/view",
    "sourceSha256": "ba829c707d03f3411252c63fee95f7ef0490b9fdff68434d21b86857df4ce37c",
-   "status": "PENDING_G4_REVIEW"
+   "status": "APPROVED_BY_PRESIDENCIA"
   },
   "jardines": {
    "sourceName": "SYL-JAR-01_Jardines_Semilla_Maestra.jpg",
    "sourceDriveUrl": "https://drive.google.com/file/d/1QpX5foWYIpNKOvXhTIs7R12Re0w2v_Cj/view",
    "sourceSha256": "13f9523bfda76d89fe04a11326200edb4fdf3ec63dd2a5ae04845f09bb05a7b8",
-   "status": "PENDING_G4_REVIEW"
+   "status": "APPROVED_BY_PRESIDENCIA"
   }
  },
  "assets": [
