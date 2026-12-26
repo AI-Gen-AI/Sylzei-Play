@@ -32,7 +32,7 @@ async function test(name:string,fn:()=>Promise<void>){
 await test("native IndexedDB smoke: create three separate slots and reopen",async()=>{
  await db.saveSlots.bulkAdd([slot("slot_1","SPIRAL"),slot("slot_2","STAR"),slot("slot_3","LEAF")]);
  db.close();await db.open();
- equal((await db.saveSlots.toArray()).map(s=>[s.slotId,s.emblemId]),[["slot_1","SPIRAL"],["slot_2","STAR"],["slot_3","CRYSTAL"]],"WBS 1.1.4.02 deliberate red: expected fixture emblem changed");
+ equal((await db.saveSlots.toArray()).map(s=>[s.slotId,s.emblemId]),[["slot_1","SPIRAL"],["slot_2","STAR"],["slot_3","LEAF"]],"persisted slots");
 });
 await test("WBS 3.2.1.01/.02: activate existing slot preserves emblem and creation time",async()=>{
  const activate=storage.activateSlot;
