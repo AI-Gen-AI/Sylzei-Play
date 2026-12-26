@@ -44,6 +44,12 @@ export async function walkingSceneCases(test: (name: string, run: () => Promise<
       for (const label of doc().querySelectorAll<HTMLButtonElement>(".torre-walk-spot")) {
         if (overlap(a,label.getBoundingClientRect())) throw Error(`Label covered actor: ${label.getAttribute("aria-label")}`);
       }
+      const trace = doc().querySelector<SVGElement>(".torre-walk-trail")!;
+      const ground = doc().querySelector<HTMLImageElement>('.torre-walk-layer[src$="/ground.webp"]')!;
+      const near = doc().querySelector<HTMLImageElement>('.torre-walk-layer[src$="/near-1.webp"]')!;
+      const draw = (node: Element) => Number(doc().defaultView!.getComputedStyle(node).zIndex);
+      if (!(draw(ground)<draw(trace)&&draw(trace)<draw(foot)&&draw(trace)<draw(near))) throw Error("The light trail must stay on the ground, behind the actor and foreground");
+      if (doc().defaultView!.getComputedStyle(trace).pointerEvents!=="none") throw Error("The trail intercepts input");
       const trail = [...doc().querySelectorAll(".torre-walk-trail line")];
       const last = trail.at(-1)!;
       if (last.getAttribute("x1")!=="51" || last.getAttribute("y1")!=="94" || last.getAttribute("x2")!=="36" || last.getAttribute("y2")!=="70") throw Error("Trail did not pass through stand and finish at the target artwork");
