@@ -1,3 +1,4 @@
+import {adventureBackupCases} from "./adventure-backup-browser";
 import {dialoguePanelCases} from "./dialogue-panel-browser";
 import {walkingSceneCases} from "./walking-scene-browser";
 import {adventureIndexedDbCases} from "./adventure-indexeddb-browser";
@@ -281,5 +282,6 @@ await walkingSceneCases(test);
 await dialoguePanelCases(test);
 await adventureMigrationCases(test);
 await adventureIndexedDbCases(test);
+await adventureBackupCases(test);
 await db.delete();
 (window as any).__sylzeiStorageTests={tests,filter,registered};

@@ -1,4 +1,6 @@
 import Dexie, { type Table } from "dexie";
+import { z } from "zod";
+import { backupAdventureArrays, readPortableAdventureRows } from "./adventure-backup.js";
 import {
   SlotBackupPackageSchema,
   SlotBackupPayloadV2Schema,
@@ -92,7 +94,8 @@ export async function activateSlot(
     const existing = await db.saveSlots.get(initial.slotId);
     const next = existing
       ? SaveSlotSchema.parse({ ...existing, lastActiveAtIso: timestampIso })
-      : initial;
+      // New identities never depend on the creation timestamp or emblem matching an old slot.
+      : { ...initial, replayImportRevision:crypto.randomUUID() };
     await db.saveSlots.put(next);
     return next;
   });
@@ -220,16 +223,24 @@ function computeSimpleChecksum(rawJson: string): string {
   return (hash >>> 0).toString(16).padStart(8, "0");
 }
 
+const v3Envelope = z.object({
+  format:z.literal("sylzei-play-slot-backup"),saveSchemaVersion:z.literal(3),exportedAtIso:z.string(),checksumHex:z.string().min(8),payload:z.record(z.unknown()),
+});
+const v3Arrays = z.object(backupAdventureArrays);
+type PortableV2 = Extract<SlotBackupPackage,{saveSchemaVersion:2}>;
+type PortableRows = Omit<ReturnType<typeof readPortableAdventureRows>,"skipped">;
+type PortableV3 = Omit<PortableV2,"saveSchemaVersion"|"payload"> & {saveSchemaVersion:3;payload:PortableV2["payload"]&PortableRows;skippedAdventureRows:number};
+
 export async function exportSlotBackup(
   slotId: SlotId,
   exportedAtIso: string
-): Promise<Extract<SlotBackupPackage,{saveSchemaVersion:2}>> {
+): Promise<PortableV2|PortableV3> {
   // A concurrent learning turn may update several tables atomically. Export
   // must see one committed state, not an interleaving of independent reads.
   const rows = await db.transaction("r", [
     db.saveSlots, db.narrativeProgress, db.characterProgress,
     db.competencyProgress, db.variantLedger, db.evidenceRecords,
-    db.pendingPresentations, db.replayCheckpoints,
+    db.pendingPresentations, db.replayCheckpoints, db.storyRuns, db.trialRuns, db.journeyEvents,
   ], async () => {
     const slot = await db.saveSlots.get(slotId);
     if (!slot) {
@@ -247,6 +258,9 @@ export async function exportSlotBackup(
       pendingPresentations: await db.pendingPresentations
         .filter((p) => p.slotId === slotId)
         .toArray(),
+      storyRuns:await db.storyRuns.where("slotId").equals(slotId).toArray(),
+      trialRuns:await db.trialRuns.where("slotId").equals(slotId).toArray(),
+      journeyEvents:await db.journeyEvents.where("slotId").equals(slotId).toArray(),
       replayCheckpoints:(await db.replayCheckpoints.filter(row=>row.slotId===slotId).toArray()).flatMap(row=>{
         if("step" in row)return []; // Old markers did not contain a rehydratable cursor.
         return [ReplayCheckpointSchema.parse(row)];
@@ -254,36 +268,54 @@ export async function exportSlotBackup(
     };
   });
 
-  const payload=SlotBackupPayloadV2Schema.parse(rows);
-  const checksumHex = computeSimpleChecksum(JSON.stringify(payload));
-  const packageV2={format:"sylzei-play-slot-backup",saveSchemaVersion:2,exportedAtIso,checksumHex,payload} as const;
+  const legacy=SlotBackupPayloadV2Schema.parse(rows);
+  const format="sylzei-play-slot-backup" as const;
+  const packageV2={format,saveSchemaVersion:2,exportedAtIso,checksumHex:computeSimpleChecksum(JSON.stringify(legacy)),payload:legacy} as const;
   SlotBackupPackageSchema.parse(packageV2);
-  return packageV2;
+  if(!rows.storyRuns.length&&!rows.trialRuns.length&&!rows.journeyEvents.length)return packageV2;
+  const {skipped,...adventure}=readPortableAdventureRows(slotId,rows);
+  const payload={...legacy,...adventure};
+  return {format,saveSchemaVersion:3,exportedAtIso,checksumHex:computeSimpleChecksum(JSON.stringify(payload)),payload,skippedAdventureRows:skipped};
 }
 
-export async function importSlotBackupSafely(
-  rawUnknown: unknown,
-  targetSlotId: SlotId
-): Promise<void> {
+const slotTables = [db.saveSlots,db.narrativeProgress,db.characterProgress,db.competencyProgress,db.variantLedger,
+  db.evidenceRecords,db.pendingPresentations,db.replayCheckpoints,db.storyRuns,db.trialRuns,db.journeyEvents];
+
+/** Called only inside a write transaction spanning all slot tables. */
+async function clearSlotRows(targetSlotId: SlotId): Promise<void> {
+  await db.narrativeProgress.where("slotId").equals(targetSlotId).delete();
+  await db.characterProgress.where("slotId").equals(targetSlotId).delete();
+  await db.competencyProgress.where("slotId").equals(targetSlotId).delete();
+  await db.variantLedger.where("slotId").equals(targetSlotId).delete();
+  await db.evidenceRecords.filter((e) => e.slotId === targetSlotId).delete();
+  await db.pendingPresentations.filter((p) => p.slotId === targetSlotId).delete();
+  await db.replayCheckpoints.filter(row=>row.slotId===targetSlotId).delete();
+  await db.storyRuns.where("slotId").equals(targetSlotId).delete();
+  await db.trialRuns.where("slotId").equals(targetSlotId).delete();
+  await db.journeyEvents.where("slotId").equals(targetSlotId).delete();
+}
+
+/** Storage operation only; the adult UI must confirm deletion before wiring it. */
+export async function deleteSlotSafely(slotId:SlotId):Promise<void> {
+  SlotIdSchema.parse(slotId);
+  await db.transaction("rw",slotTables,async()=>{
+    await clearSlotRows(slotId);
+    await db.saveSlots.delete(slotId);
+  });
+}
+
+export async function importSlotBackupSafely(rawUnknown:unknown,targetSlotId:SlotId):Promise<{skippedAdventureRows:number}> {
   SlotIdSchema.parse(targetSlotId);
-  const parsed = SlotBackupPackageSchema.parse(rawUnknown);
-  const expectedChecksum = computeSimpleChecksum(JSON.stringify(parsed.payload));
-  if (expectedChecksum !== parsed.checksumHex) {
-    throw new Error("Integridad inválida: el archivo de respaldo está dañado.");
-  }
+  const candidate=v3Envelope.safeParse(rawUnknown);
+  const broken=()=>new Error("Integridad inválida: el archivo de respaldo está dañado.");
+  if(candidate.success&&computeSimpleChecksum(JSON.stringify(candidate.data.payload))!==candidate.data.checksumHex)throw broken();
+  const parsed=SlotBackupPackageSchema.parse(candidate.success?{...candidate.data,saveSchemaVersion:2}:rawUnknown);
+  if(!candidate.success&&computeSimpleChecksum(JSON.stringify(parsed.payload))!==parsed.checksumHex)throw broken();
+  const adventure=candidate.success?readPortableAdventureRows(parsed.payload.slot.slotId,v3Arrays.parse(candidate.data.payload)):undefined;
 
   await db.transaction(
     "rw",
-    [
-      db.saveSlots,
-      db.narrativeProgress,
-      db.characterProgress,
-      db.competencyProgress,
-      db.variantLedger,
-      db.evidenceRecords,
-      db.pendingPresentations,
-      db.replayCheckpoints,
-    ],
+    slotTables,
     async () => {
       // Global primary keys must not be overwritten in another slot. Check
       // before deleting the destination, inside the same write transaction.
@@ -297,13 +329,7 @@ export async function importSlotBackupSafely(
           existingPresentations.some(record => record && record.slotId !== targetSlotId)) {
         throw new Error("La copia contiene identificadores pertenecientes a otra partida.");
       }
-      await db.narrativeProgress.where("slotId").equals(targetSlotId).delete();
-      await db.characterProgress.where("slotId").equals(targetSlotId).delete();
-      await db.competencyProgress.where("slotId").equals(targetSlotId).delete();
-      await db.variantLedger.where("slotId").equals(targetSlotId).delete();
-      await db.evidenceRecords.filter((e) => e.slotId === targetSlotId).delete();
-      await db.pendingPresentations.filter((p) => p.slotId === targetSlotId).delete();
-      await db.replayCheckpoints.filter(row=>row.slotId===targetSlotId).delete();
+      await clearSlotRows(targetSlotId);
 
       // Even a restore with no replay point or an identical cursor invalidates open views.
       // This revision is local metadata, deliberately omitted from portable backups.
@@ -327,6 +353,12 @@ export async function importSlotBackupSafely(
         parsed.payload.pendingPresentations.map((r) => ({ ...r, slotId: targetSlotId }))
       );
       if(parsed.saveSchemaVersion===2)await db.replayCheckpoints.bulkPut(parsed.payload.replayCheckpoints.map(row=>({...row,slotId:targetSlotId})));
+      if(adventure){
+        await db.storyRuns.bulkAdd(adventure.storyRuns.map(row=>({...row,slotId:targetSlotId,revision:crypto.randomUUID()})));
+        await db.trialRuns.bulkAdd(adventure.trialRuns.map(row=>({...row,slotId:targetSlotId})));
+        await db.journeyEvents.bulkAdd(adventure.journeyEvents.map(row=>({...row,slotId:targetSlotId})));
+      }
     }
   );
+  return {skippedAdventureRows:adventure?.skipped??0};
 }
