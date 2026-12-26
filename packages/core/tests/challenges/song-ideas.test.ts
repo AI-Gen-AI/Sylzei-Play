@@ -201,6 +201,31 @@ describe("AC-174 a AC-176: canciones 11 a 30", () => {
   it("26 y 30: destapar siempre la última no es un atajo", () => {
     for (const level of [26, 30]) expect(make(level).filter((c) => useful(c).includes(at(c, "COVERED").at(-1)!)).length, String(level)).toBeLessThan(195);
   });
+  it("23–30: tocar siempre el mismo sitio y la misma clase de tarjeta gana menos de uno de cada cinco", () => {
+    const where: Record<string, (n: number) => number> = { primera: () => 0, centro: (n) => Math.floor((n - 1) / 2), centroAlto: (n) => Math.floor(n / 2), última: (n) => n - 1 };
+    const odd = (c: SongIdeas) => {
+      const n = songs(c), far = n.map((a) => n.reduce((sum, b) => sum + a.filter((x, i) => x !== b[i]).length, 0));
+      return far.indexOf(Math.max(...far));
+    };
+    const which: Record<string, (c: SongIdeas, k: number) => number> = { primera: () => 0, última: (c) => c.cards.length - 1, turno: (c, k) => k % c.cards.length, rara: odd };
+    const bad: string[] = [];
+    for (let level = 23; level <= 30; level++) {
+      const cs = make(level, 1000);
+      for (const [w, stone] of Object.entries(where)) for (const [q, card] of Object.entries(which)) {
+        const wins = cs.filter((c, k) => {
+          let s = ideaFamily.start(c);
+          for (let tries = 0; tries < 2 && alive(c, known(c, s)).length > 1; tries++) {
+            const left = at(c, "COVERED").filter((i) => !s.opened.includes(i)), r = ideaFamily.step(c, s, { kind: "open", index: left[stone(left.length)]! });
+            if (r.effects.includes("new-case")) return false;
+            s = r.state;
+          }
+          return alive(c, known(c, s)).length === 1 && card(c, k) === c.truth;
+        }).length;
+        if (wins >= 200) bad.push(`${level} ${w}/${q} ${wins / 10}%`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
   it("lo imposible no cambia nada", () => {
     const c = make(11, 1)[0]!, d = make(21, 1)[0]!, s = ideaFamily.start(c);
     const same = (cs: SongIdeas, st: IdeaState, a: unknown) => expect(ideaFamily.step(cs, st, a as IdeaAction)).toEqual({ state: st, effects: [] });

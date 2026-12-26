@@ -50,12 +50,12 @@ const REFUTE: readonly Refute[] = [
   { ...two, plain: true, lengths: [7, 8, 9, 10], shared: 3, covered: [[2, 2, 0], [3, 3, 0]], broken: [0] },
   { ...two, shared: 3, covered: [[3, 1, 0]], broken: [1, 2, 3] },
   { ...two, shared: 3, covered: [[4, 1, 0]], broken: [0, 1, 2], firstIsUseless: true },
-  { ...three, shared: 3, covered: [[2, 1, 1], [1, 2, 1], [2, 2, 1]], broken: [0, 1, 2, 3] },
-  { ...three, shared: 3, covered: [[2, 3, 0], [1, 4, 0], [3, 2, 0]], broken: [0, 1, 2, 3], twice: true },
-  { ...two, shared: 3, covered: [[3, 1, 0], [2, 2, 0]], broken: [0, 1, 2, 3], finish: true },
+  { ...three, shared: 3, covered: [[3, 1, 1], [2, 1, 1]], broken: [0, 1, 2, 3] },
+  { ...three, shared: 3, covered: [[3, 2, 0], [2, 3, 0]], broken: [0, 1, 2, 3], twice: true },
+  { ...two, shared: 3, covered: [[3, 1, 0], [3, 1, 0], [2, 2, 0]], broken: [0, 1, 2, 3], finish: true },
   { ...two, shared: 3, covered: [[4, 0, 0], [3, 1, 0], [3, 1, 0], [3, 1, 0]], broken: [1, 2, 3], unknowable: true },
   { ...three, shared: 3, covered: [[4, 0, 1], [3, 0, 1]], broken: [0, 1, 2, 3] },
-  { ...three, shared: 3, covered: [[2, 3, 0], [1, 4, 0], [3, 2, 0]], broken: [0, 1, 2, 3], twice: true, finish: true },
+  { ...three, shared: 3, covered: [[3, 2, 0], [2, 3, 0]], broken: [0, 1, 2, 3], twice: true, finish: true },
 ];
 export const IDEA_LEVELS = DISCARD.length + REFUTE.length;
 
@@ -125,8 +125,9 @@ export function generateIdeas(seed: number, index: number): SongIdeas {
   const song = (pool: Pool) => pick(pool.get(pick([...pool.keys()].filter((type) => !recipe.plain || !HARD.has(type))))!);
   // Se decide antes de buscar: así las piedras rotas no delatan cuándo «no se puede saber».
   const fixed = "covered" in recipe && recipe.unknowable ? { mix: pick(recipe.covered), broken: pick(recipe.broken) } : null;
-  // La última tapada suele separar: la mitad de las veces se busca que no.
-  const lastIsUseless = "twice" in recipe && random() < 0.5;
+  // Las canciones se separan más por el centro y el final. Se sortea antes qué tapadas sirven:
+  // así ninguna acierta más por el sitio que ocupa.
+  const places = "covered" in recipe && !recipe.plain && !recipe.firstIsUseless ? some([0, 1, 2, 3, 4], 5) : null;
   const truth = Math.floor(random() * recipe.cards);
 
   for (let attempt = 0; attempt < 200_000; attempt++) {
@@ -150,12 +151,15 @@ export function generateIdeas(seed: number, index: number): SongIdeas {
     const giving = (n: number) => voices.flatMap((v, i) => (v === n && i > 0 ? [i] : []));
     const { mix, broken } = fixed ?? { mix: pick(recipe.covered), broken: pick(recipe.broken) };
     if (mix.some((n, i) => giving(i + 1).length < n)) continue;
-    const covered = mix.flatMap((n, i) => some(giving(i + 1), n));
+    const alike = voices.filter((v) => v === 1).length;
+    if (voices.length - alike - (mix[1]! + mix[2]!) !== broken || alike - mix[0]! < 3) continue;
+    const drawn = () => mix.flatMap((n, i) => some(giving(i + 1), n)).sort((x, y) => x - y);
+    const fair = (xs: readonly number[]) => !places || places.filter((p) => p < xs.length).slice(0, mix[1]! + mix[2]!).every((p) => voices[xs[p]!]! > 1);
+    // Encontrar canciones cuesta más que repartir las tapadas: con las mismas se prueba varias veces.
+    let covered = drawn();
+    for (let i = 0; i < 20 && !fair(covered); i++) covered = drawn();
+    if (!fair(covered) || (recipe.firstIsUseless && voices[covered[0]!]! > 1)) continue;
     const spots = voices.map((v, i): IdeaSpot => (covered.includes(i) ? "COVERED" : v === 1 ? "HEARD" : "BROKEN"));
-    const count = (spot: IdeaSpot) => spots.filter((s) => s === spot).length;
-    if (count("BROKEN") !== broken || count("HEARD") < 3) continue;
-    if (recipe.firstIsUseless && voices[spots.indexOf("COVERED")]! > 1) continue;
-    if (lastIsUseless && voices[spots.lastIndexOf("COVERED")]! > 1) continue;
     const c: SongIdeas = { ...base, spots, finish: !!recipe.finish, unknowable: !!recipe.unknowable };
     if (recipe.twice && !mayNeedTwo(c)) continue;
     return c;
