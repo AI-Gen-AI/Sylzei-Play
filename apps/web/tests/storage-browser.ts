@@ -1,3 +1,4 @@
+import {walkingSceneCases} from "./walking-scene-browser";
 import {adventureMigrationCases} from "./adventure-migration-browser";
 import {maxStoryCases} from "./max-story-browser";
 import {maxContentCases} from "./max-content-browser";
@@ -274,6 +275,7 @@ await maxContentCases(test);
 await maxStoryCases(test);
 await novaStoryCases(test);
 await playUiCases(test);
+await walkingSceneCases(test);
 await adventureMigrationCases(test);
 await db.delete();
 (window as any).__sylzeiStorageTests={tests,filter,registered};

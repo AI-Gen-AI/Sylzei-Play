@@ -1,3 +1,4 @@
+import { cameraFrame, cameraLeft, facingOf, HERO_SPEED, labelPosition } from "../src/adventure/walk-frame";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -110,5 +111,31 @@ describe("3.4.2.01: walk routes", () => {
         for (let k = 1; k < changed.length; k++) expect(staysInWalk(scene, changed[k - 1]!, changed[k]!)).toBe(true);
       }
     }
+  });
+});
+
+
+describe("walking scene presentation", () => {
+  it("uses the facing of each segment and preserves it when stopped", () => {
+    expect(facingOf([4,6],[2,6],"derecha")).toBe("izquierda");
+    expect(facingOf([2,6],[4,7],"izquierda")).toBe("derecha");
+    expect(facingOf([4,7],[4,5],"derecha")).toBe("arriba");
+    expect(facingOf([4,5],[4,8],"arriba")).toBe("abajo");
+    expect(facingOf([4,5],[4,5],"derecha")).toBe("derecha");
+  });
+  it("takes ~400ms to settle, limits per-frame camera displacement and snaps with reduced motion", () => {
+    const shifts: number[] = [0];
+    for (let i=0;i<25;i++) shifts.push(cameraFrame(shifts.at(-1)!, 140, 16, false));
+    expect(Math.max(...shifts.slice(1).map((x,i) => x - shifts[i]!))).toBeLessThanOrEqual(19);
+    expect(shifts.at(-1)).toBeGreaterThan(137);
+    expect(cameraFrame(0,140,16,true)).toBe(140);
+    expect(cameraLeft(200, 850, 320, 1050)).toBeLessThan(200);
+    expect(HERO_SPEED*1000).toBe(15);
+  });
+  it("drops offscreen labels and only shows the current target as an edge arrow", () => {
+    const viewport = { width: 320, height: 508 };
+    expect(labelPosition([-10,100],viewport,[],false)).toBeNull();
+    expect(labelPosition([-10,100],viewport,[],true)).toMatchObject({side:"left",width:44,x:30});
+    expect(labelPosition([330,100],viewport,[],true)).toMatchObject({side:"right",width:44,x:290});
   });
 });

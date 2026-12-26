@@ -1,0 +1,87 @@
+const sizes = [[1180,820],[820,1180],[390,844],[320,568]] as const;
+const delay = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+async function until<T>(pick: () => T | null | undefined, reason: string): Promise<T> {
+  const end = performance.now() + 6500;
+  while (performance.now() < end) {
+    const value = pick(); if (value) return value;
+    await delay(20);
+  }
+  throw Error(reason);
+}
+const overlap = (a: DOMRect, b: DOMRect) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
+
+export async function walkingSceneCases(test: (name: string, run: () => Promise<void>) => Promise<void>) {
+  for (const [width,height] of sizes) await test(`AC-135: walking scene fills ${width}x${height}, soft camera and no overlapping label on arrival`, async () => {
+    const frame = document.createElement("iframe");
+    Object.assign(frame.style, { width:`${width}px`, height:`${height}px`, border:"0", display:"block" });
+    frame.src = "/jugar/torre";
+    document.body.append(frame);
+    try {
+      const doc = () => frame.contentDocument!;
+      const stage = await until(() => doc()?.querySelector<HTMLElement>(".torre-walk-stage"), "Walking scene did not appear");
+      const actor = await until(() => doc().querySelector<HTMLImageElement>(".torre-actor-image"), "Actor is missing");
+      await actor.decode();
+      await delay(100);
+      const camera = doc().querySelector<HTMLElement>(".torre-walk-viewport")!;
+      if (Math.abs(camera.getBoundingClientRect().bottom - height) > 1) throw Error("Scene does not fill the viewport under the header");
+      const clickGuide = () => doc().querySelector<HTMLButtonElement>("[data-target]")!;
+      const first = clickGuide(); first.focus(); first.click();
+      const frames: number[] = [];
+      let stop = false;
+      const sample = () => { frames.push(stage.getBoundingClientRect().left); if (!stop) requestAnimationFrame(sample); };
+      requestAnimationFrame(sample);
+      try {
+        await until(() => clickGuide() !== first && clickGuide()?.getAttribute("aria-label") === "Las baldosas" ? clickGuide() : null, "Arrival did not switch the guide");
+        await delay(450);
+      } finally { stop = true; }
+      const jump = Math.max(0,...frames.slice(1).map((x,i) => Math.abs(x-frames[i]!)));
+      if (jump > 50) throw Error(`Camera jumped ${jump}px in one frame`);
+      const foot = actor.closest<HTMLElement>(".torre-walk-actor")!;
+      if (foot.style.left !== "53%" || foot.style.top !== "83%") throw Error("Arrival fired away from stand");
+      if (doc().querySelector('[data-spot-id="carta"]')) throw Error("Occupied spot is still labeled");
+      if (doc().activeElement !== clickGuide()) throw Error("Focus did not follow the visible guide after arrival");
+      const a = actor.getBoundingClientRect();
+      for (const label of doc().querySelectorAll<HTMLButtonElement>(".torre-walk-spot")) {
+        if (overlap(a,label.getBoundingClientRect())) throw Error(`Label covered actor: ${label.getAttribute("aria-label")}`);
+      }
+      const trail = [...doc().querySelectorAll(".torre-walk-trail line")];
+      const last = trail.at(-1)!;
+      if (last.getAttribute("x1")!=="51" || last.getAttribute("y1")!=="94" || last.getAttribute("x2")!=="36" || last.getAttribute("y2")!=="70") throw Error("Trail did not pass through stand and finish at the target artwork");
+    } finally { frame.remove(); }
+  });
+  await test("AC-135: two mid-walk redirects face along the new segment and only arrive at the final stand", async () => {
+    const [{createRoot}, {createElement}, {WalkingScene}] = await Promise.all([
+      import("react-dom/client"), import("react"), import("../src/adventure/WalkingScene.js"),
+    ]);
+    const shell = document.createElement("div");
+    shell.className = "torre-walk-preview";
+    Object.assign(shell.style, {width:"930px",height:"480px"});
+    document.body.append(shell);
+    const root = createRoot(shell), arrivals: string[] = [];
+    const left = { id:"left", label:"Left fixture", stand:[35,90], at:[35,60] } as const;
+    const right = { id:"right", label:"Right fixture", stand:[60,90], at:[60,60] } as const;
+    try {
+      root.render(createElement(WalkingScene, {sceneId:"torre",hero:"max",start:[50,90],spots:[left,right],guide:right,onArrive: e => { arrivals.push(e.spotId); }}));
+      const button = (id: string) => shell.querySelector<HTMLButtonElement>(`[data-spot-id="${id}"]`);
+      const select = async (id: string) => (await until(() => button(id), `Button ${id} missing`)).click();
+      const actor = await until(() => shell.querySelector<HTMLImageElement>(".torre-actor-image"), "Actor missing");
+      const foot = actor.closest<HTMLElement>(".torre-walk-actor")!;
+      const x = () => Number.parseFloat(foot.style.left);
+      await select("right");
+      await until(() => x()>52 && actor.dataset.facing==="derecha" ? true:null, "Actor did not face right on its route");
+      if (getComputedStyle(actor).transform === "none") throw Error("Right direction did not flip the fallback sprite");
+      const turningLeft = x();
+      await select("left");
+      await until(() => x()<turningLeft-1.5 && actor.dataset.facing==="izquierda" ? true:null, "Actor did not turn left from its actual position");
+      if (getComputedStyle(actor).transform !== "none") throw Error("Left direction still flipped the fallback sprite");
+      const turningRight = x();
+      await select("right");
+      await until(() => x()>turningRight+1.5 && actor.dataset.facing==="derecha" ? true:null, "Actor did not turn right from its actual position");
+      if (arrivals.length) throw Error("A canceled route emitted arrival");
+      await until(() => arrivals.length ? arrivals : null,"No arrival after redirects");
+      await delay(90);
+      if (arrivals.join() !== "right" || x() !== 60 || foot.style.top !== "90%") throw Error("Not exactly one arrival at the final stand");
+    } finally { root.unmount(); shell.remove(); }
+  });
+
+}
