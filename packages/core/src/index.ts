@@ -23,3 +23,4 @@ export * from "./challenges/songs/song-ladder.js";
 export { cardsLeft as songCardsLeft, ideaSongs, stonesToPlace as songStonesToPlace } from "./challenges/songs/idea-engine.js";
 export * from "./challenges/teach/teach-family.js";
 export { ideasLeft as teachIdeasLeft, predict as teachPredict } from "./challenges/teach/teach-machine.js";
+export * from "./challenges/routes/route-family.js";
