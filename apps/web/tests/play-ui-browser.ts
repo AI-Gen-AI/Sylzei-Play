@@ -135,7 +135,13 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  }));
  await test("UX intermediate: preferences saved per slot, not copied between slots",()=>withPlay(async(_,doc)=>{
   await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"Missing Spiral");
+  // Tap Settings in the very commit that shows it: arriving at a screen must not close what was just opened.
+  let tapped=false;
+  const eager=new (doc().defaultView as any).MutationObserver(()=>{const b=button(doc(),/^Configuración$/);if(b&&!tapped){tapped=true;b.click();}});
+  eager.observe(doc().body,{childList:true,subtree:true,attributes:true});
   click(doc(),/Nueva travesía.*Espiral/i);
+  await waitFor(()=>tapped,"Settings never appeared");eager.disconnect();
+  await waitFor(()=>doc().querySelector("[data-settings-panel]"),"Arriving at the screen closed the settings just opened");
   await openSettings(doc);await waitFor(()=>button(doc(),/Audio activado/i),"No audio preference");
   click(doc(),/Audio activado/i);
   await openSettings(doc);await waitFor(()=>button(doc(),/Audio silenciado/i),"Audio not muted");
@@ -1245,6 +1251,8 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   click(doc(),/^Volver a la aventura$/);await waitNode(doc,"N5");await worldStatus(doc,"max","COMPLETADA");
   await reload();await openWorldAdventure(doc,"max");await waitNode(doc,"N5");
   await waitFor(()=>button(doc(),/Continuar con Max Aprendiz/),"Pending evolution not resumed");
+  // Read before tapping: the closing screen must already be subscribed to changes, not only have taken its first look.
+  await delay(1500);
   if(doc().querySelector('[data-new-form]'))throw Error("Historic closure invented the origin of a pending transformation");
   click(doc(),/Continuar con Max Aprendiz/);
   await waitFor(()=>button(doc(),/^Probar otro reto$/),"Practice unavailable after presentation");

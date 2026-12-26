@@ -10,11 +10,15 @@ export function useMaxPracticeEntry(slotId:SlotId,completed:boolean){
   setResult(null);
   if(!completed)return;
   const sessionId="practice_preview_"+crypto.randomUUID();
-  const subscription=liveQuery(async()=>{
-   const content=await loadMaxStoryContent();
-   return hasAnotherMaxPractice(await readMaxPractice(content,{slotId,sessionId}));
-  }).subscribe({next:available=>setResult({slotId,available}),error:()=>setResult(null)});
-  return ()=>subscription.unsubscribe();
+  let active=true,stop=()=>{};
+  // Dexie forgets which tables a live query reads if anything else, such as a download, is awaited inside it.
+  void loadMaxStoryContent().then(content=>{
+   if(!active)return;
+   const subscription=liveQuery(async()=>hasAnotherMaxPractice(await readMaxPractice(content,{slotId,sessionId})))
+    .subscribe({next:available=>setResult({slotId,available}),error:()=>setResult(null)});
+   stop=()=>subscription.unsubscribe();
+  }).catch(()=>{if(active)setResult(null);});
+  return ()=>{active=false;stop();};
  },[slotId,completed]);
  return completed&&result?.slotId===slotId&&result.available;
 }
