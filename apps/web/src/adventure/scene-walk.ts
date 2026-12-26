@@ -1,4 +1,14 @@
-import { isWalkable, type Point, type Scene } from "../content/torre/escenas.js";
+import type { Point, Scene } from "../content/torre/escenas.js";
+
+const inside = (polygon: readonly Point[], [x, y]: Point): boolean => {
+  let hit = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [ax, ay] = polygon[i]!, [bx, by] = polygon[j]!;
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit;
+  }
+  return hit;
+};
+export const isWalkable = (scene: Scene, point: Point): boolean => scene.walk.some((polygon) => inside(polygon, point));
 
 const initialGridStep = 4;
 const epsilon = 1e-8;
