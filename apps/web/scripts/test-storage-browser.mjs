@@ -20,11 +20,15 @@ try {
   await server.listen();
   const address=server.httpServer.address();
   if(!address||typeof address==="string")throw Error("No local Vite port");
+  const player=process.env.SYLZEI_ADVENTURE_PLAYER==="1";
+  const evidenceDir=process.env.SYLZEI_EVIDENCE_DIR;
   const filter=process.env.SYLZEI_TEST_FILTER;
   const query=new URLSearchParams();
   if(filter)query.set("filter",filter);
   if(process.env.SYLZEI_TEST_SHARD)query.set("shard",process.env.SYLZEI_TEST_SHARD);
-  const url="http://127.0.0.1:"+address.port+"/tests/storage-browser.html"+(query.size?"?"+query:"");
+  if(player&&evidenceDir)query.set("capture","1");
+  const entry=player?"/tools/adventure-player/index.html":"/tests/storage-browser.html";
+  const url="http://127.0.0.1:"+address.port+entry+(query.size?"?"+query:"");
   let chromeError="";
   chrome=spawn(process.env.CHROME_BIN||"google-chrome",[
     "--headless=new","--no-first-run","--no-default-browser-check",
@@ -59,10 +63,11 @@ try {
     setTimeout(()=>{if(pending.delete(id))reject(Error("CDP timeout: "+method));},10000).unref();
   });
   await call("Runtime.enable");
-  const evidenceDir=process.env.SYLZEI_EVIDENCE_DIR;
+  const captured=[];
   // A fixed outer viewport is part of the test rig, not of capturing evidence:
   // a short window leaves terrain and nucleus taps outside it and delivers nothing.
-  await call("Emulation.setDeviceMetricsOverride",{width:1400,height:1100,deviceScaleFactor:1,mobile:false});
+  await call("Emulation.setDeviceMetricsOverride",{width:1400,height:player?1300:1100,deviceScaleFactor:1,mobile:false});
+  if(player)await call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
   if(evidenceDir)await mkdir(evidenceDir,{recursive:true});
   let result;
   // Aggregate runner budget for the growing suite; individual case deadlines unchanged.
@@ -155,8 +160,10 @@ try {
     const scene=capture.result?.value;
     if(scene){
       if(evidenceDir&&/^[a-z0-9-]+$/.test(scene.name)){
-        const shot=await call("Page.captureScreenshot",{format:"webp",quality:82,clip:scene.clip,captureBeyondViewport:true});
-        await writeFile(join(evidenceDir,scene.name+".webp"),Buffer.from(shot.data,"base64"));
+        const shot=await call("Page.captureScreenshot",{...(player?{format:"png"}:{format:"webp",quality:82}),clip:scene.clip,captureBeyondViewport:true});
+        const filename=scene.name+(player?".png":".webp");
+        await writeFile(join(evidenceDir,filename),Buffer.from(shot.data,"base64"));
+        if(player)captured.push(filename);
         console.log("CAPTURE "+scene.name);
       }
       await call("Runtime.evaluate",{expression:`(() => {const f=document.querySelector("iframe");if(!f)return;f.height=f.getAttribute("data-test-frame-height")??"768";f.removeAttribute("data-test-frame-height");f.contentDocument?.querySelector("[data-test-capture]")?.removeAttribute("data-test-capture");})()`});
@@ -168,6 +175,10 @@ try {
   }
   if(!result)throw Error("Test page did not return results: "+errors.join("; "));
   if(!result.tests.length)throw Error("No browser tests matched the selector");
+  if(player&&evidenceDir){
+    const {evidenceSheet}=await import("../tools/adventure-player/evidence-sheet.mjs");
+    await writeFile(join(evidenceDir,"index.html"),evidenceSheet(captured));
+  }
   if(result.filter)console.log("FOCAL_BROWSER_FILTER "+result.filter);
   for(const test of result.tests)console.log((test.ok?"PASS ":"FAIL ")+test.name+(test.ok?"":" — "+test.error));
   console.log("STORAGE_BROWSER_REGISTERED "+result.registered);
