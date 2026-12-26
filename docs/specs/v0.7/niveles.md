@@ -42,7 +42,7 @@ Es lo que se construye ahora. Los tramos 4 a 10 se detallan cuando el 1 a 3 de e
 | Medir y equilibrar | Igualar la balanza | Grandes que pesan poco | Decir hacia dónde se inclinará |
 | Dos puntos de vista | Girar hasta que encaje | Piezas que se tapan | Elegir la sombra que verá el otro |
 | Comprobar la respuesta | Encontrar dónde falla | Respuestas casi buenas | Decir dónde fallará antes de probar |
-| Canciones de piedras | Las diez actuales | Dos reglas que empiezan igual | Decir qué piedra desmentiría una idea |
+| Canciones de piedras | Las diez actuales | Tarjetas con ideas que empiezan igual | Elegir la piedra que desmentiría una idea |
 
 En el tramo 3, «no se puede saber todavía» es una respuesta de pleno derecho en las familias donde tenga sentido. Reconocer que faltan datos es de lo más valioso que enseña el juego.
 
@@ -115,6 +115,42 @@ Sale del boceto jugable. La pantalla final lo respeta:
 - **AC-166:** los 30 niveles pasan la batería común con 10.000 casos por nivel. En cada cambio se pasan 200; los 10.000 se pasan a mano al tocar el generador (`TEACH_SEEDS=10000`, unos diez minutos) y se anota el resultado en el WBS.
 - **AC-167:** ningún nivel sale igual que el anterior aunque se repita la semilla, cada nivel cumple la novedad de su fila en todos los casos, y la dificultad media no baja dentro de un tramo, salvo en su primer nivel y en el respiro del 7.
 - **AC-168:** quitar y cambiar una pieza siempre es posible antes de probar. La máquina no empieza hasta que se pulsa el botón. En el 7 no hay nada que probar y no se aplica.
+
+## Canciones de piedras, niveles 11 a 30
+
+Los diez primeros no cambian. Se midieron todas las canciones posibles con las diez reglas actuales: casi ninguna empieza igual que otra (cuatro formas distintas de parecerse). «Dos reglas que empiezan igual» no da para diez niveles si hay que adivinarlas de la nada. Por eso **las ideas están a la vista**, cada una en su tarjeta con su dibujo y su sonido, y se comparan entre ellas.
+
+**Despistes (11–20).** Hay dos o tres tarjetas. Las primeras piedras encajan con varias; alguna de las que ya suenan descarta las demás. El niño aparta las tarjetas que no valen y pone las piedras que faltan. El gesto es el de siempre.
+
+**Desmentir (21–30).** Las piedras que suenan encajan con todas las tarjetas y el resto está tapado. El niño destapa **una** piedra: la que hará que las tarjetas no estén de acuerdo. Si elige una que da igual, la oye, ve que no ha cambiado nada y sale otro caso. Destapar no cuesta puntos. Enseña a buscar la prueba que puede quitarnos la razón, no la que nos la da.
+
+| Nivel | Qué aparece de nuevo |
+|---|---|
+| 11 | Dos tarjetas; la tercera piedra ya las separa |
+| 12 | Se separan más tarde |
+| 13 | Dos grupos que se repiten, uno más largo que el otro |
+| 14 | Tres tarjetas |
+| 15 | Dos tarjetas iguales salvo en una piedra |
+| 16 | Subir de uno en uno o saltar cada vez más |
+| 17 | Una tarjeta mezcla dos canciones |
+| 18 | Tres tarjetas y se separan tarde |
+| 19 | La tarjeta que parece mejor al principio es la falsa |
+| 20 | Especial: tres tarjetas y faltan cuatro piedras |
+| 21 | Dos tarjetas; casi cualquier piedra las separa |
+| 22 | Solo la mitad de las tapadas las separa |
+| 23 | Solo una de las tapadas las separa |
+| 24 | La que las separa no es la siguiente |
+| 25 | Tres tarjetas; una piedra las separa todas |
+| 26 | Tres tarjetas; hacen falta dos piedras y hay que elegir bien la primera |
+| 27 | Después de destapar, se termina la canción |
+| 28 | Una pareja no se puede separar con lo que hay tapado: «no se puede saber» |
+| 29 | Tres tarjetas y una sola piedra útil |
+| 30 | Especial: tres tarjetas, dos pruebas y terminar la canción |
+
+- **AC-173:** los niveles 1 a 10 dan exactamente las mismas canciones que antes para la misma semilla.
+- **AC-174:** en 11–20, un comprobador escrito aparte confirma que con las piedras oídas queda una sola tarjeta y que con una menos de las que separan quedaban al menos dos.
+- **AC-175:** en 21–30, todas las tarjetas encajan con lo oído. Se acepta cualquier piedra que separe tantas tarjetas como la mejor, y ninguna que no separe.
+- **AC-176:** cada nivel cumple la novedad de su fila, el azar gana menos de uno de cada cinco casos desde el 23, y la batería común pasa.
 
 ## Avanzar por la escalera
 
