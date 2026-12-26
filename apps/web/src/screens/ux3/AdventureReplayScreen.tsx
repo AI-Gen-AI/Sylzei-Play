@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from "react";
+import React,{useEffect,useLayoutEffect,useRef,useState} from "react";
 import type {ReplayCursor,SaveSlot} from "@sylzei/content-schemas";
 import {evaluateAxialSymmetryR1,evaluateCausalDagR2,type PlayerMechanicResponse} from "@sylzei/core";
 import {validateMaxC03Answer,c03Steps,type C03Answer} from "../../content/max-c03.js";
@@ -48,7 +48,8 @@ export function AdventureReplayScreen({save,scope:entryScope,onBack,backLabel,on
  const closure=max?stage==="N5":stage==="N4";
  const stageDone=stage==="done";
  function signal(kind:"success"|"error",nextCheck?:string){setFeedback({kind,serial:++serial.current,nextCheck});gameCue(kind,muted);}
- useEffect(()=>{onSavingChange(busy);},[busy,onSavingChange]);
+ // Before paint: the shell must stop refusing to leave in the same frame that enables the buttons.
+ useLayoutEffect(()=>{onSavingChange(busy);},[busy,onSavingChange]);
  useEffect(()=>()=>onSavingChange(false),[onSavingChange]);
  useEffect(()=>{
   if(conflict)(recoverButton.current??practice.current)?.focus({preventScroll:true});

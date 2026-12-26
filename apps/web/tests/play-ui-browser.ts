@@ -1238,6 +1238,14 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(JSON.stringify(await db.narrativeProgress.get([slotId,c.bundle.adventure.id]))!==closed)throw Error("Practice changed completed story");
   await waitFor(()=>button(doc(),/^Volver a Mis Sylzei$/),"Practice return unavailable");
   click(doc(),/^Volver a Mis Sylzei$/);await waitFor(()=>doc().querySelector('[data-ux3-screen-id="UX_04_MIS_SYLZEI"]'),"Practice did not return to collection");await worldStatus(doc,"max","COMPLETADA");
+  // A tap in the very instant the button is enabled must not be lost while the shell still believes it is saving.
+  await openCollection(doc);await waitFor(()=>button(doc(),/^Seguir practicando con Max$/),"Collection practice entry missing");
+  const tapped=new Promise<void>(resolve=>{
+   const watch=new (doc().defaultView as unknown as typeof globalThis).MutationObserver(()=>{const b=button(doc(),/^Volver a Mis Sylzei$/);if(b){watch.disconnect();b.click();resolve();}});
+   watch.observe(doc().body,{subtree:true,childList:true,attributes:true});
+  });
+  click(doc(),/^Seguir practicando con Max$/);await tapped;
+  await waitFor(()=>doc().querySelector('[data-ux3-screen-id="UX_04_MIS_SYLZEI"]'),"Tap on a freshly enabled return button was lost");await worldStatus(doc,"max","COMPLETADA");
   await reload();await openWorldAdventure(doc,"max");await waitNode(doc,"N5");
   await waitFor(()=>button(doc(),/^Probar otro reto$/),"Closure practice entry missing");
   click(doc(),/^Probar otro reto$/);

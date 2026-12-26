@@ -1,5 +1,5 @@
 import {maxCorrection,maxConceptHint} from "../mechanics/max-feedback.js";
-import React,{useEffect,useRef,useState} from "react";
+import React,{useEffect,useLayoutEffect,useRef,useState} from "react";
 import type {MaxC03Step,SaveSlot} from "@sylzei/content-schemas";
 import {c03Steps,type C03Answer} from "../content/max-c03.js";
 import {MaxC03Board} from "../mechanics/MaxC03Board.js";
@@ -51,7 +51,8 @@ export function MaxStoryScreen({save,onBack,backLabel,onReplay,onPractice,onDraf
  const c03Continue=useRef<HTMLButtonElement>(null);
  useEffect(()=>{if(c03Confirmed)c03Continue.current?.focus();},[c03Confirmed]);
 
- useEffect(()=>{onSavingChange(busy);},[busy,onSavingChange]);
+ // Before paint: the shell must stop refusing to leave in the same frame that enables the buttons.
+ useLayoutEffect(()=>{onSavingChange(busy);},[busy,onSavingChange]);
  useEffect(()=>()=>onSavingChange(false),[onSavingChange]);
  useEffect(()=>{
   let active=true;

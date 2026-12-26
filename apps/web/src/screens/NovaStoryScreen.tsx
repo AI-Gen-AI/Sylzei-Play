@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from "react";
+import React,{useEffect,useLayoutEffect,useRef,useState} from "react";
 import type {SaveSlot} from "@sylzei/content-schemas";
 import {ENVIRONMENT_ART} from "../content/media.js";
 import {CHARACTERS} from "../content/characters.js";
@@ -15,7 +15,8 @@ export function NovaStoryScreen({save,onBack,backLabel,onReplay,onSavingChange}:
  const [reload,setReload]=useState(0);
  const running=useRef(false);
  const session=useRef(crypto.randomUUID());
- useEffect(()=>{onSavingChange(busy);},[busy,onSavingChange]);
+ // Before paint: the shell must stop refusing to leave in the same frame that enables the buttons.
+ useLayoutEffect(()=>{onSavingChange(busy);},[busy,onSavingChange]);
  useEffect(()=>()=>onSavingChange(false),[onSavingChange]);
  useEffect(()=>{
   let alive=true;
