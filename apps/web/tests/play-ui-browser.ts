@@ -2201,6 +2201,32 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   const replaced=await novaCheckpoint();
   if(!replaced||replaced.destination!==null)throw Error("New practice did not replace after confirmation");
  }));
+ await test("AC-132: a Nova challenge won't replace a full practice confirmed in another tab",()=>withPlay(async(frame,doc)=>{
+  click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
+  await completeBothAdventures();
+  await openNovaPractice(doc);
+  await activateNova(doc,"Estabilizar núcleo","stabilize_core");
+  await waitFor(()=>doc().querySelector('[data-nova-selected="stabilize_core"]'),"Full practice point missing");
+  await exitReplay(doc);
+  const nav=await waitFor(()=>button(doc(),/^Retos$/),"Retos nav missing");nav.click();
+  const card=await waitFor(()=>doc().querySelector<HTMLButtonElement>('[data-retos-card="nova"]'),"Nova card missing");card.click();
+  const challenge=await waitFor(()=>{const b=doc().querySelector<HTMLButtonElement>('[data-reto="1"][data-reto-hero="nova"]');return b&&!b.disabled?b:null;},"Completed Nova challenge not selectable");challenge.click();
+  const selection=()=>doc().querySelector('[data-replay-other-journey="completo"]');
+  await waitFor(selection,"Individual challenge did not ask to keep the full practice");
+  for(const [w,h] of [[1180,820],[820,1180],[390,844],[320,568]])await captureViewport(frame,doc,"ac132-confirmar-reemplazo",w,h);
+  const {openReplay,saveReplayCheckpoint}=await import("../src/storage/adventure-replay");
+  const full={hero:"Nova" as const};
+  const opened=await openReplay("slot_1",full,null);
+  if(opened.cursor.kind!=="nova"||opened.status!=="resumed")throw Error("Full practice fixture missing");
+  await saveReplayCheckpoint("slot_1",full,null,{...opened.cursor,sequence:["stabilize_core","channel_b"]},opened.expected);
+  const latest=JSON.stringify(await novaCheckpoint());
+  const prior=selection();click(doc(),/^Empezar aquí$/);
+  await waitFor(()=>selection()&&selection()!==prior,"A newer full practice reused the old confirmation");
+  if(JSON.stringify(await novaCheckpoint())!==latest||doc().querySelector('[data-nova-module]'))throw Error("Old confirmation opened or changed a newer full practice");
+  click(doc(),/^Abrir la aventura completa$/);
+  await waitFor(()=>doc().querySelector('[data-replay-resume="resumed"]')&&doc().querySelector('[data-nova-selected="channel_b"]'),"Choosing the full practice did not resume its latest saved step");
+  if(JSON.stringify(await novaCheckpoint())!==latest)throw Error("Reopening the latest point wrote over it");
+ }));
  await test("GX04 P1f UI: recovery opens the journey that is really saved and moves focus into it",()=>withPlay(async(frame,doc)=>{
   click(doc(),/Nueva travesía.*Espiral/i);await waitFor(()=>doc().querySelector('[data-world-slot="slot_1"]'),"Slot not ready");
   await completeBothAdventures();
