@@ -11,7 +11,7 @@ const length = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function WalkingScene({ sceneId, scene, sceneAssetRoot, hero, start, spots, guide, onArrive }: {
-  sceneId: string; scene: Scene; sceneAssetRoot?: string; hero: Hero; start: Point; spots: readonly Spot[]; guide: Spot;
+  sceneId: string; scene: Scene; sceneAssetRoot?: string; hero: Hero; start: Point; spots: readonly Spot[]; guide?: Spot;
   onArrive: (input: { type: "ARRIVE"; spotId: string }) => void;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
@@ -43,7 +43,7 @@ export function WalkingScene({ sceneId, scene, sceneAssetRoot, hero, start, spot
   const { width, height } = size;
   const stageWidth = Math.max(width, height * scene.width / scene.height);
   const stageHeight = stageWidth * scene.height / scene.width;
-  const desired = cameraLeft(point[0] * stageWidth / 100, target.at[0] * stageWidth / 100, width, stageWidth);
+  const desired = cameraLeft(point[0] * stageWidth / 100, (target?.at[0] ?? point[0]) * stageWidth / 100, width, stageWidth);
   const aim = useRef(desired);
   aim.current = desired;
   useLayoutEffect(() => {
@@ -78,7 +78,7 @@ export function WalkingScene({ sceneId, scene, sceneAssetRoot, hero, start, spot
     const next = viewport.current?.querySelector<HTMLButtonElement>("[data-target]") ?? viewport.current;
     next?.focus({ preventScroll: true });
     focusOnGuide.current = false;
-  }, [target.id, occupied]);
+  }, [target?.id, occupied]);
 
   function cancel() {
     if (walkFrame.current !== null) cancelAnimationFrame(walkFrame.current);
@@ -127,15 +127,15 @@ export function WalkingScene({ sceneId, scene, sceneAssetRoot, hero, start, spot
   const heightPct = heroHeight(scene, point[1]);
   const actorSize = heightPct / 100 * stageHeight;
   const blockers = [{ x: point[0]*stageWidth/100-offset, y: point[1]*stageHeight/100-actorSize/2, width: actorSize*1.1, height: actorSize }];
-  const labels = [...spots].sort((a,b) => Number(b.id===target.id)-Number(a.id===target.id)).flatMap(spot => {
+  const labels = [...spots].sort((a,b) => Number(b.id===target?.id)-Number(a.id===target?.id)).flatMap(spot => {
     if (spot.id === occupied) return [];
-    const p = labelPosition([spot.at[0]*stageWidth/100-offset, spot.at[1]*stageHeight/100], size, blockers, spot.id===target.id);
+    const p = labelPosition([spot.at[0]*stageWidth/100-offset, spot.at[1]*stageHeight/100], size, blockers, spot.id===target?.id);
     if (!p) return [];
     blockers.push(p);
     return [{spot, p}];
   });
-  const trail = target.id === occupied ? null : walkRoute(scene, point, target.stand);
-  const trailPoints = trail ? [...trail, target.at] : [];
+  const trail = target && target.id !== occupied ? walkRoute(scene, point, target.stand) : null;
+  const trailPoints = trail && target ? [...trail, target.at] : [];
   return (
     <div className="torre-walk-viewport" tabIndex={-1} ref={viewport} onKeyDown={event => { if (event.key === "Escape") cancel(); }}>
       <div className="torre-walk-stage" data-scene-id={sceneId} style={{ width: stageWidth, height: stageHeight, left: -offset }}>
@@ -154,8 +154,8 @@ export function WalkingScene({ sceneId, scene, sceneAssetRoot, hero, start, spot
         </svg>
       </div>
       {labels.map(({spot,p}) => <button key={spot.id} type="button" className="torre-walk-spot" style={{left:p.x, top:p.y, width:p.width}}
-        data-spot-id={spot.id} data-edge={p.side ?? undefined} data-target={target.id === spot.id || undefined}
-        aria-label={spot.label} aria-current={target.id === spot.id ? "location" : undefined} onClick={() => go(spot)}>
+        data-spot-id={spot.id} data-edge={p.side ?? undefined} data-target={target?.id === spot.id || undefined}
+        aria-label={spot.label} aria-current={target?.id === spot.id ? "location" : undefined} onClick={() => go(spot)}>
         {p.side ? <span aria-hidden="true">{p.side === "left" ? "←" : "→"}</span> : spot.label}
       </button>)}
     </div>

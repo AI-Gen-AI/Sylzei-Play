@@ -1,0 +1,21 @@
+.torre-dialogue-panel {
+  box-sizing: border-box;
+  padding: 12px 16px;
+  background: #111a30;
+  color: #f4f6ff;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.torre-dialogue-panel p { margin: 4px 0 10px; overflow-wrap: anywhere; }
+.torre-dialogue-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.torre-dialogue-actions button {
+  min-height: 44px;
+  min-width: 44px;
+  font: inherit;
+  padding: 6px 14px;
+  color: #f4f6ff;
+  background: #243353;
+  border: 1px solid #7c8ead;
+  border-radius: 8px;
+}
+.torre-dialogue-actions button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
