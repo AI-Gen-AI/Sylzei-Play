@@ -53,9 +53,9 @@
    "character": "max",
    "text": "«Desde los Jardines Naturzei: la conexión está cortada. ¿Alguien nos oye?»",
    "publicPath": "/assets/voice/torre/max_m005.mp3",
-   "sha256": "8e3f85cac331b88ca1a521bef3011210aa17b09d628a5ae9f30c107c3e38e554",
-   "bytes": 59616,
-   "seconds": 5
+   "sha256": "14c1118379d8b6c0dd0069645300eb8d3983b64a2fd061587f0a67fa45d9ae55",
+   "bytes": 56736,
+   "seconds": 4.7
   },
   {
    "id": "max_m007",
@@ -170,9 +170,9 @@
    "character": "max",
    "text": "Casi. La luz se ha parado aquí. Mira otra vez el principio.",
    "publicPath": "/assets/voice/torre/max_m030.mp3",
-   "sha256": "b06115673c75629819d673fcb603456b30fa566368c3f0116088d2935fe9e30d",
-   "bytes": 47232,
-   "seconds": 3.9
+   "sha256": "07327c9b45ff415cf5ad644bbd6c4ef74883a3efd2c9a3ed3175f928669134a1",
+   "bytes": 49536,
+   "seconds": 4.1
   },
   {
    "id": "max_m033",
@@ -215,8 +215,8 @@
    "character": "max",
    "text": "Si todas dicen lo mismo, no sabríamos quién acierta…",
    "publicPath": "/assets/voice/torre/max_m043.mp3",
-   "sha256": "eed3f7d2a588f47f53e69d6006d7b4e0fe79e9d3087db0724bfc702cb2fe3512",
-   "bytes": 45216,
+   "sha256": "6d0232f391fb94b3dae26642b0e2afc40f4fbad4bd1fdeddd51a8d6a85452188",
+   "bytes": 45792,
    "seconds": 3.8
   },
   {
@@ -251,9 +251,9 @@
    "character": "max",
    "text": "Qué raro. El mapa de la pantalla dice que está completo…",
    "publicPath": "/assets/voice/torre/max_m051.mp3",
-   "sha256": "210e679ade8f42367530a8aae8a2b24ba13f704fd60c46a063d55d386e138976",
-   "bytes": 55008,
-   "seconds": 4.6
+   "sha256": "4a4348d6890fc7a61301ebfb9338e1e95004b36943b0ed9142b6cb0d13293d5b",
+   "bytes": 45792,
+   "seconds": 3.8
   },
   {
    "id": "max_m052",
@@ -278,9 +278,9 @@
    "character": "max",
    "text": "Una mira hacia otro lado. ¿Habrá sido la luz? ¿El agua?",
    "publicPath": "/assets/voice/torre/max_m056.mp3",
-   "sha256": "01d3a2f6dbdf113dfe9c8146e5395ad9c74c1430c7c73ff03a53bee7ead25b3e",
-   "bytes": 46368,
-   "seconds": 3.9
+   "sha256": "92ca3676655ff64073cfb3c409c85cf61c8d14b524fa0ec19bcff11c76cfab02",
+   "bytes": 45216,
+   "seconds": 3.8
   },
   {
    "id": "max_m058",
@@ -404,18 +404,18 @@
    "character": "max",
    "text": "Acércate a la piedra encendida.",
    "publicPath": "/assets/voice/torre/max_m100.mp3",
-   "sha256": "a4ea1ba71a623e56f91a1f415372238095f2a3995ae43329a5fecb2a4150bd36",
-   "bytes": 27936,
-   "seconds": 2.3
+   "sha256": "3198785c50670a85c2c0e2d134a7d4df954ed0004f834c148f47b142461fc415",
+   "bytes": 29952,
+   "seconds": 2.5
   },
   {
    "id": "max_m102",
    "character": "max",
    "text": "El camino está abierto. Sal por la derecha.",
    "publicPath": "/assets/voice/torre/max_m102.mp3",
-   "sha256": "2bd342aa9833af67debdbaebe66175c276cbd7de2aa9d7ac3801b7e56087318a",
-   "bytes": 37728,
-   "seconds": 3.1
+   "sha256": "d027a7108f1b8bb25f3f3759eeff72812313d2645e8be4d16f631494598d20b1",
+   "bytes": 35712,
+   "seconds": 3
   },
   {
    "id": "max_m104",
@@ -494,9 +494,9 @@
    "character": "max",
    "text": "Continuará en «La semilla impaciente».",
    "publicPath": "/assets/voice/torre/max_m120.mp3",
-   "sha256": "3a70a61afb11f28f20383278560f0f812d37b9f68e0cde8b173e0f013a577214",
-   "bytes": 35712,
-   "seconds": 3
+   "sha256": "152db15dd4ac4a79869c18be6b50c6cb8f6ca679c3e3a8db5db482e18eaebd88",
+   "bytes": 45216,
+   "seconds": 3.8
   },
   {
    "id": "max_m122",
@@ -512,9 +512,9 @@
    "character": "max",
    "text": "¿Qué piedra va aquí?",
    "publicPath": "/assets/voice/torre/max_m124.mp3",
-   "sha256": "d5ac817e72dca3bb661ae677ec68195be1d581961add56a0d09085fafacdcca1",
-   "bytes": 18432,
-   "seconds": 1.5
+   "sha256": "34835fde06346d7feab628ef6396f832c731d75dabe5b205265f1d8ee0e9a04b",
+   "bytes": 19008,
+   "seconds": 1.6
   },
   {
    "id": "max_m125",
@@ -548,8 +548,8 @@
    "character": "max",
    "text": "Hay un grupo de tres piedras que vuelve.",
    "publicPath": "/assets/voice/torre/max_m128.mp3",
-   "sha256": "f39108c7b9c315c505f45645275ffce0d4a69df5a096c1a94d67223f0ef26273",
-   "bytes": 29952,
+   "sha256": "1112d520986db2aca780163add94e863f90b24d7f9fc1be9ca4c2ee42cbfab99",
+   "bytes": 30528,
    "seconds": 2.5
   },
   {
@@ -593,9 +593,9 @@
    "character": "max",
    "text": "Cada número sale tantas veces como dice.",
    "publicPath": "/assets/voice/torre/max_m133.mp3",
-   "sha256": "c3a00f1f7e61f0dcdf5664666dbd5cded720c15084ad573deb7d59f6f50b5eb0",
-   "bytes": 35712,
-   "seconds": 3
+   "sha256": "09ed570e627e13c85d71c32a6846919bf48a9ee0315555caab7bea01ccb4756f",
+   "bytes": 34272,
+   "seconds": 2.9
   },
   {
    "id": "max_m134",
@@ -638,9 +638,9 @@
    "character": "max",
    "text": "Primero llega hasta uno, luego hasta dos, luego hasta tres.",
    "publicPath": "/assets/voice/torre/max_m138.mp3",
-   "sha256": "785c0ca6df30accb3221fc45d6bd378bc0677bf93011a2804382cf6e1f239b7c",
-   "bytes": 48096,
-   "seconds": 4
+   "sha256": "bd6e3847887cc588d8e09358e10bb8ee7b5e5bb7ffa595c4d60ae80fc7ff6659",
+   "bytes": 45792,
+   "seconds": 3.8
   },
   {
    "id": "max_m139",
@@ -683,9 +683,9 @@
    "character": "max",
    "text": "Míralas de tres en tres.",
    "publicPath": "/assets/voice/torre/max_m143.mp3",
-   "sha256": "b0a47ee0d2c0f7b591b57a11233017ff70014603d33f629c3e3823dcc884aac9",
-   "bytes": 23328,
-   "seconds": 1.9
+   "sha256": "cd269428b8f6efe30aa8be0581994f17dfbdd407242199730fd109e2904b423f",
+   "bytes": 27072,
+   "seconds": 2.3
   },
   {
    "id": "max_m144",
@@ -728,9 +728,9 @@
    "character": "max",
    "text": "La canción se cuenta a sí misma: cada piedra dice cuántas veces sale un número.",
    "publicPath": "/assets/voice/torre/max_m148.mp3",
-   "sha256": "1351928ec501ae30e08c992af240b992dd06a3edbff1d32c8d9dae58d5995896",
-   "bytes": 55872,
-   "seconds": 4.7
+   "sha256": "4a824558cb22cf81d638a348edeb52fb4ba115f031958230dfa272501a3491d5",
+   "bytes": 59616,
+   "seconds": 5
   },
   {
    "id": "max_m149",
@@ -746,9 +746,9 @@
    "character": "max",
    "text": "Súmalas. Si pasas de seis, después del seis vuelve el uno.",
    "publicPath": "/assets/voice/torre/max_m150.mp3",
-   "sha256": "b04c93fce3c71dbcf25b3ec1e0bebbba0aa1d67d0c7f4920cd1854cedd551206",
-   "bytes": 58176,
-   "seconds": 4.8
+   "sha256": "dd0f09ee2c6d4b428e82c981eed6ed1c15f1aaa854821eb6a5aac454ec10f582",
+   "bytes": 45792,
+   "seconds": 3.8
   },
   {
    "id": "max_m151",
@@ -809,18 +809,18 @@
    "character": "max",
    "text": "Se oyen dos voces que no se ponen de acuerdo.",
    "publicPath": "/assets/voice/torre/max_m160.mp3",
-   "sha256": "f7a2d45f942a933f9d5e069430b24ef14526091736f13c6b66a2c58ea4f370d6",
-   "bytes": 38592,
-   "seconds": 3.2
+   "sha256": "886450daaa89ea95986cbd822ba0957311d032d3e6e2474c2ef3a559c582cc19",
+   "bytes": 37152,
+   "seconds": 3.1
   },
   {
    "id": "max_m162",
    "character": "max",
    "text": "Los árboles se pasan mensajes por las raíces.",
    "publicPath": "/assets/voice/torre/max_m162.mp3",
-   "sha256": "3977ef1dc4cd73f8c5ed2160476e6082c5b17199b5e1d113804c714d87a79c6c",
-   "bytes": 35712,
-   "seconds": 3
+   "sha256": "440dfb857a242628100ecfbe913003b1c8c92c04d0b364558c3996daa35d67a9",
+   "bytes": 38592,
+   "seconds": 3.2
   },
   {
    "id": "max_m164",
@@ -962,9 +962,9 @@
    "character": "max",
    "text": "¡Dos! Entonces tu idea era mejor que la mía.",
    "publicPath": "/assets/voice/torre/max_m201.mp3",
-   "sha256": "7279858b379e298bd8bfb95873494b7e6830e4ca709c4c1c47acdf027c08f711",
-   "bytes": 45216,
-   "seconds": 3.8
+   "sha256": "5dedc803dd72ff23142e766b88d949971bbde6d0fbce450623f77adc33a824f4",
+   "bytes": 47232,
+   "seconds": 3.9
   },
   {
    "id": "max_m202",
@@ -998,18 +998,18 @@
    "character": "max",
    "text": "Aún no responde. Se despertará cuando aprendamos más.",
    "publicPath": "/assets/voice/torre/max_m303.mp3",
-   "sha256": "e0ed61a9039607b6178a06613667b6069f99e8097ce2d74b0836af5cc69358d1",
-   "bytes": 50688,
-   "seconds": 4.2
+   "sha256": "aabc0a5b07286d13a6c295a39bed50604a72208da2baa533e53d43de854e0638",
+   "bytes": 42048,
+   "seconds": 3.5
   },
   {
    "id": "max_m305",
    "character": "max",
    "text": "¿Lo oyes? La puerta de la Torre está cantando.",
    "publicPath": "/assets/voice/torre/max_m305.mp3",
-   "sha256": "a3f8afef34d96609ad586b05079fff5279937de1929a449149c6032362b1e1bc",
-   "bytes": 43776,
-   "seconds": 3.6
+   "sha256": "3769dadb92391c13132cf9129bd0dde655f8cdec5a6e9bbb50a85781957a043b",
+   "bytes": 44352,
+   "seconds": 3.7
   },
   {
    "id": "max_m307",
@@ -1088,9 +1088,9 @@
    "character": "max",
    "text": "Busca una luz con números distintos en las dos ideas. Tócala.",
    "publicPath": "/assets/voice/torre/max_m323.mp3",
-   "sha256": "89fbf0f02e7317904633b6bcaa3ba36ffd581b8a45f33e53ec58b1aaea6c4291",
-   "bytes": 53856,
-   "seconds": 4.5
+   "sha256": "c0aa3b890cb87f048731bb3a4d2b6b3ac2ee4edc2fdb589f66c1de99dfc6fd2d",
+   "bytes": 60192,
+   "seconds": 5
   },
   {
    "id": "max_m325",
@@ -1151,9 +1151,9 @@
    "character": "max",
    "text": "Cada grupo es igual que el primero, o está al revés.",
    "publicPath": "/assets/voice/torre/max_m337.mp3",
-   "sha256": "5cbc61dbd27f5a2fd95fbb21ad22484090097d8e50f455f4578beb115241c9ea",
-   "bytes": 45792,
-   "seconds": 3.8
+   "sha256": "dafc608f660b00652897ba07eb65eee1ee7ba110f412d4a5f8d138387dbc5d89",
+   "bytes": 42336,
+   "seconds": 3.5
   },
   {
    "id": "max_m339",
@@ -1178,9 +1178,9 @@
    "character": "max",
    "text": "Aquí no hay tarjetas. Fíjate bien en la luz suelta.",
    "publicPath": "/assets/voice/torre/max_m343.mp3",
-   "sha256": "10d70cb56ee1b2efa08b49ba3d9c8268579002f876831aedf4121c1a1ad231cf",
-   "bytes": 52992,
-   "seconds": 4.4
+   "sha256": "2710f870afdc670f7d0f769f000eb87d857934e630caf560bba1c02ecdbf0b7b",
+   "bytes": 40896,
+   "seconds": 3.4
   },
   {
    "id": "max_m345",
@@ -1268,9 +1268,9 @@
    "character": "max",
    "text": "¡Eso es! Lo has explicado tú, y ahora lo sé yo.",
    "publicPath": "/assets/voice/torre/max_m365.mp3",
-   "sha256": "7a990b40e7f7e3c46e06f8adecffde397c0a7d0c26a126eebc39cb6817e5d7fd",
-   "bytes": 45216,
-   "seconds": 3.8
+   "sha256": "a8d22078a8ed75dc3bc3ba55615924a0539caea342390b432ffc6eb1f2dfc657",
+   "bytes": 40896,
+   "seconds": 3.4
   },
   {
    "id": "max_m367",
@@ -1313,18 +1313,18 @@
    "character": "max",
    "text": "¿Sigues ahí? Yo sigo siendo yo.",
    "publicPath": "/assets/voice/torre/max_m375.mp3",
-   "sha256": "253d78fdf791f92c0db595075b7d50fd01cbd6b66dd749cacf6fff6fb3102403",
-   "bytes": 29952,
-   "seconds": 2.5
+   "sha256": "e3b24ddd539bc6b69293d0480e01d560d61c74da891e08941b01881177fd9a70",
+   "bytes": 28512,
+   "seconds": 2.4
   },
   {
    "id": "max_m379",
    "character": "max",
    "text": "Y ahora tengo todavía más preguntas.",
    "publicPath": "/assets/voice/torre/max_m379.mp3",
-   "sha256": "cef3c9589bae9e8ac8b1db6f7115bb3d6409b4a5b7d58fa5bb1fd6b093abba36",
-   "bytes": 35712,
-   "seconds": 3
+   "sha256": "7498580ce35b5e41500a46d81ed4ee84066f25f894c46d29dab9501177ded788",
+   "bytes": 38016,
+   "seconds": 3.2
   },
   {
    "id": "max_m381",
@@ -1376,9 +1376,9 @@
    "character": "max",
    "text": "El Techdomo siempre estuvo ahí. Nos faltaba saber mirar.",
    "publicPath": "/assets/voice/torre/max_m395.mp3",
-   "sha256": "b6eb3c7fece1390d371c95861f3f9b86810b3b5ab9f70ee5b2ccad3b9495e026",
-   "bytes": 50976,
-   "seconds": 4.2
+   "sha256": "f55192113745362ee00fdb0a4ae798575ce0ebf74ba225710876ad068db86a47",
+   "bytes": 46656,
+   "seconds": 3.9
   },
   {
    "id": "nova_n000",
@@ -1403,9 +1403,9 @@
    "character": "nova",
    "text": "«Desde los Jardines Naturzei: la conexión está cortada. ¿Alguien nos oye?»",
    "publicPath": "/assets/voice/torre/nova_n004.mp3",
-   "sha256": "9b0361b81580a35e5c524aa530dd3db1301b5b76bd388d86489fb17c8cc6b4b8",
-   "bytes": 58176,
-   "seconds": 4.8
+   "sha256": "cf8599b80e727ad969cc5c4d0f5b06cb32bf5c50626a6dc6a68ef9f3bdf9a26e",
+   "bytes": 55008,
+   "seconds": 4.6
   },
   {
    "id": "nova_n006",
@@ -1574,9 +1574,9 @@
    "character": "nova",
    "text": "Jungla a un lado y campo seco al otro. ¡Y seis plantas iguales!",
    "publicPath": "/assets/voice/torre/nova_n053.mp3",
-   "sha256": "c7a7b495bc26b9b1e02044026a0ea8f8b7d3264560542a0684a9f457049fe307",
-   "bytes": 58176,
-   "seconds": 4.8
+   "sha256": "ab6f5d5f48762f1925ff8e9d7ba2aac1fc4b482206ce62cf39cb564034f0a402",
+   "bytes": 59328,
+   "seconds": 4.9
   },
   {
    "id": "nova_n055",
@@ -1709,9 +1709,9 @@
    "character": "nova",
    "text": "Acércate a la piedra encendida.",
    "publicPath": "/assets/voice/torre/nova_n099.mp3",
-   "sha256": "56ddf4742d3f5c35757041345f8df91f862e5a470bbf07b0973175c5d58b9e68",
-   "bytes": 28512,
-   "seconds": 2.4
+   "sha256": "52138811cbbc6e1122cfa929fef2a540e56a9e3cfb25312e4029ed17092ebea0",
+   "bytes": 27072,
+   "seconds": 2.3
   },
   {
    "id": "nova_n101",
@@ -1763,9 +1763,9 @@
    "character": "nova",
    "text": "Una luz nueva parpadea en la Torre. Tócala para ir.",
    "publicPath": "/assets/voice/torre/nova_n111.mp3",
-   "sha256": "0ec557b09231d080cbf74d85528c9cac6f2fdfba15c6eda48f47ccb4245f0dad",
-   "bytes": 40896,
-   "seconds": 3.4
+   "sha256": "1ac8b6c2a3f8b2e5d6f232e8fa0f918c93f4c8f04a25ec175202baa7ca833357",
+   "bytes": 42048,
+   "seconds": 3.5
   },
   {
    "id": "nova_n113",
@@ -1799,9 +1799,9 @@
    "character": "nova",
    "text": "Continuará en «La semilla impaciente».",
    "publicPath": "/assets/voice/torre/nova_n119.mp3",
-   "sha256": "57391f0f06287a5c65db918238b77168319aab28a3c0a8f14baaa6337bca71ba",
-   "bytes": 29952,
-   "seconds": 2.5
+   "sha256": "bd362dd956440095b7fce97a6c256a2966db67942a639e171417b1713da6b24a",
+   "bytes": 34272,
+   "seconds": 2.9
   },
   {
    "id": "nova_n121",
@@ -1826,9 +1826,9 @@
    "character": "nova",
    "text": "Huele a hoja mojada. Pero nadie contesta a los mensajes.",
    "publicPath": "/assets/voice/torre/nova_n155.mp3",
-   "sha256": "efacad1a5ea570ad4e522f7377e74b0b680f6e1ddcd767e1ddf4a27d9f0001fb",
-   "bytes": 36288,
-   "seconds": 3
+   "sha256": "e8daf23a566137d3dd25077b4985347e6f33c4478240d16fb14af2cc4aa1b362",
+   "bytes": 44928,
+   "seconds": 3.7
   },
   {
    "id": "nova_n157",
@@ -1853,8 +1853,8 @@
    "character": "nova",
    "text": "Los árboles se pasan mensajes por las raíces.",
    "publicPath": "/assets/voice/torre/nova_n161.mp3",
-   "sha256": "88b1449a39846736449176a8aee5190a89464f17814054cd3a9dddba675a13e3",
-   "bytes": 36576,
+   "sha256": "a82372dc03d00331f08ccc609a9a8eb5e2d20c97ec92d66e2810ac748e689542",
+   "bytes": 35712,
    "seconds": 3
   },
   {
@@ -1943,9 +1943,9 @@
    "character": "nova",
    "text": "Hay 3. Pero las dos ideas decían 3. ¡Seguimos sin saberlo!",
    "publicPath": "/assets/voice/torre/nova_n183.mp3",
-   "sha256": "5d3828f32f3cf9b299b26208053558b7e20b4d278bfc66b54afb4701e37acadc",
-   "bytes": 55296,
-   "seconds": 4.6
+   "sha256": "f8afd7531ebf2b7f3bd730330f9ee3d88fe7653a55e2b4bb34051e24d4bdfa7e",
+   "bytes": 56736,
+   "seconds": 4.7
   },
   {
    "id": "nova_n185",
@@ -1997,18 +1997,18 @@
    "character": "nova",
    "text": "Aún no responde. Se despertará cuando aprendamos más.",
    "publicPath": "/assets/voice/torre/nova_n302.mp3",
-   "sha256": "e10718d09bcacc14803405dbefb39d53d23e299555c9992e0eb1b1d0110c9c37",
-   "bytes": 44352,
-   "seconds": 3.7
+   "sha256": "f4310319969f94a36efa828ee73be8d4967a398718285313bf163f4e1ce0c669",
+   "bytes": 43488,
+   "seconds": 3.6
   },
   {
    "id": "nova_n304",
    "character": "nova",
    "text": "¿Lo oyes? La puerta de la Torre está cantando.",
    "publicPath": "/assets/voice/torre/nova_n304.mp3",
-   "sha256": "6d45a78ee22f9bc01f3b957a039b3ec89b188efd5ebf9f73517549f08b0e0098",
-   "bytes": 41472,
-   "seconds": 3.5
+   "sha256": "a033dcc90c96b38fc307cf466e95fc36ef13834113672b898a17c0c5c38ad355",
+   "bytes": 39456,
+   "seconds": 3.3
   },
   {
    "id": "nova_n306",
@@ -2024,8 +2024,8 @@
    "character": "nova",
    "text": "Se abre con una canción. Y nunca canta dos veces la misma.",
    "publicPath": "/assets/voice/torre/nova_n308.mp3",
-   "sha256": "5a73777cf87bc3dec90a08cca7c7cf4fdaf516100d01e2bc820b316049671e43",
-   "bytes": 46368,
+   "sha256": "0cf0ba2dfdec25e94586185284fc32282d2fbc38d664fcf7873a8ac465d588d6",
+   "bytes": 46656,
    "seconds": 3.9
   },
   {
@@ -2042,9 +2042,9 @@
    "character": "nova",
    "text": "Tiene dos hojas. Esta la abrimos tú y yo.",
    "publicPath": "/assets/voice/torre/nova_n312.mp3",
-   "sha256": "88e56e5a53c2fbd8e15e98c1bcc449ee921629ed028a421e03f85eccb7b7350e",
-   "bytes": 42912,
-   "seconds": 3.6
+   "sha256": "b2a4829776e189bbc61da0b962c7b52c6251bc8c5cb07348db099d2bcdbb9d68",
+   "bytes": 42048,
+   "seconds": 3.5
   },
   {
    "id": "nova_n314",
@@ -2060,7 +2060,7 @@
    "character": "nova",
    "text": "Y después, todo eso vuelve a empezar.",
    "publicPath": "/assets/voice/torre/nova_n316.mp3",
-   "sha256": "3b37231d8c4852afa32d9726c2afc8924e5ebcfddecb70f922b1f42989bd5611",
+   "sha256": "f4409c1802b6e79b917dad6a88c2c18307318a190e08d018099fec12f58aebb6",
    "bytes": 31392,
    "seconds": 2.6
   },
@@ -2069,8 +2069,8 @@
    "character": "nova",
    "text": "Si cambio el orden, sale otra canción. ¿Cuál será la de la puerta?",
    "publicPath": "/assets/voice/torre/nova_n318.mp3",
-   "sha256": "a19a55828a12a07a5b57c6b0740ceb7806d2f784aef48bcfbd4208a13e2d11d9",
-   "bytes": 47808,
+   "sha256": "02d9916c224d3dc8d5eda3895a024f9e8b8d0944b65b358b2d7f0c40b22821cd",
+   "bytes": 48096,
    "seconds": 4
   },
   {
@@ -2150,18 +2150,18 @@
    "character": "nova",
    "text": "Cada grupo es igual que el primero, o está al revés.",
    "publicPath": "/assets/voice/torre/nova_n336.mp3",
-   "sha256": "05956a60973b0ad2f545ddf7d77e142d6450dac8481a9d86286aca5449c72f13",
-   "bytes": 42048,
-   "seconds": 3.5
+   "sha256": "e05613d3482fd7536182ebe667743e4fa3878f96471c92cad793c19367f02e7d",
+   "bytes": 34272,
+   "seconds": 2.9
   },
   {
    "id": "nova_n338",
    "character": "nova",
    "text": "¡Una hoja abierta!",
    "publicPath": "/assets/voice/torre/nova_n338.mp3",
-   "sha256": "89ef77d38e9288982366abeb3a1e2232eb1c4f03a9360ccc8868d24cb8991ca9",
-   "bytes": 20736,
-   "seconds": 1.7
+   "sha256": "e5884bcd1e91bb4f551ef473e91ad24799ae8519ca6e3e317710277f3febd1e3",
+   "bytes": 15552,
+   "seconds": 1.3
   },
   {
    "id": "nova_n340",
@@ -2177,9 +2177,9 @@
    "character": "nova",
    "text": "Aquí no hay tarjetas. Fíjate bien en la luz suelta.",
    "publicPath": "/assets/voice/torre/nova_n342.mp3",
-   "sha256": "985b2d5ee7260aae668232f9c7b84021d137cf74643149fb941c7701c61ea11e",
-   "bytes": 42912,
-   "seconds": 3.6
+   "sha256": "083804e915c9b28a3c4dd031b87855d412fe6be3319933a7aab265eed6114c4f",
+   "bytes": 41472,
+   "seconds": 3.5
   },
   {
    "id": "nova_n344",
@@ -2222,9 +2222,9 @@
    "character": "nova",
    "text": "Gracias. Esta la queremos pensar.",
    "publicPath": "/assets/voice/torre/nova_n354.mp3",
-   "sha256": "f9a6909cf2e3977fe38c52ba2636da23cbe1828f3da2f6386aece94ef0b96711",
-   "bytes": 34848,
-   "seconds": 2.9
+   "sha256": "2f57e2af1123c88d94c4c3fba386a26cc4af74f98a085d346c19fc067d58de98",
+   "bytes": 33408,
+   "seconds": 2.8
   },
   {
    "id": "nova_n356",
@@ -2267,9 +2267,9 @@
    "character": "nova",
    "text": "¡Eso es! Lo has explicado tú, y ahora lo sé yo.",
    "publicPath": "/assets/voice/torre/nova_n364.mp3",
-   "sha256": "870f6a948343badfc281ffb341d38bc67e45b8fd170e0333e33c375d411c5cef",
-   "bytes": 50112,
-   "seconds": 4.2
+   "sha256": "343cc109c97d202472c893fc2c517f11e99571e48aa6f0517adf59dbe36c60aa",
+   "bytes": 43776,
+   "seconds": 3.6
   },
   {
    "id": "nova_n366",
@@ -2303,18 +2303,18 @@
    "character": "nova",
    "text": "Me gusta tenerte aquí. Apoya el dedo, sin prisa.",
    "publicPath": "/assets/voice/torre/nova_n372.mp3",
-   "sha256": "fdfa2932bbca228500e7e4a3ab9827769ddaeba25c8d9385f4238dbdc3a27508",
-   "bytes": 41472,
-   "seconds": 3.5
+   "sha256": "a8019ee7ca1536e34970ab9426b7b6ed8078c226701c1d6a889d04c84fa5e8e9",
+   "bytes": 38592,
+   "seconds": 3.2
   },
   {
    "id": "nova_n374",
    "character": "nova",
    "text": "¿Sigues ahí? Yo sigo siendo yo.",
    "publicPath": "/assets/voice/torre/nova_n374.mp3",
-   "sha256": "bd6d67dfa24c5c1998c1928a4a299f0a2daf6f4b5ea41dd985f0d8e44472a15c",
-   "bytes": 31968,
-   "seconds": 2.7
+   "sha256": "83420c27aea10166455b60754837493f44b98aad1567cadf3fbbcccbd9ab50d8",
+   "bytes": 28512,
+   "seconds": 2.4
   },
   {
    "id": "nova_n376",
@@ -2375,9 +2375,9 @@
    "character": "nova",
    "text": "El Techdomo siempre estuvo ahí. Nos faltaba saber mirar.",
    "publicPath": "/assets/voice/torre/nova_n394.mp3",
-   "sha256": "86bcfa727d75628f930cc64b23cc281a6bd07a08baeaa0e0e1daba6512c16b04",
-   "bytes": 48672,
-   "seconds": 4.1
+   "sha256": "af8d03f0c13a6d7cd3fe662a1d58ad601f1d40e455b9cddf14dff4899a8ebcfa",
+   "bytes": 43488,
+   "seconds": 3.6
   },
   {
    "id": "nulls_n061",
@@ -2393,9 +2393,9 @@
    "character": "pixel",
    "text": "¡Esperad! O vuelve a empezar, como una canción: un, dos, tres.",
    "publicPath": "/assets/voice/torre/pixel_p011.mp3",
-   "sha256": "b22b4f64ea6b121a273a04af699ff94d4ed82a9dffbee8a467617d4a2573ce5b",
-   "bytes": 66816,
-   "seconds": 5.6
+   "sha256": "b710f4e5ee0de1386b7ee002f684e086d7ab9edda2a96ce39b7e4b9c87cffa8d",
+   "bytes": 68256,
+   "seconds": 5.7
   },
   {
    "id": "pixel_p027",
@@ -2420,9 +2420,9 @@
    "character": "pixel",
    "text": "Primero, una fácil. ¿Te enseño?",
    "publicPath": "/assets/voice/torre/pixel_p072.mp3",
-   "sha256": "2a80c838427798dafa2e164a7e5b6f512567381477952fd6a483064707ee8705",
-   "bytes": 39456,
-   "seconds": 3.3
+   "sha256": "f9054840b114ed4386ff5a7da0b5fcabd0b2e5816feb5e39b30faab21af53f3b",
+   "bytes": 37728,
+   "seconds": 3.1
   },
   {
    "id": "pixel_p073",
@@ -2465,9 +2465,9 @@
    "character": "pixel",
    "text": "Aquí las ideas no dicen lo mismo. Toca esa piedra y lo sabremos.",
    "publicPath": "/assets/voice/torre/pixel_p077.mp3",
-   "sha256": "aab200fe3d1aab8547b81bef766b991d3c419a642a8446f919d75d7f7008145a",
-   "bytes": 63936,
-   "seconds": 5.3
+   "sha256": "1c2d301091f188bda5b77ef9c4a61a3addfd98be72ec6b7d46a8b508ad6460cb",
+   "bytes": 57888,
+   "seconds": 4.8
   },
   {
    "id": "pixel_p078",
@@ -2483,9 +2483,9 @@
    "character": "pixel",
    "text": "Casi. Escúchala otra vez.",
    "publicPath": "/assets/voice/torre/pixel_p079.mp3",
-   "sha256": "3b01c52fe22b1d426b73667ce2f360f6ccdaf63a751b74d3effab9768de596d3",
-   "bytes": 34848,
-   "seconds": 2.9
+   "sha256": "3ad61cb0a9e4aee4ec4d6237667ebea561b560d7f834c40c3683a28b42e8316d",
+   "bytes": 32832,
+   "seconds": 2.7
   },
   {
    "id": "pixel_p080",
@@ -2537,7 +2537,7 @@
    "character": "pixel",
    "text": "¡Has llegado al final! Ahora invéntate tú una.",
    "publicPath": "/assets/voice/torre/pixel_p085.mp3",
-   "sha256": "c07ab57d8cb5c5b663c736c4cf7570af33912d5c7cfe4f6c601bee01631030ae",
+   "sha256": "8ef1c7e22be22a6c067a553d0dcdb9958c6239ae07af19bbaf8f1ddfeb0e4051",
    "bytes": 48672,
    "seconds": 4.1
   },
@@ -2555,18 +2555,18 @@
    "character": "pixel",
    "text": "Yo te espero aquí. Toca el suelo y Nova irá hasta allí.",
    "publicPath": "/assets/voice/torre/pixel_p175.mp3",
-   "sha256": "342dd7cea66dec33faa5d349b7f1eb62d488cce6ce3fb143b71b699a1a068a18",
-   "bytes": 57312,
-   "seconds": 4.8
+   "sha256": "db6d1f0576a2cc8c35d0f0ea0e20a5ada9cae35d43d125a05db3f1318c76b4bb",
+   "bytes": 55008,
+   "seconds": 4.6
   },
   {
    "id": "pixel_p176",
    "character": "pixel",
    "text": "Yo te espero aquí. Toca el suelo y Max irá hasta allí.",
    "publicPath": "/assets/voice/torre/pixel_p176.mp3",
-   "sha256": "81e0b7d3c058ef5a3f3830b8124eac95bccefe4de90a394b34dd4e18375b5028",
-   "bytes": 52128,
-   "seconds": 4.3
+   "sha256": "df354f6709d00524dc7efc076de2e51b8ded4685f6b0e6323fa549cd823f1e85",
+   "bytes": 52416,
+   "seconds": 4.4
   },
   {
    "id": "pixel_p192",
@@ -2600,9 +2600,9 @@
    "character": "static",
    "text": "¿Los Jardines? El camino se abre en la mesa de piedra. Ya tengo la respuesta.",
    "publicPath": "/assets/voice/torre/static_l034.mp3",
-   "sha256": "872f359550371781de008b950c98826a1d9d54e127820ea4bd66bbd9d7fe046f",
-   "bytes": 69408,
-   "seconds": 5.8
+   "sha256": "e9e5d914abbc6a94f7b0800ce667865ce9fc45f22a6a13315d5dbe5923eab477",
+   "bytes": 63648,
+   "seconds": 5.3
   },
   {
    "id": "static_l035",
