@@ -1,3 +1,4 @@
+import {dialoguePanelCases} from "./dialogue-panel-browser";
 import {walkingSceneCases} from "./walking-scene-browser";
 import {adventureIndexedDbCases} from "./adventure-indexeddb-browser";
 import {adventureMigrationCases} from "./adventure-migration-browser";
@@ -277,6 +278,7 @@ await maxStoryCases(test);
 await novaStoryCases(test);
 await playUiCases(test);
 await walkingSceneCases(test);
+await dialoguePanelCases(test);
 await adventureMigrationCases(test);
 await adventureIndexedDbCases(test);
 await db.delete();
