@@ -64,6 +64,7 @@ Archivos: `packages/content-schemas/src/zone.schema.ts`, `apps/web/src/zones/`.
 - Un registro carga cada zona por separado: abrir una no descarga otra.
 - Una zona mal escrita se rechaza diciendo qué falla y dónde.
 - **AC-151:** la Torre pasa a ser un `ZonePack` y se juega igual, con sus pruebas sin tocar. Añadir una zona de ejemplo no cambia ninguna pantalla.
+- **AC-164:** una zona se rechaza, con el sitio exacto, si un `stand` queda fuera del suelo o si no hay camino a él desde los demás sitios de la misma escena. Se avisa, sin rechazar, de las frases sin grabación, las grabaciones que nadie dice y una actividad `SONGS` sin retos: así una zona en gris se puede jugar y se sabe qué le falta.
 
 ### 3.6.1.02 Zona en gris
 - Sin arte, cada escena se dibuja con cajas y nombres; sin voz, con texto; sin reto, con un sustituto que se resuelve en un toque y **nunca da puntos**.
