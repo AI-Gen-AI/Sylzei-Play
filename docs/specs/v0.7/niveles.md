@@ -63,7 +63,7 @@ Motor sin pantalla: `packages/core/src/challenges/teach/`. Las piezas tienen for
 
 **Encontrar el malo (7).** Hay ejemplos ya puestos y uno está en la bandeja que no es. Adelanta el tramo 4.
 
-**Predecir (21–30).** Los ejemplos ya están puestos. El niño lleva cada pieza a la bandeja donde cree que la pondrá la máquina, o al estante de «no se sabe» cuando las ideas que encajan no se ponen de acuerdo. Después la máquina las coloca a la vista. A veces la máquina ha aprendido mal: hay que predecir lo que hará, no lo que debería hacer.
+**Predecir (21–30).** Los ejemplos ya están puestos. El niño lleva cada pieza a la bandeja donde cree que la pondrá la máquina, o al estante de «no se sabe» cuando las ideas que encajan no se ponen de acuerdo. Después la máquina las coloca a la vista. A veces ha aprendido otra cosa: hay que predecir lo que hará, no lo que querría el taller.
 
 | Nivel | Qué aparece de nuevo |
 |---|---|
@@ -88,7 +88,7 @@ Motor sin pantalla: `packages/core/src/challenges/teach/`. Las piezas tienen for
 | 19 | Lo mismo con tres colores |
 | 20 | Especial: ocho piezas y un solo trío que sirve |
 | 21 | Predecir tres piezas; la máquina aprendió bien |
-| 22 | La máquina aprendió mal: una pieza que ya ha colocado la delata |
+| 22 | La máquina aprendió otra cosa: una pieza que ya ha colocado la delata |
 | 23 | Cuatro cosas a la vez |
 | 24 | Los ejemplos dejan tres ideas; una pieza basta para separarlas |
 | 25 | Hacen falta las dos piezas que ha colocado |
@@ -96,7 +96,20 @@ Motor sin pantalla: `packages/core/src/challenges/teach/`. Las piezas tienen for
 | 27 | Un color que la máquina no ha visto nunca |
 | 28 | Cuatro piezas por predecir |
 | 29 | Muchas ideas vivas y pocas pistas |
-| 30 | Especial: cuatro piezas, cinco cosas y una máquina que aprendió mal |
+| 30 | Especial: cuatro piezas, cinco cosas y una máquina que aprendió otra cosa |
+
+### Cómo se ve
+
+Sale del boceto jugable. La pantalla final lo respeta:
+
+- **Enseñar:** la pizarra compara «Nuestra regla» con «La máquina cree». Las bandejas llevan dibujado lo que va en ellas.
+- **Predecir:** las bandejas quedan lisas y la pizarra pregunta «¿En qué se fija la máquina?», con una tarjeta por cada cosa que cambia. Al terminar se tachan las ideas que no encajan. Nuestra regla no aparece: mezclar las dos cosas parecía un error del juego.
+- La pieza que ha colocado la máquina lleva su cara. La que se puede devolver lleva una flecha.
+- El sitio de «no se puede saber» está en la misma caja, a la derecha, con una interrogación.
+- Al fallar una predicción sale **otro caso** del mismo nivel, porque el anterior ya ha enseñado la respuesta. A partir del tercero, las ideas imposibles vienen tachadas.
+- Al fallar enseñando se repite el mismo caso. Al tercero, brilla un grupo que sirve.
+- Si la máquina ha aprendido otra cosa pero acierta con todas las piezas que quedan, llega una más que lo descubre. Sin ella, perder parecería injusto.
+- El tercer color es rosa claro: azul, naranja y rosa se distinguen también por lo claros que son.
 
 - **AC-166:** los 30 niveles pasan la batería común con 10.000 casos por nivel.
 - **AC-167:** ningún nivel sale igual que el anterior aunque se repita la semilla, cada nivel cumple la novedad de su fila en todos los casos, y la dificultad media no baja dentro de un tramo, salvo en su primer nivel y en el respiro del 7.
