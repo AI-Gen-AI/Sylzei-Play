@@ -1,3 +1,4 @@
+import {torreWorldMapCases} from "./torre-world-map-browser";
 import {adventureBackupCases} from "./adventure-backup-browser";
 import {dialoguePanelCases} from "./dialogue-panel-browser";
 import {walkingSceneCases} from "./walking-scene-browser";
@@ -279,6 +280,7 @@ await maxStoryCases(test);
 await novaStoryCases(test);
 await playUiCases(test);
 await walkingSceneCases(test);
+await torreWorldMapCases(test);
 await dialoguePanelCases(test);
 await adventureMigrationCases(test);
 await adventureIndexedDbCases(test);
