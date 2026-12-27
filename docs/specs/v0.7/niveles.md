@@ -118,6 +118,41 @@ Sale del boceto jugable. La pantalla final lo respeta:
 - **AC-168:** quitar y cambiar una pieza siempre es posible antes de probar. La máquina no empieza hasta que se pulsa el botón. En el 7 no hay nada que probar y no se aplica.
 - **AC-177:** la pantalla cumple «Cómo se ve». En particular, al fallar una predicción sale otro caso, desde el tercero se tachan las ideas imposibles y «a la primera» no se da si hubo algún fallo. El motor no lo impone.
 
+## Órdenes y caminos, niveles 1 a 30
+
+Decisiones de Dirección del 27/12/2026 sobre la primera tabla de Desarrollo (3.6.7.06). La tabla vuelve con cambios: ver «Qué corregir».
+
+**El gesto de predecir.** Es el mismo de siempre: coger una pieza y ponerla en su sitio, tocando o arrastrando. En los niveles 21 a 30 la pieza es una **bandera** y su sitio es una casilla del tablero. Se puede mover hasta pulsar el botón verde; después el carrito recorre la fila a la vista. No hace falta ninguna excepción a la regla 2. Si el carrito choca, la bandera va donde se queda parado.
+
+**Sin estrella al predecir.** Si la meta está a la vista, señalarla acierta sin leer la fila. En 21 a 30 el tablero no enseña meta. Si se falla, sale **otro caso** del mismo nivel, porque el anterior ya ha enseñado la respuesta.
+
+**El orden de Biblioteca se queda.** El 3 pide una orden menos que el 2, pero estrena reparar: es un respiro y se declara. Los seis tableros entran con las filas que ya están en `ROUTES`, sin cambiarlas.
+
+**Fuera de estos tramos:** órdenes con nombre y dos carritos. Van del tramo 4 en adelante. Tampoco hay «no se puede saber»: aquí todo está a la vista.
+
+**Casos.** Del 1 al 6 son fijos. Del 7 al 30 cada nivel tiene generador; el tablero de la tabla es un ejemplo, no el nivel.
+
+### Qué corregir
+
+- **Reparar se gana sin mirar.** En los niveles 3, 5 y 9 el error es siempre la última orden y se arregla poniendo «avanzar». En 16, 18, 19 y 20 siempre sobra la penúltima. El error debe caer al principio, en medio y al final, repartido.
+- Las filas de los niveles 3 y 5 no son las aprobadas (`FFRFF` y `FLFLFFF`).
+- La columna «Comprobación» de 3, 5 y 9 dice «a L», que es la orden equivocada; el arreglo es «a F».
+- Hay descripciones que no cumplen su tablero. En el 8 no hay un solo hueco: tiene tres soluciones igual de cortas. En el 15 no se baja primero: se avanza y luego se baja. En el 17 llegan los dos caminos. En el 26 sobra un avance, no un giro. En el 27 lo para el borde, no una caja.
+- El tramo 3 sube y baja: 3, 5, 2, 2, 4, 6, 2, 6, 8 y 8 órdenes. El 27 es de los más fáciles.
+- El 30 repite el tablero y el recorrido del 20, y el 29 el tablero del 19. Un especial no puede tener la respuesta ya vista.
+- El tramo 2 necesita más caminos que parecen buenos y no llegan. Hoy no hay ninguno.
+
+## Cómo se entrega una tabla de niveles
+
+Vale para todas las familias. Se comprueba antes de programar el motor:
+
+- **AC-181:** la tabla trae un programa que la genera y que falla si no se cumple algo de esto:
+  1. La novedad escrita en cada fila se cumple en su caso, comprobada por el programa y no solo descrita.
+  2. Una estrategia que no mira el caso no gana uno de cada cinco. Se prueba al menos: siempre la misma posición, siempre la última, siempre la penúltima, siempre la misma respuesta y siempre lo que más destaca en pantalla.
+  3. La dificultad no baja dentro de un tramo, salvo en su primer nivel y en los respiros declarados.
+  4. Ningún caso repite el tablero y la respuesta de otro nivel.
+  5. Lo ya aprobado entra idéntico, comparado con su fuente.
+
 ## Canciones de piedras, niveles 11 a 30
 
 Los diez primeros no cambian. Se midieron todas las canciones posibles con las diez reglas actuales: casi ninguna empieza igual que otra (cuatro formas distintas de parecerse). «Dos reglas que empiezan igual» no da para diez niveles si hay que adivinarlas de la nada. Por eso **las ideas están a la vista**, cada una en su tarjeta con su dibujo y su sonido, y se comparan entre ellas.
