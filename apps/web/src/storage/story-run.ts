@@ -25,7 +25,7 @@ export function createStoryRun(store: AdventureStore, slotId: SlotId, hero: Hero
   const resumed = (saved: StoryState | null) => resumeStory(script, saved, hero).state;
 
   async function open(): Promise<OpenedRun> {
-    const save = await store.load(slotId, hero);
+    const save = await store.load(slotId, hero, script.id);
     revision = save.revision;
     // A save from another adventure or hero is not resumed; it is replaced by this run's first change.
     return { story: resumed(save.story), resumed: save.story !== null && resumed(save.story).beatId === save.story.beatId, revision };
@@ -34,7 +34,7 @@ export function createStoryRun(store: AdventureStore, slotId: SlotId, hero: Hero
   function save(story: StoryState, moments: readonly JourneyEvent[] = []): Promise<SavedRun> {
     const task = queue.then(async () => {
       if (revision === null) throw Error("La aventura todavía no se ha abierto");
-      const result = await store.commit(slotId, hero, revision, { story, moments });
+      const result = await store.commit(slotId, hero, script.id, revision, { story, moments });
       revision = result.save.revision;
       return result.status === "SAVED" ? { status: "SAVED" as const, story } : { status: "STALE" as const, story: resumed(result.save.story) };
     });

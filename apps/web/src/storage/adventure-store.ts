@@ -19,8 +19,9 @@ export type AdventureCommit = { status: "SAVED" | "STALE"; save: AdventureSave }
 
 /** Commit compares the revision and saves the checkpoint and moments together, or writes nothing. */
 export interface AdventureStore {
-  load(slotId: SlotId, hero: Hero): Promise<AdventureSave>;
-  commit(slotId: SlotId, hero: Hero, from: string, change: AdventureChange): Promise<AdventureCommit>;
+  /** The point belongs to one zone: `scriptId` is the story's own identifier. */
+  load(slotId: SlotId, hero: Hero, scriptId: string): Promise<AdventureSave>;
+  commit(slotId: SlotId, hero: Hero, scriptId: string, from: string, change: AdventureChange): Promise<AdventureCommit>;
 }
 
 /** Validate new moments against the whole snapshot and earlier items in this batch. */
@@ -45,16 +46,16 @@ export function newAdventureEvents(slotId: SlotId, hero: Hero, known: readonly J
 export function createMemoryAdventureStore(): AdventureStore {
   const saves = new Map<string, AdventureSave>();
   let revision = 0;
-  const keyOf = (slotId: SlotId, hero: Hero) => `${slotId}:${hero}`;
+  const keyOf = (slotId: SlotId, hero: Hero, scriptId: string) => `${slotId}:${hero}:${scriptId}`;
   function current(key: string): AdventureSave {
     return saves.get(key) ?? { story: null, trial: null, events: [], grantedFormTier: 1, revision: `${key}:0` };
   }
   return {
-    async load(slotId, hero) {
-      return structuredClone(current(keyOf(slotId, hero)));
+    async load(slotId, hero, scriptId) {
+      return structuredClone(current(keyOf(slotId, hero, scriptId)));
     },
-    async commit(slotId, hero, from, change) {
-      const key = keyOf(slotId, hero), before = current(key);
+    async commit(slotId, hero, scriptId, from, change) {
+      const key = keyOf(slotId, hero, scriptId), before = current(key);
       if (from !== before.revision) return { status: "STALE", save: structuredClone(before) };
 
       // No await between comparing and swapping the snapshot. Validate the whole change before writing any of it.
