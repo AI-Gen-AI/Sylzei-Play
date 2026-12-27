@@ -31,7 +31,7 @@ export async function adventureIndexedDbCases(test: (name: string, run: () => Pr
       if ((await adapter.commit("slot_1", "max", TORRE.id, TORRE.id, first.revision, { story: { ...torre, beatId: "carta" } })).status !== "SAVED") throw Error(`${label}: Torre did not save`);
       const second = await adapter.load("slot_1", "max", "story.ciudadela");
       if (fresh && second.story !== null) throw Error(`${label}: another zone inherited the Torre point`);
-      if ((await adapter.commit("slot_1", "max", TORRE.id, "story.ciudadela", second.revision, { story: { ...otra, beatId: "llegada" } })).status !== "SAVED") throw Error(`${label}: second zone did not save`);
+      if ((await adapter.commit("slot_1", "max", "story.ciudadela", second.revision, { story: { ...otra, beatId: "llegada" } })).status !== "SAVED") throw Error(`${label}: second zone did not save`);
       if ((await adapter.load("slot_1", "max", TORRE.id)).story?.beatId !== "carta") throw Error(`${label}: entering another zone erased the first point`);
       if ((await adapter.load("slot_1", "max", "story.ciudadela")).story?.beatId !== "llegada") throw Error(`${label}: the second zone lost its point`);
     };

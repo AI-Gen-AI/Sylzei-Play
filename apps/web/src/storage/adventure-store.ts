@@ -44,18 +44,22 @@ export function newAdventureEvents(slotId: SlotId, hero: Hero, known: readonly J
 
 /** Volatile adapter for the new screens. Never a substitute for the child's persisted save. */
 export function createMemoryAdventureStore(): AdventureStore {
-  const saves = new Map<string, AdventureSave>();
+  // The point belongs to a zone; the energy belongs to the hero, exactly as the stored save does it.
+  const saves = new Map<string, { story: AdventureSave["story"]; trial: AdventureSave["trial"]; revision: string }>();
+  const energy = new Map<string, readonly JourneyEvent[]>();
   let revision = 0;
   const keyOf = (slotId: SlotId, hero: Hero, scriptId: string) => `${slotId}:${hero}:${scriptId}`;
-  function current(key: string): AdventureSave {
-    return saves.get(key) ?? { story: null, trial: null, events: [], grantedFormTier: 1, revision: `${key}:0` };
+  const heroOf = (slotId: SlotId, hero: Hero) => `${slotId}:${hero}`;
+  function current(key: string, heroKey: string): AdventureSave {
+    const zone = saves.get(key);
+    return { story: zone?.story ?? null, trial: zone?.trial ?? null, events: [...(energy.get(heroKey) ?? [])], grantedFormTier: 1, revision: zone?.revision ?? `${key}:0` };
   }
   return {
     async load(slotId, hero, scriptId) {
-      return structuredClone(current(keyOf(slotId, hero, scriptId)));
+      return structuredClone(current(keyOf(slotId, hero, scriptId), heroOf(slotId, hero)));
     },
     async commit(slotId, hero, scriptId, from, change) {
-      const key = keyOf(slotId, hero, scriptId), before = current(key);
+      const key = keyOf(slotId, hero, scriptId), heroKey = heroOf(slotId, hero), before = current(key, heroKey);
       if (from !== before.revision) return { status: "STALE", save: structuredClone(before) };
 
       // No await between comparing and swapping the snapshot. Validate the whole change before writing any of it.
@@ -64,8 +68,10 @@ export function createMemoryAdventureStore(): AdventureStore {
       if ((story && story.hero !== hero) || (trial && trial.hero !== hero)) throw Error("Checkpoint belongs to another hero");
 
       const added = newAdventureEvents(slotId, hero, before.events, change.moments ?? []);
-      const after = { ...before, story, trial, events: [...before.events, ...added], revision: `${key}:${++revision}` };
-      saves.set(key, after);
+      const moments = [...before.events, ...added];
+      const after = { ...before, story, trial, events: moments, revision: `${key}:${++revision}` };
+      saves.set(key, { story, trial, revision: after.revision });
+      energy.set(heroKey, moments);
       return { status: "SAVED", save: structuredClone(after) };
     },
   };

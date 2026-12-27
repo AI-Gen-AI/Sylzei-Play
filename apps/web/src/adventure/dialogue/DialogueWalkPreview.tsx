@@ -88,11 +88,11 @@ const calmPose = (line: SpokenLine, art: CastArt): ActorPose => {
   return clips?.[pose] ? pose : clips?.habla ? "habla" : "quieto";
 };
 
-function Leave({ onStay, onLeave, saves }: { onStay: () => void; onLeave?: () => void; saves: boolean }) {
+function Leave({ onStay, onLeave, note }: { onStay: () => void; onLeave?: () => void; note?: string }) {
   const stay = useRef<HTMLButtonElement>(null);
   useEffect(() => stay.current?.focus(), []);
   return <div className="torre-end" role="dialog" aria-modal="true" aria-label="¿Salir de la aventura?" onKeyDown={e => { if (e.key === "Escape") onStay(); }}><div>
-    <h2>¿Salir de la aventura?</h2>{saves ? null : <p>La próxima vez empezarás desde el principio.</p>}
+    <h2>¿Salir de la aventura?</h2>{note ? <p>{note}</p> : null}
     <nav><button ref={stay} type="button" className="torre-paper" data-stay onClick={onStay}>Seguir jugando</button>
       {onLeave ? <button type="button" className="torre-paper" onClick={onLeave}>Salir</button> : <a className="torre-paper" href="/jugar">Salir</a>}</nav>
   </div></div>;
@@ -129,8 +129,23 @@ export function DialogueWalkPreview({ store, slotId, ...walk }: WalkProps & { st
 /** Reads the stored point before painting anything, so the beginning is never played over a saved run. */
 function SavedWalk(props: WalkProps & { slotId: SlotId; store: AdventureStore }) {
   const run = useStoryRun(props.store, props.slotId, props.hero, props.pack.story);
-  if (run.status !== "ready") return null;
+  const [withoutSaving, playAnyway] = useState(false);
+  if (run.status === "loading") return null;
+  if (run.status === "error") return <Unreadable onRetry={run.reload} onPlayAnyway={() => playAnyway(true)} />;
+  if (withoutSaving) return <Walk {...props} slotId={null} run={null} />;
   return <Walk {...props} run={{ story: run.story, events: run.events, resumed: run.resumed }} save={run.save} />;
+}
+
+/** The partida is there but cannot be read: the child is told, and can try again or play without saving. */
+function Unreadable({ onRetry, onPlayAnyway }: { onRetry: () => void; onPlayAnyway: () => void }) {
+  return <main className="torre-walk-preview" role="alert">
+    <div className="torre-end"><div>
+      <h2 tabIndex={-1}>No se puede abrir tu partida</h2>
+      <p>Puedes intentarlo otra vez o jugar sin guardar. Lo que juegues ahora no se quedará.</p>
+      <nav><button type="button" className="torre-paper" onClick={onRetry}>Reintentar</button>
+        <button type="button" className="torre-paper" onClick={onPlayAnyway}>Jugar sin guardar</button></nav>
+    </div></div>
+  </main>;
 }
 
 function Walk({ pack, hero, gardens, art, onLeave, slotId, run, save }: WalkProps & { slotId: SlotId | null; run: OpenedWalk | null;
@@ -183,32 +198,50 @@ function Walk({ pack, hero, gardens, art, onLeave, slotId, run, save }: WalkProp
     const next = stepStory(script, current.story, input);
     return prepare(script, next.state, { occurrence: current.occurrence + 1, moments: current.moments, ready: current.ready, row: current.story.board?.placed, begun: next.state.beatId === current.story.beatId, slotId: zone }, next.effects);
   };
-  // Gestures queue instead of dropping: a quick child never loses a touch, and each change is stored
-  // before it is painted. A touch builds on the newest state, not on the one painted when it was touched.
+  // The newest accepted point. Only a gesture moves it forward, so a paint that lands in the middle of
+  // a save cannot send the queue back to the point the child has already left.
   const latest = useRef(active);
-  latest.current = active;
   const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const commit = (compute: (current: WalkState) => WalkState): Promise<WalkState | null> => {
-    const current = latest.current, next = compute(current);
-    if (next === current) return Promise.resolve(null);
-    latest.current = next;
-    if (!save) return Promise.resolve(next);
+  // What was won and not yet stored: it waits here and goes with the next save that works.
+  const unsaved = useRef<readonly JourneyEvent[]>([]);
+  const [pending, setPending] = useState(false);
+  // One touch counts once, and only for the screen it was given in.
+  const touched = useRef<{ screen: string; input: string } | null>(null);
+  const screenOf = (state: WalkState) => `${currentBeat(script, state.story).id}:${state.occurrence}`;
+
+  const commit = (next: WalkState, beatAtTouch: string, paint: (applied: WalkState) => void) => {
+    if (!save) { paint(next); return; }
+    setPending(true);
     const task = queue.current.then(async () => {
-      const result = await save(next.story, next.moments.slice(current.moments.length)).catch(() => null);
-      // A write that fails does not stop the afternoon; the next accepted change stores the run again.
-      if (!result || result.status !== "STALE") return next;
+      // The screen moved on while this touch waited: it was given for the screen it left behind.
+      if (currentBeat(script, latest.current.story).id !== beatAtTouch && latest.current !== next) return null;
+      const result = await save(next.story, unsaved.current).catch(() => null);
+      if (!result) { setPending(true); return next; }
+      unsaved.current = [];
+      setPending(false);
+      if (result.status !== "STALE") return next;
       // Another tab wrote first: this gesture is dropped and the stored point is painted instead.
-      const stored = prepare(script, result.story, { occurrence: current.occurrence + 1, moments: current.moments, ready: current.ready, row: current.story.board?.placed, slotId: zone });
+      const stored = prepare(script, result.story, { occurrence: next.occurrence, moments: next.moments, ready: undefined, row: next.story.board?.placed, slotId: zone });
       latest.current = stored;
       return stored;
     });
     queue.current = task.catch(() => undefined);
-    return task;
+    void task.then(applied => { if (applied) paint(applied); });
   };
-  const gesture = (compute: (current: WalkState) => WalkState, paint: (applied: WalkState) => void = applied => setActive(applied)) => {
-    void commit(compute).then(applied => { if (applied) paint(applied); });
+
+  const gesture = (input: StoryInput | { type: string }, compute: (current: WalkState) => WalkState, paint: (applied: WalkState) => void = applied => setActive(applied)) => {
+    const screen = screenOf(active), signature = JSON.stringify(input);
+    if (touched.current?.screen === screen && touched.current.input === signature) return;
+    const beatAtTouch = currentBeat(script, active.story).id;
+    const current = latest.current, next = compute(current);
+    if (next === current) return;
+    touched.current = { screen, input: signature };
+    latest.current = next;
+    const gained = next.moments.slice(current.moments.length);
+    if (gained.length) unsaved.current = [...unsaved.current, ...gained];
+    commit(next, beatAtTouch, paint);
   };
-  const act = (input: StoryInput) => { voice.stop(); gesture(current => step(current, input)); };
+  const act = (input: StoryInput) => { voice.stop(); gesture(input, current => step(current, input)); };
   // The engine says where the light stops; the screen only lets it be seen.
   const [lit, setLit] = useState(-1), lighting = useRef(0);
   useEffect(() => () => clearTimeout(lighting.current), []);
@@ -217,7 +250,12 @@ function Walk({ pack, hero, gardens, art, onLeave, slotId, run, save }: WalkProp
     voice.stop();
     // The row being tried belongs to the moment before checking: finishing the song leaves the board.
     let row: readonly (Stone | null)[] = [];
-    gesture(current => { row = current.story.board!.placed; return step(current, { type: "CHECK" }); }, applied => {
+    gesture({ type: "CHECK" }, current => {
+      const placed = current.story.board?.placed;
+      if (!placed) return current;
+      row = placed;
+      return step(current, { type: "CHECK" });
+    }, applied => {
       const walk = (i: number, stop: number) => {
         if (i < stop) { setLit(i); notes([row[i]!]); }
         lighting.current = window.setTimeout(() => { if (i < stop) walk(i + 1, stop); else { setLit(-1); setActive(applied); } }, i < stop ? 260 : 350);
@@ -227,7 +265,7 @@ function Walk({ pack, hero, gardens, art, onLeave, slotId, run, save }: WalkProp
   };
   const complete = () => {
     voice.stop();
-    gesture(current => beat.kind === "TALK" ? step(current, { type: "NEXT" }) : { ...current, cue: [], wrong: undefined, occurrence: current.occurrence + 1 });
+    gesture({ type: "COMPLETE" }, current => beat.kind === "TALK" ? step(current, { type: "NEXT" }) : { ...current, cue: [], wrong: undefined, occurrence: current.occurrence + 1 });
   };
   const speaking = talking ? line ?? active.cue[0]! : ask;
   const song = speaking && active.show.get(speaking.voice);
@@ -249,7 +287,7 @@ function Walk({ pack, hero, gardens, art, onLeave, slotId, run, save }: WalkProp
       onArrive={input => {
         if (talking || beat.kind !== "WALK") return;
         const spot = beat.spots.find(s => s.id === input.spotId);
-        if (spot) gesture(current => !spotReady(beat, current.story, spot) ? current : step(current, input));
+        if (spot) gesture(input, current => !spotReady(beat, current.story, spot) ? current : step(current, input));
       }} />}
     {board && <BoardPlay key={`${beat.id}:${talking}`} board={board} beat={beat} story={active.story} hero={hero} art={art} cue={active.cue} cueId={`${beat.id}:${active.occurrence}`} onCue={complete} onDelivery={deliver}
       ready={active.ready} wrong={active.wrong} offerHint={!!active.offerHint} begun={!!active.begun} onInput={act} onLight={light} lit={lit} poseFor={spoken => calmPose(spoken, art)} />}
@@ -266,7 +304,7 @@ function Walk({ pack, hero, gardens, art, onLeave, slotId, run, save }: WalkProp
       <GoalIcon /><span>{goal?.text ?? guide.label}</span></button></div>}
     {ask && (beat.kind === "CHOICE" || beat.kind === "TEACH") && <div className="torre-choices">{order.map(([option, i]) => <button key={option.text} type="button" className="torre-paper" data-choice data-tempting={"tempting" in option && option.tempting || undefined}
       onClick={() => act({ type: "PICK", option: i })}>{option.text}</button>)}</div>}
-    {leaving && <Leave onStay={() => setLeaving(false)} onLeave={onLeave} saves={!!save} />}
+    {leaving && <Leave onStay={() => setLeaving(false)} onLeave={onLeave} note={!save ? "La próxima vez empezarás desde el principio." : pending ? "Todavía no se ha podido guardar lo último. Si sales ahora, se perderá." : undefined} />}
     {over && <div className="torre-end" data-chapter-end><div>
       <h2 tabIndex={-1}>Continuará…</h2>
       <p>Has reunido {points.syl + points.zei + points.syn} de energía. La próxima aventura será «La semilla impaciente».</p>

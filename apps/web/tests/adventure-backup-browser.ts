@@ -59,7 +59,7 @@ export async function adventureBackupCases(test:(name:string,run:()=>Promise<voi
     if(copy.saveSchemaVersion!==3||copy.skippedAdventureRows!==1||copy.payload.journeyEvents.length!==8)throw Error("Export did not count and omit exactly the damaged row");
     if(await db.journeyEvents.where("slotId").equals("slot_1").count()!==9)throw Error("Export changed the source");
     const legacy={format:copy.format,saveSchemaVersion:2,exportedAtIso:copy.exportedAtIso,payload:{...copy.payload}};
-    const {storyRuns,trialRuns,journeyEvents,...v2}=legacy.payload;
+    const {storyRuns,trialRuns,journeyEvents,zoneRuns,...v2}=legacy.payload;
     const sum=(value:unknown)=>{let n=2166136261,s=JSON.stringify(value);for(let i=0;i<s.length;i++){n^=s.charCodeAt(i);n=Math.imul(n,16777619);}return (n>>>0).toString(16).padStart(8,"0");};
     const damaged={...copy,payload:{...copy.payload,journeyEvents:[...copy.payload.journeyEvents,
       {...legal,eventId:"backup.malformed",localDay:"not-a-day"},{...legal,assistance:"A2"}]}};

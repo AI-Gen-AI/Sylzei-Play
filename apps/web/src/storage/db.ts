@@ -80,9 +80,16 @@ export class SylzeiPlayDatabase extends Dexie {
       zoneRuns: "[slotId+hero+scriptId], [slotId+hero], slotId",
     }).upgrade(async (tx) => {
       const legacy = await tx.table("storyRuns").toArray() as { slotId: SlotId; hero: Hero; story: StoryState | null; revision: string }[];
-      if (!legacy.length) return;
-      await tx.table("zoneRuns").bulkPut(legacy.map(row => ({ ...row, scriptId: row.story?.scriptId ?? "sin-aventura" })));
-      await tx.table("storyRuns").clear();
+      // One damaged row must not stop the game from opening: it stays in its old table, set aside
+      // without being deleted, and every other row still moves to the zone it belongs to.
+      for (const row of legacy) {
+        try {
+          const named = row.story?.scriptId;
+          const scriptId = typeof named === "string" && named ? named : "sin-aventura";
+          await tx.table("zoneRuns").put({ ...row, scriptId });
+          await tx.table("storyRuns").delete([row.slotId, row.hero]);
+        } catch { /* the row stays where it is, untouched */ }
+      }
     });
   }
 }
