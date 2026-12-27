@@ -65,4 +65,4 @@ try {
   await expect(location('box'));
  }
  console.log('Chrome táctil 390x844: 26 px, cancelación sin escritura, arrastre a bandeja, retorno a la caja en solape, lápiz y ratón, y alternativa de teclado: PASS');
-} finally {sock?.close(); chrome.kill(); if(chrome.exitCode===null)await once(chrome,'exit'); await server.close(); await rm(profile,{recursive:true,force:true});}
+} finally {sock?.close(); chrome.kill(); if(chrome.exitCode===null)await once(chrome,'exit'); await server.close(); await rm(profile,{recursive:true,force:true,maxRetries:8,retryDelay:200});}

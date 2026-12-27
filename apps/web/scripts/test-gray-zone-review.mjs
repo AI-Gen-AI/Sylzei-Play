@@ -35,4 +35,4 @@ try {
     if(!await read(`(async()=>document.body.textContent.includes("Fin de la prueba.") && document.activeElement?.tagName === "H1" && !(await indexedDB.databases()).length && !localStorage.length && !performance.getEntriesByType("resource").some(x=>x.name.includes("/assets/voice/") || x.name.includes("/assets/companions/")))()`))throw Error('unexpected side effects or no end');
     console.log(hero+': toque, cierre, foco, 0 bases IndexedDB y 0 voces/activos de acompañante');
   }
-} finally {ws?.close();if(chrome.exitCode===null){chrome.kill('SIGTERM');await Promise.race([once(chrome,'exit'),pause(1800)]);}await server.close();await rm(profile,{recursive:true,force:true,maxRetries:2});}
+} finally {ws?.close();if(chrome.exitCode===null){chrome.kill('SIGTERM');await Promise.race([once(chrome,'exit'),pause(1800)]);}await server.close();await rm(profile,{recursive:true,force:true,maxRetries:8,retryDelay:200});}

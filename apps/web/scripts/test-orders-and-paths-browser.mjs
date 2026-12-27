@@ -48,4 +48,4 @@ try {
  await js(click('Girar a la izquierda')); await js(click('Soltar el carrito')); await expect("document.querySelector('[data-route-feedback]')?.textContent.includes('terminó en el destino')");
  await capture('Sylzei-3.6.2.02-tablero3-resuelto-390.png');
  console.log('Chrome 390x844: toque CDP, solución, choque 4, pistas 3 y orientación, teclado Espacio, sustituir y resolver, sin desborde horizontal: PASS');
-} finally {sock?.close(); chrome.kill(); if(chrome.exitCode===null)await once(chrome,'exit'); await server.close(); await rm(profile,{recursive:true,force:true});}
+} finally {sock?.close(); chrome.kill(); if(chrome.exitCode===null)await once(chrome,'exit'); await server.close(); await rm(profile,{recursive:true,force:true,maxRetries:8,retryDelay:200});}

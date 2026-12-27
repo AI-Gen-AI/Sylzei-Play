@@ -58,4 +58,4 @@ try {
  await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
  await expect("document.querySelector('[data-level-opened]')?.dataset.levelOpened==='73'");
  console.log('Chrome local: 100 niveles sin duplicados, tramo actual primero, figuras y foco, sin desborde y controles >=44 px en cuatro tamaños, nivel no disponible no abre, teclado confirma nivel 73: PASS');
-} finally {sock?.close(); chrome.kill(); if(chrome.exitCode===null)await once(chrome,'exit'); await server.close(); await rm(profile,{recursive:true,force:true});}
+} finally {sock?.close(); chrome.kill(); if(chrome.exitCode===null)await once(chrome,'exit'); await server.close(); await rm(profile,{recursive:true,force:true,maxRetries:8,retryDelay:200});}
