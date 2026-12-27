@@ -20,6 +20,8 @@ export type SavedRun =
  */
 export function createStoryRun(store: AdventureStore, slotId: SlotId, hero: Hero, script: StoryScript) {
   let revision: string | null = null;
+  // Saves go in a row: a quick second touch must not read the revision the first one already used.
+  let queue: Promise<unknown> = Promise.resolve();
   const resumed = (saved: StoryState | null) => resumeStory(script, saved, hero).state;
 
   async function open(): Promise<OpenedRun> {
@@ -29,11 +31,16 @@ export function createStoryRun(store: AdventureStore, slotId: SlotId, hero: Hero
     return { story: resumed(save.story), resumed: save.story !== null && resumed(save.story).beatId === save.story.beatId, revision };
   }
 
-  async function save(story: StoryState, moments: readonly JourneyEvent[] = []): Promise<SavedRun> {
-    if (revision === null) throw Error("La aventura todavía no se ha abierto");
-    const result = await store.commit(slotId, hero, revision, { story, moments });
-    revision = result.save.revision;
-    return result.status === "SAVED" ? { status: "SAVED", story } : { status: "STALE", story: resumed(result.save.story) };
+  function save(story: StoryState, moments: readonly JourneyEvent[] = []): Promise<SavedRun> {
+    const task = queue.then(async () => {
+      if (revision === null) throw Error("La aventura todavía no se ha abierto");
+      const result = await store.commit(slotId, hero, revision, { story, moments });
+      revision = result.save.revision;
+      return result.status === "SAVED" ? { status: "SAVED" as const, story } : { status: "STALE" as const, story: resumed(result.save.story) };
+    });
+    // One failure must not stop the saves that come after it.
+    queue = task.catch(() => undefined);
+    return task;
   }
 
   return { open, save, get revision() { return revision; } };
