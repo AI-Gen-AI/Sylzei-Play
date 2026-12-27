@@ -207,6 +207,19 @@ describe("sesión del Techdomo (3.6.7.04 a)", () => {
     expect(tray(extra!.piece, learned)).not.toBe(tray(extra!.piece, c.target));
   });
 
+  it("tras cada intento la máquina enseña dónde pone cada pieza (AC-185)", () => {
+    const c = teachFamily.generate(1, 1);
+    let s = played(1, 1);
+    for (const piece of [1, 2]) s = run(s, { kind: "place", piece, place: home(c, piece) }).session;
+    const failed = run(s, { kind: "check" });
+    const classified = failed.effects.find((e) => e.kind === "classified") as { placements: readonly { piece: number; tray: TeachPlace }[] } | undefined;
+    expect(classified).toBeTruthy();
+    expect(classified!.placements.map((x) => x.piece).sort()).toEqual([0, 3]);
+    for (const x of classified!.placements) {
+      expect(x.tray).toBe(c.pieces[x.piece]![failed.session.learned!] === 0 ? "LEFT" : "RIGHT");
+    }
+  });
+
   it("todo fallo de enseñar enseña el fallo o trae la pieza que lo descubre (AC-184)", () => {
     const tray = (piece: Record<string, number>, f: TeachFeature) => (piece[f] === 0 ? "LEFT" : "RIGHT");
     let seen = 0;
