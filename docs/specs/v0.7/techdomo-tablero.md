@@ -26,8 +26,20 @@ El tablero no guarda nada por su cuenta: pinta lo que trae el caso y lo que le p
 - **AC-185.** El tablero enseña todo lo que hace falta para decidir: las piezas del 7 en sus bandejas, los ejemplos y lo ya colocado al predecir, y lo que la máquina hace tras cada intento. Cada pieza tiene su nombre: la rosa es rosa y la triangular es triangular.
 - **AC-177, en lo que es tablero.** El estante de «no se puede saber» solo aparece cuando el caso lo ofrece; las piezas que sirven brillan y las ideas imposibles se tachan.
 
+## La pantalla
+
+`TechdomoScreen` monta las frases aprobadas, el tablero y los botones. No guarda nada ni decide nada: pide la frase a `techdomoPhrases` y el paso a `stepTechdomo`.
+
+- **Las frases** salen de una en una con el botón «Siguiente», con el nombre de quien habla delante. Cada frase lleva en `data-voice` la clave aprobada (`nova_u00`, `pixel_v02`…), que es la que usará el audio cuando se grabe. Mientras habla alguien, el tablero y «Enseñar» están apagados.
+- **Al empezar** la pantalla pasa de `intro` a `play` en el último «Siguiente»; al fallar, el siguiente vuelve a intentarlo con otro caso.
+- **«Enseñar»** solo se enciende cuando están puestas todas las piezas del caso: enseñar con dos de cuatro no es un intento.
+- **«Una pista»** pide la pista a la sesión, que enciende las piezas que sirven.
+- **Al ganar**, el botón pasa a «Nivel siguiente» y llama a `onLevel`; la pantalla no navega por su cuenta.
+- La marca de lo que hace la máquina es la misma del tablero: anillo cian en la pieza. Queda por decidir si eso basta o pide una etiqueta, que sería texto nuevo.
+
 ## Pendiente
 
-- La pantalla completa: frases, pizarra, botón de enseñar, cámara y personajes. Es el siguiente trozo y necesita la comparación lado a lado con la maqueta.
+- La comparación lado a lado con la maqueta de la pantalla entera, momento por momento, y la cámara y los personajes.
+- Decidir cómo se distingue lo que pone la máquina de lo que pone el niño (anillo o etiqueta). La etiqueta sería texto nuevo y necesita aprobación.
 - El dedo (3.6.7.03) y la pantalla de niveles (3.6.7.02) conectados aquí.
 - La ficha de 3D y, si la aprueba, la escena con `three` detrás de esta misma interfaz.
