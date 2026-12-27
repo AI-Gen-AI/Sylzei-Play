@@ -83,6 +83,10 @@ export class SylzeiPlayDatabase extends Dexie {
       // One damaged row must not stop the game from opening: it stays in its old table, set aside
       // without being deleted, and every other row still moves to the zone it belongs to.
       for (const row of legacy) {
+        // A row that cannot even name its zone or its point stays where it is, untouched.
+        const usable = typeof row.slotId === "string" && typeof row.hero === "string"
+          && (row.story === null || (typeof row.story === "object" && !Array.isArray(row.story)));
+        if (!usable) continue;
         try {
           const named = row.story?.scriptId;
           const scriptId = typeof named === "string" && named ? named : "sin-aventura";

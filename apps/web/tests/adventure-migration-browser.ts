@@ -85,6 +85,38 @@ export async function adventureMigrationCases(test: (name: string, run: () => Pr
     } finally { v3.close(); await modern.delete(); }
   });
 
+  await test("AC-188: a damaged old row does not stop the game from opening", async () => {
+    const name = `sylzei_test_migration_${crypto.randomUUID()}`;
+    const v3 = new Dexie(name);
+    v3.version(1).stores({ saveSlots: "slotId, lastActiveAtIso", narrativeProgress: "[slotId+adventureId], slotId, status",
+      characterProgress: "[slotId+characterId], slotId, currentFormTier", competencyProgress: "[slotId+competencyId], slotId, accreditedStage",
+      variantLedger: "[slotId+variantId], [slotId+semanticGroup], everRevealedA2", evidenceRecords: "eventId, [slotId+competencyId], [slotId+protagonistCharacterId]",
+      pendingPresentations: "presentationId, [slotId+status]" });
+    v3.version(2).stores({ replayCheckpoints: "[slotId+adventureId]" });
+    v3.version(3).stores({ journeyEvents: "[slotId+characterId+eventId], [slotId+characterId], slotId", storyRuns: "[slotId+hero], slotId", trialRuns: "[slotId+hero], slotId" });
+    const modern = new SylzeiPlayDatabase(name);
+    try {
+      await v3.open();
+      await v3.table("saveSlots").add(legacySlot);
+      // One good row, one whose scriptId is not text, and one that cannot even be keyed.
+      await v3.table("storyRuns").add({ slotId: "slot_1", hero: "max", story: { ...startStory(TORRE, "max").state, beatId: "carta" }, revision: "good" });
+      await v3.table("storyRuns").add({ slotId: "slot_1", hero: "nova", story: { ...startStory(TORRE, "nova").state, beatId: "carta", scriptId: 42 }, revision: "numbered" });
+      await v3.table("storyRuns").add({ slotId: "slot_2", hero: "nova", story: "roto" as never, revision: "broken" });
+      v3.close();
+      // The upgrade must not throw: the game opens even with a damaged row on disk.
+      await modern.open();
+      const good = await modern.zoneRuns.get(["slot_1", "max", TORRE.id]);
+      if (!good || good.story?.beatId !== "carta") throw Error("The good row did not reach its zone");
+      const numbered = await modern.zoneRuns.get(["slot_1", "nova", "sin-aventura"]);
+      if (!numbered) throw Error("A row with a scriptId that is not text was lost instead of being set aside");
+      // The row that could not be keyed stays where it was, untouched.
+      const left = await modern.storyRuns.toArray();
+      if (left.length !== 1 || left[0]!.revision !== "broken") throw Error("The damaged row was deleted or moved: " + JSON.stringify(left));
+      const snapshot = await readAdventureSnapshot(modern, "slot_1", "max", TORRE.id);
+      if (snapshot.story?.beatId !== "carta") throw Error("The game cannot read the good point after the damaged row");
+    } finally { v3.close(); await modern.delete(); }
+  });
+
   for (const oldVersion of [1, 2] as const) {
     await test(`AC-128: v${oldVersion} ${oldVersion === 1 ? "upgrades directly to v3" : "connection left open does not block v3"}`, async () => {
       const name = `sylzei_test_migration_${crypto.randomUUID()}`;

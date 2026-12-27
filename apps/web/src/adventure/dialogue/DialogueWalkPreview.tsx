@@ -17,7 +17,7 @@ import { dialogueLines, type SpokenLine } from "./dialogue.js";
 import { db } from "../../storage/db.js";
 import { createIndexedDbAdventureStore } from "../../storage/adventure-indexeddb.js";
 import type { AdventureStore } from "../../storage/adventure-store.js";
-import { readActiveSlot } from "../../storage/active-slot.js";
+import { readActiveSlot, rememberActiveSlot } from "../../storage/active-slot.js";
 import { useStoryRun } from "../../storage/use-story-run.js";
 import type { SavedRun } from "../../storage/story-run.js";
 
@@ -116,9 +116,11 @@ export function DialogueWalkPreview({ store, slotId, ...walk }: WalkProps & { st
   const own = useMemo(() => createIndexedDbAdventureStore(db), []);
   const [slot, setSlot] = useState<SlotId | null | undefined>(slotId);
   useEffect(() => {
-    if (slotId) { setSlot(slotId); return; }
+    if (slotId) { rememberActiveSlot(slotId); setSlot(slotId); return; }
     let live = true;
-    void readActiveSlot(db).then(id => { if (live) setSlot(id); }, () => { if (live) setSlot(null); });
+    // The walk marks the partida it plays in, the same mark the play screen leaves, so the rest of the
+    // app knows an adventure is in play. It never invents one: without a partida nothing is written.
+    void readActiveSlot(db).then(id => { if (live) { if (id) rememberActiveSlot(id); setSlot(id); } }, () => { if (live) setSlot(null); });
     return () => { live = false; };
   }, [slotId]);
   if (slot === undefined) return null;
@@ -130,9 +132,9 @@ export function DialogueWalkPreview({ store, slotId, ...walk }: WalkProps & { st
 function SavedWalk(props: WalkProps & { slotId: SlotId; store: AdventureStore }) {
   const run = useStoryRun(props.store, props.slotId, props.hero, props.pack.story);
   const [withoutSaving, playAnyway] = useState(false);
+  if (withoutSaving) return <Walk {...props} slotId={null} run={null} />;
   if (run.status === "loading") return null;
   if (run.status === "error") return <Unreadable onRetry={run.reload} onPlayAnyway={() => playAnyway(true)} />;
-  if (withoutSaving) return <Walk {...props} slotId={null} run={null} />;
   return <Walk {...props} run={{ story: run.story, events: run.events, resumed: run.resumed }} save={run.save} />;
 }
 
