@@ -170,6 +170,36 @@ Vale para todas las familias. Se comprueba antes de programar el motor:
 - Con seis respuestas posibles o más se pasa el nivel con un caso. Con tres, cuatro o cinco hacen falta **dos casos distintos seguidos**; con dos, **tres**. Si se falla, sale otro caso y se empieza la cuenta, sin restar nada. Los casos del mismo nivel son cortos y la pantalla enseña cuántos quedan.
 - Así, el nivel entero cumple AC-179: menos de uno de cada cinco sin mirar.
 - No se inventan respuestas de relleno para llegar a seis.
+- *k* cuenta la respuesta entera, no una parte. Ordenar tres cartas y apartar la que sobra entre cuatro son 24 respuestas: basta un caso.
+
+## Experimento justo, niveles 1 a 30
+
+Decisiones de Dirección del 27/12/2026 sobre la primera tabla (#61). Son una propuesta de juego: se ajustan si la prueba con niños dice otra cosa.
+
+- **Las cuatro palancas valen:** agua y luz influyen; el color de la maceta y el sitio no. Para que el sitio no engañe, ventana y estante reciben la misma luz a la vista: la luz solo la cambia su palanca.
+- **Agua contra luz da «no se puede saber».** Ninguna pesa más. Para enseñarlo, al pasar los días salen varias parejas iguales de macetas, y en unas crece más la A y en otras la B.
+- **Sin ruido en estos treinta.** Llega del tramo 4 en adelante.
+
+Qué corregir, junto con el motor:
+
+- **Niveles repetidos.** 2 y 12, 4 y 15, 6 y 18, y 8 y 14 tienen las mismas macetas y la misma conclusión. La ficha dice que ninguno se repite y el programa no lo mira. En los de 11 a 20 tiene que intervenir una condición que no influye.
+- **El 17 no cumple su frase.** Dice «aunque cambies también la maceta» y las dos macetas son azules.
+- **Falta cómo empieza cada nivel.** Sin eso no se sabe si «que sean iguales» (3 y 7) ya está resuelto al abrirlo.
+- **La dificultad no se comprueba.** La ficha explica una medida que el programa no calcula.
+- En 21 a 30 se pueden repetir las macetas de 1 a 20, porque allí se construyen y aquí se predicen, pero no con la A y la B en el mismo lado.
+
+## Ordenar las pruebas, niveles 1 a 30
+
+Decisiones de Dirección del 27/12/2026 sobre la primera tabla (#63). La tabla vuelve con cambios.
+
+- **Las cartas de más se pueden defender.** «La rama se apaga a medias» cabe justo antes de «se apaga»; «el hilo se ve tenso», antes de soltarlo; «alguien mira desde abajo», antes de subir; el pájaro y la lluvia, en cualquier sitio. También se puede ver el hilo colgando antes de que se apague la rama. Un niño que lo razone bien perdería.
+- **El programa no lo puede ver,** porque el orden está escrito a mano y a las que sobran se les ha puesto que sobran.
+- **AC-186:** cada carta declara lo que se ve en ella (hilo atado o suelto, rama encendida o apagada, quién está arriba). El programa prueba todos los órdenes y acepta el nivel solo si uno, y nada más que uno, no se contradice. Una carta sobra porque contradice algo que se ve en las otras. En 21 a 30, solo una de las cuatro puede seguir.
+- **Predecir pregunta siempre lo mismo.** Solo cuenta la última carta de la cuerda, y 23 y 28, 25 y 30, y 27 y 29 son la misma pregunta. Al menos la mitad de los niveles deben necesitar algo que se vio antes.
+- **La respuesta avanza un sitio cada vez** (1, 2, 3, 4, 1, 2, 3, 4, 2, 3): seguir ese paso acierta ocho de nueve. Se añade a las estrategias que se prueban.
+- **Hacen falta varias historias.** Con una sola, desde el nivel 10 se juega de memoria. Al menos seis, cortas y cotidianas, sin nombres ni sucesos de la serie. La de la rama puede ser una, como provisional: no es canon.
+- **Cuántos casos seguidos:** uno en 1 a 20 y dos distintos en 21 a 30.
+- El 20 dice seis cartas y tiene cinco. El 26 dice que dos se parecen a las de la cuerda y solo es una.
 
 ## Canciones de piedras, niveles 11 a 30
 

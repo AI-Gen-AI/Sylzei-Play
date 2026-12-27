@@ -173,7 +173,9 @@ Referencia: [maqueta 3](maqueta-3/README.md), con sus cuatro defectos que no hay
 - **Caso:** TC-084.
 
 ### 3.4.1.02 Zona de adultos
-- Se abre manteniendo pulsado y no guarda nada del adulto. Dentro: copia de seguridad, sonido, movimiento, partidas de la prueba, créditos de voces y versión.
+- **Decidido el 27/12:** se abre con un enlace a la vista, «Para adultos», al final del menú del Inicio actual. No espera a 3.4.1.01. Sin gesto escondido ni pulsación larga: entrar no cambia nada y un gesto oculto no lo encuentra quien lo necesita. Sin ruta propia por ahora.
+- **AC-189:** el enlace no aparece durante una partida y, además, se comprueba al abrir y otra vez justo antes de restaurar o borrar. Restaurar o borrar enseña qué partida se va a perder y pide confirmarlo; el botón marcado por defecto es el de no hacerlo. Antes de restaurar se ofrece guardar una copia de lo que hay. Cancelar o fallar deja todo como estaba.
+- No guarda nada del adulto. Dentro: copia de seguridad, sonido, movimiento, partidas de la prueba, créditos de voces y versión.
 - **AC-140:** una búsqueda automática en las pantallas del niño no encuentra «guardado local», «acreditación», «provisional», «evidencia» ni códigos.
 
 ### 3.4.5.01 Gran prueba y transformación
@@ -231,6 +233,23 @@ La #59 está fusionada. Las otras tres vuelven con cambios; el detalle está en 
 3. **#60, Órdenes y caminos.** Los puntos de [niveles.md](niveles.md). Con ellos corregidos, empieza el motor de 30 niveles sin esperar otra vuelta: la tabla y el motor se revisan juntos.
 4. **3.6.1.02, segundo trozo:** el momento `CHALLENGE` ([biblioteca.md](biblioteca.md), AC-182), con los seis tableros de Biblioteca jugables en gris.
 5. **Tablas de las demás familias,** una por PR: Experimento justo, Enseñar con ejemplos para otros temas, Explicar a otro y las siguientes de T3. Con la regla nueva de «Familias con pocas respuestas».
+
+### Segunda revisión de la noche del 27/12
+
+La #62 está fusionada. El detalle de las demás está en cada PR y en [niveles.md](niveles.md). Orden de trabajo:
+
+1. **#58, guardado.** La base de datos por zonas queda bien. Falta:
+   - **AC-187:** un segundo toque sobre lo mismo no hace nada, con partida y sin ella: ni repite la jugada, ni gasta otra pista, ni borra lo que se estaba contando. Cada toque vale solo para la pantalla en la que se dio.
+   - **AC-188:** si un guardado falla, lo ganado se conserva y entra en el siguiente. Mientras quede algo sin guardar, el aviso de salida lo dice. Si la partida no se puede leer, la pantalla lo explica y deja reintentar o jugar sin guardar; nunca se queda vacía.
+   - Una fila antigua dañada no impide abrir el juego: se aparta sin borrarla y las demás pasan.
+   - La versión en memoria comparte la energía entre zonas, como la base de datos.
+2. **#57, Techdomo**, y **#60, Órdenes y caminos,** con lo ya pedido.
+3. **#61, Experimento justo:** corregir y seguir con el motor, sin otra vuelta.
+4. **#64, medidor:** dibujar las piezas de verdad, contar reparar como un gesto y añadir las canciones.
+5. **#63, Ordenar las pruebas:** rehacer la tabla con AC-186 antes del motor.
+6. **Zona de adultos (3.2.5.02),** cuando #58 esté cerrada, con AC-189.
+7. **Explicar a otro (3.6.7.09):** la tabla puede empezar ya. El ayudante hace literalmente lo que se le dice, así que el programa ejecuta los pasos y mira el resultado.
+8. **Jugador automático:** que toque dos veces cada botón y que juegue con partida guardada, cerrando a medias.
 
 ---
 
