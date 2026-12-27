@@ -143,20 +143,20 @@ let val=[0,1];
 async function piensa(f,lec){bueno=0;mira2=0;if(lec)val=[0,1].map(v=>f===meta?v:[...new Set(lec.filter(d=>!!d[meta]===!!v).map(d=>d[f]))]);if(f===idea)return;if(idea&&idea!=='nada'){}idea=f;suena('tiza');await anima(750,t=>pintaPizarra(t));pintaPizarra()}
 
 /* ───────── personajes: de pie sobre las tarimas, con la luz del taller ───────── */
-const act={},LADO=512,ALTO=320,PIE=[256,470];
+const act={},LADO=768,ALTO=480,PIE=[384,705];
 const VSH='varying vec2 u;varying vec3 w;void main(){u=uv;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}';
 function actor(id,pos,alt,tar,m){const c=document.createElement('canvas');c.width=c.height=LADO;const t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.premultiplyAlpha=true;t.anisotropy=4;const L=LADO/ALTO*alt;
  /* figura */
  const U={map:{value:t},pie:{value:1-PIE[1]/LADO},al:{value:ALTO/LADO},m:{value:m},dim:{value:1},pan:{value:new T.Color(0,0,0)}};
  const mat=new T.ShaderMaterial({uniforms:U,vertexShader:VSH,transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,fragmentShader:`
 uniform sampler2D map;uniform float pie,al,m,dim;uniform vec3 pan;varying vec2 u;float A(vec2 p,float l){return textureLod(map,p,l).a;}
-void main(){vec4 t=textureLod(map,u,0.),t1=textureLod(map,u,1.7);float a=smoothstep(.42,.90,t1.a);if(a<.01)discard;vec4 t2=textureLod(map,u,2.4);vec3 c=mix(t2.rgb/max(t2.a,.01),t.rgb/max(t.a,.01),smoothstep(.80,.99,t1.a)*step(.5,t.a));
- float d=.03;vec2 g=vec2(A(u+vec2(d,0.),4.)-A(u-vec2(d,0.),4.),A(u+vec2(0.,d),4.)-A(u-vec2(0.,d),4.));vec2 n=-g*1.25;            // relieve sacado de la silueta
- float d2=.011;vec2 f=-vec2(A(u+vec2(d2,0.),2.6)-A(u-vec2(d2,0.),2.6),A(u+vec2(0.,d2),2.6)-A(u-vec2(0.,d2),2.6));
+void main(){vec4 t=textureLod(map,u,0.);float a=t.a;if(a<.01)discard;vec3 c=t.rgb/max(a,.01);
+ float d=.03;vec2 g=vec2(A(u+vec2(d,0.),4.6)-A(u-vec2(d,0.),4.6),A(u+vec2(0.,d),4.6)-A(u-vec2(0.,d),4.6));vec2 n=-g*1.25;            // relieve sacado de la silueta
+ float d2=.008;vec2 f=-vec2(A(u+vec2(d2,0.),2.6)-A(u-vec2(d2,0.),2.6),A(u+vec2(0.,d2),2.6)-A(u-vec2(0.,d2),2.6));
  float h=clamp((u.y-pie)/al,0.,1.);float luz=dot(c,vec3(.3,.59,.11));
- c=mix(vec3(luz),c,.93);c=c*.86+vec3(.030,.040,.042);                       // mismo contraste que el taller
- float cielo=.5+.5*clamp(n.y,-1.,1.);c*=mix(vec3(.46,.53,.60),vec3(1.09,1.07,1.02),cielo);   // luz fría de la cúpula, por arriba
- c*=mix(vec3(.42,.46,.40),vec3(1.),smoothstep(0.,.46,h));                    // la tarima les quita luz por abajo
+ c=mix(vec3(luz),c,.93);c=c*.92+vec3(.018,.024,.026);                       // mismo contraste que el taller
+ float cielo=.5+.5*clamp(n.y,-1.,1.);c*=mix(vec3(.62,.67,.72),vec3(1.10,1.08,1.03),cielo);   // luz fría de la cúpula, por arriba
+ c*=mix(vec3(.50,.55,.46),vec3(1.),smoothstep(0.,.34,h));                    // la tarima les quita luz por abajo
  c+=vec3(.07,.11,.035)*(1.-smoothstep(0.,.34,h))*clamp(-n.y,0.,1.);           // rebote verde de las hojas
  float br=clamp(f.x*m,0.,1.);c+=vec3(.62,.34,.12)*br*br*(.62-.30*luz)*smoothstep(.1,.5,h);    // farol
  float fr=clamp(-f.x*m,0.,1.);c=mix(c,vec3(.34,.44,.47),fr*.42);              // aire del taller en el otro borde
@@ -415,5 +415,5 @@ $('#otro').onclick=async()=>{heroe=heroe==='nova'?'max':'nova';rot();if(quien!==
 $('#son').onclick=e=>{mudo=!mudo;if(mudo)try{son?.stop()}catch{}e.currentTarget.setAttribute('aria-pressed',!mudo);e.currentTarget.textContent=mudo?'Sin sonido':'Sonido'};
 const abre=()=>{lista();$('#niveles').showModal()};$('#denuevo').onclick=abre;$('#luces').onclick=abre;$('#opinar3').onclick=()=>{$('#niveles').close();$('#hoja').showModal()};
 $('#opinar').onclick=$('#opinar2').onclick=()=>$('#hoja').showModal();
-$('#copiar').onclick=async()=>{const f=new FormData($('#fo')),t='El Techdomo, séptima versión\n'+`Niveles jugados: ${Object.keys(hechos).join(', ')||'ninguno'}\n`+[...f].filter(([,v])=>v).map(([k,v])=>`${k}: ${v}`).join('\n');try{await navigator.clipboard.writeText(t);$('#copiar').textContent='Copiado'}catch{$('#sal').hidden=false;$('#sal').value=t;$('#sal').select()}};
+$('#copiar').onclick=async()=>{const f=new FormData($('#fo')),t='El Techdomo, octava versión\n'+`Niveles jugados: ${Object.keys(hechos).join(', ')||'ninguno'}\n`+[...f].filter(([,v])=>v).map(([k,v])=>`${k}: ${v}`).join('\n');try{await navigator.clipboard.writeText(t);$('#copiar').textContent='Copiado'}catch{$('#sal').hidden=false;$('#sal').value=t;$('#sal').select()}};
 carga().then(()=>{if(Q.has('mira'))return;const b=$('#empezar'),c0=$('#cero'),va=guardada();b.hidden=false;c0.hidden=false;ronda(va);b.focus({preventScroll:true});const ya=async n=>{b.hidden=true;c0.hidden=true;AC??=new(window.AudioContext||webkitAudioContext)();AC.resume();await Promise.race([cargaVoces(),esp(4000)]);empieza(n)};b.onclick=()=>ya(+Q.get('r')||va);c0.onclick=async()=>{AC??=new(window.AudioContext||webkitAudioContext)();AC.resume();cargaVoces();abre()}}).catch(e=>{$('#carga').textContent='No se ha podido abrir el taller. Recarga la página.';console.error(e)});

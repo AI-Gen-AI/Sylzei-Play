@@ -20,3 +20,12 @@ Faltan a propósito las imágenes, el modelo de la máquina y los audios: el rep
 - Tras un fallo la máquina enseña lo que ha entendido, en la pizarra, y deja cambiar piezas.
 - Cada decena estrena una forma de pensar, con un ejemplo antes. Las reglas están en [niveles.md](../niveles.md), «Techdomo, niveles 1 a 30» y «Cómo se ve».
 - Siempre se dice si importa el color o la forma: fue la duda que más se repitió.
+
+## Octava versión (4.1.6.08, 27/12/2026)
+
+Cambia solo el aspecto; las reglas y los niveles son los mismos. Pendiente del visto bueno de Presidencia.
+
+- Personajes con más resolución y borde de pelo. `codigo/clips.json` trae las medidas nuevas de cada tira de fotogramas.
+- El lienzo de cada personaje pasa de 512 a 768 px; el sombreado aclara la parte baja del cuerpo.
+- Fondo del taller con más detalle, algo menos nítido que la mesa.
+- Las imágenes siguen fuera del repositorio mientras sea público.
