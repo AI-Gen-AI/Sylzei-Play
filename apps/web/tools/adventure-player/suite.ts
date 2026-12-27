@@ -1,4 +1,5 @@
 import {playWalk, type Journey} from "./player";
+import {playAdventure, playRapidTaps} from "./story";
 
 const params = new URLSearchParams(location.search);
 const filter = params.get("filter");
@@ -49,5 +50,52 @@ for (const [width,height] of sizes) for (const hero of ["max","nova"] as const) 
 await run("AC-159 390x844 max prueba: localiza la zona sin salida", {
   scene:"prueba", hero:"max", width:390, height:844, first:"entrada", second:"sin-salida", arrival:"Fin de prueba",
 }, "./blocked.html", "prueba/max/390x844 · sin-salida: sin avance; se esperaba llegada «Fin de prueba»");
+
+/** 3.6.4.01 segundo corte: diálogos, ejemplo guiado, reto con fallo y con pista, y salir a medias. */
+async function runStory(name: string, hero: "max" | "nova", width: number, height: number) {
+  registered++;
+  if (selected && !selected.test(name)) return;
+  const frame = document.createElement("iframe");
+  frame.title = name;
+  frame.width = String(width);
+  frame.height = String(height);
+  frame.style.cssText = "display:block;border:0";
+  frame.src = `/jugar/torre?modo=dialogo&hero=${hero}`;
+  document.body.append(frame);
+  try {
+    await playAdventure(frame, {hero, width, height}, {capture, stepTimeout: 9000});
+    tests.push({name, ok: true});
+  } catch (error) {
+    tests.push({name, ok: false, error: String(error)});
+  } finally {
+    frame.remove();
+  }
+}
+
+for (const [width,height] of sizes) for (const hero of ["max","nova"] as const) {
+  await runStory(`TC-159 ${width}x${height} ${hero}: la aventura entera con diálogos y retos`, hero, width, height);
+}
+
+async function runRapid(name: string, hero: "max" | "nova", width: number, height: number) {
+  registered++;
+  if (selected && !selected.test(name)) return;
+  const frame = document.createElement("iframe");
+  frame.title = name;
+  frame.width = String(width);
+  frame.height = String(height);
+  frame.style.cssText = "display:block;border:0";
+  frame.src = `/jugar/torre?modo=dialogo&hero=${hero}`;
+  document.body.append(frame);
+  try {
+    await playRapidTaps(frame, {hero, width, height}, {capture, stepTimeout: 9000});
+    tests.push({name, ok: true});
+  } catch (error) {
+    tests.push({name, ok: false, error: String(error)});
+  } finally {
+    frame.remove();
+  }
+}
+
+await runRapid("TC-159 390x844 max: tocar sin parar no se salta ninguna frase", "max", 390, 844);
 
 Object.assign(window, {__sylzeiStorageTests:{tests,filter,registered}});
