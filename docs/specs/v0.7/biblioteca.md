@@ -29,13 +29,17 @@ En los dos de arreglar hay **una sola orden** que, cambiada, lo resuelve. Las so
 2. Enseña hacia dónde mira el carrito justo antes de esa orden.
 
 ## Pieza nueva de la historia
-Las historias necesitan poder abrir cualquier familia. Propuesta para 3.6.1.02, que Desarrollo puede mejorar:
+Las historias necesitan poder abrir cualquier familia. **Ratificada por Dirección el 27/12/2026** para 3.6.1.02:
 
 ```ts
 z.strictObject({ ...base, kind: z.literal("CHALLENGE"), goal,
-  family: z.string(), caseId: z.string(),          // el caso vive en los datos de la zona
+  familyId: referenceId, caseId: referenceId,      // los mismos de `challenges` en la zona
   firstMiss: LineSchema, hints: z.array(LineSchema).min(1).max(2),
   done: z.array(LineSchema).default([]), award: AwardSchema, next: BeatId })
 ```
 
 Con ella, los momentos propios de las canciones (`IDEAS`, `BUILD`) siguen igual.
+
+- Los seis tableros se llaman `biblioteca.1` a `biblioteca.6`, en el orden de `ROUTES`. Un nombre publicado no cambia ni se reutiliza.
+- La historia usa casos fijos. Los niveles 7 a 30 se juegan fuera de ella y no necesitan nombre.
+- **AC-182:** una zona con un momento `CHALLENGE` se rechaza, con el sitio exacto, si su caso no está en `challenges`, si la familia no existe o si la familia no lo conoce. Los méritos se dan una sola vez y solo cuando el motor de la familia dice que está resuelto. En la zona en gris, el sustituto no da ninguno.

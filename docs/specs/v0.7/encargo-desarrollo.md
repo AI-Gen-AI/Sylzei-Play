@@ -217,6 +217,21 @@ Presidencia aprobó los niveles del Techdomo y pidió pasar a Desarrollo todo lo
 
 **Se queda en Dirección:** el aspecto de `apps/web/src/adventure/`, los personajes (4.1.6.08), los guiones de zonas, los tramos 4 a 10 del Techdomo y todas las revisiones.
 
+### Revisión de la noche del 27/12 y lo que sigue
+
+La #59 está fusionada. Las otras tres vuelven con cambios; el detalle está en cada PR. En este orden, y sin parar un carril por otro:
+
+1. **#57, Techdomo.** Dividirla en dos: la sesión con sus frases, que casi está, y el tablero.
+   - **AC-184:** cuando la máquina ha aprendido otra cosa y acierta con todas las piezas que quedan, llega una pieza más que lo descubre, como en la maqueta. Pasa en la mitad de los fallos del nivel 1.
+   - **AC-185:** el tablero enseña todo lo que hace falta para decidir: en el 7, las piezas ya puestas en sus bandejas; en 21 a 30, los ejemplos y lo que la máquina ya ha colocado. Tras cada intento se ve dónde pone la máquina cada pieza.
+   - Dos piezas distintas nunca tienen el mismo nombre para el lector de pantalla.
+2. **#58, guardado.** Los guardados se hacen en fila y ninguno se pierde por tocar deprisa.
+   - **AC-183:** cada zona conserva su punto. Entrar en otra no borra el de la primera, ni en memoria, ni en la base de datos, ni en la copia. Trae primero una ficha corta con el cambio de la base de datos.
+   - **Qué partida usa la Torre.** La que esté activa. Si no hay ninguna, se juega sin guardar y se avisa antes de salir, como ahora. La pantalla de la Torre no crea partidas por su cuenta.
+3. **#60, Órdenes y caminos.** Los puntos de [niveles.md](niveles.md). Con ellos corregidos, empieza el motor de 30 niveles sin esperar otra vuelta: la tabla y el motor se revisan juntos.
+4. **3.6.1.02, segundo trozo:** el momento `CHALLENGE` ([biblioteca.md](biblioteca.md), AC-182), con los seis tableros de Biblioteca jugables en gris.
+5. **Tablas de las demás familias,** una por PR: Experimento justo, Enseñar con ejemplos para otros temas, Explicar a otro y las siguientes de T3. Con la regla nueva de «Familias con pocas respuestas».
+
 ---
 
 ## Antes de empezar cada carril

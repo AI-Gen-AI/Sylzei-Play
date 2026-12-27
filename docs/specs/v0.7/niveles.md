@@ -52,7 +52,7 @@ En el tramo 3, «no se puede saber todavía» es una respuesta de pleno derecho 
 - `checkGenerationInput(seed, level, levels = 10)`.
 - La batería recorre todos los niveles declarados.
 - **AC-165:** una familia con 30 niveles pasa la batería en los 30; pedir el 31 se rechaza; la familia de diez canciones sigue con 10 y sus pruebas no cambian. La escalera de treinta la contiene (AC-173).
-- **AC-179:** en todas las familias, ninguna estrategia que no mira el caso (tocar siempre el mismo sitio, probar todo, responder siempre lo mismo, comprobar para que el juego diga qué sobra) gana uno de cada cinco casos o más. Se mide con 1.000 casos por nivel; los niveles fáciles a propósito se declaran en su ficha.
+- **AC-179:** en todas las familias, ninguna estrategia que no mira el caso (tocar siempre el mismo sitio, probar todo, responder siempre lo mismo, comprobar para que el juego diga qué sobra) gana uno de cada cinco casos o más. Se mide con 1.000 casos por nivel; los niveles fáciles a propósito se declaran en su ficha. En los niveles con menos de seis respuestas posibles se mide el nivel entero, con sus casos seguidos (ver «Familias con pocas respuestas»).
 
 ## Techdomo, niveles 1 a 30
 
@@ -132,7 +132,18 @@ Decisiones de Dirección del 27/12/2026 sobre la primera tabla de Desarrollo (3.
 
 **Casos.** Del 1 al 6 son fijos. Del 7 al 30 cada nivel tiene generador; el tablero de la tabla es un ejemplo, no el nivel.
 
-### Qué corregir
+### Segunda tabla (#60), revisada el 27/12
+
+Las filas aprobadas ya son exactas, el programa da la misma tabla y otro comprobador la confirma. Los niveles 3 y 5 quedan como respiros. Falta:
+
+- **Reparar.** La orden que falla es la tercera en cuatro de los seis niveles (3, 9, 15 y 20). El 3 no se toca; en 9, 15 y 20 el error va a otros sitios, uno de ellos en la segunda mitad de la fila.
+- **Predecir.** Poner la bandera en la esquina de abajo a la derecha acierta 21, 28, 29 y 30: los tres últimos seguidos. Al menos dos deben acabar en otro sitio, y el 30 no puede ser uno que se acierte así.
+- **La misma fila tres veces.** 7, 17 y 18 se resuelven con `FRFFLFFFF`, y 17 y 18 son casi el mismo tablero. Dentro de un tramo no se repite la fila.
+- **Frases que su tablero no cumple.** En el 11 el primer avance acerca a la meta, no la aleja. En el 26 no se pasa de largo: el borde lo para justo en la meta.
+- **La comprobación de la novedad.** El programa mira en el 11 solo la salida, y en predecir no comprueba la frase. Cada fila necesita la suya.
+- La ficha dice que los errores caen en cuatro posiciones; son tres (2, 3 y 4).
+
+### Qué corregir en la primera tabla
 
 - **Reparar se gana sin mirar.** En los niveles 3, 5 y 9 el error es siempre la última orden y se arregla poniendo «avanzar». En 16, 18, 19 y 20 siempre sobra la penúltima. El error debe caer al principio, en medio y al final, repartido.
 - Las filas de los niveles 3 y 5 no son las aprobadas (`FFRFF` y `FLFLFFF`).
@@ -148,10 +159,17 @@ Vale para todas las familias. Se comprueba antes de programar el motor:
 
 - **AC-181:** la tabla trae un programa que la genera y que falla si no se cumple algo de esto:
   1. La novedad escrita en cada fila se cumple en su caso, comprobada por el programa y no solo descrita.
-  2. Una estrategia que no mira el caso no gana uno de cada cinco. Se prueba al menos: siempre la misma posición, siempre la última, siempre la penúltima, siempre la misma respuesta y siempre lo que más destaca en pantalla.
+  2. Una estrategia que no mira el caso no gana más de lo que da el azar. En la tabla, dentro de cada tramo y entre los niveles con las mismas *k* respuestas posibles, ninguna respuesta fija acierta más de ⌈n/k⌉ de esos *n* niveles, y nunca tres seguidos. Se prueba al menos: siempre la misma posición, siempre la última, siempre la penúltima, siempre la misma respuesta, la misma que en el nivel anterior y siempre lo que más destaca en pantalla. La prueba fuerte se hace con el generador, nivel a nivel (AC-179).
   3. La dificultad no baja dentro de un tramo, salvo en su primer nivel y en los respiros declarados.
   4. Ningún caso repite el tablero y la respuesta de otro nivel.
   5. Lo ya aprobado entra idéntico, comparado con su fuente.
+
+**Familias con pocas respuestas.** Con cuatro respuestas posibles, responder siempre lo mismo ya gana uno de cada cuatro: ninguna tabla puede bajar de ahí. Desarrollo lo señaló el 27/12 y tiene razón. Queda así:
+
+- Con el generador, 1.000 casos por nivel: ninguna respuesta fija acierta una parte mayor que 1/k más cinco puntos (con cuatro respuestas, 30 %).
+- Con seis respuestas posibles o más se pasa el nivel con un caso. Con tres, cuatro o cinco hacen falta **dos casos distintos seguidos**; con dos, **tres**. Si se falla, sale otro caso y se empieza la cuenta, sin restar nada. Los casos del mismo nivel son cortos y la pantalla enseña cuántos quedan.
+- Así, el nivel entero cumple AC-179: menos de uno de cada cinco sin mirar.
+- No se inventan respuestas de relleno para llegar a seis.
 
 ## Canciones de piedras, niveles 11 a 30
 

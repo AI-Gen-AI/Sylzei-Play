@@ -34,7 +34,7 @@ Una zona gris no se enseña fuera de la prueba privada y no sustituye a un reto 
 |---|---|---|
 | Controlador en gris: cajas y nombres, cola de efectos en orden, sustituto de un toque sin premio | Entregado como parche complementario sobre esta misma base: 4/4 y arnés de Chrome | Desarrollo |
 | Montaje del controlador en una vista de revisión, fuera de `apps/web/src/adventure/` | Entregado en el mismo parche (`gray-zone-review`) | Desarrollo |
-| Momento `CHALLENGE` con `familyId` y `caseId`, e IDs estables de los casos de Órdenes | Propuesta, sin ratificar | Dirección |
+| Momento `CHALLENGE` con `familyId` y `caseId`, e IDs estables de los casos de Órdenes | Ratificado el 27/12: ver [biblioteca.md](biblioteca.md), AC-182. Falta programarlo | Desarrollo |
 | Guion de Biblioteca (2.6.1.02) y orden y títulos de las dieciséis zonas | Pendiente; la fábrica no depende de ello | Dirección / Presidencia |
 | Aspecto de escena y mapa | Reservado a Dirección | Dirección |
 
