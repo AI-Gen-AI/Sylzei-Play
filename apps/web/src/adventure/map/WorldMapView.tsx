@@ -3,6 +3,8 @@ import type {Hero} from "@sylzei/content-schemas";
 import {WORLD,curveTo,routeBetween,type PlaceId} from "../../content/torre/mapa.js";
 import type {Point} from "../../content/torre/escenas.js";
 import {Actor} from "../Actor.js";
+import {asset} from "../asset.js";
+import type {CastArt} from "../cast-art.js";
 import {facingOf,type Facing} from "../walk-frame.js";
 import "./world-map.css";
 
@@ -12,16 +14,18 @@ export interface WorldMapViewProps {
   open:readonly PlaceId[];
   travel:readonly PlaceId[];
   onTravel:(place:PlaceId)=>void;
-  onBack:()=>void;
+  /** Without it there is no way back to offer: the story goes on from here. */
+  onBack?:()=>void;
+  art?:CastArt;
 }
-const assetRoot="/assets/environments/mapa";
+const assetRoot=asset("/assets/environments/mapa");
 const at=(point:Point)=>({left:`${point[0]}%`,top:`${point[1]}%`});
 const pathD="M"+WORLD.places[WORLD.path[0]!.to].foot.join(" ")+WORLD.path.slice(1).map((_,i)=>{
   const [,bend,to]=curveTo(i+1);return ` Q${bend.join(" ")} ${to.join(" ")}`;
 }).join("");
 
 /** Map projection; route access and saving belong to the calling adventure. */
-export function WorldMapView({hero,start,open,travel,onTravel,onBack}:WorldMapViewProps){
+export function WorldMapView({hero,start,open,travel,onTravel,onBack,art}:WorldMapViewProps){
   const viewport=useRef<HTMLDivElement>(null),frame=useRef<number|null>(null);
   const currentRef=useRef(start),refocus=useRef(false);
   const live=useRef({open,travel,onTravel});live.current={open,travel,onTravel};
@@ -42,8 +46,15 @@ export function WorldMapView({hero,start,open,travel,onTravel,onBack}:WorldMapVi
     update();const observer=new ResizeObserver(update);observer.observe(target);return()=>observer.disconnect();
   },[]);
   useLayoutEffect(()=>{
-    const target=viewport.current!,point=WORLD.places[current].stand;
-    target.scrollTo({left:near?sceneWidth*point[0]/100-target.clientWidth/2:0,top:near?sceneHeight*point[1]/100-target.clientHeight/2:0});
+    const target=viewport.current!,here=WORLD.places[current].stand;
+    // With one way to go, both ends of the walk come into view; if they do not fit, the destination does.
+    const next=travel.length===1&&travel[0]!==current&&open.includes(travel[0]!)?WORLD.places[travel[0]!].label:undefined;
+    const centre=(axis:0|1,scene:number,view:number,margin:number)=>{
+      const a=scene*here[axis]/100;if(!next)return a-view/2;
+      const b=scene*next[axis]/100,room=Math.max(0,view/2-margin);
+      return Math.min(b+room,Math.max(b-room,(a+b)/2))-view/2;
+    };
+    target.scrollTo({left:near?centre(0,sceneWidth,target.clientWidth,110):0,top:near?centre(1,sceneHeight,target.clientHeight,150):0});
   },[near,sceneWidth,sceneHeight,current]);
   // The chosen button becomes the current place; keep the reader where they were.
   useLayoutEffect(()=>{
@@ -80,11 +91,11 @@ export function WorldMapView({hero,start,open,travel,onTravel,onBack}:WorldMapVi
   }
   function leave(){
     if(frame.current!==null){cancelAnimationFrame(frame.current);frame.current=null;setMoving(false);setPosition(WORLD.places[current].stand);}
-    onBack();
+    onBack?.();
   }
   return <section className="world-map" aria-label="Mapa del mundo">
     <header className="world-map__controls">
-      <button type="button" onClick={leave}>Volver a la aventura</button>
+      {onBack&&<button type="button" onClick={leave}>Volver a la aventura</button>}
       <button type="button" aria-pressed={!near} onClick={()=>setNear(!near)}>{near?"Ver todo":"Acercar"}</button>
       {hint&&<p role="status">{hint}</p>}
     </header>
@@ -113,7 +124,7 @@ export function WorldMapView({hero,start,open,travel,onTravel,onBack}:WorldMapVi
         {WORLD.unknown.map((place,i)=>compact?<span key={place.id} className="world-map__legend-marker" style={at([place.x,place.y])} aria-hidden="true">{i+1}</span>:<button key={place.id} type="button" className="world-map__unknown" style={at([place.x,place.y])} data-world-unknown
           aria-label={`Por descubrir, pista ${i+1}`} onClick={()=>setHint(place.hint)}>?</button>)}
         <div className="world-map__actor" data-world-moving={moving} style={{...at(position),height:`${WORLD.heroHeight}%`,width:`${WORLD.heroHeight*1.2/ratio}%`}}>
-          <Actor hero={hero} pose={moving?"anda":"quieto"} facing={facing}/>
+          <Actor who={hero} pose={moving?"anda":"quieto"} facing={facing} height={sceneHeight*WORLD.heroHeight/100} art={art}/>
         </div>
       </div>
       {compact&&<div className="world-map__legend">

@@ -17,8 +17,14 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource/andika':
+        specifier: '5'
+        version: 5.3.1
       '@fontsource/lato':
         specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/sansita-swashed':
+        specifier: '5'
         version: 5.3.1
       '@sylzei/content-schemas':
         specifier: workspace:*
@@ -460,8 +466,14 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@fontsource/andika@5.3.1':
+    resolution: {integrity: sha512-MDzjKgu+MVnlSEFc2XAsn9Ei29LUkMtrr85j8+uQEP3hD5hA7rkkAWgG29v2u6hiaR39QvntT8pdsj5lz5x8Ug==}
+
   '@fontsource/lato@5.3.1':
     resolution: {integrity: sha512-3fCexcl0jgsXaKforqhq4OW8R+Fumi0hJMwQGFfbr6yOBWpKhv8HF5DeLnNMB2LKGbTnh8Mv2jvXIXSsEeZHGg==}
+
+  '@fontsource/sansita-swashed@5.3.1':
+    resolution: {integrity: sha512-MGNIO55udCMwo1Obvr8VnSeuQwLrOhwOTg4ZXhFYcKW79YjPDQ1mjlZ3JaPM+WC7fTsEiYOLCpPDM8r4SbFejw==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1262,7 +1274,11 @@ snapshots:
   '@esbuild/win32-x64@0.25.12':
     optional: true
 
+  '@fontsource/andika@5.3.1': {}
+
   '@fontsource/lato@5.3.1': {}
+
+  '@fontsource/sansita-swashed@5.3.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

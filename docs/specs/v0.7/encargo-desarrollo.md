@@ -48,7 +48,7 @@ export interface AdventureStore {
 
 1. Un ID del WBS por PR. Si pasa de unas 600 líneas sin contar pruebas ni datos, pártelo.
 2. Prueba que falla, código, prueba que pasa. Pega los dos resultados y el SHA.
-3. En pantallas, captura a 1180×820, 820×1180, 390×844 y 320×568.
+3. En pantallas, captura a 1180×820, 820×1180, 390×844 y 320×568. **Ninguna pantalla se acepta ni se enseña a Presidencia sin ponerla al lado de la maqueta aprobada, momento a momento.** Pasar las pruebas no basta (decisión del 27/12, tras rechazarse la Torre y los Jardines).
 4. No cambies `packages/content-schemas`, `packages/core/src/{journey,songs,story,trial}` ni `apps/web/src/content/torre`. Si algo no encaja, escribe en #22 una prueba que lo demuestre y sigue con otra cosa.
 5. Ningún texto nuevo para el niño sin apuntarlo en el PR: hay que revisarlo y grabarlo.
 6. Una duda no para el carril: elige la opción más fácil de deshacer, anótala en el PR y continúa.
@@ -137,7 +137,7 @@ Referencia: [maqueta 3](maqueta-3/README.md), con sus cuatro defectos que no hay
 
 ### 3.4.2.02 Diálogos
 - Quién habla sale de `castLine`; `null` no se enseña. El globo de Static se rotula «…» (AC-107). Nunca más de dos personajes hablando en un momento.
-- Avanza el niño, no el reloj. «Otra vez» repite la frase. El globo no tapa a quien habla ni el destino.
+- Avanza el niño, no el reloj. El altavoz repite la frase. El bocadillo va sobre la cabeza de quien habla, dentro de la pantalla y sin taparle la cara; en los tableros va debajo de las piedras.
 - **Caso:** TC-087.
 
 ### 3.4.2.03 Voz

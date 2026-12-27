@@ -158,11 +158,11 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 3.4.1.01 | AC-084 Partida nueva: un toque en Nova y se está en la Torre con ella | TC-084 | por escribir |
 | 3.4.2.01 | AC-085 A 1180×820 y 390×844 el destino y el botón principal se ven sin deslizar | TC-085 | por escribir |
 | 3.4.2.01 | AC-086 Tocar otro sitio mientras camina cambia el destino, y el reto se abre al llegar | TC-086 | por escribir |
-| 3.4.2.02 | AC-087 Diez toques seguidos en Continuar no se saltan una decisión | TC-087 | por escribir |
-| 3.4.2.03 | AC-088 Sin archivo de voz se lee el texto y el juego sigue | TC-088 | por escribir |
-| 3.4.3.01 | AC-089 A 320 px las seis piedras caben y miden 44 px o más de alto | TC-089 | por escribir |
-| 3.4.3.01 | AC-090 Tras un fallo quedan puestas las piedras acertadas | TC-090 | `apps/web/tests/torre-content.test.ts`; falta en pantalla |
-| 3.4.3.03 | AC-091 La razón correcta no está siempre en el mismo sitio | TC-091 | por escribir |
+| 3.4.2.02 | AC-087 Diez toques seguidos en Continuar no se saltan una decisión | TC-087 | `apps/web/tests/dialogue-panel-browser.ts` |
+| 3.4.2.03 | AC-088 Sin archivo de voz se lee el texto y el juego sigue | TC-088 | `apps/web/tests/voice.test.ts` |
+| 3.4.3.01 | AC-089 A 320 px las seis piedras caben y miden 44 px o más de alto | TC-089 | `apps/web/tests/dialogue-panel-browser.ts` (TC-180 a 320 px) |
+| 3.4.3.01 | AC-090 Tras un fallo quedan puestas las piedras acertadas | TC-090 | `apps/web/tests/torre-content.test.ts` y `apps/web/tests/dialogue-panel-browser.ts` |
+| 3.4.3.03 | AC-091 La razón correcta no está siempre en el mismo sitio | TC-091 | `apps/web/tests/dialogue-panel-browser.ts` |
 | 3.4.4.02 | AC-092 El medidor lleno y la gran prueba abierta coinciden siempre | TC-092 | `packages/core/tests/journey.test.ts`; falta en pantalla |
 | 2.3.1.01 | AC-093 Añadir un momento nunca resta y la forma ganada no se pierde | TC-093 | `packages/core/tests/journey.test.ts` |
 | 2.3.1.01 | AC-094 Con pistas en la mitad y habiendo aceptado la respuesta fácil, la gran prueba se abre en la segunda sesión | TC-094 | `apps/web/tests/torre-content.test.ts` |
@@ -177,7 +177,7 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 4.1.6.01 | AC-103 El héroe pasa por detrás de lo que está delante, y todo sitio del guion es suelo | TC-103 | `apps/web/tests/torre-scenes.test.ts` |
 | 4.1.6.01 | AC-104 Cada escena pesa menos de 900 KB y cada capa coincide con su huella | TC-104 | igual |
 | 2.3.2.01 | AC-105 Una versión nueva no admite otro final razonable, tampoco el de volver a empezar entera | TC-105 | `packages/core/tests/songs.test.ts` |
-| 2.3.3.02 | AC-106 Quien acepta la respuesta lista descubre que falla al destapar la piedra, no porque alguien lo diga antes | TC-106 | `apps/web/tests/torre-content.test.ts`; falta en pantalla (3.4.3.01) |
+| 2.3.3.02 | AC-106 Quien acepta la respuesta lista descubre que falla al destapar la piedra, no porque alguien lo diga antes | TC-106 | `apps/web/tests/torre-content.test.ts` y `apps/web/tests/dialogue-panel-browser.ts` |
 | 2.3.3.02 | AC-107 Ningún texto del juego nombra a Static. Su globo se rotula «…» | TC-107 | `apps/web/tests/torre-content.test.ts`; falta en pantalla (3.4.2.02) |
 | 4.1.6.04 | AC-108 En el mapa, la Torre mide más de cinco veces lo que el héroe y los demás edificios más de dos | TC-108 | `apps/web/tests/torre-map.test.ts` |
 | 4.1.6.04 | AC-109 El héroe va de un sitio a otro por el camino dibujado, en los dos sentidos, y se para delante del edificio | TC-109 | igual; falta en pantalla (3.4.5.03) |
@@ -207,8 +207,8 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 2.2.3.05 | AC-133 Desde cualquier partida existe al menos un camino para demostrar cada competencia. Compruébalo recorriendo estados, no con un ejemplo | TC-133 | por escribir |
 | 3.4.5.04 | AC-134 Solo se dibuja un Sylzei si está en la lista de diseños aprobados; cualquier otro sale en silueta | TC-134 | por escribir |
 | 3.4.2.01 | AC-135 El héroe nunca pisa fuera de `walk`, tampoco al cambiar de destino. Compruébalo con cien pares de puntos al azar | TC-135 | por escribir |
-| 3.4.2.03 | AC-136 En cien avances rápidos nunca suenan dos frases a la vez | TC-136 | por escribir |
-| 3.4.3.02 | AC-137 El ejemplo no crea ningún `JourneyEvent`, ni entero ni repetido | TC-137 | por escribir |
+| 3.4.2.03 | AC-136 En cien avances rápidos nunca suenan dos frases a la vez | TC-136 | `apps/web/tests/voice.test.ts` |
+| 3.4.3.02 | AC-137 El ejemplo no crea ningún `JourneyEvent`, ni entero ni repetido | TC-137 | `apps/web/tests/dialogue-panel-browser.ts` (TC-180) |
 | 3.4.3.04 | AC-138 Rechazar «¿subimos?» o bajar de nivel no cambia puntos ni muestra un mensaje triste | TC-138 | por escribir |
 | 3.4.4.01 | AC-139 Al terminar hay una acción clara para seguir y otra para parar, y parar no pierde nada | TC-139 | por escribir |
 | 3.4.1.02 | AC-140 Una búsqueda automática en las pantallas del niño no encuentra «guardado local», «acreditación», «provisional», «evidencia» ni códigos | TC-140 | por escribir |
@@ -222,6 +222,7 @@ Los casos con ruta ya existen y pasan. Los demás los escribe quien hace la tare
 | 2.3.3.05 | AC-148 Se termina con los dos héroes; tocar al azar no rompe ni cobra dos veces; cerrar y volver sigue en el mismo punto | TC-148 | igual |
 | 2.3.3.05 | AC-149 Cada frase cabe en un globo y no hablan más de dos | TC-149 | igual |
 | 2.3.3.05 | AC-150 Antes de enseñar por primera vez se ve un ejemplo hecho; al segundo fallo la ayuda llega sola; con ayuda el paso da menos puntos | TC-150 | igual |
+| 3.4.2.02 | AC-180 La aventura entera se juega en la web, de la primera frase a «Continuará…», con Max y con Nova, sin que nada tape las piedras ni se salga de la pantalla, en tableta y en móvil de pie y tumbado (1180×820, 390×844, 320×568, 844×390, 667×375). «Volver» pregunta antes de perder la partida, la luz equivocada se queda a la vista mientras se explica y «Cambiar una luz» también se dice con palabras | TC-180 | `apps/web/tests/dialogue-panel-browser.ts` |
 
 ### Decisiones de la revisión del 25/12
 

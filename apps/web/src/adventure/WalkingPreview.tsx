@@ -4,6 +4,11 @@ import type { Hero } from "@sylzei/content-schemas";
 import { zones } from "../zones/registry.js";
 import {DialogueWalkPreview} from "./dialogue/DialogueWalkPreview.js";
 import { WalkingScene } from "./WalkingScene.js";
+import { loadCastArt, type CastArt } from "./cast-art.js";
+import { HeroGate } from "./HeroGate.js";
+import "@fontsource/andika/400.css";
+import "@fontsource/andika/700.css";
+import "@fontsource/sansita-swashed/700.css";
 
 type Pack = Awaited<ReturnType<typeof zones.load>>;
 
@@ -21,12 +26,23 @@ export function WalkingPreview() {
   const query = new URLSearchParams(window.location.search);
   const hero = query.get("hero") === "nova" ? "nova" : "max";
   const gardens = query.get("scene") === "jardines";
-  if (pack) return query.get("modo")==="dialogo" ? <DialogueWalkPreview pack={pack} hero={hero} gardens={gardens}/> : <WalkFromPack pack={pack} hero={hero} gardens={gardens} />;
+  if (pack) return query.get("modo") === "dialogo" ? <Adventure pack={pack} chosen={query.has("hero") ? hero : undefined} inGardens={gardens} /> : <WalkFromPack pack={pack} hero={hero} gardens={gardens} />;
   return <main className="torre-walk-preview">
     <header className="torre-walk-heading"><a className="torre-walk-back" href="/jugar">Volver</a>
       {failed ? <><p role="alert">No se pudo abrir la vista previa.</p><button className="torre-walk-back" onClick={() => retry(v => v + 1)}>Reintentar</button></>
         : <p role="status">Abriendo la vista previa…</p>}</header>
   </main>;
+}
+
+/** Hero first, then the Torre or the Jardines. */
+export function Adventure({ pack, chosen, inGardens = false }: { pack: Pack; chosen?: Hero; inGardens?: boolean }) {
+  const [hero, setHero] = useState(chosen);
+  const [art, setArt] = useState<CastArt>();
+  useEffect(() => { void loadCastArt().then(setArt); }, []);
+  if (!art) return null;
+  if (!hero) return <HeroGate art={art} onPick={setHero} />;
+  return <DialogueWalkPreview key={hero} pack={pack} hero={hero} gardens={inGardens} art={art}
+    onLeave={chosen ? undefined : () => setHero(undefined)} />;
 }
 
 function WalkFromPack({pack,hero,gardens}: {pack: Pack; hero: Hero; gardens: boolean}) {
