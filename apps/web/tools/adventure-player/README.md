@@ -53,3 +53,9 @@ node apps/web/tools/adventure-player/merge-evidence.mjs /tmp/evidencia "Taller S
 `merge-evidence.mjs` une las capturas de las cuatro carpetas en una sola hoja. No usa ningún servicio externo ni sube nada.
 
 No uses otra instalación, servidor remoto, ni ningún perfil o partida real. El programa usa el perfil temporal y el servidor de bucle local de la suite ya existente. Las capturas usan movimiento reducido para fijar el momento, no cubren animación. Los PNG son evidencias, no arte nuevo ni referencias aprobadas. No incluyas los resultados generados en el bundle o el repo.
+
+## Tanda del 27/12 · la tanda completa
+
+Con la base `d3a1da6`, la aventura entera pasa con los dos héroes y los cuatro tamaños: ocho pasadas de 25 momentos, 200 capturas, más las 48 del tramo a pie. Se generan con una pasada por tamaño y se unen con `merge-evidence.mjs`.
+
+Abrir la página incluye una compilación local en frío. Por eso la primera espera del jugador es de 30 s y no de los 9 s de cada paso: un arranque lento no es un callejón sin salida del juego. Con 9 s, la pasada de 1180×820 con Nova fallaba al abrir y no por un defecto de la pantalla.
