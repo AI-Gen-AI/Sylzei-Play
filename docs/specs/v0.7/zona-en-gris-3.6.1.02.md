@@ -32,8 +32,8 @@ Una zona gris no se enseña fuera de la prueba privada y no sustituye a un reto 
 
 | Pieza | Estado | De quién |
 |---|---|---|
-| Controlador en gris: cajas y nombres, cola de efectos en orden, sustituto de un toque sin premio | Candidato local, sin entregar sobre esta punta | Desarrollo |
-| Montaje del controlador en una vista de revisión, fuera de `apps/web/src/adventure/` | Pendiente | Desarrollo |
+| Controlador en gris: cajas y nombres, cola de efectos en orden, sustituto de un toque sin premio | Entregado como parche complementario sobre esta misma base: 4/4 y arnés de Chrome | Desarrollo |
+| Montaje del controlador en una vista de revisión, fuera de `apps/web/src/adventure/` | Entregado en el mismo parche (`gray-zone-review`) | Desarrollo |
 | Momento `CHALLENGE` con `familyId` y `caseId`, e IDs estables de los casos de Órdenes | Propuesta, sin ratificar | Dirección |
 | Guion de Biblioteca (2.6.1.02) y orden y títulos de las dieciséis zonas | Pendiente; la fábrica no depende de ello | Dirección / Presidencia |
 | Aspecto de escena y mapa | Reservado a Dirección | Dirección |
@@ -44,8 +44,10 @@ Una zona gris no se enseña fuera de la prueba privada y no sustituye a un reto 
 2. Max y Nova llegan al final con la misma secuencia de momentos, sin ningún premio y sin abrir ninguna actividad. **Verde**, mismo archivo.
 3. Enumerar el registro no carga ninguna zona y abrir una no abre otra. **Verde**, mismo archivo.
 4. Una zona con el punto de llegada fuera del suelo se rechaza con la ruta exacta del sitio. **Verde**, mismo archivo.
-5. El sustituto se resuelve con un toque, no da puntos, no abre actividad y no escribe partida; un segundo toque no lo repite. **Pendiente** del controlador.
-6. Sin arte se ven cajas y nombres por escena; sin voz se lee el texto y el recorrido sigue. **Pendiente** del controlador y de su montaje de revisión.
+5. El sustituto se resuelve con una confirmación, no da puntos, no abre actividad y no escribe partida; un segundo toque o un identificador viejo no lo repiten. Un `TRIAL` o un `SONGS` con casos reales no se sustituyen: exigen adaptador. **Verde** en `apps/web/tests/gray-zone-session.test.ts`; el arnés de Chrome confirma cero bases IndexedDB.
+6. Sin arte se ven cajas y nombres por escena; sin voz se lee el texto y el recorrido sigue. **Verde**: `node apps/web/scripts/test-gray-zone-review.mjs` recorre la zona con Max y con Nova, sin peticiones de voz ni activos de acompañante, y la captura a 390×844 se inspeccionó.
+
+Queda fuera de este corte: los momentos con tablero (dos ideas, construir, enseñar) todavía no se dibujan en gris, así que un guion que los use no avanzaría. Se sabrá si hace falta cuando se conozca si la Biblioteca los lleva.
 
 Un solo `ARRIVE` puede producir `AWARD`, `OPEN_ACTIVITY`, `ENTER`, `SAY` y `FINISH` juntos: la cola del controlador debe mostrarlos en orden, y nunca saltarse el sustituto ni pagar dos veces.
 
@@ -56,6 +58,10 @@ corepack pnpm exec vitest run apps/web/tests/gray-zone-3-6-1-02.test.ts
 → 6/6 en verde
 corepack pnpm exec vitest run apps/web/tests/zone-registry.test.ts apps/web/tests/zone-validation.test.ts apps/web/tests/gray-zone-3-6-1-02.test.ts
 → 17/17 en verde
+corepack pnpm exec vitest run apps/web/tests/zone-registry.test.ts apps/web/tests/zone-validation.test.ts apps/web/tests/gray-zone-session.test.ts apps/web/tests/gray-zone-3-6-1-02.test.ts
+→ 21/21 en verde, con el parche del controlador aplicado encima
+node apps/web/scripts/test-gray-zone-review.mjs
+→ Max y Nova: toque, cierre, foco, 0 bases IndexedDB y 0 voces o activos de acompañante
 corepack pnpm -r --workspace-concurrency=1 typecheck
 → tipos correctos en los tres paquetes
 ```
