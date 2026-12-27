@@ -4,6 +4,7 @@ import { teachFamily } from "@sylzei/core";
 import type { TeachCase, TeachPlace } from "@sylzei/content-schemas";
 
 import { TechdomoBoard } from "../src/challenges/techdomo/TechdomoBoard.js";
+import { TechdomoScreen } from "../src/challenges/techdomo/TechdomoScreen.js";
 import { describePiece } from "../src/challenges/techdomo/board.js";
 
 type Register = (name: string, run: () => Promise<void>) => Promise<void>;
@@ -101,6 +102,47 @@ export async function techdomoBoardCases(test: Register) {
       root.render(<TechdomoBoard case={teach} placed={[]} machine={[{ piece: 0, tray: "LEFT" }]} onSelect={() => {}} onPlace={() => {}} onRemove={() => {}} />);
       await paint();
       if (!mount.querySelector('[data-machine-piece="0"][data-place="LEFT"]')) throw Error("La máquina no enseña dónde pone la pieza");
+    } finally {
+      root.unmount();
+      mount.remove();
+    }
+  });
+
+  await test("TC-185 screen: frases aprobadas, se elige y se coloca, y al fallar se ve lo que hace la máquina", async () => {
+    const mount = document.createElement("div");
+    mount.style.cssText = "width:390px";
+    document.body.append(mount);
+    const root = createRoot(mount);
+    try {
+      root.render(<TechdomoScreen level={1} hero="nova" seed={1} onExit={() => {}} onLevel={() => {}} />);
+      await paint();
+      const next = () => mount.querySelector<HTMLButtonElement>("[data-techdomo-next]")!;
+      const voice = mount.querySelector<HTMLElement>("[data-voice]")?.getAttribute("data-voice");
+      if (voice !== "pixel_u00") throw Error(`La primera frase no es la aprobada de Pixel: ${voice}`);
+      if (!mount.querySelector("[data-techdomo-line]")?.textContent?.includes("Las redondas van aquí")) throw Error("La frase no es la de la maqueta");
+      for (let i = 0; i < 4; i++) { next().click(); await paint(); }
+      if (mount.querySelector("[data-techdomo-next]")) throw Error("Las frases de entrada no terminan");
+      const teach = mount.querySelector<HTMLButtonElement>("[data-techdomo-check]")!;
+      if (!teach.disabled) throw Error("Se puede enseñar sin piezas");
+      const kase = teachFamily.generate(1, 1);
+      if (kase.mode !== "TEACH") throw Error("El nivel 1 debe ser enseñar");
+      const home = (i: number): TeachPlace => (kase.pieces[i]![kase.target] === 0 ? "LEFT" : "RIGHT");
+      for (const [piece, tray] of [[1, home(1)], [2, home(2)]] as const) {
+        const el = mount.querySelector<HTMLButtonElement>(`.techdomo-box [data-piece="${piece}"]`);
+        if (!el || el.disabled) throw Error(`la pieza ${piece} no se puede elegir`);
+        el.click();
+        await paint();
+        const t = mount.querySelector<HTMLButtonElement>(`[data-tray="${tray}"]`)!;
+        if (t.disabled) throw Error(`la bandeja ${tray} sigue cerrada tras elegir la pieza ${piece}`);
+        t.click();
+        await paint();
+      }
+      if (teach.disabled) throw Error(`Con dos piezas no se puede enseñar: ${mount.querySelectorAll("[data-placed]").length} puestas`);
+      teach.click();
+      await paint();
+      if (!mount.querySelector("[data-techdomo-line]")) throw Error("Al fallar no se dice nada");
+      if (!mount.querySelector('[data-machine-piece="0"]') || !mount.querySelector('[data-machine-piece="3"]')) throw Error("No se ve dónde pone la máquina las otras piezas");
+      if (mount.querySelector("[data-techdomo-check]:not([disabled])")) throw Error("Se puede enseñar mientras habla");
     } finally {
       root.unmount();
       mount.remove();
