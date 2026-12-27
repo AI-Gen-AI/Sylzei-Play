@@ -1,0 +1,180 @@
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { teachFamily } from "@sylzei/core";
+import type { TeachCase, TeachPlace } from "@sylzei/content-schemas";
+
+import { TechdomoBoard } from "../src/challenges/techdomo/TechdomoBoard.js";
+import { TechdomoScreen } from "../src/challenges/techdomo/TechdomoScreen.js";
+import { describePiece } from "../src/challenges/techdomo/board.js";
+
+type Register = (name: string, run: () => Promise<void>) => Promise<void>;
+const paint = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+
+function Harness({ value }: { value: TeachCase }) {
+  const [placed, setPlaced] = React.useState<readonly { piece: number; place: TeachPlace }[]>([]);
+  const [selected, setSelected] = React.useState<number>();
+  return <TechdomoBoard case={value} placed={placed} selected={selected} lit={[0]} crossed={value.features.slice(0, 1)}
+    onSelect={setSelected}
+    onPlace={(place) => {
+      if (selected === undefined) return;
+      setPlaced((all) => [...all.filter((x) => x.piece !== selected), { piece: selected, place }]);
+      setSelected(undefined);
+    }}
+    onRemove={(piece) => setPlaced((all) => all.filter((x) => x.piece !== piece))} />;
+}
+
+const predictWithShelf = (): TeachCase => {
+  for (let seed = 1; seed < 400; seed++) {
+    const c = teachFamily.generate(seed, 26);
+    if (c.mode === "PREDICT" && c.unsure) return c;
+  }
+  throw Error("No prediction case with the unsure shelf");
+};
+
+export async function techdomoBoardCases(test: Register) {
+  await test("TC-168 board: pieces keep 44 px at 390 and 320, nothing moves without choosing and a piece goes to its tray", async () => {
+    const c = teachFamily.generate(5, 2);
+    const mount = document.createElement("div");
+    mount.style.cssText = "width:390px";
+    document.body.append(mount);
+    const root = createRoot(mount);
+    try {
+      root.render(<Harness value={c} />);
+      await paint();
+      const pieces = [...mount.querySelectorAll<HTMLButtonElement>(".techdomo-box [data-piece]")];
+      if (pieces.length !== c.pieces.length) throw Error("The box does not show every piece");
+      if (pieces.some((b) => b.getBoundingClientRect().width < 44 || b.getBoundingClientRect().height < 44)) throw Error("A piece is smaller than 44 px");
+      if (pieces.some((b, i) => b.getAttribute("aria-label") !== describePiece(c.pieces[i]!, c.features))) throw Error("A piece has no readable name");
+      const trays = [...mount.querySelectorAll<HTMLButtonElement>("[data-tray]")];
+      if (trays.length !== 2 || trays.some((t) => !t.disabled)) throw Error("A tray accepts a drop before a piece is chosen");
+      pieces[0]!.click();
+      await paint();
+      const left = mount.querySelector<HTMLButtonElement>('[data-tray="LEFT"]')!;
+      if (left.disabled) throw Error("The tray stays closed after choosing a piece");
+      left.click();
+      await paint();
+      if (!mount.querySelector('[data-placed="0"]')) throw Error("The piece did not move to its tray");
+      mount.querySelector<HTMLButtonElement>('[data-placed="0"] button')!.click();
+      await paint();
+      if (!mount.querySelector('.techdomo-box [data-piece="0"]')) throw Error("A placed piece cannot go back to the box");
+      mount.style.width = "320px";
+      await paint();
+      const box = mount.querySelector<HTMLElement>(".techdomo-board")!;
+      if (box.scrollWidth > box.clientWidth + 2) throw Error("The board scrolls sideways at 320 px");
+      const small = [...mount.querySelectorAll<HTMLButtonElement>(".techdomo-box [data-piece]")];
+      if (small.some((b) => b.getBoundingClientRect().width < 44 || b.getBoundingClientRect().height < 44)) throw Error("A piece shrinks below 44 px at 320 px");
+    } finally {
+      root.unmount();
+      mount.remove();
+    }
+  });
+
+  await test("TC-185 board: el 7 enseña las piezas en sus bandejas y predecir enseña ejemplos y lo ya puesto", async () => {
+    const mount = document.createElement("div");
+    mount.style.cssText = "width:390px";
+    document.body.append(mount);
+    const root = createRoot(mount);
+    const tapped: number[] = [];
+    try {
+      const spot = teachFamily.generate(3, 7);
+      if (spot.mode !== "SPOT") throw Error("El 7 debe ser encontrar el malo");
+      root.render(<TechdomoBoard case={spot} placed={[]} onSelect={() => {}} onPlace={() => {}} onRemove={() => {}} onTap={(piece) => tapped.push(piece)} />);
+      await paint();
+      const casePieces = [...mount.querySelectorAll("[data-case-piece]")];
+      if (casePieces.length !== spot.pieces.length) throw Error("El 7 no enseña las seis piezas puestas");
+      casePieces.forEach((li) => {
+        const index = Number(li.getAttribute("data-case-piece"));
+        if (li.getAttribute("data-place") !== spot.trays[index]) throw Error("Una pieza del 7 no está en su bandeja");
+      });
+      if (mount.querySelectorAll(".techdomo-box [data-piece]").length !== 0) throw Error("El 7 repite en la caja las piezas que ya están puestas");
+      (casePieces[0]!.querySelector("button") as HTMLButtonElement).click();
+      await paint();
+      if (tapped.length !== 1) throw Error("Tocar una pieza del 7 no avisa");
+
+      const guess = teachFamily.generate(3, 26);
+      if (guess.mode !== "PREDICT") throw Error("El 26 debe ser predecir");
+      root.render(<TechdomoBoard case={guess} placed={[]} onSelect={() => {}} onPlace={() => {}} onRemove={() => {}} />);
+      await paint();
+      if (mount.querySelectorAll("[data-example]").length !== guess.examples.length) throw Error("Predecir no enseña los ejemplos");
+      if (mount.querySelectorAll("[data-machine-piece]").length !== guess.shown.length) throw Error("Predecir no enseña lo que la máquina ya colocó");
+
+      const teach = teachFamily.generate(1, 2);
+      root.render(<TechdomoBoard case={teach} placed={[]} machine={[{ piece: 0, tray: "LEFT" }]} onSelect={() => {}} onPlace={() => {}} onRemove={() => {}} />);
+      await paint();
+      if (!mount.querySelector('[data-machine-piece="0"][data-place="LEFT"]')) throw Error("La máquina no enseña dónde pone la pieza");
+    } finally {
+      root.unmount();
+      mount.remove();
+    }
+  });
+
+  await test("TC-185 screen: frases aprobadas, se elige y se coloca, y al fallar se ve lo que hace la máquina", async () => {
+    const mount = document.createElement("div");
+    mount.style.cssText = "width:390px";
+    document.body.append(mount);
+    const root = createRoot(mount);
+    try {
+      root.render(<TechdomoScreen level={1} hero="nova" seed={1} onExit={() => {}} onLevel={() => {}} />);
+      await paint();
+      const next = () => mount.querySelector<HTMLButtonElement>("[data-techdomo-next]")!;
+      const voice = mount.querySelector<HTMLElement>("[data-voice]")?.getAttribute("data-voice");
+      if (voice !== "pixel_u00") throw Error(`La primera frase no es la aprobada de Pixel: ${voice}`);
+      if (!mount.querySelector("[data-techdomo-line]")?.textContent?.includes("Las redondas van aquí")) throw Error("La frase no es la de la maqueta");
+      for (let i = 0; i < 4; i++) { next().click(); await paint(); }
+      if (mount.querySelector("[data-techdomo-next]")) throw Error("Las frases de entrada no terminan");
+      const teach = mount.querySelector<HTMLButtonElement>("[data-techdomo-check]")!;
+      if (!teach.disabled) throw Error("Se puede enseñar sin piezas");
+      const kase = teachFamily.generate(1, 1);
+      if (kase.mode !== "TEACH") throw Error("El nivel 1 debe ser enseñar");
+      const home = (i: number): TeachPlace => (kase.pieces[i]![kase.target] === 0 ? "LEFT" : "RIGHT");
+      for (const [piece, tray] of [[1, home(1)], [2, home(2)]] as const) {
+        const el = mount.querySelector<HTMLButtonElement>(`.techdomo-box [data-piece="${piece}"]`);
+        if (!el || el.disabled) throw Error(`la pieza ${piece} no se puede elegir`);
+        el.click();
+        await paint();
+        const t = mount.querySelector<HTMLButtonElement>(`[data-tray="${tray}"]`)!;
+        if (t.disabled) throw Error(`la bandeja ${tray} sigue cerrada tras elegir la pieza ${piece}`);
+        t.click();
+        await paint();
+      }
+      if (teach.disabled) throw Error(`Con dos piezas no se puede enseñar: ${mount.querySelectorAll("[data-placed]").length} puestas`);
+      teach.click();
+      await paint();
+      if (!mount.querySelector("[data-techdomo-line]")) throw Error("Al fallar no se dice nada");
+      if (!mount.querySelector('[data-machine-piece="0"]') || !mount.querySelector('[data-machine-piece="3"]')) throw Error("No se ve dónde pone la máquina las otras piezas");
+      if (mount.querySelector("[data-techdomo-check]:not([disabled])")) throw Error("Se puede enseñar mientras habla");
+    } finally {
+      root.unmount();
+      mount.remove();
+    }
+  });
+
+  await test("TC-185 names: two different pieces never share a name", async () => {
+    for (const level of [11, 12, 13, 14, 15, 16, 17, 19, 20, 27, 30]) {
+      const c = teachFamily.generate(3, level);
+      const names = c.pieces.map((piece) => describePiece(piece, c.features));
+      if (new Set(names).size !== names.length) throw Error(`nivel ${level}: dos piezas se llaman igual (${names.join(" | ")})`);
+    }
+  });
+
+  await test("TC-177 board: the unsure shelf appears only when offered and lit or crossed marks are visible", async () => {
+    const guess = predictWithShelf();
+    const mount = document.createElement("div");
+    mount.style.cssText = "width:390px";
+    document.body.append(mount);
+    const root = createRoot(mount);
+    try {
+      root.render(<TechdomoBoard case={guess} placed={[]} lit={[0]} crossed={guess.features.slice(0, 1)} onSelect={() => {}} onPlace={() => {}} onRemove={() => {}} />);
+      await paint();
+      if (!mount.querySelector('[data-tray="UNSURE"]')) throw Error("The unsure shelf is missing when the case offers it");
+      if (!mount.querySelector('[data-piece="0"][data-lit]')) throw Error("The lit pieces are not marked");
+      if (!mount.querySelector("[data-crossed]")) throw Error("The crossed ideas are not shown");
+      root.render(<TechdomoBoard case={teachFamily.generate(5, 2)} placed={[]} onSelect={() => {}} onPlace={() => {}} onRemove={() => {}} />);
+      await paint();
+      if (mount.querySelector('[data-tray="UNSURE"]')) throw Error("The unsure shelf appears when it was not offered");
+    } finally {
+      root.unmount();
+      mount.remove();
+    }
+  });
+}

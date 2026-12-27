@@ -24,6 +24,8 @@ export type TechdomoEffect =
   | { readonly kind: "wrong"; readonly pieces: readonly number[] }
   /** La pieza que no está en la caja y descubre lo que la máquina aprendió mal (AC-184). */
   | { readonly kind: "extra"; readonly piece: TeachPiece }
+  /** Dónde pone la máquina cada pieza que no era ejemplo, después de un intento (AC-185). */
+  | { readonly kind: "classified"; readonly placements: readonly { readonly piece: number; readonly tray: TeachPlace }[] }
   | { readonly kind: "crossed"; readonly features: readonly TeachFeature[] }
   | { readonly kind: "completed" };
 
@@ -172,7 +174,12 @@ function fail(s: TechdomoSession, learned: TeachFeature | undefined, wrongPieces
   const c = s.case;
   const effects: TechdomoEffect[] = wrongPieces.length ? [{ kind: "wrong", pieces: wrongPieces }] : [];
   if (c.mode === "TEACH" && learned) {
-    const extra = revealingPiece(c, learned, play.placed.map((x) => x.piece));
+    const examples = play.placed.map((x) => x.piece);
+    effects.push({
+      kind: "classified",
+      placements: c.pieces.map((p, i) => ({ piece: i, tray: trayOf(p, learned) })).filter((x) => !examples.includes(x.piece)),
+    });
+    const extra = revealingPiece(c, learned, examples);
     if (extra) effects.push({ kind: "extra", piece: extra });
   }
   if (c.mode === "PREDICT" && s.attempt >= 3) {

@@ -1,4 +1,5 @@
 import {torreWorldMapCases} from "./torre-world-map-browser";
+import {techdomoBoardCases} from "./techdomo-board-browser";
 import {adventureBackupCases} from "./adventure-backup-browser";
 import {dialoguePanelCases} from "./dialogue-panel-browser";
 import {walkingSceneCases} from "./walking-scene-browser";
@@ -281,6 +282,7 @@ await novaStoryCases(test);
 await playUiCases(test);
 await walkingSceneCases(test);
 await torreWorldMapCases(test);
+await techdomoBoardCases(test);
 await dialoguePanelCases(test);
 await adventureMigrationCases(test);
 await adventureIndexedDbCases(test);
