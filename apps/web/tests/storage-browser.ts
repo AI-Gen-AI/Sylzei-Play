@@ -1,6 +1,7 @@
 import {torreWorldMapCases} from "./torre-world-map-browser";
 import {adventureBackupCases} from "./adventure-backup-browser";
 import {dialoguePanelCases} from "./dialogue-panel-browser";
+import {dialogueSaveCases} from "./dialogue-save-browser";
 import {walkingSceneCases} from "./walking-scene-browser";
 import {adventureIndexedDbCases} from "./adventure-indexeddb-browser";
 import {adventureMigrationCases} from "./adventure-migration-browser";
@@ -282,6 +283,7 @@ await playUiCases(test);
 await walkingSceneCases(test);
 await torreWorldMapCases(test);
 await dialoguePanelCases(test);
+await dialogueSaveCases(test);
 await adventureMigrationCases(test);
 await adventureIndexedDbCases(test);
 await adventureBackupCases(test);

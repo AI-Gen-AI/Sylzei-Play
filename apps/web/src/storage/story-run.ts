@@ -5,6 +5,8 @@ import type { AdventureStore } from "./adventure-store.js";
 export interface OpenedRun {
   /** The exact point to paint: the saved one when there is one, otherwise the start. */
   readonly story: StoryState;
+  /** Moments already won in this run, so the counters continue instead of starting again. */
+  readonly events: readonly JourneyEvent[];
   readonly resumed: boolean;
   readonly revision: string;
 }
@@ -28,7 +30,7 @@ export function createStoryRun(store: AdventureStore, slotId: SlotId, hero: Hero
     const save = await store.load(slotId, hero, script.id);
     revision = save.revision;
     // A save from another adventure or hero is not resumed; it is replaced by this run's first change.
-    return { story: resumed(save.story), resumed: save.story !== null && resumed(save.story).beatId === save.story.beatId, revision };
+    return { story: resumed(save.story), events: save.events, resumed: save.story !== null && resumed(save.story).beatId === save.story.beatId, revision };
   }
 
   function save(story: StoryState, moments: readonly JourneyEvent[] = []): Promise<SavedRun> {
