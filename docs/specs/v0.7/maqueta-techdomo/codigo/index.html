@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><title>El taller que aprende</title>
+<meta name="claude:search" content="Juego infantil en 3D: treinta niveles para enseñar a una máquina con ejemplos y adivinar lo que hará. Taller dentro de una cúpula con tres zorritos animados. Maqueta del Techdomo de Sylzei Play.">
+<style>
+@font-face{font-family:Andika;src:url(fonts/andika-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:Andika;src:url(fonts/andika-latin-700-normal.woff2);font-weight:700}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#2b3a3f;font-family:Andika,system-ui,sans-serif;color:#203036;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#esc{position:fixed;inset:0;overflow:hidden}#esc>*{position:absolute;left:0;top:0}
+#fondo{max-width:none;-webkit-mask-image:linear-gradient(#000 86%,transparent);mask-image:linear-gradient(#000 86%,transparent)}#pizarra{mix-blend-mode:multiply}
+#gl{width:100%;height:100%;touch-action:none;display:block}
+#luzamb{inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(12,26,32,.42))}
+header{position:fixed;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none;z-index:4}
+header>*{pointer-events:auto}
+#luces{display:flex;gap:7px;align-items:center;min-height:44px;padding:0 15px;border:0;border-radius:99px;background:rgba(24,42,48,.72);cursor:pointer;color:#eaf5f3;font:700 17px Andika,sans-serif}#luces b{margin-right:5px;white-space:nowrap}#luces:focus-visible{outline:3px solid #ffd57a;outline-offset:2px}
+#niveles{width:min(620px,95vw);max-height:92vh;overflow:auto}#niveles h3{margin:14px 0 8px;font-size:19px}.nv{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}.nv button{min-height:52px;border-radius:16px;border:2px solid #9bb5b1;background:#fff;color:#203036;font:700 20px Andika,sans-serif;cursor:pointer}.nv .si{background:#c9f3da;border-color:#3fa56d}.nv .or{background:#ffe59a;border-color:#c7920f}.nv .ya{outline:4px solid #1f6f69;outline-offset:1px}.nv button:focus-visible{outline:4px solid #e08a1c}#niveles p{margin:12px 0;font-size:16px;line-height:1.4}
+#luces i{width:15px;height:15px;border-radius:50%;background:#51666b;box-shadow:inset 0 2px 3px rgba(0,0,0,.35)}
+#luces .ya{background:#ffd57a;box-shadow:0 0 0 3px rgba(255,213,122,.35)}
+#luces .or{background:#ffd042;box-shadow:0 0 12px #ffc93c}
+#luces .si{background:#86f0b4;box-shadow:0 0 12px #6be3a0}
+.b{font:700 16px Andika,sans-serif;min-height:44px;padding:0 15px;border:0;border-radius:22px;background:rgba(24,42,48,.72);color:#eaf5f3;cursor:pointer}
+.b:focus-visible,.p:focus-visible{outline:3px solid #ffd57a;outline-offset:2px}
+#globo.sin::after{display:none}.b{white-space:nowrap}.gr{display:flex;gap:8px}
+#globo{position:fixed;left:0;top:0;z-index:3;max-width:min(320px,86vw);padding:10px 17px 12px;border-radius:20px;background:#fbfaf3;box-shadow:0 5px 18px rgba(10,28,34,.35);pointer-events:none;font-size:clamp(19px,2vw,24px);line-height:1.25;animation:sale .25s ease-out}
+#globo b{display:block;font-size:.72em;color:#2c7a73}#globo[data-q=pixel] b{color:#7a3fb0}
+#globo::after{content:"";position:absolute;top:var(--y);border:10px solid transparent}#globo[data-q=pixel]::after{left:-19px;border-right-color:#fbfaf3}#globo:not([data-q=pixel])::after{right:-19px;border-left-color:#fbfaf3}
+@keyframes sale{from{opacity:0}}
+#boton{position:fixed;left:0;top:0;border:0;border-radius:50%;background:none;padding:0;cursor:pointer;touch-action:manipulation;z-index:2}#boton:disabled{pointer-events:none}#boton:focus-visible{outline:4px solid #ffe08a;outline-offset:2px}#mano{position:fixed;left:0;top:0;width:0;height:0;z-index:3;pointer-events:none}#mano svg{position:absolute;left:-16px;top:-6px;width:74px;filter:drop-shadow(0 5px 6px rgba(0,0,0,.4))}
+#chispas i{position:fixed;width:11px;height:11px;border-radius:50%;z-index:3;pointer-events:none;animation:ch 1.25s cubic-bezier(.1,.7,.4,1) both}
+@keyframes ch{0%{transform:scale(.2);opacity:0}12%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.5);opacity:0}}
+#final{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;width:min(520px,94vw);padding:20px 22px;border-radius:24px;background:#fbfaf3;box-shadow:0 10px 40px rgba(8,22,28,.5);text-align:center}
+#final h1{margin:0 0 6px;font-size:27px;line-height:1.2}#final p{margin:0 0 15px;font-size:19px;line-height:1.4}
+.p{font:700 18px Andika,sans-serif;min-height:50px;padding:0 22px;border:0;border-radius:25px;background:#1f6f69;color:#fff;cursor:pointer;margin:4px}.p.s{background:#dbe9e6;color:#1d4a47}
+#empezar{position:fixed;left:50%;top:52%;width:clamp(110px,20vmin,170px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:7px solid #fff;background:#e08a1c;z-index:6;cursor:pointer;box-shadow:0 10px 34px rgba(8,22,28,.55);padding:0;animation:lat 1.6s ease-in-out infinite}#empezar svg{width:100%;display:block}#empezar:focus-visible{outline:4px solid #ffd57a;outline-offset:5px}@keyframes lat{50%{transform:translate(-50%,-50%) scale(1.06)}}
+#cero{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;margin:0}
+#carga{position:fixed;inset:0;display:grid;place-items:center;z-index:9;background:#2b3a3f;color:#eaf5f3;font-size:22px}
+dialog{border:0;border-radius:22px;padding:22px;width:min(520px,94vw);background:#fbfaf3;font-size:18px;color:#203036;-webkit-user-select:auto;user-select:auto}dialog h2{margin:0 0 12px;font-size:24px}fieldset{border:0;padding:0;margin:0 0 12px}legend{font-weight:700;margin-bottom:4px}label{margin-right:18px;display:inline-flex;gap:7px;align-items:center;min-height:44px}input[type=radio]{width:22px;height:22px;accent-color:#1f6f69}textarea{width:100%;min-height:84px;font:17px Andika,sans-serif;padding:10px;border:2px solid #9bb5b1;border-radius:12px;background:#fff;color:#203036}
+.oc{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
+@media(max-width:560px){header{gap:6px;padding-left:9px;padding-right:9px}.gr{gap:6px}.b{padding:0 10px;font-size:14.5px}#luces{padding:0 13px}#luces i{display:none}#luces b{margin:0}#opinar{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-height:480px){#luces i{display:none}#luces b{margin:0}}
+</style></head><body>
+<div id="esc"><img id="fondo" src="img/fondo.webp" alt="" draggable="false"><canvas id="pizarra"></canvas><div id="luzamb"></div><canvas id="gl" aria-label="La máquina con una bandeja redonda y una cuadrada. Con el teclado: flechas para elegir pieza e Intro para llevarla a su bandeja. Al adivinar: 1, izquierda; 2, derecha; 3, no se puede saber." role="img"></canvas></div>
+<header><button id="luces" type="button"><b>Nivel 1</b><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></button><div class="gr"><button class="b" id="otro"></button><button class="b" id="son" aria-pressed="true">Sonido</button><button class="b" id="opinar">Opinar</button></div></header>
+<button id="boton" disabled aria-label="Que pruebe la máquina"></button><div id="globo" hidden><b></b><span></span></div><div id="voz" class="oc" aria-live="polite"></div>
+<div id="mano" hidden><svg viewBox="0 0 74 92"><path d="M21 8c5 0 8 4 8 9v25l3-1c1-5 5-7 9-6 3 1 5 3 5 6 2-3 5-4 8-3 4 1 6 4 6 7 3-1 6 0 8 2 2 3 2 6 2 9 0 20-8 33-27 33-14 0-21-7-27-18L4 52c-2-4-1-7 2-9 3-1 6 0 8 3V17c0-5 2-9 7-9z" fill="#fffdf6" stroke="#23424a" stroke-width="4" stroke-linejoin="round"/></svg></div>
+<div id="chispas" aria-hidden="true"></div>
+<section id="final" hidden><h1>¡El taller funciona!</h1><p>Las máquinas aprenden de lo que tú les enseñas.</p><button class="p" id="denuevo">Elegir nivel</button><button class="p s" id="opinar2">Dar mi opinión</button></section>
+<dialog id="hoja"><form method="dialog" id="fo"><h2>Tu opinión</h2>
+<fieldset><legend>¿Se entiende qué hay que hacer?</legend><label><input id="op1" type="radio" name="Se entiende" value="Sí">Sí</label><label><input id="op2" type="radio" name="Se entiende" value="A medias">A medias</label><label><input id="op3" type="radio" name="Se entiende" value="No">No</label></fieldset>
+<fieldset><legend>¿Cómo sube la dificultad?</legend><label><input id="op10" type="radio" name="Dificultad" value="Bien">Bien</label><label><input id="op11" type="radio" name="Dificultad" value="Muy despacio">Muy despacio</label><label><input id="op12" type="radio" name="Dificultad" value="Muy deprisa">Muy deprisa</label></fieldset>
+<fieldset><legend>¿El escenario y los personajes?</legend><label><input id="op4" type="radio" name="Escenario" value="Sí">Sí</label><label><input id="op5" type="radio" name="Escenario" value="Cambiar">Cambiar</label></fieldset>
+<fieldset><legend>¿Las frases?</legend><label><input id="op6" type="radio" name="Frases" value="Sí">Sí</label><label><input id="op7" type="radio" name="Frases" value="Cambiar">Cambiar</label></fieldset>
+<fieldset><legend>¿Las voces?</legend><label><input id="op8" type="radio" name="Voces" value="Sí">Sí</label><label><input id="op9" type="radio" name="Voces" value="Cambiar">Cambiar</label></fieldset>
+<fieldset><legend>Qué cambiarías</legend><textarea id="cambiaria" name="Cambiaría" aria-label="Qué cambiarías"></textarea></fieldset>
+<textarea id="sal" hidden readonly aria-label="Texto para copiar"></textarea>
+<button type="button" class="p" id="copiar">Copiar mis respuestas</button><button class="p s">Cerrar</button></form></dialog>
+<dialog id="niveles"><form method="dialog"><h2>Elige nivel</h2><div id="lista"></div><p>Verde, hecho. Dorado, a la primera. En este boceto están todos abiertos para que puedas probarlos.</p><button type="button" class="p" id="opinar3">Dar mi opinión</button><button class="p s">Cerrar</button></form></dialog>
+<button id="empezar" hidden aria-label="Empezar a jugar"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 24v52l44-26z" fill="#fff"/></svg></button>
+<button id="cero" class="p s" hidden>Elegir nivel</button>
+<div id="carga">Abriendo el taller…</div>
+<script src="juego.min.js"></script><script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#fo input,#cambiaria').forEach(e=>was[e.id]=v(e)));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else e.value=b})})</script></body></html>

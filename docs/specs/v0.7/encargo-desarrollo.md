@@ -197,6 +197,28 @@ Referencia: [maqueta 3](maqueta-3/README.md), con sus cuatro defectos que no hay
 
 ---
 
+## Tanda del 27/12/2026 · Techdomo aprobado
+
+Presidencia aprobó los niveles del Techdomo y pidió pasar a Desarrollo todo lo posible. Cinco carriles a la vez, un PR en borrador por trozo. Si uno se para, se sigue por otro: no hace falta esperar fusiones.
+
+**T1 · Techdomo en la web (3.6.7.04), primero.** Referencia: [maqueta-techdomo](maqueta-techdomo/README.md).
+- (a) Sesión de juego sin pantalla: `teachFamily`, frases y ayudas en orden, tal como las da la maqueta. Los 30 niveles se terminan en una prueba, acertando y fallando.
+- (b) La ficha de decisión de 3D pendiente de 3.4.5.02 (a) y la pantalla en `apps/web/src/challenges/techdomo/`, con `three` cargado aparte. La escena va detrás de una interfaz pequeña (enseñar caso, mover pieza, reaccionar) para que Dirección ponga después el modelo y los personajes. Mientras tanto, formas simples con `medidas.json`; nada de arte inventado.
+- (c) El dedo (3.6.7.03) y la pantalla de niveles (3.6.7.02) conectados aquí. Se aceptan con esta familia.
+- **Casos:** AC-168, AC-170, AC-172 y AC-177, a 1180×820, 820×1180, 390×844 y 844×390.
+
+**T2 · Que nada se pierda.** 3.2.5.01 (c): la aventura de la Torre se guarda y se retoma donde estaba. Aquí sí puedes tocar `DialogueWalkPreview.tsx`, solo para recibir el estado guardado y avisar de cada cambio; ni aspecto ni textos. Entonces la frase de «Volver» que avisa de empezar desde el principio deja de ser cierta y se quita. Después 3.6.7.01 (avance por niveles), 3.2.5.02 y 3.6.4.02.
+
+**T3 · Familias de retos, sin pantalla.** En este orden: 3.6.2.02 y 3.6.7.06, 3.6.2.03 y 3.6.7.07, 3.6.2.04 y 3.6.7.08, y después 3.6.2.05 a 3.6.2.09. Cada una llega a 30 niveles, con una forma nueva de pensar por decena y AC-179 medido. Antes de programar una familia, sube su tabla de 30 niveles en una página: Dirección la revisa y tú sigues con otra.
+
+**T4 · Fábrica de zonas.** 3.6.1.01, 3.6.1.02, 3.6.1.03 y 3.6.1.04. Con ellas, un guion nuevo se juega el mismo día.
+
+**T5 · Calidad.** 3.6.7.05 (medidor de dificultad), 3.6.4.01 con diálogos y retos, y 3.4.6.02.
+
+**Se queda en Dirección:** el aspecto de `apps/web/src/adventure/`, los personajes (4.1.6.08), los guiones de zonas, los tramos 4 a 10 del Techdomo y todas las revisiones.
+
+---
+
 ## Antes de empezar cada carril
 
 En 1.2.5.02, pon horas mínima y máxima a cada trozo de este documento. Hazlo al empezar cada tarea y no como un paso previo: la estimación no para el trabajo.
