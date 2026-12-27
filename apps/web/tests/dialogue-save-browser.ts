@@ -1,5 +1,6 @@
 import {db, activateSlot} from "../src/storage/db.js";
 import {LAST_SLOT_KEY} from "../src/storage/active-slot.js";
+import {PLAY_SESSION_KEY, playSessionLive} from "../src/storage/play-session.js";
 import {TORRE} from "../src/content/torre/guion.js";
 
 const pause=(ms:number)=>new Promise(r=>setTimeout(r,ms));
@@ -57,5 +58,23 @@ export async function dialogueSaveCases(test:(name:string,run:()=>Promise<void>)
       const warning=await wait(()=>get('.torre-end p')?.textContent??null,"the exit warning never appeared");
       if(!warning.includes("desde el principio"))throw Error("the warning no longer tells the truth: "+warning);
     } finally {frame.remove();await clear();}
+  });
+
+  await test("AC-189: the Torre beats while it is open and the beat stops when it closes",async()=>{
+    await clear();
+    try { localStorage.removeItem(PLAY_SESSION_KEY); } catch { /* nothing beating */ }
+    const frame=document.createElement("iframe");frame.width="390";frame.height="844";
+    frame.src="/jugar/torre?modo=dialogo&hero=max";document.body.append(frame);
+    try {
+      await wait(()=>frame.contentDocument?.querySelector('[data-dialogue-text]')??null,"the walk did not open");
+      await wait(()=>playSessionLive(Date.now(), localStorage)||null,"the Torre is open but nothing beats");
+      if(!localStorage.getItem(PLAY_SESSION_KEY))throw Error("the beat left no entry to read");
+    } finally {
+      frame.remove();
+      // Closing the screen must not leave a beat behind, or the adult zone stays blocked for ever.
+      await wait(()=>!playSessionLive(Date.now(), localStorage)||null,"the beat outlived the screen");
+      await clear();
+      try { localStorage.removeItem(PLAY_SESSION_KEY); } catch { /* nothing beating */ }
+    }
   });
 }
