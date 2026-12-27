@@ -2,6 +2,14 @@ import React from "react";
 import {createRoot} from "react-dom/client";
 import {DialoguePanel} from "../src/adventure/dialogue/DialoguePanel.js";
 import {dialogueLines} from "../src/adventure/dialogue/dialogue.js";
+import {db} from "../src/storage/db.js";
+import {LAST_SLOT_KEY} from "../src/storage/active-slot.js";
+
+/** These cases play a partida-less walk: the route stores nothing without a partida in play. */
+async function freshWalk() {
+  try { localStorage.removeItem(LAST_SLOT_KEY); } catch { /* the walk plays without saving anyway */ }
+  await db.zoneRuns.clear(); await db.journeyEvents.clear(); await db.saveSlots.clear();
+}
 
 export async function dialoguePanelCases(test:(name:string,run:()=>Promise<void>)=>Promise<void>) {
   await test("TC-087: one speaker, child-controlled tempo, and comfortable targets",async()=>{
@@ -56,6 +64,7 @@ export async function dialoguePanelCases(test:(name:string,run:()=>Promise<void>
   }
 
   for (const hero of ["max","nova"] as const) await test(`TC-087 live route: ${hero} can speak, walk, and hear the message`,async()=>{
+    await freshWalk();
     const frame=document.createElement("iframe");frame.width=hero==="nova"?"320":"390";frame.height="844";
     frame.src=`/jugar/torre?modo=dialogo&hero=${hero}`;document.body.append(frame);
     const wait=async<T>(p:()=>T|null|undefined)=>{for(let i=0;i<300;i++){const v=p();if(v)return v;await new Promise(r=>setTimeout(r,20));}throw Error(`Dialogue route did not reach its next step: ${p.toString()} · ${frame.contentDocument?.querySelector("[data-dialogue-text]")?.textContent} · ${frame.contentDocument?.querySelectorAll("[data-stone-light]").length} luces`);};
@@ -109,7 +118,11 @@ export async function dialoguePanelCases(test:(name:string,run:()=>Promise<void>
       const next=get('[data-dialogue-next]');if(!next)return;
       await settled(()=>fits(get('[data-dialogue-panel]')!,"the bubble"));if(get('[data-stone]'))clear(get('[data-dialogue-panel]')!);
       const was=get('[data-dialogue-text]')?.textContent;next.click();await wait(()=>get('[data-dialogue-text]')?.textContent!==was||!get('[data-dialogue-next]'),"the sentence did not advance");}};
-    const choose=async(text:string)=>{const b=await wait(()=>all('[data-choice]').find(b=>b.textContent?.includes(text)),`no option «${text}»`);fits(b,text);if(get('[data-stone]'))clear(b);b.click();};
+    const choose=async(text:string)=>{const b=await wait(()=>all('[data-choice]').find(b=>b.textContent?.includes(text)),`no option «${text}»`);fits(b,text);if(get('[data-stone]'))clear(b);
+      // The walk applies the choice before painting it, so wait until the moment really moved on.
+      const mark=`${beat()}|${get('[data-dialogue-text]')?.textContent??""}|${all('[data-choice]').map(b=>b.textContent).join("/")}`;
+      b.click();
+      await wait(()=>!b.isConnected||`${beat()}|${get('[data-dialogue-text]')?.textContent??""}|${all('[data-choice]').map(b=>b.textContent).join("/")}`!==mark,"the choice was not applied");};
     const go=async(id:string)=>{await listen();(await wait(()=>get(`[data-target][data-spot-id="${id}"]`),`no way to ${id}`)).click();await wait(()=>get('[data-dialogue-next]')||get('[data-choice]')||get('[data-stone]')||get('.world-map'),`no arrival at ${id}`);};
     const place=async(i:number,note:number)=>{stone(i).click();(await wait(()=>get(`[data-piece="${note}"]`),"no lights to place")).click();await wait(()=>stone(i).dataset.note===String(note),"the light was not placed");};
     try{
@@ -159,6 +172,7 @@ export async function dialoguePanelCases(test:(name:string,run:()=>Promise<void>
   });
 
   await test("AC-180: on a phone each hero stays inside its card and one touch starts",async()=>{
+    await freshWalk();
     const frame=document.createElement("iframe");frame.width="390";frame.height="844";frame.src="/jugar/torre?modo=dialogo";document.body.append(frame);
     const wait=async(selector:string)=>{for(let i=0;i<300;i++){const el=frame.contentDocument?.querySelector<HTMLElement>(selector);if(el)return el;await new Promise(r=>setTimeout(r,20));}throw Error("No "+selector);};
     try{
@@ -173,6 +187,7 @@ export async function dialoguePanelCases(test:(name:string,run:()=>Promise<void>
   });
 
   await test("TC-087 live route: Jardines lets Nova listen to Max after the plants",async()=>{
+    await freshWalk();
     const frame=document.createElement("iframe");frame.width="390";frame.height="844";frame.src="/jugar/torre?modo=dialogo&scene=jardines&hero=nova";document.body.append(frame);
     const wait=async(selector:string,text?:string)=>{for(let i=0;i<300;i++){const el=frame.contentDocument?.querySelector<HTMLElement>(selector);if(el&&(!text||el.textContent?.includes(text)))return el;await new Promise(r=>setTimeout(r,20));}throw Error("Jardines did not reach "+selector);};
     try{

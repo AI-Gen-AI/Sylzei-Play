@@ -3,9 +3,11 @@ import { JourneyEventSchema, SlotIdSchema, StoryStateSchema, TrialStateSchema, t
 
 const hero = z.enum(["max", "nova"]);
 const storyRow = z.object({slotId:SlotIdSchema,hero,story:StoryStateSchema.nullable()});
+// One point per zone. Old packages had a single row per hero and no `scriptId`.
+const zoneRow = z.object({slotId:SlotIdSchema,hero,scriptId:z.string().min(1).optional(),story:StoryStateSchema.nullable()});
 const trialRow = z.object({slotId:SlotIdSchema,hero,trial:TrialStateSchema});
 export const backupAdventureArrays = {
-  storyRuns:z.array(z.unknown()), trialRuns:z.array(z.unknown()), journeyEvents:z.array(z.unknown()),
+  storyRuns:z.array(z.unknown()), zoneRuns:z.array(z.unknown()).default([]), trialRuns:z.array(z.unknown()), journeyEvents:z.array(z.unknown()),
 };
 export type BackupAdventureArrays = { [K in keyof typeof backupAdventureArrays]:unknown[] };
 
@@ -22,8 +24,12 @@ export function readPortableAdventureRows(slotId:SlotId,rows:BackupAdventureArra
     }
     return selected;
   };
-  const storyRuns=take(storyRow,rows.storyRuns,r=>r.hero,r=>!r.story||r.story.hero===r.hero);
+  // A zone is identified by its story. Old rows without `scriptId` come in through `storyRuns`.
+  const zoneRuns=take(zoneRow,rows.zoneRuns,r=>`${r.hero}:${r.scriptId??r.story?.scriptId??"sin-aventura"}`,r=>!r.story||r.story.hero===r.hero)
+    .map(r=>({...r,scriptId:r.scriptId??r.story?.scriptId??"sin-aventura"}));
+  const storyRuns=take(storyRow,rows.storyRuns,r=>r.hero,r=>!r.story||r.story.hero===r.hero)
+    .map(r=>({...r,scriptId:r.story?.scriptId??"sin-aventura"}));
   const trialRuns=take(trialRow,rows.trialRuns,r=>r.hero,r=>r.trial.hero===r.hero);
   const journeyEvents=take(JourneyEventSchema,rows.journeyEvents,r=>`${r.characterId}:${r.eventId}`,r=>r.characterId==="char.max"||r.characterId==="char.nova");
-  return {storyRuns,trialRuns,journeyEvents,skipped};
+  return {storyRuns,zoneRuns,trialRuns,journeyEvents,skipped};
 }

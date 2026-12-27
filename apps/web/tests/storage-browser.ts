@@ -1,6 +1,7 @@
 import {torreWorldMapCases} from "./torre-world-map-browser";
 import {adventureBackupCases} from "./adventure-backup-browser";
 import {dialoguePanelCases} from "./dialogue-panel-browser";
+import {dialogueSaveCases} from "./dialogue-save-browser";
 import {walkingSceneCases} from "./walking-scene-browser";
 import {adventureIndexedDbCases} from "./adventure-indexeddb-browser";
 import {adventureMigrationCases} from "./adventure-migration-browser";
@@ -110,7 +111,7 @@ const presentation={
  createdAtIso:t1,status:"PENDING" as const
 };
 async function snapshot(portable=false){
- return Promise.all([db.saveSlots,db.narrativeProgress,db.characterProgress,db.competencyProgress,db.variantLedger,db.evidenceRecords,db.pendingPresentations,db.replayCheckpoints,db.journeyEvents,db.storyRuns,db.trialRuns].map(async t=>{
+ return Promise.all([db.saveSlots,db.narrativeProgress,db.characterProgress,db.competencyProgress,db.variantLedger,db.evidenceRecords,db.pendingPresentations,db.replayCheckpoints,db.journeyEvents,db.zoneRuns,db.trialRuns].map(async t=>{
   const rows=await t.toArray();
   if(!portable||t.name!=="saveSlots")return rows;
   return rows.map(row=>{const {replayImportRevision:_,...exported}=row;return exported;});
@@ -282,6 +283,7 @@ await playUiCases(test);
 await walkingSceneCases(test);
 await torreWorldMapCases(test);
 await dialoguePanelCases(test);
+await dialogueSaveCases(test);
 await adventureMigrationCases(test);
 await adventureIndexedDbCases(test);
 await adventureBackupCases(test);
