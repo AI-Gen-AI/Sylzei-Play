@@ -13,21 +13,32 @@ async function seed(slotId:SlotId,seed:number) {
     meritKey:`merit.backup.${i}`,kind:i<6?"REPAIR":"RECOGNIZE",assistance:"A0",timestampIso:when,localDay:"2026-12-26"}));
   const trial=startTrial(PUERTA,"max",journeyStatus({events,slotId,characterId:"char.max",policy:JOURNEY_POLICY}),seed)?.state;
   if(!trial)throw Error("Fixture cannot start trial");
-  const before=await store.load(slotId,"max");
-  if((await store.commit(slotId,"max",before.revision,{story:startStory(TORRE,"max").state,trial,moments:events})).status!=="SAVED")throw Error("Fixture did not save");
+  const before=await store.load(slotId,"max",TORRE.id);
+  if((await store.commit(slotId,"max",TORRE.id,before.revision,{story:startStory(TORRE,"max").state,trial,moments:events})).status!=="SAVED")throw Error("Fixture did not save");
 }
 const snapshot=async(slotId:SlotId)=>{
-  const {story,trial,events}=await store.load(slotId,"max");
+  const {story,trial,events}=await store.load(slotId,"max",TORRE.id);
   return JSON.stringify({story,trial,events:events.map(({slotId:_slot,...event})=>event)});
 };
 export async function adventureBackupCases(test:(name:string,run:()=>Promise<void>)=>Promise<void>){
+  await test("AC-183: a copy keeps each zone's point",async()=>{
+    await seed("slot_1",5);
+    const otra={...startStory(TORRE,"max").state,scriptId:"story.ciudadela",beatId:"llegada"};
+    const before=await store.load("slot_1","max","story.ciudadela");
+    if((await store.commit("slot_1","max","story.ciudadela",before.revision,{story:otra})).status!=="SAVED")throw Error("Second zone did not save");
+    const portable=JSON.parse(JSON.stringify(await exportSlotBackup("slot_1",when)));
+    await importSlotBackupSafely(portable,"slot_2");
+    const torre=await store.load("slot_2","max",TORRE.id), zone=await store.load("slot_2","max","story.ciudadela");
+    if(!torre.story||zone.story?.beatId!=="llegada")throw Error("A copy lost one of the two zones");
+    if(zone.story.scriptId!=="story.ciudadela")throw Error("The copied zone changed identity");
+  });
   await test("TC-081: portable backup restores all v3 tables and invalidates a gesture from before the import",async()=>{
     await seed("slot_1",1);await seed("slot_2",2);
-    const expected=await snapshot("slot_1"),old=await store.load("slot_2","max");
+    const expected=await snapshot("slot_1"),old=await store.load("slot_2","max",TORRE.id);
     const portable=JSON.parse(JSON.stringify(await exportSlotBackup("slot_1",when)));
     await importSlotBackupSafely(portable,"slot_2");
     if(await snapshot("slot_2")!==expected||await snapshot("slot_1")!==expected)throw Error("Restore did not remap all three v3 tables without touching the source");
-    if((await store.commit("slot_2","max",old.revision,{story:startStory(TORRE,"max").state})).status!=="STALE")throw Error("Import accepted a stale gesture");
+    if((await store.commit("slot_2", "max", TORRE.id,TORRE.id,old.revision,{story:startStory(TORRE,"max").state})).status!=="STALE")throw Error("Import accepted a stale gesture");
   });
   await test("TC-081: a write failure during v3 restoration rolls back every table",async()=>{
     await seed("slot_1",3);await seed("slot_2",4);
@@ -62,7 +73,7 @@ export async function adventureBackupCases(test:(name:string,run:()=>Promise<voi
     const valid=await db.journeyEvents.get(["slot_2",legal.characterId,legal.eventId]);
     if(valid?.assistance!==legal.assistance)throw Error("A subsequent duplicate altered the first valid merit");
     await importSlotBackupSafely({...legacy,payload:v2,checksumHex:sum(v2)},"slot_2");
-    const old=await store.load("slot_2","max");
+    const old=await store.load("slot_2","max",TORRE.id);
     if(old.story||old.trial||old.events.length)throw Error("Restoring a v2 file retained v3 history belonging to the replaced slot");
     if(await db.journeyEvents.where("slotId").equals("slot_1").count()!==9)throw Error("Legacy restore changed the source slot");
   });
@@ -87,23 +98,23 @@ export async function adventureBackupCases(test:(name:string,run:()=>Promise<voi
   await test("TC-081: a deleted slot never accepts an old gesture even with identical creation metadata",async()=>{
     const {deleteSlotSafely}=await import("../src/storage/db.js");
     const firstSlot=await activateSlot("slot_1","SPIRAL",when);
-    const old=await store.load("slot_1","max");
+    const old=await store.load("slot_1","max",TORRE.id);
     const reactivated=await activateSlot("slot_1","SPIRAL",when);
-    if((await store.load("slot_1","max")).revision!==old.revision||reactivated.replayImportRevision!==firstSlot.replayImportRevision)throw Error("Reactivation changed the same instance");
+    if((await store.load("slot_1","max",TORRE.id)).revision!==old.revision||reactivated.replayImportRevision!==firstSlot.replayImportRevision)throw Error("Reactivation changed the same instance");
     const change={story:startStory(TORRE,"max").state};
     await deleteSlotSafely("slot_1");
-    try{await store.commit("slot_1","max",old.revision,change);}catch{/* A missing slot can reject the gesture. */}
-    if(await db.saveSlots.get("slot_1")||await db.storyRuns.count()||await db.trialRuns.count()||await db.journeyEvents.count())throw Error("An old gesture recreated a deleted slot");
+    try{await store.commit("slot_1", "max", TORRE.id,TORRE.id,old.revision,change);}catch{/* A missing slot can reject the gesture. */}
+    if(await db.saveSlots.get("slot_1")||await db.zoneRuns.count()||await db.trialRuns.count()||await db.journeyEvents.count())throw Error("An old gesture recreated a deleted slot");
     const created=await activateSlot("slot_1","SPIRAL",when);
-    const newState=await store.load("slot_1","max");
+    const newState=await store.load("slot_1","max",TORRE.id);
     if(!created.replayImportRevision||newState.revision===old.revision)throw Error("An identical date and emblem reused a deleted instance's revision");
-    if((await store.commit("slot_1","max",old.revision,change)).status!=="STALE"||(await store.load("slot_1","max")).story)throw Error("A stale gesture changed the new instance");
+    if((await store.commit("slot_1", "max", TORRE.id,TORRE.id,old.revision,change)).status!=="STALE"||(await store.load("slot_1","max",TORRE.id)).story)throw Error("A stale gesture changed the new instance");
     const portable=await exportSlotBackup("slot_1",when);
     if("replayImportRevision" in portable.payload.slot)throw Error("A local instance identity escaped the backup");
     await importSlotBackupSafely(portable,"slot_1");
     const restored=await db.saveSlots.get("slot_1");
     if(!restored?.replayImportRevision||restored.replayImportRevision===created.replayImportRevision)throw Error("Restore reused a live identity");
-    if((await store.commit("slot_1","max",newState.revision,change)).status!=="STALE")throw Error("Restore accepted a pre-restore gesture");
+    if((await store.commit("slot_1", "max", TORRE.id,TORRE.id,newState.revision,change)).status!=="STALE")throw Error("Restore accepted a pre-restore gesture");
   });
 
 }

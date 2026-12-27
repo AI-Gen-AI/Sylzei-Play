@@ -56,7 +56,7 @@ describe("3.2.5.01(c) · la aventura se guarda y se reanuda", () => {
     await run.open();
     await run.save(afterTalk, [reward]);
     await run.save(afterTalk, [reward]);
-    expect((await store.load("slot_1", "max")).events).toEqual([reward]);
+    expect((await store.load("slot_1", "max", TORRE.id)).events).toEqual([reward]);
   });
 
   it("no reanuda la partida de otro héroe ni la de otra aventura", async () => {
@@ -67,7 +67,7 @@ describe("3.2.5.01(c) · la aventura se guarda y se reanuda", () => {
     await max.save(afterWalk, [moment("run.max")]);
     const nova = createStoryRun(store, "slot_1", "nova", TORRE);
     expect((await nova.open()).story).toMatchObject({ hero: "nova", beatId: TORRE.start });
-    expect((await store.load("slot_1", "max")).story).toEqual(afterWalk);
+    expect((await store.load("slot_1", "max", TORRE.id)).story).toEqual(afterWalk);
     const other = createStoryRun(store, "slot_1", "max", { ...TORRE, id: "story.otra-zona" });
     expect((await other.open()).story).toMatchObject({ beatId: TORRE.start });
   });
@@ -80,7 +80,7 @@ describe("3.2.5.01(c) · la aventura se guarda y se reanuda", () => {
     // Both fired without waiting for the other, as two quick touches do.
     const [first, second] = await Promise.all([run.save(afterTalk), run.save(afterWalk)]);
     expect([first.status, second.status]).toEqual(["SAVED", "SAVED"]);
-    expect((await store.load("slot_1", "max")).story).toEqual(afterWalk);
+    expect((await store.load("slot_1", "max", TORRE.id)).story).toEqual(afterWalk);
   });
 
   it("sigue guardando después de un fallo del almacén", async () => {
@@ -92,7 +92,23 @@ describe("3.2.5.01(c) · la aventura se guarda y se reanuda", () => {
     await run.open();
     await expect(run.save(afterTalk)).rejects.toThrow(/disco lleno/);
     expect(await run.save(afterWalk)).toMatchObject({ status: "SAVED" });
-    expect((await memory.load("slot_1", "max")).story).toEqual(afterWalk);
+    expect((await memory.load("slot_1", "max", TORRE.id)).story).toEqual(afterWalk);
+  });
+
+  it("cada zona conserva su punto: entrar en otra no borra el de la primera", async () => {
+    const store = createMemoryAdventureStore();
+    const { afterWalk } = twoSteps();
+    const torre = createStoryRun(store, "slot_1", "max", TORRE);
+    await torre.open();
+    await torre.save(afterWalk);
+    const otra = { ...TORRE, id: "story.ciudadela", title: "Ciudadela" };
+    const ciudadela = createStoryRun(store, "slot_1", "max", otra);
+    const opened = await ciudadela.open();
+    expect(opened.resumed).toBe(false);
+    await ciudadela.save(opened.story);
+    // The second zone starts at its own beginning and the first keeps its point.
+    expect((await ciudadela.open()).story.beatId).toBe(opened.story.beatId);
+    expect((await torre.open())).toMatchObject({ resumed: true, story: afterWalk });
   });
 
   it("no deja guardar antes de abrir la aventura", async () => {

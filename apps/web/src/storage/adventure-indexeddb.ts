@@ -9,10 +9,10 @@ import type { SylzeiPlayDatabase } from "./db.js";
  */
 export function createIndexedDbAdventureStore(db: SylzeiPlayDatabase): AdventureStore {
   return {
-    async load(slotId, hero) { return readAdventureSnapshot(db, slotId, hero); },
-    async commit(slotId: SlotId, hero: Hero, from: string, change) {
+    async load(slotId, hero, scriptId) { return readAdventureSnapshot(db, slotId, hero, scriptId); },
+    async commit(slotId: SlotId, hero: Hero, scriptId: string, from: string, change) {
       return db.transaction("rw", tables(db), async () => {
-        const before = await readAdventureSnapshot(db, slotId, hero);
+        const before = await readAdventureSnapshot(db, slotId, hero, scriptId);
         if (from !== before.revision) return { status: "STALE", save: before };
 
         // Validate the full batch against earned legacy moments and v3 moments before writing.
@@ -22,9 +22,9 @@ export function createIndexedDbAdventureStore(db: SylzeiPlayDatabase): Adventure
         const moments = newAdventureEvents(slotId, hero, before.events, change.moments ?? []);
         // Use add, not put: a quarantined on-disk row may still own its primary key. Never overwrite it.
         if (moments.length) await db.journeyEvents.bulkAdd(moments);
-        await db.storyRuns.put({ slotId, hero, story, revision: crypto.randomUUID() });
+        await db.zoneRuns.put({ slotId, hero, scriptId, story, revision: crypto.randomUUID() });
         if (trial) await db.trialRuns.put({ slotId, hero, trial });
-        return { status: "SAVED", save: await readAdventureSnapshot(db, slotId, hero) };
+        return { status: "SAVED", save: await readAdventureSnapshot(db, slotId, hero, scriptId) };
       });
     },
   };

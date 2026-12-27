@@ -110,7 +110,7 @@ const presentation={
  createdAtIso:t1,status:"PENDING" as const
 };
 async function snapshot(portable=false){
- return Promise.all([db.saveSlots,db.narrativeProgress,db.characterProgress,db.competencyProgress,db.variantLedger,db.evidenceRecords,db.pendingPresentations,db.replayCheckpoints,db.journeyEvents,db.storyRuns,db.trialRuns].map(async t=>{
+ return Promise.all([db.saveSlots,db.narrativeProgress,db.characterProgress,db.competencyProgress,db.variantLedger,db.evidenceRecords,db.pendingPresentations,db.replayCheckpoints,db.journeyEvents,db.zoneRuns,db.trialRuns].map(async t=>{
   const rows=await t.toArray();
   if(!portable||t.name!=="saveSlots")return rows;
   return rows.map(row=>{const {replayImportRevision:_,...exported}=row;return exported;});

@@ -1,7 +1,8 @@
 import Dexie from "dexie";
 import { CharacterProgressStateSchema, EvidenceRecordSchema, SaveSlotSchema } from "@sylzei/content-schemas";
-import { JOURNEY_POLICY, journeyStatus } from "@sylzei/core";
+import { JOURNEY_POLICY, journeyStatus, startStory } from "@sylzei/core";
 import { readAdventureSnapshot } from "../src/storage/adventure-storage.js";
+import { TORRE } from "../src/content/torre/guion.js";
 import { SylzeiPlayDatabase } from "../src/storage/db.js";
 
 const when = "2026-12-26T12:00:00.000Z";
@@ -37,17 +38,17 @@ export async function adventureMigrationCases(test: (name: string, run: () => Pr
       await old.table("evidenceRecords").add(legacyEvidence);
       old.close();
       await modern.open();
-      const first = await readAdventureSnapshot(modern, "slot_1", "max");
+      const first = await readAdventureSnapshot(modern, "slot_1", "max", TORRE.id);
       if (first.grantedFormTier !== 2 || first.events.map(event => event.eventId).join() !== legacyEvidence.eventId) throw Error("Legacy form or merit lost");
       const status = journeyStatus({ events: first.events, slotId: "slot_1", characterId: "char.max", policy: JOURNEY_POLICY, grantedFormTier: first.grantedFormTier });
       if (status.formTier !== 2 || status.sparks.syl <= 0) throw Error("Legacy form or awarded points did not carry forward");
-      if (modern.verno !== 3 || !["storyRuns", "trialRuns", "journeyEvents"].every(table => modern.tables.some(t => t.name === table))) throw Error("New IndexedDB stores missing");
-      if (await modern.journeyEvents.count() !== 0 || await modern.storyRuns.count() !== 0 || await modern.trialRuns.count() !== 0) throw Error("Read rewrote historical evidence");
-      const nova = await readAdventureSnapshot(modern, "slot_1", "nova");
+      if (modern.verno !== 4 || !["zoneRuns", "trialRuns", "journeyEvents"].every(table => modern.tables.some(t => t.name === table))) throw Error("New IndexedDB stores missing");
+      if (await modern.journeyEvents.count() !== 0 || await modern.zoneRuns.count() !== 0 || await modern.trialRuns.count() !== 0) throw Error("Read rewrote historical evidence");
+      const nova = await readAdventureSnapshot(modern, "slot_1", "nova", TORRE.id);
       if (nova.grantedFormTier !== 1 || nova.events.length !== 0) throw Error("Merit or form crossed between heroes");
       modern.close();
       await modern.open();
-      const reopened = await readAdventureSnapshot(modern, "slot_1", "max");
+      const reopened = await readAdventureSnapshot(modern, "slot_1", "max", TORRE.id);
       if (JSON.stringify(first) !== JSON.stringify(reopened)) throw Error("Read changed after reopening");
       const preserved = await modern.saveSlots.get("slot_1");
       if (JSON.stringify(preserved) !== JSON.stringify(legacySlot)) throw Error("Migration rewrote the original save slot");
@@ -56,6 +57,34 @@ export async function adventureMigrationCases(test: (name: string, run: () => Pr
       await modern.delete();
     }
   });
+
+  await test("AC-183: a version 3 point moves to its own zone in version 4 without losing anything", async () => {
+    const name = `sylzei_test_migration_${crypto.randomUUID()}`;
+    const v3 = new Dexie(name);
+    v3.version(1).stores({ saveSlots: "slotId, lastActiveAtIso", narrativeProgress: "[slotId+adventureId], slotId, status",
+      characterProgress: "[slotId+characterId], slotId, currentFormTier", competencyProgress: "[slotId+competencyId], slotId, accreditedStage",
+      variantLedger: "[slotId+variantId], [slotId+semanticGroup], everRevealedA2", evidenceRecords: "eventId, [slotId+competencyId], [slotId+protagonistCharacterId]",
+      pendingPresentations: "presentationId, [slotId+status]" });
+    v3.version(2).stores({ replayCheckpoints: "[slotId+adventureId]" });
+    v3.version(3).stores({ journeyEvents: "[slotId+characterId+eventId], [slotId+characterId], slotId", storyRuns: "[slotId+hero], slotId", trialRuns: "[slotId+hero], slotId" });
+    const modern = new SylzeiPlayDatabase(name);
+    try {
+      await v3.open();
+      await v3.table("saveSlots").add(legacySlot);
+      const point = { ...startStory(TORRE, "max").state, beatId: "carta" };
+      await v3.table("storyRuns").add({ slotId: "slot_1", hero: "max", story: point, revision: "old-revision" });
+      v3.close();
+      await modern.open();
+      const row = await modern.zoneRuns.get(["slot_1", "max", TORRE.id]);
+      if (!row || row.story?.beatId !== "carta" || row.revision !== "old-revision") throw Error("The old point was not carried to its zone");
+      if (await modern.storyRuns.count() !== 0) throw Error("The old single-run row was left behind");
+      const snapshot = await readAdventureSnapshot(modern, "slot_1", "max", TORRE.id);
+      if (snapshot.story?.beatId !== "carta") throw Error("The zone does not resume the migrated point");
+      const other = await readAdventureSnapshot(modern, "slot_1", "max", "story.otra-zona");
+      if (other.story !== null) throw Error("Another zone inherited the migrated point");
+    } finally { v3.close(); await modern.delete(); }
+  });
+
   for (const oldVersion of [1, 2] as const) {
     await test(`AC-128: v${oldVersion} ${oldVersion === 1 ? "upgrades directly to v3" : "connection left open does not block v3"}`, async () => {
       const name = `sylzei_test_migration_${crypto.randomUUID()}`;
@@ -70,8 +99,8 @@ export async function adventureMigrationCases(test: (name: string, run: () => Pr
         if (oldVersion === 1) old.close();
         await modern.open();
         if (oldVersion === 2 && !notified) throw Error("An open old connection did not receive versionchange");
-        const snapshot = await readAdventureSnapshot(modern, "slot_1", "max");
-        if (modern.verno !== 3 || snapshot.grantedFormTier !== 2 || snapshot.events[0]?.eventId !== legacyEvidence.eventId) throw Error("Upgrade lost old progress");
+        const snapshot = await readAdventureSnapshot(modern, "slot_1", "max", TORRE.id);
+        if (modern.verno !== 4 || snapshot.grantedFormTier !== 2 || snapshot.events[0]?.eventId !== legacyEvidence.eventId) throw Error("Upgrade lost old progress");
         // A tab still running the previous app can reopen the database and read its old tables.
         if (oldVersion === 2 && !(await old.table("saveSlots").get("slot_1"))) throw Error("Old connection could not read its slot after upgrading");
       } finally {old.close(); await modern.delete();}
