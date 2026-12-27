@@ -1,0 +1,55 @@
+.adult-backup {
+  display: grid;
+  gap: 1rem;
+  inline-size: min(100%, 42rem);
+  color: var(--color-foreground);
+  overflow-wrap: anywhere;
+}
+
+.adult-backup header, .adult-backup__field, .adult-backup__preview {
+  display: grid;
+  gap: .375rem;
+}
+
+.adult-backup fieldset, .adult-backup__confirm, .adult-backup__feedback {
+  min-inline-size: 0;
+  margin: 0;
+  padding: .75rem 1rem 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: .75rem;
+  background: var(--color-surface);
+}
+
+.adult-backup legend, .adult-backup label { font-weight: 700; }
+.adult-backup legend { padding-inline: .25rem; }
+.adult-backup fieldset > * + *, .adult-backup__confirm > * + * { margin-block-start: .625rem; }
+.adult-backup__field label + * { margin-block-start: 0; }
+.adult-backup fieldset legend + * { margin-block-start: 0; }
+.adult-backup button, .adult-backup select, .adult-backup__file label, .adult-backup__download {
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  font: inherit;
+}
+
+.adult-backup button, .adult-backup select, .adult-backup__file label, .adult-backup__download {
+  padding: .45rem .8rem;
+  border: 1px solid var(--color-accent);
+  border-radius: .5rem;
+  background: var(--color-background);
+  color: var(--color-foreground);
+}
+
+.adult-backup :is(button, select, input):disabled { opacity: .6; }
+.adult-backup button:not(:disabled), .adult-backup__file input:not(:disabled) + label, .adult-backup__download { cursor: pointer; }
+.adult-backup__file label { display: inline-block; }
+.adult-backup__file input:focus-visible + label { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.adult-backup__file input:disabled + label { opacity: .6; }
+.adult-backup__download { display: inline-block; margin-inline-start: .5rem; }
+.adult-backup__confirm { border-color: var(--color-primary); }
+.adult-backup__actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.adult-backup [data-backup-confirm] { border-color: var(--color-primary); }
+.adult-backup [role="alert"] { border-color: var(--color-primary); }
+
+@media (max-width: 36rem) {
+  .adult-backup__download { display: block; margin-inline-start: 0; }
+}
