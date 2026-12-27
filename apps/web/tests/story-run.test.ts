@@ -72,6 +72,29 @@ describe("3.2.5.01(c) · la aventura se guarda y se reanuda", () => {
     expect((await other.open()).story).toMatchObject({ beatId: TORRE.start });
   });
 
+  it("no pierde el segundo de dos guardados seguidos", async () => {
+    const store = createMemoryAdventureStore();
+    const { afterTalk, afterWalk } = twoSteps();
+    const run = createStoryRun(store, "slot_1", "max", TORRE);
+    await run.open();
+    // Both fired without waiting for the other, as two quick touches do.
+    const [first, second] = await Promise.all([run.save(afterTalk), run.save(afterWalk)]);
+    expect([first.status, second.status]).toEqual(["SAVED", "SAVED"]);
+    expect((await store.load("slot_1", "max")).story).toEqual(afterWalk);
+  });
+
+  it("sigue guardando después de un fallo del almacén", async () => {
+    const memory = createMemoryAdventureStore();
+    let fail = true;
+    const store = { ...memory, async commit(...args: Parameters<typeof memory.commit>) { if (fail) { fail = false; throw Error("disco lleno"); } return memory.commit(...args); } };
+    const { afterTalk, afterWalk } = twoSteps();
+    const run = createStoryRun(store, "slot_1", "max", TORRE);
+    await run.open();
+    await expect(run.save(afterTalk)).rejects.toThrow(/disco lleno/);
+    expect(await run.save(afterWalk)).toMatchObject({ status: "SAVED" });
+    expect((await memory.load("slot_1", "max")).story).toEqual(afterWalk);
+  });
+
   it("no deja guardar antes de abrir la aventura", async () => {
     const run = createStoryRun(createMemoryAdventureStore(), "slot_1", "max", TORRE);
     await expect(run.save(twoSteps().afterTalk)).rejects.toThrow(/abierto/);
