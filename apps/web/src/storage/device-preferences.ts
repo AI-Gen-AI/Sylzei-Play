@@ -1,3 +1,12 @@
+/**
+ * Device preferences that the adult area owns. WBS 3.4.1.02.
+ *
+ * They are deliberately not part of a partida: an adult sets the sound or the
+ * motion of this device, and nothing about the adult or the child is stored.
+ * The play shell reads them and falls back to the partida's own `audioMuted`
+ * while the device preference has never been set.
+ */
+
 export const AUDIO_MUTED_KEY = "sylzei.audio.muted";
 export const REDUCED_MOTION_KEY = "sylzei.motion.reduced";
 
@@ -42,6 +51,6 @@ export function writeDevicePreference(preference: DevicePreference, value: boole
   try {
     area.setItem(KEYS[preference], value ? "1" : "0");
   } catch {
-    // almacenamiento lleno o bloqueado: la pantalla se queda con su valor
+    // A full or blocked storage leaves the play shell with its own value.
   }
 }
