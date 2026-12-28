@@ -56,6 +56,7 @@ const inspection: FamilyInspection<FairCase, FairState, FairAction> = {
     }
     return actions;
   },
+  check: { kind: "run" },
   hintAction: { kind: "hint" },
   hintTarget: (c, s, level) => {
     const target = fairExperimentFamily.hint(c, s);
