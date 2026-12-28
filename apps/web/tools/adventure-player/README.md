@@ -71,3 +71,5 @@ AC-190: el caso de la aventura entera gana, falla, pide pista, reintenta y llega
 ## En el CI
 
 El jugador entra en `apps/web/scripts/test-browser-pr.mjs`, que es lo que corre en cada PR, con un trozo propio: la zona sin salida (AC-159), el toque que no para, el doble toque en todos los botones (AC-187) y la partida guardada. Son cuatro casos y algo menos de dos minutos. La tanda completa, a cuatro tamaños y con los dos héroes, se lanza a mano con el comando de arriba: no cabe en el tiempo del PR.
+
+Un detalle del arranque: la primera espera de cada caso es de 30 s, no de los 9 s de cada paso. En el CI, con la máquina en frío, 9 s no bastaban y el caso de tocar sin parar fallaba al abrir, no por el juego. Y el paso del jugador se juzga por lo que el hijo escribe (`STORAGE_BROWSER n/n` sin ningún `FAIL`), no por su código de salida: al cerrar, la limpieza del perfil temporal puede fallar después de haber pasado todos los casos.

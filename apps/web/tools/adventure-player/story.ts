@@ -260,8 +260,8 @@ export async function playRapidTaps(frame: HTMLIFrameElement, run: StoryRun, opt
   const {hero, width, height} = run;
   const slug = `rapid-${hero}-${width}x${height}`;
   const get = (selector: string) => frame.contentDocument?.querySelector<HTMLElement>(selector);
-  const wait = async <T>(read: () => T | null | undefined | false, what: string): Promise<T> => {
-    const deadline = performance.now() + stepTimeout;
+  const wait = async <T>(read: () => T | null | undefined | false, what: string, budget = stepTimeout): Promise<T> => {
+    const deadline = performance.now() + budget;
     do {
       const value = read();
       if (value) return value;
@@ -269,7 +269,8 @@ export async function playRapidTaps(frame: HTMLIFrameElement, run: StoryRun, opt
     } while (performance.now() < deadline);
     throw Error(`${slug}: ${what}`);
   };
-  await wait(() => get("[data-dialogue-next]"), "la aventura no abrió");
+  // Abrir la página incluye una compilación local en frío; un arranque lento no es un fallo del juego.
+  await wait(() => get("[data-dialogue-next]"), "la aventura no abrió", 30_000);
   for (let press = 0; press < 6; press++) {
     const before = get("[data-dialogue-text]")?.textContent;
     const next = get("[data-dialogue-next]");

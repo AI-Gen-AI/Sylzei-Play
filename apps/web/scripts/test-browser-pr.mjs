@@ -81,8 +81,16 @@ process.stdout.write(player.stdout);
 process.stderr.write(player.stderr);
 const playerLines=player.stdout.split(/\r?\n/);
 const playerTotals=playerLines.filter(line=>line.startsWith('STORAGE_BROWSER '));
-if(player.code!==0||playerLines.some(line=>line.startsWith('FAIL '))||playerTotals.length!==1||!/^STORAGE_BROWSER [1-9]\d*\/\1$/.test(playerTotals[0])){
- failures.push('El jugador automático no pasó');
+const playerCount=playerTotals.length===1?/^STORAGE_BROWSER ([1-9]\d*)\/\1$/.exec(playerTotals[0]):null;
+// Se juzga por lo que el hijo escribe, no por su código de salida: al cerrar, la limpieza del
+// perfil temporal puede fallar después de haber pasado todos los casos, y eso no es un fallo.
+const playerPassed=!!playerCount&&!playerLines.some(line=>line.startsWith('FAIL '));
+if(!playerPassed){
+ failures.push(`El jugador automático no pasó (code=${player.code})`
+  +`\n  casos: ${playerTotals.join(' | ')||'sin línea de recuento'}`
+  +`\n  ${player.stderr.trim().split(/\r?\n/).slice(-4).join('\n  ')||'sin error escrito'}`);
+}else if(player.code!==0){
+ console.log(`Jugador: ${playerCount[0]} en verde con salida ${player.code} (limpieza del perfil temporal)`);
 }
 if(failures.length){
  for(const failure of failures)console.error(failure);

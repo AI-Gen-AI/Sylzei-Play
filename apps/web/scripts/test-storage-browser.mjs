@@ -188,5 +188,6 @@ try {
   ws?.close();
   if(chrome&&chrome.exitCode===null){chrome.kill("SIGTERM");await Promise.race([once(chrome,"exit"),sleep(3000)]);}
   await server?.close();
-  await rm(profile,{recursive:true,force:true,maxRetries:8,retryDelay:200});
+  // Un perfil temporal que no se deja borrar no es un caso rojo: los casos ya se han escrito arriba.
+  await rm(profile,{recursive:true,force:true,maxRetries:8,retryDelay:200}).catch(error=>console.error("No se pudo borrar el perfil temporal: "+String(error?.message??error)));
 }
