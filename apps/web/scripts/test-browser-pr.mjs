@@ -8,7 +8,7 @@ delete env.SYLZEI_TEST_FILTER;
 delete env.SYLZEI_EVIDENCE_DIR;
 
 // Each opens its own page and touches it through Chrome; they exit non-zero on the first broken case.
-const pages=['test-challenge-touch-browser.mjs','test-challenge-level-list-browser.mjs','test-orders-and-paths-browser.mjs'];
+const pages=['test-challenge-touch-browser.mjs','test-challenge-level-list-browser.mjs','test-orders-and-paths-browser.mjs','test-adult-backup-browser.mjs','test-adult-zone-browser.mjs'];
 
 function launchPage(name){
  return new Promise(resolve=>{

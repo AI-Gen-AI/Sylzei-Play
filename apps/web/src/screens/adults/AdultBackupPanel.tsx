@@ -15,7 +15,7 @@ type Confirmation = { action: "restore" | "delete"; target: SlotId; stamp: strin
 type Feedback = { kind: "status" | "alert"; text: string };
 
 /** Mount only inside the adult area, outside an active adventure. WBS 3.2.5.02. */
-export function AdultBackupPanel() {
+export function AdultBackupPanel({ isGameRunning }: { isGameRunning?: () => boolean } = {}) {
   const id = useId();
   const [slots, setSlots] = useState<SaveSlot[] | null>(null);
   const [selected, setSelected] = useState<SlotId | "">("");
@@ -27,6 +27,7 @@ export function AdultBackupPanel() {
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const prompt = useRef<HTMLDivElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
   const promptTrigger = useRef<HTMLButtonElement | null>(null);
   const picker = useRef<HTMLSelectElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -47,7 +48,8 @@ export function AdultBackupPanel() {
     return () => URL.revokeObjectURL(objectUrl);
   }, [download]);
 
-  useEffect(() => { if (confirmation) prompt.current?.focus(); }, [confirmation]);
+  // AC-189: the focused button is always the one that does nothing.
+  useEffect(() => { if (confirmation) cancel.current?.focus(); }, [confirmation]);
 
   async function run(work: () => Promise<void>, failure: string) {
     if (lock.current) return;
@@ -81,6 +83,13 @@ export function AdultBackupPanel() {
     if (!confirmation || confirmation.target !== selected || lock.current) return;
     const { action, target, stamp } = confirmation;
     if (action === "restore" && !checked) return;
+    // AC-189: check again right before restoring or deleting, not only on open.
+    if (isGameRunning?.()) {
+      setConfirmation(null);
+      picker.current?.focus();
+      setFeedback({ kind: "alert", text: "Hay una partida en curso. Ciérrala antes de cambiar las partidas." });
+      return;
+    }
     const file = checked;
     setConfirmation(null);
     picker.current?.focus();
@@ -88,10 +97,15 @@ export function AdultBackupPanel() {
       // Check the slot reviewed by the adult in the same transaction as the
       // engine write. An empty target cannot silently become a replacement.
       const result = await db.transaction("rw", db.tables, async () => {
+        if (isGameRunning?.()) return "playing" as const;
         if (slotStamp(await db.saveSlots.get(target)) !== stamp) return null;
         if (action === "delete") { await deleteSlotSafely(target); return { skippedAdventureRows: 0 }; }
         return importSlotBackupSafely(file!.raw, target);
       });
+      if (result === "playing") {
+        setFeedback({ kind: "alert", text: "Hay una partida en curso. Ciérrala antes de cambiar las partidas." });
+        return;
+      }
       const nextSlots = await db.saveSlots.toArray().catch(() => null);
       setSlots(nextSlots);
       if (!result) {
@@ -172,8 +186,17 @@ export function AdultBackupPanel() {
       <p>{confirmation.action === "delete" ? `Se borrará ${names[confirmation.target]} de este navegador. No se puede deshacer desde aquí.`
         : confirmation.stamp ? `La copia sustituirá por completo el contenido de ${names[confirmation.target]}, que ya está ocupada.`
         : `La copia se guardará en ${names[confirmation.target]}, que está vacía.`} Las otras partidas no se cambiarán.</p>
+      {confirmation.action === "restore" && confirmation.stamp && <div className="adult-backup__keep">
+        <p>Antes de sustituirla puedes guardar una copia de lo que hay ahora.</p>
+        <button type="button" disabled={busy} onClick={() => void run(async () => {
+          const copy = await exportSlotBackup(confirmation.target, new Date().toISOString());
+          const blob = new Blob([JSON.stringify(copy)], { type: "application/json" });
+          setDownload({ blob, name: `sylzei-partida-${SlotIdSchema.options.indexOf(confirmation.target) + 1}.json` });
+        }, "No se ha podido preparar la copia. No se ha cambiado ninguna partida.")}>Guardar copia de lo que hay</button>
+        {download && url && <a className="adult-backup__download" href={url} download={download.name}>Descargar copia</a>}
+      </div>}
       <div className="adult-backup__actions">
-        <button type="button" onClick={() => {
+        <button type="button" ref={cancel} onClick={() => {
           setConfirmation(null);
           requestAnimationFrame(() => promptTrigger.current?.focus());
         }}>Cancelar</button>
