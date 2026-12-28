@@ -5,7 +5,7 @@ import type { ZonePack } from "../../../../../packages/content-schemas/src/zone.
 import { OrdersAndPaths } from "../../mechanics/routes/OrdersAndPaths";
 import { readDevicePreference } from "../../storage/device-preferences";
 import { startGrayZone } from "../../zones/gray-zone-session";
-import { gameCue } from "../../utils/gameAudio";
+import { gameCue, primeGameAudio } from "../../utils/gameAudio";
 import "./biblioteca.css";
 
 const NAME: Record<string, string> = { max: "Max", nova: "Nova", pixel: "Pixel", static: "Señal", nulls: "Los nulos" };
@@ -29,7 +29,9 @@ export function BibliotecaScreen({ pack, hero, muted, onFinish }: {
 
   function say(cue: "success" | "error") { gameCue(cue, silent); }
 
-  return <section className="biblioteca" data-biblioteca-phase={view.phase}>
+  // El sonido solo se abre con un gesto de verdad: el primer toque en la pantalla lo prepara.
+  return <section className="biblioteca" data-biblioteca-phase={view.phase}
+    onPointerDown={(event) => primeGameAudio(event.nativeEvent, silent)}>
     <header className="biblioteca__head">
       <p className="biblioteca__where">Biblioteca</p>
       <h1>{pack.story.title}</h1>
@@ -62,6 +64,8 @@ export function BibliotecaScreen({ pack, hero, muted, onFinish }: {
     {view.phase === "story" && beat.kind === "CHALLENGE" && <div className="biblioteca__board" data-case={beat.caseId}>
       <p className="biblioteca__goal">{beat.goal?.text ?? "Lleva el carrito hasta la estrella."}</p>
       <OrdersAndPaths key={beat.id} challenge={ROUTES[Number(beat.caseId.split(".")[1]) - 1]!}
+        // AL FUSIONAR CON #88: si Órdenes y caminos suena por su cuenta (gameCue + muted), quitar
+        // este `onCue` y pasarle `muted={silent}`; si no, cada acción sonaría dos veces.
         onCue={(cue) => gameCue(cue, silent)}
         onSolved={() => { zone.dispatch({ type: "SOLVED", beatId: view.beatId }); refresh(); }} />
     </div>}

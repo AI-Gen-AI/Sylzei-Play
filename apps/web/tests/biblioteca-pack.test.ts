@@ -5,6 +5,8 @@ import { startGrayZone } from "../src/zones/gray-zone-session.js";
 import { zones } from "../src/zones/registry.js";
 
 test("la zona de la Biblioteca se carga y solo avisa de las voces que faltan", async () => {
+  // `load` es el camino del juego: si un punto queda fuera del suelo o falta un reto, revienta aquí.
+  await zones.load("biblioteca");
   const { pack, warnings } = await zones.inspect("biblioteca");
   assert.equal(pack.id, "biblioteca");
   assert.equal(pack.story.beats.length, 16);
@@ -15,7 +17,7 @@ test("la zona de la Biblioteca se carga y solo avisa de las voces que faltan", a
 });
 
 test("los seis retos de la zona son los seis tableros de Órdenes y caminos", async () => {
-  const { pack } = await zones.inspect("biblioteca");
+  const pack = await zones.load("biblioteca");
   assert.equal(pack.challenges.length, 6);
   for (const { familyId, caseId } of pack.challenges) {
     assert.equal(familyId, "routes");

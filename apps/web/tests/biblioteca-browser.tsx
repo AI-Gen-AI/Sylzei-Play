@@ -6,6 +6,15 @@ import { BibliotecaScreen } from "../src/screens/biblioteca/BibliotecaScreen.js"
 import { zones } from "../src/zones/registry.js";
 import type { ZonePack } from "../../../packages/content-schemas/src/zone.schema.js";
 
+// Contar los osciladores que se crean es la forma de saber que el efecto se pidió de verdad.
+const cues = { count: 0 };
+const Audio = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+if (Audio) {
+  const original = Audio.prototype.createOscillator;
+  Audio.prototype.createOscillator = function patched(this: AudioContext) { cues.count += 1; return original.call(this); };
+}
+(window as unknown as { __sylzeiCues: () => number }).__sylzeiCues = () => cues.count;
+
 declare global {
   interface Window {
     /** La solución que la propia familia da a un tablero, para que la prueba lo juegue de verdad. */
