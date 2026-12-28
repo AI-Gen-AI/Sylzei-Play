@@ -67,6 +67,18 @@ export const ideaInspection: FamilyInspection<SongIdeas, IdeaState, IdeaAction> 
   },
   check: {kind: "submit"},
   hintAction: { kind: "hint" },
+  // AC-193: la pista de nivel 2 dice qué tocar; aquí se traduce a la jugada exacta.
+  follow: (c, _s, target) => {
+    if (target === "cannot-know") return [{ kind: "cannot-know" }];
+    if (target === "submit") return [{ kind: "submit" }];
+    const parts = target.split(":"), what = parts[0], index = Number(parts[parts.length - 1]);
+    if (!Number.isInteger(index) || index < 0) return [];
+    if (what === "open") return [{ kind: "open", index }];
+    if (what === "strike") return [{ kind: "strike", card: index }];
+    if (what === "unstrike") return [{ kind: "unstrike", card: index }];
+    if (what === "slot") return [{ kind: "place", index, stone: songs(c)[c.truth]![index]! }];
+    return [];
+  },
   hintTarget: (c, s, level) => {
     if (level === 1) return "cards";
     const heard = known(c, s), left = alive(c, heard);

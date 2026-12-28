@@ -13,6 +13,11 @@ export interface FamilyInspection<C, S, A> {
   firstAttempt(c: C, random: () => number): readonly A[];
   hintAction: A;
   hintTarget(c: C, s: S, level: 1 | 2): string;
+  /**
+   * AC-193: la jugada que pide una pista de nivel 2, a partir de lo que señala (`target`).
+   * Varias jugadas cuando la pista señala algo que pide más de un gesto.
+   */
+  follow?: (c: C, s: S, target: string) => readonly A[];
   /** La jugada de comprobar de esta familia. AC-191: sin tocar nada, comprobar nunca gana. */
   check?: A;
 }
@@ -45,7 +50,7 @@ export function verifyFamily<C, S, A>(
       if (s === start && firstLevel !== 1) fail("hint", `${at}/start`);
       for (const level of (firstLevel === 1 ? [1, 2] : [2]) as (1 | 2)[]) {
         const hint = f.hint(c, hinting);
-        if (hint?.level !== level || hint.target !== i.hintTarget(c, hinting, level)) fail("hint", `${at}/${from}/${level}`);
+        if (hint?.level !== level || hint.target !== i.hintTarget(c, hinting, level)) fail("hint", `${at}/${from}/${level}/familia=${hint?.target}/esperado=${i.hintTarget(c, hinting, level)}/estado=${data(hinting)}`);
         hinting = requested(hinting);
         if (i.won(c, hinting) || i.positionKey(c, hinting) !== i.positionKey(c, s)) {
           fail("hint", `${at}/${from}/request`);
@@ -63,6 +68,61 @@ export function verifyFamily<C, S, A>(
           keys.add(to);
           states.push(next);
         }
+      }
+    }
+    // AC-193: desde cualquier posición, seguir la pista gana y no gasta más gestos que el mínimo.
+    if (i.follow) {
+      const follow = i.follow;
+      const edges = new Map<string, Set<string>>();
+      const endings = new Set<string>();
+      for (const s of states) {
+        // Se mide con `key`, no con `positionKey`: hay familias cuyo `positionKey` no guarda si se ha ganado.
+        const from = i.key(c, s);
+        if (i.won(c, s)) endings.add(from);
+        for (const a of i.actions(c, s)) {
+          // Pedir ayuda no es un gesto: no cuenta ni como camino.
+          if (data(a) === data(i.hintAction)) continue;
+          const to = i.key(c, f.step(c, s, a).state);
+          let next = edges.get(from);
+          if (!next) edges.set(from, next = new Set());
+          next.add(to);
+        }
+      }
+      const before = new Map<string, Set<string>>();
+      for (const [from, tos] of edges) for (const to of tos) {
+        let set = before.get(to);
+        if (!set) before.set(to, set = new Set());
+        set.add(from);
+      }
+      const min = new Map<string, number>(), queue: string[] = [];
+      for (const end of endings) { min.set(end, 0); queue.push(end); }
+      for (let q = 0; q < queue.length; q++) {
+        const to = queue[q]!, cost = min.get(to)! + 1;
+        for (const from of before.get(to) ?? []) if ((min.get(from) ?? Infinity) > cost) { min.set(from, cost); queue.push(from); }
+      }
+      // Un camino óptimo desde una posición también lo es desde cada posición por la que pasa.
+      const done = new Set<string>();
+      for (const s of states) {
+        if (i.won(c, s) || done.has(i.positionKey(c, s))) continue;
+        const best = min.get(i.key(c, s));
+        if (best === undefined) continue; // Ya lo canta la prueba de recuperación.
+        let cur = s, gestures = 0;
+        for (let guard = 0; guard < 500 && !i.won(c, cur); guard++) {
+          let helped = cur;
+          for (let ask = 0; ask < 3 && f.hint(c, helped)?.level !== 2; ask++) helped = f.step(c, helped, i.hintAction).state;
+          const hint = f.hint(c, helped);
+          if (!hint || hint.level !== 2) throw new Error(`hint-follow: ${at}/${i.key(c, s)}/sin pista`);
+          const todo = follow(c, helped, hint.target);
+          if (!todo.length) fail("hint-follow", `${at}/${i.key(c, s)}/${hint.target}/sin jugada`);
+          const was = i.positionKey(c, helped);
+          for (const a of todo) { helped = f.step(c, helped, a).state; gestures++; }
+          // Ganar también es avanzar: hay familias cuyo `positionKey` no guarda si se ha ganado.
+          if (!i.won(c, helped) && i.positionKey(c, helped) === was) fail("hint-follow", `${at}/${i.key(c, s)}/${hint.target}/no cambia nada`);
+          done.add(i.positionKey(c, cur));
+          cur = helped;
+        }
+        if (!i.won(c, cur)) fail("hint-follow", `${at}/${i.key(c, s)}/no llega a ganar`);
+        if (gestures !== best) fail("hint-follow", `${at}/${i.key(c, s)}/pista=${gestures};minimo=${best}`);
       }
     }
     // Backward reachability from every completion checks every state in the inspected graph.

@@ -43,19 +43,84 @@ function parseCase(raw: unknown): TeachCase {
   return c;
 }
 
-/** Pieza que hay que tocar ahora: la que sobra (`remove:`), la que falta o, si todo está bien, el botón. */
+const PLACES: readonly TeachPlace[] = ["LEFT", "RIGHT", "UNSURE"];
+/** Todas las jugadas de un caso, en un orden fijo: primero poner, después quitar, y al final comprobar. */
+function everyAction(c: TeachCase): Exclude<TeachAction, { kind: "hint" }>[] {
+  return [
+    ...c.pieces.flatMap((_, piece) => PLACES.map((place) => ({ kind: "place" as const, piece, place }))),
+    ...c.pieces.map((_, piece) => ({ kind: "remove" as const, piece })),
+    { kind: "check" as const },
+  ];
+}
+const position = (s: TeachState) => JSON.stringify([s.placed, s.won]);
+
+/**
+ * AC-193: gestos minimos hasta ganar desde cada posicion del caso. Se calcula una vez por caso y se
+ * guarda: la pista elige siempre una jugada que deja el caso un gesto mas cerca.
+ */
+const distances = new WeakMap<TeachCase, Map<string, number>>();
+function winDistance(c: TeachCase): Map<string, number> {
+  const kept = distances.get(c);
+  if (kept) return kept;
+  const start = teachFamily.start(c), states = new Map<string, TeachState>([[position(start), start]]);
+  const forward = new Map<string, Set<string>>();
+  let frontier = [start];
+  while (frontier.length) {
+    const next: TeachState[] = [];
+    for (const s of frontier) {
+      const from = position(s);
+      let out = forward.get(from);
+      if (!out) forward.set(from, out = new Set());
+      for (const action of everyAction(c)) {
+        const t = teachFamily.step(c, { ...s, hintLevel: 2 }, action).state, key = position(t);
+        out.add(key);
+        if (!states.has(key)) { states.set(key, t); next.push(t); }
+      }
+    }
+    frontier = next;
+  }
+  const back = new Map<string, Set<string>>();
+  for (const [from, tos] of forward) for (const to of tos) {
+    let set = back.get(to);
+    if (!set) back.set(to, set = new Set());
+    set.add(from);
+  }
+  const dist = new Map<string, number>(), queue: string[] = [];
+  for (const [key, s] of states) if (s.won) { dist.set(key, 0); queue.push(key); }
+  for (let q = 0; q < queue.length; q++) {
+    const to = queue[q]!, cost = dist.get(to)! + 1;
+    for (const from of back.get(to) ?? []) if ((dist.get(from) ?? Infinity) > cost) { dist.set(from, cost); queue.push(from); }
+  }
+  distances.set(c, dist);
+  return dist;
+}
+
+/** Pieza que hay que tocar ahora: la que sobra (`remove:`), la que falta o, si todo esta bien, el boton. */
 function nextTouch(c: TeachCase, s: TeachState): string {
   if (c.mode === "SPOT") return `piece:${wrongPiece(c)}`;
   if (c.mode === "PREDICT") {
     const i = c.pieces.findIndex((p, piece) => s.placed.find((x) => x.piece === piece)?.place !== predict(c.features, seenBy(c), p));
     return i < 0 ? "check" : `piece:${i}`;
   }
-  const kept = (group: readonly number[]) => s.placed.filter((x) => group.includes(x.piece)).length;
-  const best = teachSolutions(c).reduce((a, b) => (kept(b) > kept(a) ? b : a));
-  const extra = s.placed.find((x) => !best.includes(x.piece));
-  if (extra) return `remove:piece:${extra.piece}`;
-  const missing = best.find((i) => !s.placed.some((x) => x.piece === i));
-  return missing === undefined ? "check" : `piece:${missing}`;
+  if (goodEnough(c, s)) return "check";
+  // AC-193: la jugada que deja el caso mas cerca de ganar; a igualdad, la primera en el orden fijo.
+  const dist = winDistance(c), here = dist.get(position(s)) ?? Infinity;
+  for (const action of everyAction(c)) {
+    // Una pieza que ya esta puesta no se vuelve a poner: la pista solo toca lo que falta.
+    if (action.kind === "place" && s.placed.some((x) => x.piece === action.piece)) continue;
+    const after = teachFamily.step(c, { ...s, hintLevel: 2 }, action).state;
+    if ((dist.get(position(after)) ?? Infinity) !== here - 1) continue;
+    if (action.kind === "check") return "check";
+    if (action.kind === "remove") return `remove:piece:${action.piece}`;
+    return `piece:${action.piece}`;
+  }
+  return "check";
+}
+
+/** En la mesa, todo colocado y bien: lo unico que falta es comprobar. */
+function goodEnough(c: Mode<"TEACH">, s: TeachState): boolean {
+  if (s.placed.length < c.slots) return false;
+  return learned(c, s.placed.map((x) => ({ piece: c.pieces[x.piece]!, tray: homeTray(c.pieces[x.piece]!, c.target) }))) === c.target;
 }
 
 export const teachFamily: ChallengeFamily<TeachCase, TeachState, TeachAction> = {
