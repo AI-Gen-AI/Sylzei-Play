@@ -50,8 +50,8 @@ const ENTRY_ROUTES:Record<Origin,{screen:ScreenId;label:string;tab:Tab}>={
 };
 type Position = Record<Hero, number>;
 const START_POSITION: Position = { Max: -1, Nova: -1 };
-const SLOT_IDS = ["slot_1", "slot_2", "slot_3"] as const;
 const SLOT_EMBLEMS = ["SPIRAL", "COMET", "CRYSTAL"] as const;
+const SLOT_IDS = ["slot_1", "slot_2", "slot_3"] as const;
 const EMBLEM_NAMES: Record<SaveSlot["emblemId"], string> = {
   SPIRAL: "Espiral", COMET: "Cometa", CRYSTAL: "Cristal",
   STAR: "Estrella", LEAF: "Hoja", FEATHER: "Pluma",
@@ -96,7 +96,12 @@ export const SylzeiPlayApp: React.FC = () => {
   const [maxPracticeRequested,setMaxPracticeRequested]=useState(false);
   const [adventureSaving,setAdventureSaving]=useState(false);
   const [pendingLeave,setPendingLeave]=useState<LeaveTarget|null>(null);
-  const [lastHero,setLastHero]=useState<Hero|null>(null);
+  // WBS 3.4.1.01: the home hands the chosen hero over in the address, so one tap
+  // from the start screen lands on that hero's world.
+  const [lastHero,setLastHero]=useState<Hero|null>(()=>{
+    const requested=new URLSearchParams(window.location.search).get("hero");
+    return requested==="nova"?"Nova":requested==="max"?"Max":null;
+  });
   const [territory,setTerritory]=useState<{hero:Hero;origin:Origin;autoTravel:{destination:number;practice:boolean}|null}>({hero:"Max",origin:"map",autoTravel:null});
   const [mapPos,setMapPos]=useState<Position>(START_POSITION);
   const [adventureOrigin,setAdventureOrigin]=useState<RouteOrigin>("home");
@@ -188,17 +193,28 @@ export const SylzeiPlayApp: React.FC = () => {
       const slots=(await db.saveSlots.toArray()).map(slot=>SaveSlotSchema.parse(slot));
       let available=slots;
       const last=resumeLast?slots.find(slot=>slot.slotId===readLastSlot()):undefined;
-      if(last){
-        const resumed=await db.transaction("rw",db.saveSlots,async()=>{
-          const current=await db.saveSlots.get(last.slotId);
-          if(!current)return null;
-          const saved=SaveSlotSchema.parse({...current,lastActiveAtIso:new Date().toISOString()});
-          await db.saveSlots.put(saved);
-          return saved;
-        });
-        // Con partida activa, el héroe del enlace entra jugando: un toque hasta su territorio.
-        if(resumed){setActiveSave(resumed);if(enterHero)openTerritory(enterHero,"map");else setScreen("UX_01_HOME");}
+      const resume=async(slot:SaveSlot)=>db.transaction("rw",db.saveSlots,async()=>{
+        const current=await db.saveSlots.get(slot.slotId);
+        if(!current)return null;
+        const saved=SaveSlotSchema.parse({...current,lastActiveAtIso:new Date().toISOString()});
+        await db.saveSlots.put(saved);
+        return saved;
+      });
+      // AC-084: el héroe del enlace entra jugando, un toque hasta su territorio.
+      // Con partida se sigue en el punto guardado; sin ninguna, la primera libre, sin preguntar.
+      const target=last??(enterHero?slots[0]:undefined);
+      if(target){
+        const resumed=await resume(target);
+        if(resumed){rememberSlot(resumed.slotId);setActiveSave(resumed);if(enterHero)openTerritory(enterHero,"map");else setScreen("UX_01_HOME");}
         else available=(await db.saveSlots.toArray()).map(slot=>SaveSlotSchema.parse(slot));
+      }else if(enterHero){
+        const free=SLOT_IDS.find(id=>!slots.some(slot=>slot.slotId===id));
+        if(free){
+          const saved=await activateSlot(free,SLOT_EMBLEMS[SLOT_IDS.indexOf(free)]??"SPIRAL",new Date().toISOString());
+          rememberSlot(saved.slotId);
+          setActiveSave(saved);
+          openTerritory(enterHero,"map");
+        }
       }
       setSavedSlots(available);
       setSlotsLoaded(true);
