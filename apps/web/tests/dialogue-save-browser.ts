@@ -2,6 +2,10 @@ import {db, activateSlot} from "../src/storage/db.js";
 import {LAST_SLOT_KEY} from "../src/storage/active-slot.js";
 import {PLAY_SESSION_KEY, playSessionLive} from "../src/storage/play-session.js";
 import {TORRE} from "../src/content/torre/guion.js";
+import {JourneyEventSchema} from "@sylzei/content-schemas";
+import {newMoment, startStory} from "@sylzei/core";
+import {createMemoryAdventureStore, type AdventureStore} from "../src/storage/adventure-store.js";
+import {createStoryRun} from "../src/storage/story-run.js";
 
 const pause=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 
@@ -85,6 +89,74 @@ export async function dialogueSaveCases(test:(name:string,run:()=>Promise<void>)
       const warning=await wait(()=>get('.torre-end p')?.textContent??null,"the exit warning never appeared");
       if(!warning.includes("desde el principio"))throw Error("the warning no longer tells the truth: "+warning);
     } finally {frame.remove();await clear();}
+  });
+
+  // QA: lo pendiente vive en el navegador (localStorage) y en Node no existe, así que se prueba aquí.
+  const pendingKey=`sylzei.run.pending.slot_1.max.${TORRE.id}`;
+  const torreMoment=(id:string)=>newMoment([],JourneyEventSchema.parse({
+    eventId:id,slotId:"slot_1",characterId:"char.max",kind:"DISCOVER",meritKey:"merit.test.torre",
+    assistance:"A0",timestampIso:"2026-12-26T10:00:00.000Z",localDay:"2026-12-26"}));
+  const cutsUntil=(real:AdventureStore)=>{
+    let cut=true;
+    const store:AdventureStore={
+      load:(slotId,hero,scriptId)=>real.load(slotId,hero,scriptId),
+      async commit(slotId,hero,scriptId,from,change){if(cut)throw Error("corte a propósito");return real.commit(slotId,hero,scriptId,from,change);},
+    };
+    return {store,stop:()=>{cut=false;}};
+  };
+
+  await test("3.6.4.02: lo pendiente se apunta en el navegador y se guarda al volver",async()=>{
+    await clear();
+    try { localStorage.removeItem(pendingKey); } catch { /* nada apuntado */ }
+    const real=createMemoryAdventureStore(),{store,stop}=cutsUntil(real),moment=torreMoment("pendiente.1");
+    try {
+      const first=createStoryRun(store,"slot_1","max",TORRE);
+      await first.open();
+      await first.save(startStory(TORRE,"max").state,[moment]).catch(()=>undefined);
+      const raw=localStorage.getItem(pendingKey);
+      if(!raw)throw Error("con el guardado cortado no se apuntó nada en el navegador");
+      if(!raw.includes(moment.eventId))throw Error("lo apuntado no lleva el momento pendiente: "+raw);
+      // Se recarga la página: otra vuelta del juego, el mismo localStorage.
+      stop();
+      const second=createStoryRun(store,"slot_1","max",TORRE);
+      await second.open();
+      if(!second.pending.some(event=>event.eventId===moment.eventId))throw Error("al volver, el momento pendiente no estaba");
+      await second.save(startStory(TORRE,"max").state);
+      const saved=await real.load("slot_1","max",TORRE.id);
+      if(!saved.events.some(event=>event.eventId===moment.eventId))throw Error("al volver, el momento pendiente no llegó a guardarse");
+      if(localStorage.getItem(pendingKey))throw Error("lo pendiente no se borró después de guardarse");
+    } finally {await clear();try{localStorage.removeItem(pendingKey);}catch{ /* nada apuntado */ }}
+  });
+
+  await test("3.6.4.02: con localStorage lleno se sigue jugando, pero cerrar pierde lo pendiente",async()=>{
+    await clear();
+    const filled:string[]=[];
+    try {
+      // Se llena hasta el borde: primero a bloques grandes y al final byte a byte, hasta que no quepa ni uno.
+      for(const size of [64*1024,1024,64,1]){
+        for(let i=0;i<2000;i++){
+          const key=`relleno.${size}.${i}`;
+          try { localStorage.setItem(key,"x".repeat(size)); filled.push(key); } catch { break; }
+        }
+      }
+      if(!filled.length)throw Error("no se pudo llenar localStorage: la prueba no mide nada");
+      const real=createMemoryAdventureStore(),{store}=cutsUntil(real),moment=torreMoment("lleno.1");
+      const first=createStoryRun(store,"slot_1","max",TORRE);
+      await first.open();
+      await first.save(startStory(TORRE,"max").state,[moment]).catch(()=>undefined);
+      // Lo que se conserva: el momento sigue en memoria y la pantalla puede seguir guardando.
+      if(!first.pending.some(event=>event.eventId===moment.eventId))throw Error("con localStorage lleno se perdió también lo pendiente en memoria");
+      if(localStorage.getItem(pendingKey))throw Error("localStorage lleno y aun así se apuntó algo: la prueba no está llenando de verdad");
+      // Lo que no se conserva: al cerrar, ese momento no vuelve. Se dice claro a propósito.
+      const second=createStoryRun(store,"slot_1","max",TORRE);
+      await second.open();
+      if(second.pending.length)throw Error("con localStorage lleno lo pendiente no debería sobrevivir al cierre");
+      if(first.pending.length!==1)throw Error("la pantalla anterior no debería haberse quedado sin lo pendiente");
+    } finally {
+      for(const key of filled)localStorage.removeItem(key);
+      try{localStorage.removeItem(pendingKey);}catch{ /* nada apuntado */ }
+      await clear();
+    }
   });
 
   await test("AC-189: the Torre beats while it is open and the beat stops when it closes",async()=>{
