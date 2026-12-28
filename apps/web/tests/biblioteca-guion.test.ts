@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "vitest";
 import { linesIn } from "@sylzei/content-schemas";
 import { ZonePackSchema } from "../../../packages/content-schemas/src/zone.schema";
@@ -29,6 +30,27 @@ test("el guion es el aprobado: los momentos y su orden", () => {
   ]);
   assert.equal(BIBLIOTECA_STORY.title, "El cuento de las seis páginas");
   assert.equal(BIBLIOTECA_STORY.start, "llegada");
+});
+
+/** La tabla que aprobó Presidencia: cada frase dicha, en su orden. Las opciones se leen, no se dicen. */
+function approvedLines(): string[] {
+  const doc = readFileSync(new URL("../../../docs/specs/v0.7/biblioteca-guion.md", import.meta.url), "utf8");
+  const table = doc.slice(doc.indexOf("| Momento | Tipo | Quién | Frase |")).split("\n\n")[0]!;
+  return table.split("\n").slice(2).flatMap((row) => {
+    const [, , , who, text] = row.split("|").map((cell) => cell.trim());
+    if (who === "Opción buena") return [];
+    if (who === "Opción") { const reply = text!.match(/→ «(.+)»$/); return reply ? [reply[1]!] : []; }
+    return [text!];
+  });
+}
+
+test("cada frase es la aprobada, no sobra ni falta ninguna, y su voz lleva el número de su orden en la tabla", () => {
+  const approved = approvedLines();
+  assert.equal(approved.length, 45);
+  const said = BIBLIOTECA_STORY.beats.flatMap(linesIn).map((line) => ({ text: line.text, voice: line.voice }));
+  const byOrder = said.sort((a, b) => (a.voice as { nova: string }).nova.localeCompare((b.voice as { nova: string }).nova));
+  assert.deepEqual(byOrder.map(({ text }) => text), approved);
+  assert.deepEqual(byOrder.map(({ voice }) => voice), approved.map((_, i) => ({ nova: `nova_n${401 + 2 * i}`, max: `max_m${402 + 2 * i}` })));
 });
 
 test("seis páginas, seis retos de Órdenes y caminos, en el orden en que se juegan", () => {
