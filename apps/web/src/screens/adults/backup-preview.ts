@@ -1,10 +1,10 @@
 import { SlotBackupPackageSchema } from "@sylzei/content-schemas";
 import { z } from "zod";
-import { backupAdventureArrays, readPortableAdventureRows } from "../../storage/adventure-backup";
+import { backupAdventureArrays, readPortableAdventureRows, readPortableLegacyRows } from "../../storage/adventure-backup";
 
-const v3Envelope = z.object({
+const envelopeSchema = z.object({
   format: z.literal("sylzei-play-slot-backup"),
-  saveSchemaVersion: z.literal(3),
+  saveSchemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   exportedAtIso: z.string(),
   checksumHex: z.string().min(8),
   payload: z.record(z.unknown()),
@@ -21,15 +21,19 @@ function portableChecksum(payload: unknown) {
 }
 
 export function previewSlotBackup(raw: unknown) {
-  const candidate = v3Envelope.safeParse(raw);
-  const v3 = candidate.success ? candidate.data : null;
-  const legacy = SlotBackupPackageSchema.parse(v3 ? { ...v3, saveSchemaVersion: 2 } : raw);
-  const envelope = v3 ?? legacy;
-  if (portableChecksum(envelope.payload) !== envelope.checksumHex) throw Error("Copia dañada");
+  const envelope = envelopeSchema.safeParse(raw);
+  if (!envelope.success) throw Error("Copia dañada");
+  const { payload, saveSchemaVersion, ...rest } = envelope.data;
+  if (portableChecksum(payload) !== envelope.data.checksumHex) throw Error("Copia dañada");
+  // AC-130: the same damaged-row rule as the engine, so the preview can tell
+  // how many rows will be set aside before the adult confirms.
+  const portable = readPortableLegacyRows(payload);
+  const legacy = SlotBackupPackageSchema.parse({
+    ...rest,
+    saveSchemaVersion: saveSchemaVersion === 3 ? 2 : saveSchemaVersion,
+    payload: { ...payload, ...portable.rows },
+  });
   const source = legacy.payload.slot.slotId;
-  return {
-    source,
-    version: envelope.saveSchemaVersion,
-    skipped: v3 ? readPortableAdventureRows(source, v3Rows.parse(v3.payload)).skipped : 0,
-  };
+  const adventure = saveSchemaVersion === 3 ? readPortableAdventureRows(source, v3Rows.parse(payload)).skipped : 0;
+  return { source, version: saveSchemaVersion, skipped: portable.skipped + adventure };
 }

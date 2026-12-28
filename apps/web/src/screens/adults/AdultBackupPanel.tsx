@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { SlotIdSchema, type SaveSlot, type SlotId } from "@sylzei/content-schemas";
 import { db, deleteSlotSafely, exportSlotBackup, importSlotBackupSafely } from "../../storage/db";
 import { previewSlotBackup } from "./backup-preview";
+import { loadWorldProgress } from "../ux3/progress.js";
 import "./adult-backup.css";
 
 const names: Record<SlotId, string> = { slot_1: "Partida 1", slot_2: "Partida 2", slot_3: "Partida 3" };
@@ -11,11 +12,26 @@ const slotStamp = (slot?: SaveSlot) => slot ? JSON.stringify([
 ]) : null;
 
 type CheckedFile = ReturnType<typeof previewSlotBackup> & { raw: unknown; name: string };
-type Confirmation = { action: "restore" | "delete"; target: SlotId; stamp: string | null };
+
+/** AC-189: what the adult loses, not only the slot number. */
+async function describeSlot(slotId: SlotId): Promise<string> {
+  const [progress, energy, slot] = await Promise.all([
+    loadWorldProgress(slotId).catch(() => null),
+    db.journeyEvents.where("slotId").equals(slotId).count().catch(() => 0),
+    db.saveSlots.get(slotId),
+  ]);
+  const heroes = progress ? (["Max", "Nova"] as const).filter(hero => progress[hero].status !== "NOT_STARTED") : [];
+  const hero = heroes.length ? heroes.join(" y ") : "sin recorrido";
+  const day = slot?.lastActiveAtIso
+    ? new Intl.DateTimeFormat("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(slot.lastActiveAtIso))
+    : "sin fecha";
+  return `${hero} · ${energy} de energía · último día ${day}`;
+}
+type Confirmation = { action: "restore" | "delete"; target: SlotId; stamp: string | null; lost: string };
 type Feedback = { kind: "status" | "alert"; text: string };
 
 /** Mount only inside the adult area, outside an active adventure. WBS 3.2.5.02. */
-export function AdultBackupPanel() {
+export function AdultBackupPanel({ isGameRunning }: { isGameRunning?: () => boolean } = {}) {
   const id = useId();
   const [slots, setSlots] = useState<SaveSlot[] | null>(null);
   const [selected, setSelected] = useState<SlotId | "">("");
@@ -27,7 +43,9 @@ export function AdultBackupPanel() {
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const prompt = useRef<HTMLDivElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
   const promptTrigger = useRef<HTMLButtonElement | null>(null);
+  const returning = useRef(false);
   const picker = useRef<HTMLSelectElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const selectedSlot = slots?.find(slot => slot.slotId === selected);
@@ -47,7 +65,17 @@ export function AdultBackupPanel() {
     return () => URL.revokeObjectURL(objectUrl);
   }, [download]);
 
-  useEffect(() => { if (confirmation) prompt.current?.focus(); }, [confirmation]);
+  // AC-189: the focused button is always the one that does nothing.
+  // Only when the prompt opens: the detail that arrives later must not pull the focus back.
+  const asking = !!confirmation;
+  useEffect(() => { if (asking) cancel.current?.focus(); }, [asking]);
+
+  // The trigger stays disabled while a copy is being prepared, so the focus goes back once it can take it.
+  useEffect(() => {
+    if (asking || busy || !returning.current) return;
+    returning.current = false;
+    promptTrigger.current?.focus();
+  }, [asking, busy]);
 
   async function run(work: () => Promise<void>, failure: string) {
     if (lock.current) return;
@@ -74,13 +102,24 @@ export function AdultBackupPanel() {
     if (!selected || lock.current) return;
     promptTrigger.current = trigger;
     setFeedback(null);
-    setConfirmation({ action, target: selected, stamp: slotStamp(selectedSlot) });
+    const target = selected;
+    setConfirmation({ action, target, stamp: slotStamp(selectedSlot), lost: "" });
+    void describeSlot(target).then(lost => {
+      setConfirmation(current => current && current.target === target && current.action === action ? { ...current, lost } : current);
+    });
   }
 
   function confirm() {
     if (!confirmation || confirmation.target !== selected || lock.current) return;
     const { action, target, stamp } = confirmation;
     if (action === "restore" && !checked) return;
+    // AC-189: check again right before restoring or deleting, not only on open.
+    if (isGameRunning?.()) {
+      setConfirmation(null);
+      picker.current?.focus();
+      setFeedback({ kind: "alert", text: "Hay una partida en curso. Ciérrala antes de cambiar las partidas." });
+      return;
+    }
     const file = checked;
     setConfirmation(null);
     picker.current?.focus();
@@ -88,10 +127,15 @@ export function AdultBackupPanel() {
       // Check the slot reviewed by the adult in the same transaction as the
       // engine write. An empty target cannot silently become a replacement.
       const result = await db.transaction("rw", db.tables, async () => {
+        if (isGameRunning?.()) return "playing" as const;
         if (slotStamp(await db.saveSlots.get(target)) !== stamp) return null;
-        if (action === "delete") { await deleteSlotSafely(target); return { skippedAdventureRows: 0 }; }
+        if (action === "delete") { await deleteSlotSafely(target); return { skippedRows: 0 }; }
         return importSlotBackupSafely(file!.raw, target);
       });
+      if (result === "playing") {
+        setFeedback({ kind: "alert", text: "Hay una partida en curso. Ciérrala antes de cambiar las partidas." });
+        return;
+      }
       const nextSlots = await db.saveSlots.toArray().catch(() => null);
       setSlots(nextSlots);
       if (!result) {
@@ -102,12 +146,14 @@ export function AdultBackupPanel() {
         setChecked(null);
         if (fileInput.current) fileInput.current.value = "";
       }
-      const skipped = result.skippedAdventureRows;
+      const skipped = result.skippedRows;
       const text = action === "delete" ? `Se ha borrado ${names[target]}.` :
         `Copia restaurada en ${names[target]}.${skipped ? skipped === 1 ? " Se ha apartado 1 dato que no se pudo leer." : ` Se han apartado ${skipped} datos que no se pudieron leer.` : ""}`;
       setFeedback({ kind: "status", text: text + (nextSlots ? "" : " Vuelve a abrir el panel para actualizar la lista de partidas.") });
     }, "No se ha podido completar la operación. No se ha cambiado ninguna partida.");
   }
+
+  const detail = confirmation?.lost ? ` · ${confirmation.lost}` : "";
 
   return <section className="adult-backup" aria-labelledby={`${id}-title`}>
     <header>
@@ -139,7 +185,7 @@ export function AdultBackupPanel() {
           const copy = await exportSlotBackup(target, new Date().toISOString());
           const blob = new Blob([JSON.stringify(copy)], { type: "application/json" });
           setDownload({ blob, name: `sylzei-partida-${SlotIdSchema.options.indexOf(target) + 1}.json` });
-          const skipped = copy.saveSchemaVersion === 3 ? copy.skippedAdventureRows : 0;
+          const skipped = copy.saveSchemaVersion === 3 ? copy.skippedRows : 0;
           setFeedback({ kind: "status", text: `Copia preparada.${skipped ? skipped === 1 ? " No incluye 1 dato que no se pudo leer." : ` No incluye ${skipped} datos que no se pudieron leer.` : ""}` });
         }, "No se ha podido preparar la copia. No se ha cambiado ninguna partida.");
       }}>Preparar copia</button>
@@ -169,13 +215,22 @@ export function AdultBackupPanel() {
     </fieldset>
     {confirmation && <div className="adult-backup__confirm" ref={prompt} tabIndex={-1} role="group" aria-labelledby={`${id}-confirm`}>
       <h3 id={`${id}-confirm`}>{confirmation.action === "delete" ? "Confirmar borrado" : "Confirmar restauración"}</h3>
-      <p>{confirmation.action === "delete" ? `Se borrará ${names[confirmation.target]} de este navegador. No se puede deshacer desde aquí.`
-        : confirmation.stamp ? `La copia sustituirá por completo el contenido de ${names[confirmation.target]}, que ya está ocupada.`
+      <p>{confirmation.action === "delete" ? `Se borrará ${names[confirmation.target]}${detail} de este navegador. No se puede deshacer desde aquí.`
+        : confirmation.stamp ? `La copia sustituirá por completo el contenido de ${names[confirmation.target]}${detail}, que ya está ocupada.`
         : `La copia se guardará en ${names[confirmation.target]}, que está vacía.`} Las otras partidas no se cambiarán.</p>
+      {confirmation.stamp && <div className="adult-backup__keep">
+        <p>{confirmation.action === "delete" ? "Antes de borrarla puedes guardar una copia de lo que hay ahora." : "Antes de sustituirla puedes guardar una copia de lo que hay ahora."}</p>
+        <button type="button" disabled={busy} onClick={() => void run(async () => {
+          const copy = await exportSlotBackup(confirmation.target, new Date().toISOString());
+          const blob = new Blob([JSON.stringify(copy)], { type: "application/json" });
+          setDownload({ blob, name: `sylzei-partida-${SlotIdSchema.options.indexOf(confirmation.target) + 1}.json` });
+        }, "No se ha podido preparar la copia. No se ha cambiado ninguna partida.")}>Guardar copia de lo que hay</button>
+        {download && url && <a className="adult-backup__download" href={url} download={download.name}>Descargar copia</a>}
+      </div>}
       <div className="adult-backup__actions">
-        <button type="button" onClick={() => {
+        <button type="button" ref={cancel} onClick={() => {
+          returning.current = true;
           setConfirmation(null);
-          requestAnimationFrame(() => promptTrigger.current?.focus());
         }}>Cancelar</button>
         <button type="button" data-backup-confirm onClick={confirm}>{confirmation.action === "delete" ? "Borrar partida" : "Restaurar copia"}</button>
       </div>
