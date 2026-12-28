@@ -1,5 +1,5 @@
 import React from "react";
-import { HERO_KEYS, HEROES } from "../screens/ux3/hero-data.js";
+import { HERO_KEYS, HEROES, heroSprite } from "../screens/ux3/hero-data.js";
 import "./start-heroes.css";
 
 /**
@@ -15,7 +15,7 @@ export const StartHeroes: React.FC = () => (
       {HERO_KEYS.map(hero => (
         <li key={hero}>
           <a className="start-heroes__card" href={`/jugar?hero=${HEROES[hero].id}`} data-start-hero={HEROES[hero].id}>
-            <span className="start-heroes__art" style={{ backgroundImage: `url(${HEROES[hero].art})` }} aria-hidden="true" />
+            <img className="start-heroes__art" src={heroSprite(hero, null)} alt="" aria-hidden="true" />
             <span className="start-heroes__name">{hero}</span>
             <span className="start-heroes__spec">{HEROES[hero].spec}</span>
           </a>
