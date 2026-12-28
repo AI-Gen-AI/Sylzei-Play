@@ -39,6 +39,7 @@ export const teachInspection: FamilyInspection<TeachCase, TeachState, TeachActio
     if (c.mode === "PREDICT") return [...order.map((piece): TeachAction => ({ kind: "place", piece, place: PLACES[Math.floor(r() * (c.unsure ? 3 : 2))]! })), { kind: "check" }];
     return [...order.map((piece): TeachAction => ({ kind: "place", piece, place: home(c, c.pieces[piece]!) as TeachPlace })), { kind: "check" }];
   },
+  check: {kind: "check"},
   hintAction: { kind: "hint" },
   hintTarget: (c, s, level) => {
     if (level === 1) return c.mode === "PREDICT" ? "examples" : `feature:${c.target}`;
