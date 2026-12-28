@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { castLine, currentBeat, guideSpot, JOURNEY_POLICY, journeyGains, resumeStory, spotReady, startStory, stepStory, type StoryEffect, type StoryInput } from "@sylzei/core";
-import type { Beat, Hero, JourneyEvent, Line, Stone, StoryScript, StoryState } from "@sylzei/content-schemas";
+import type { Beat, Hero, JourneyEvent, Line, SlotId, Stone, StoryScript, StoryState } from "@sylzei/content-schemas";
 import type { Point } from "../../content/torre/escenas.js";
 import type { zones } from "../../zones/registry.js";
 import type { ActorPose, CastArt } from "../cast-art.js";
@@ -14,6 +14,12 @@ import { notes, setMuted, voice } from "../sound/browser-sound.js";
 import { WalkingScene, type Companion } from "../WalkingScene.js";
 import { DialoguePanel, QuestionBubble } from "./DialoguePanel.js";
 import { dialogueLines, type SpokenLine } from "./dialogue.js";
+import { db } from "../../storage/db.js";
+import { createIndexedDbAdventureStore } from "../../storage/adventure-indexeddb.js";
+import type { AdventureStore } from "../../storage/adventure-store.js";
+import { readActiveSlot, rememberActiveSlot } from "../../storage/active-slot.js";
+import { useStoryRun } from "../../storage/use-story-run.js";
+import type { SavedRun } from "../../storage/story-run.js";
 
 type Pack = Awaited<ReturnType<typeof zones.load>>;
 type WalkState = { story: StoryState; cue: readonly SpokenLine[]; show: ReadonlyMap<string, readonly Stone[]>; occurrence: number; moments: readonly JourneyEvent[];
@@ -24,13 +30,14 @@ type WalkState = { story: StoryState; cue: readonly SpokenLine[]; show: Readonly
 
 const songsIn = (lines: readonly Line[], hero: Hero) => lines.flatMap(line => { const cast = castLine(line, hero); return cast && line.show ? [[cast.voice, line.show] as const] : []; });
 
-/** In memory only: this private walkthrough saves nothing. */
-const momentOf = ({ award, assistance }: Extract<StoryEffect, { type: "AWARD" }>, hero: Hero, n: number): JourneyEvent => ({
-  eventId: `preview-${n}`, slotId: "slot_1", characterId: `char.${hero}`, kind: award.kind, meritKey: award.meritKey, assistance,
-  timestampIso: new Date(n * 1000).toISOString(), localDay: "1970-01-01",
+/** A won moment travels to the store with the run, so it carries the day it was won and a unique id. */
+const today = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`; };
+const momentOf = ({ award, assistance }: Extract<StoryEffect, { type: "AWARD" }>, hero: Hero, slotId: SlotId): JourneyEvent => ({
+  eventId: crypto.randomUUID(), slotId, characterId: `char.${hero}`, kind: award.kind, meritKey: award.meritKey, assistance,
+  timestampIso: new Date().toISOString(), localDay: today(),
 });
 
-function prepare(script: StoryScript, start: StoryState, before: Pick<WalkState, "occurrence" | "moments" | "ready" | "begun"> & { row?: readonly (Stone | null)[] }, effects: readonly StoryEffect[] = []): WalkState {
+function prepare(script: StoryScript, start: StoryState, before: Pick<WalkState, "occurrence" | "moments" | "ready" | "begun"> & { row?: readonly (Stone | null)[]; slotId: SlotId }, effects: readonly StoryEffect[] = []): WalkState {
   let story = start;
   const pending: Line[] = [], moments = [...before.moments], bond: string[] = [];
   const row = before.row;
@@ -41,7 +48,7 @@ function prepare(script: StoryScript, start: StoryState, before: Pick<WalkState,
       if (effect.type === "REVEALED" && effect.separates) ready = undefined;
       if (effect.type === "WRONG_STONE") wrong = { stone: effect.stone, note: row![effect.stone]! };
       if (effect.type === "OFFER_HINT") offerHint = true;
-      if (effect.type === "AWARD") moments.push(momentOf(effect, story.hero, moments.length));
+      if (effect.type === "AWARD") moments.push(momentOf(effect, story.hero, before.slotId));
     }
   };
   take(effects);
@@ -81,11 +88,11 @@ const calmPose = (line: SpokenLine, art: CastArt): ActorPose => {
   return clips?.[pose] ? pose : clips?.habla ? "habla" : "quieto";
 };
 
-function Leave({ onStay, onLeave }: { onStay: () => void; onLeave?: () => void }) {
+function Leave({ onStay, onLeave, note }: { onStay: () => void; onLeave?: () => void; note?: string }) {
   const stay = useRef<HTMLButtonElement>(null);
   useEffect(() => stay.current?.focus(), []);
   return <div className="torre-end" role="dialog" aria-modal="true" aria-label="¿Salir de la aventura?" onKeyDown={e => { if (e.key === "Escape") onStay(); }}><div>
-    <h2>¿Salir de la aventura?</h2><p>La próxima vez empezarás desde el principio.</p>
+    <h2>¿Salir de la aventura?</h2>{note ? <p>{note}</p> : null}
     <nav><button ref={stay} type="button" className="torre-paper" data-stay onClick={onStay}>Seguir jugando</button>
       {onLeave ? <button type="button" className="torre-paper" onClick={onLeave}>Salir</button> : <a className="torre-paper" href="/jugar">Salir</a>}</nav>
   </div></div>;
@@ -98,13 +105,60 @@ function Gain({ kind, total }: { kind: string; total: number }) {
   return won.amount ? <span key={won.total} className="torre-gain" data-gain={kind} aria-hidden="true" onAnimationEnd={() => setWon({ amount: 0, total })}>{`+${won.amount} ${kind[0]!.toUpperCase()}${kind.slice(1)}`}</span> : null;
 }
 
-/** Private walkthrough; narrative runs in memory and nothing is saved on the child's device. */
-export function DialogueWalkPreview({ pack, hero, gardens, art, onLeave }: { pack: Pack; hero: Hero; gardens: boolean; art: CastArt; onLeave?: () => void }) {
+type WalkProps = { pack: Pack; hero: Hero; gardens: boolean; art: CastArt; onLeave?: () => void };
+type OpenedWalk = { story: StoryState; events: readonly JourneyEvent[]; resumed: boolean };
+
+/**
+ * The walk plays in the partida in play. With a partida every accepted change is stored; without one
+ * the adventure is played without saving and the exit warning still tells the truth. No partida is made here.
+ */
+export function DialogueWalkPreview({ store, slotId, ...walk }: WalkProps & { store?: AdventureStore; slotId?: SlotId }) {
+  const own = useMemo(() => createIndexedDbAdventureStore(db), []);
+  const [slot, setSlot] = useState<SlotId | null | undefined>(slotId);
+  useEffect(() => {
+    if (slotId) { rememberActiveSlot(slotId); setSlot(slotId); return; }
+    let live = true;
+    // The walk marks the partida it plays in, the same mark the play screen leaves, so the rest of the
+    // app knows an adventure is in play. It never invents one: without a partida nothing is written.
+    void readActiveSlot(db).then(id => { if (live) { if (id) rememberActiveSlot(id); setSlot(id); } }, () => { if (live) setSlot(null); });
+    return () => { live = false; };
+  }, [slotId]);
+  if (slot === undefined) return null;
+  return slot === null ? <Walk {...walk} slotId={null} run={null} />
+    : <SavedWalk {...walk} slotId={slot} store={store ?? own} />;
+}
+
+/** Reads the stored point before painting anything, so the beginning is never played over a saved run. */
+function SavedWalk(props: WalkProps & { slotId: SlotId; store: AdventureStore }) {
+  const run = useStoryRun(props.store, props.slotId, props.hero, props.pack.story);
+  const [withoutSaving, playAnyway] = useState(false);
+  if (withoutSaving) return <Walk {...props} slotId={null} run={null} />;
+  if (run.status === "loading") return null;
+  if (run.status === "error") return <Unreadable onRetry={run.reload} onPlayAnyway={() => playAnyway(true)} />;
+  return <Walk {...props} run={{ story: run.story, events: run.events, resumed: run.resumed }} save={run.save} />;
+}
+
+/** The partida is there but cannot be read: the child is told, and can try again or play without saving. */
+function Unreadable({ onRetry, onPlayAnyway }: { onRetry: () => void; onPlayAnyway: () => void }) {
+  return <main className="torre-walk-preview" role="alert">
+    <div className="torre-end"><div>
+      <h2 tabIndex={-1}>No se puede abrir tu partida</h2>
+      <p>Puedes intentarlo otra vez o jugar sin guardar. Lo que juegues ahora no se quedará.</p>
+      <nav><button type="button" className="torre-paper" onClick={onRetry}>Reintentar</button>
+        <button type="button" className="torre-paper" onClick={onPlayAnyway}>Jugar sin guardar</button></nav>
+    </div></div>
+  </main>;
+}
+
+function Walk({ pack, hero, gardens, art, onLeave, slotId, run, save }: WalkProps & { slotId: SlotId | null; run: OpenedWalk | null;
+  save?: (story: StoryState, moments?: readonly JourneyEvent[]) => Promise<SavedRun | null> }) {
   const script = pack.story;
+  // Moments need a slot to be named; without a partida they stay in memory and are never stored.
+  const zone = slotId ?? "slot_1";
   const [active, setActive] = useState(() => {
-    const entry = startStory(script, hero).state;
-    const story = gardens ? resumeStory(script, { ...entry, beatId: "jardines-llegada", opened: [...entry.opened, "jardines"] }, hero).state : entry;
-    return prepare(script, story, { occurrence: 0, moments: [] });
+    const entry = startStory(script, hero).state, start = run?.story ?? entry;
+    const story = gardens && !run?.resumed ? resumeStory(script, { ...start, beatId: "jardines-llegada", opened: [...start.opened, "jardines"] }, hero).state : start;
+    return prepare(script, story, { occurrence: 0, moments: run?.resumed ? run.events : [], slotId: zone });
   });
   const [line, setLine] = useState<SpokenLine | null>(active.cue[0] ?? null);
   const [quiet, setQuiet] = useState(false);
@@ -144,25 +198,76 @@ export function DialogueWalkPreview({ pack, hero, gardens, art, onLeave }: { pac
 
   const step = (current: WalkState, input: StoryInput) => {
     const next = stepStory(script, current.story, input);
-    return prepare(script, next.state, { occurrence: current.occurrence + 1, moments: current.moments, ready: current.ready, row: current.story.board?.placed, begun: next.state.beatId === current.story.beatId }, next.effects);
+    return prepare(script, next.state, { occurrence: current.occurrence + 1, moments: current.moments, ready: current.ready, row: current.story.board?.placed, begun: next.state.beatId === current.story.beatId, slotId: zone }, next.effects);
   };
-  const act = (input: StoryInput) => { voice.stop(); setActive(current => current === active ? step(current, input) : current); };
+  // The newest accepted point. Only a gesture moves it forward, so a paint that lands in the middle of
+  // a save cannot send the queue back to the point the child has already left.
+  const latest = useRef(active);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  // What was won and not yet stored: it waits here and goes with the next save that works.
+  const unsaved = useRef<readonly JourneyEvent[]>([]);
+  const [pending, setPending] = useState(false);
+  // One touch counts once, and only for the screen it was given in.
+  const touched = useRef<{ screen: string; input: string } | null>(null);
+  const screenOf = (state: WalkState) => `${currentBeat(script, state.story).id}:${state.occurrence}`;
+
+  const commit = (next: WalkState, beatAtTouch: string, paint: (applied: WalkState) => void) => {
+    if (!save) { paint(next); return; }
+    setPending(true);
+    const task = queue.current.then(async () => {
+      // The screen moved on while this touch waited: it was given for the screen it left behind.
+      if (currentBeat(script, latest.current.story).id !== beatAtTouch && latest.current !== next) return null;
+      const result = await save(next.story, unsaved.current).catch(() => null);
+      if (!result) { setPending(true); return next; }
+      unsaved.current = [];
+      setPending(false);
+      if (result.status !== "STALE") return next;
+      // Another tab wrote first: this gesture is dropped and the stored point is painted instead.
+      const stored = prepare(script, result.story, { occurrence: next.occurrence, moments: next.moments, ready: undefined, row: next.story.board?.placed, slotId: zone });
+      latest.current = stored;
+      return stored;
+    });
+    queue.current = task.catch(() => undefined);
+    void task.then(applied => { if (applied) paint(applied); });
+  };
+
+  const gesture = (input: StoryInput | { type: string }, compute: (current: WalkState) => WalkState, paint: (applied: WalkState) => void = applied => setActive(applied)) => {
+    const screen = screenOf(active), signature = JSON.stringify(input);
+    if (touched.current?.screen === screen && touched.current.input === signature) return;
+    const beatAtTouch = currentBeat(script, active.story).id;
+    const current = latest.current, next = compute(current);
+    if (next === current) return;
+    touched.current = { screen, input: signature };
+    latest.current = next;
+    const gained = next.moments.slice(current.moments.length);
+    if (gained.length) unsaved.current = [...unsaved.current, ...gained];
+    commit(next, beatAtTouch, paint);
+  };
+  const act = (input: StoryInput) => { voice.stop(); gesture(input, current => step(current, input)); };
   // The engine says where the light stops; the screen only lets it be seen.
   const [lit, setLit] = useState(-1), lighting = useRef(0);
   useEffect(() => () => clearTimeout(lighting.current), []);
   const light = () => {
     if (lit >= 0) return;
-    const result = step(active, { type: "CHECK" }), row = active.story.board!.placed, stop = result.wrong?.stone ?? row.length;
     voice.stop();
-    const walk = (i: number) => {
-      if (i < stop) { setLit(i); notes([row[i]!]); }
-      lighting.current = window.setTimeout(() => { if (i < stop) walk(i + 1); else { setLit(-1); setActive(current => current === active ? result : current); } }, i < stop ? 260 : 350);
-    };
-    walk(0);
+    // The row being tried belongs to the moment before checking: finishing the song leaves the board.
+    let row: readonly (Stone | null)[] = [];
+    gesture({ type: "CHECK" }, current => {
+      const placed = current.story.board?.placed;
+      if (!placed) return current;
+      row = placed;
+      return step(current, { type: "CHECK" });
+    }, applied => {
+      const walk = (i: number, stop: number) => {
+        if (i < stop) { setLit(i); notes([row[i]!]); }
+        lighting.current = window.setTimeout(() => { if (i < stop) walk(i + 1, stop); else { setLit(-1); setActive(applied); } }, i < stop ? 260 : 350);
+      };
+      walk(0, applied.wrong?.stone ?? row.length);
+    });
   };
   const complete = () => {
     voice.stop();
-    setActive(current => current !== active ? current : beat.kind === "TALK" ? step(current, { type: "NEXT" }) : { ...current, cue: [], wrong: undefined, occurrence: current.occurrence + 1 });
+    gesture({ type: "COMPLETE" }, current => beat.kind === "TALK" ? step(current, { type: "NEXT" }) : { ...current, cue: [], wrong: undefined, occurrence: current.occurrence + 1 });
   };
   const speaking = talking ? line ?? active.cue[0]! : ask;
   const song = speaking && active.show.get(speaking.voice);
@@ -181,11 +286,11 @@ export function DialogueWalkPreview({ pack, hero, gardens, art, onLeave }: { pac
         ? <QuestionBubble line={ask} onDelivery={deliver} />
         : <DialoguePanel beatId={`${beat.id}:${active.occurrence}`} lines={active.cue} onComplete={complete} onDelivery={deliver} /> }}
       spots={beat.kind === "WALK" && !talking ? beat.spots.filter(spot => !spot.activity && spotReady(beat, active.story, spot)) : []}
-      onArrive={input => setActive(current => {
-        if (current !== active || talking || beat.kind !== "WALK") return current;
+      onArrive={input => {
+        if (talking || beat.kind !== "WALK") return;
         const spot = beat.spots.find(s => s.id === input.spotId);
-        return spot && spotReady(beat, current.story, spot) ? step(current, input) : current;
-      })} />}
+        if (spot) gesture(input, current => !spotReady(beat, current.story, spot) ? current : step(current, input));
+      }} />}
     {board && <BoardPlay key={`${beat.id}:${talking}`} board={board} beat={beat} story={active.story} hero={hero} art={art} cue={active.cue} cueId={`${beat.id}:${active.occurrence}`} onCue={complete} onDelivery={deliver}
       ready={active.ready} wrong={active.wrong} offerHint={!!active.offerHint} begun={!!active.begun} onInput={act} onLight={light} lit={lit} poseFor={spoken => calmPose(spoken, art)} />}
     {onMap && <WorldMapView hero={hero} art={art} start="torre" open={["ciudadela", "techdomo", "torre", "jardines"]} travel={["jardines"]} onTravel={to => act({ type: "ARRIVE", spotId: to })} />}
@@ -201,7 +306,7 @@ export function DialogueWalkPreview({ pack, hero, gardens, art, onLeave }: { pac
       <GoalIcon /><span>{goal?.text ?? guide.label}</span></button></div>}
     {ask && (beat.kind === "CHOICE" || beat.kind === "TEACH") && <div className="torre-choices">{order.map(([option, i]) => <button key={option.text} type="button" className="torre-paper" data-choice data-tempting={"tempting" in option && option.tempting || undefined}
       onClick={() => act({ type: "PICK", option: i })}>{option.text}</button>)}</div>}
-    {leaving && <Leave onStay={() => setLeaving(false)} onLeave={onLeave} />}
+    {leaving && <Leave onStay={() => setLeaving(false)} onLeave={onLeave} note={!save ? "La próxima vez empezarás desde el principio." : pending ? "Todavía no se ha podido guardar lo último. Si sales ahora, se perderá." : undefined} />}
     {over && <div className="torre-end" data-chapter-end><div>
       <h2 tabIndex={-1}>Continuará…</h2>
       <p>Has reunido {points.syl + points.zei + points.syn} de energía. La próxima aventura será «La semilla impaciente».</p>

@@ -3,6 +3,7 @@ import { castLine, currentBeat, guideSpot, resumeStory, spotReady, startStory, s
 import type { Hero } from "@sylzei/content-schemas";
 import { zones } from "../zones/registry.js";
 import {DialogueWalkPreview} from "./dialogue/DialogueWalkPreview.js";
+import {startPlaySessionBeat} from "../storage/play-session.js";
 import { WalkingScene } from "./WalkingScene.js";
 import { loadCastArt, type CastArt } from "./cast-art.js";
 import { HeroGate } from "./HeroGate.js";
@@ -14,6 +15,8 @@ type Pack = Awaited<ReturnType<typeof zones.load>>;
 
 // This private test route leaves the regular entry and saved practices unchanged.
 export function WalkingPreview() {
+  // While this screen is open the rest of the app knows a game is being played; the beat stops by itself.
+  useEffect(() => startPlaySessionBeat(), []);
   const [pack, setPack] = useState<Pack>();
   const [failed, setFailed] = useState(false);
   const [attempt, retry] = useState(0);

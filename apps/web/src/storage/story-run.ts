@@ -1,0 +1,49 @@
+import { resumeStory, startStory } from "@sylzei/core";
+import type { Hero, JourneyEvent, SlotId, StoryScript, StoryState } from "@sylzei/content-schemas";
+import type { AdventureStore } from "./adventure-store.js";
+
+export interface OpenedRun {
+  /** The exact point to paint: the saved one when there is one, otherwise the start. */
+  readonly story: StoryState;
+  /** Moments already won in this run, so the counters continue instead of starting again. */
+  readonly events: readonly JourneyEvent[];
+  readonly resumed: boolean;
+  readonly revision: string;
+}
+
+export type SavedRun =
+  | { readonly status: "SAVED"; readonly story: StoryState }
+  /** Another tab wrote first: this gesture is discarded and the stored point is returned. */
+  | { readonly status: "STALE"; readonly story: StoryState };
+
+/**
+ * One hero's run of one zone, saved after every accepted change. The revision comes from the
+ * store, never from the screen, so a second tab cannot make this one overwrite it.
+ */
+export function createStoryRun(store: AdventureStore, slotId: SlotId, hero: Hero, script: StoryScript) {
+  let revision: string | null = null;
+  // Saves go in a row: a quick second touch must not read the revision the first one already used.
+  let queue: Promise<unknown> = Promise.resolve();
+  const resumed = (saved: StoryState | null) => resumeStory(script, saved, hero).state;
+
+  async function open(): Promise<OpenedRun> {
+    const save = await store.load(slotId, hero, script.id);
+    revision = save.revision;
+    // A save from another adventure or hero is not resumed; it is replaced by this run's first change.
+    return { story: resumed(save.story), events: save.events, resumed: save.story !== null && resumed(save.story).beatId === save.story.beatId, revision };
+  }
+
+  function save(story: StoryState, moments: readonly JourneyEvent[] = []): Promise<SavedRun> {
+    const task = queue.then(async () => {
+      if (revision === null) throw Error("La aventura todavía no se ha abierto");
+      const result = await store.commit(slotId, hero, script.id, revision, { story, moments });
+      revision = result.save.revision;
+      return result.status === "SAVED" ? { status: "SAVED" as const, story } : { status: "STALE" as const, story: resumed(result.save.story) };
+    });
+    // One failure must not stop the saves that come after it.
+    queue = task.catch(() => undefined);
+    return task;
+  }
+
+  return { open, save, get revision() { return revision; } };
+}

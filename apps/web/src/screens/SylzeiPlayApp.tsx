@@ -26,6 +26,7 @@ import "./ux3/play-canvas.css";
 import {AdventureReplayScreen} from "./ux3/AdventureReplayScreen.js";
 import {type ReplayScope} from "../storage/adventure-replay.js";
 import {primeGameAudio,stopGameAudio} from "../utils/gameAudio.js";
+import {LAST_SLOT_KEY,rememberActiveSlot} from "../storage/active-slot.js";
 
 type ScreenId =
   | "UX_02_SLOTS"
@@ -55,9 +56,8 @@ const EMBLEM_NAMES: Record<SaveSlot["emblemId"], string> = {
   STAR: "Estrella", LEAF: "Hoja", FEATHER: "Pluma",
 };
 
-const LAST_SLOT_KEY="sylzei.play.lastSlot.v1";
 function readLastSlot():string|null {try{return localStorage.getItem(LAST_SLOT_KEY);}catch{return null;}}
-function rememberSlot(slotId:SlotId){try{localStorage.setItem(LAST_SLOT_KEY,slotId);}catch{/* explicit picker remains available */}}
+const rememberSlot=rememberActiveSlot;
 
 export const SylzeiPlayApp: React.FC = () => {
   const [screen, setScreen] = useState<ScreenId>("UX_02_SLOTS");

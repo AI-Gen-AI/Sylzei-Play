@@ -36,7 +36,7 @@ type LegacyReplayMarker={slotId:SlotId;adventureId:string;step:string};
 export type LocalReplayCheckpoint=(ReplayCheckpoint & {localRevision?:string}) | LegacyReplayMarker;
 
 /** The story row holds the adventure revision even if only a trial or moment was written. */
-export interface LocalStoryRun { slotId: SlotId; hero: Hero; story: StoryState | null; revision: string }
+export interface LocalStoryRun { slotId: SlotId; hero: Hero; scriptId: string; story: StoryState | null; revision: string }
 export interface LocalTrialRun { slotId: SlotId; hero: Hero; trial: TrialState }
 
 export class SylzeiPlayDatabase extends Dexie {
@@ -49,7 +49,9 @@ export class SylzeiPlayDatabase extends Dexie {
   replayCheckpoints!: Table<LocalReplayCheckpoint, [SlotId, string]>;
   pendingPresentations!: Table<PendingPresentation, string>;
   journeyEvents!: Table<JourneyEvent, [SlotId, string, string]>;
-  storyRuns!: Table<LocalStoryRun, [SlotId, Hero]>;
+  /** Legacy single-run table, emptied by the version 4 upgrade. */
+  storyRuns!: Table<{ slotId: SlotId; hero: Hero; story: StoryState | null; revision: string }, [SlotId, Hero]>;
+  zoneRuns!: Table<LocalStoryRun, [SlotId, Hero, string]>;
   trialRuns!: Table<LocalTrialRun, [SlotId, Hero]>;
 
   constructor(dbName: string) {
@@ -70,6 +72,28 @@ export class SylzeiPlayDatabase extends Dexie {
       journeyEvents: "[slotId+characterId+eventId], [slotId+characterId], slotId",
       storyRuns: "[slotId+hero], slotId",
       trialRuns: "[slotId+hero], slotId",
+    });
+    // Each zone keeps its own point. A primary key cannot change in place: Dexie recreates the
+    // store and drops its rows. So the new key lives in its own table, and the old rows move
+    // here in the same upgrade with their point and their revision untouched.
+    this.version(4).stores({
+      zoneRuns: "[slotId+hero+scriptId], [slotId+hero], slotId",
+    }).upgrade(async (tx) => {
+      const legacy = await tx.table("storyRuns").toArray() as { slotId: SlotId; hero: Hero; story: StoryState | null; revision: string }[];
+      // One damaged row must not stop the game from opening: it stays in its old table, set aside
+      // without being deleted, and every other row still moves to the zone it belongs to.
+      for (const row of legacy) {
+        // A row that cannot even name its zone or its point stays where it is, untouched.
+        const usable = typeof row.slotId === "string" && typeof row.hero === "string"
+          && (row.story === null || (typeof row.story === "object" && !Array.isArray(row.story)));
+        if (!usable) continue;
+        try {
+          const named = row.story?.scriptId;
+          const scriptId = typeof named === "string" && named ? named : "sin-aventura";
+          await tx.table("zoneRuns").put({ ...row, scriptId });
+          await tx.table("storyRuns").delete([row.slotId, row.hero]);
+        } catch { /* the row stays where it is, untouched */ }
+      }
     });
   }
 }
@@ -240,7 +264,7 @@ export async function exportSlotBackup(
   const rows = await db.transaction("r", [
     db.saveSlots, db.narrativeProgress, db.characterProgress,
     db.competencyProgress, db.variantLedger, db.evidenceRecords,
-    db.pendingPresentations, db.replayCheckpoints, db.storyRuns, db.trialRuns, db.journeyEvents,
+    db.pendingPresentations, db.replayCheckpoints, db.zoneRuns, db.trialRuns, db.journeyEvents,
   ], async () => {
     const slot = await db.saveSlots.get(slotId);
     if (!slot) {
@@ -258,7 +282,8 @@ export async function exportSlotBackup(
       pendingPresentations: await db.pendingPresentations
         .filter((p) => p.slotId === slotId)
         .toArray(),
-      storyRuns:await db.storyRuns.where("slotId").equals(slotId).toArray(),
+      storyRuns:[],
+      zoneRuns:await db.zoneRuns.where("slotId").equals(slotId).toArray(),
       trialRuns:await db.trialRuns.where("slotId").equals(slotId).toArray(),
       journeyEvents:await db.journeyEvents.where("slotId").equals(slotId).toArray(),
       replayCheckpoints:(await db.replayCheckpoints.filter(row=>row.slotId===slotId).toArray()).flatMap(row=>{
@@ -272,14 +297,14 @@ export async function exportSlotBackup(
   const format="sylzei-play-slot-backup" as const;
   const packageV2={format,saveSchemaVersion:2,exportedAtIso,checksumHex:computeSimpleChecksum(JSON.stringify(legacy)),payload:legacy} as const;
   SlotBackupPackageSchema.parse(packageV2);
-  if(!rows.storyRuns.length&&!rows.trialRuns.length&&!rows.journeyEvents.length)return packageV2;
+  if(!rows.zoneRuns.length&&!rows.trialRuns.length&&!rows.journeyEvents.length)return packageV2;
   const {skipped,...adventure}=readPortableAdventureRows(slotId,rows);
   const payload={...legacy,...adventure};
   return {format,saveSchemaVersion:3,exportedAtIso,checksumHex:computeSimpleChecksum(JSON.stringify(payload)),payload,skippedAdventureRows:skipped};
 }
 
 const slotTables = [db.saveSlots,db.narrativeProgress,db.characterProgress,db.competencyProgress,db.variantLedger,
-  db.evidenceRecords,db.pendingPresentations,db.replayCheckpoints,db.storyRuns,db.trialRuns,db.journeyEvents];
+  db.evidenceRecords,db.pendingPresentations,db.replayCheckpoints,db.storyRuns,db.zoneRuns,db.trialRuns,db.journeyEvents];
 
 /** Called only inside a write transaction spanning all slot tables. */
 async function clearSlotRows(targetSlotId: SlotId): Promise<void> {
@@ -291,6 +316,7 @@ async function clearSlotRows(targetSlotId: SlotId): Promise<void> {
   await db.pendingPresentations.filter((p) => p.slotId === targetSlotId).delete();
   await db.replayCheckpoints.filter(row=>row.slotId===targetSlotId).delete();
   await db.storyRuns.where("slotId").equals(targetSlotId).delete();
+  await db.zoneRuns.where("slotId").equals(targetSlotId).delete();
   await db.trialRuns.where("slotId").equals(targetSlotId).delete();
   await db.journeyEvents.where("slotId").equals(targetSlotId).delete();
 }
@@ -354,7 +380,9 @@ export async function importSlotBackupSafely(rawUnknown:unknown,targetSlotId:Slo
       );
       if(parsed.saveSchemaVersion===2)await db.replayCheckpoints.bulkPut(parsed.payload.replayCheckpoints.map(row=>({...row,slotId:targetSlotId})));
       if(adventure){
-        await db.storyRuns.bulkAdd(adventure.storyRuns.map(row=>({...row,slotId:targetSlotId,revision:crypto.randomUUID()})));
+        // A copy from before version 4 carries one row per hero; it restores under its own story.
+        const zones=[...adventure.zoneRuns,...adventure.storyRuns.map(row=>({...row,scriptId:row.scriptId??row.story?.scriptId??"sin-aventura"}))];
+        await db.zoneRuns.bulkAdd(zones.map(row=>({...row,slotId:targetSlotId,revision:crypto.randomUUID()})));
         await db.trialRuns.bulkAdd(adventure.trialRuns.map(row=>({...row,slotId:targetSlotId})));
         await db.journeyEvents.bulkAdd(adventure.journeyEvents.map(row=>({...row,slotId:targetSlotId})));
       }
