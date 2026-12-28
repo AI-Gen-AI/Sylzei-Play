@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { SiteHeader } from "../src/components/SiteHeader";
 import { AdultZone } from "../src/screens/adults/AdultZone";
+import { activateSlot, db } from "../src/storage/db";
 import "@fontsource/lato/400.css";
 import "@fontsource/lato/700.css";
 import "../src/styles/global.css";
@@ -11,6 +13,7 @@ if (location.hostname !== "127.0.0.1" || query.get("isolated") !== "1") {
 }
 
 const SESSION_KEY = "sylzei.play.session";
+const when = "2026-12-27T12:00:00.000Z";
 const cases: { name: string; ok: boolean; error?: string }[] = [];
 const host = document.querySelector<HTMLElement>("#root")!;
 const tick = () => new Promise(resolve => setTimeout(resolve, 20));
@@ -27,6 +30,50 @@ async function test(name: string, run: () => Promise<void>) {
   finally { localStorage.removeItem(SESSION_KEY); host.replaceChildren(); }
 }
 
+
+if (query.get("capture") === "1") {
+  // AC-190: the same page drives the screenshots at four sizes.
+  await db.delete(); await db.open();
+  await activateSlot("slot_1", "SPIRAL", when);
+  await activateSlot("slot_2", "STAR", when);
+  let setStep: (value: string) => void = () => {};
+  function CaptureHost() {
+    const [step, set] = useState("menu");
+    setStep = set;
+    // A new key remounts the header, so each capture starts from a clean state.
+    return <SiteHeader key={step} isHome />;
+  }
+  const root = createRoot(host);
+  root.render(<CaptureHost />);
+  const entryButton = async () => wait(() => [...host.querySelectorAll<HTMLButtonElement>("#site-menu button")]
+    .find(control => control.textContent === "Para adultos"), "adult entry");
+  Object.assign(window, {
+    adultZoneCapture: async (step: string) => {
+      localStorage.removeItem(SESSION_KEY);
+      if (step === "blocked") localStorage.setItem(SESSION_KEY, JSON.stringify({ otra: Date.now() }));
+      setStep(step);
+      await tick(); await tick();
+      const toggle = await wait(() => host.querySelector<HTMLButtonElement>('button[aria-controls="site-menu"]'), "menu toggle");
+      toggle.click();
+      if (step === "menu") return "menu";
+      const entry = await entryButton();
+      entry.click();
+      if (step === "blocked") { await wait(() => host.querySelector('[role="alert"]'), "blocked notice"); return "blocked"; }
+      const panel = await wait(() => host.querySelector<HTMLElement>(".adult-backup"), "backup panel");
+      if (step === "zone") return "zone";
+      const picker = await wait(() => panel.querySelector<HTMLSelectElement>("select:not(:disabled)"), "slot picker");
+      picker.value = "slot_1";
+      picker.dispatchEvent(new Event("change", { bubbles: true }));
+      await tick();
+      const review = await wait(() => [...panel.querySelectorAll<HTMLButtonElement>("button")]
+        .find(control => control.textContent === "Revisar borrado"), "review delete");
+      review.click();
+      await wait(() => panel.querySelector(".adult-backup__confirm"), "confirmation");
+      return "confirm";
+    },
+    adultZoneReady: true,
+  });
+} else {
 await test("AC-189: «Para adultos» es el último del menú, abre la zona y Escape la cierra devolviendo el foco", async () => {
   const root = createRoot(host);
   root.render(<SiteHeader isHome />);
@@ -71,3 +118,4 @@ await test("AC-189: con una partida en curso la entrada no aparece y la zona no 
 });
 
 Object.assign(window, { adultZoneCases: cases, adultZoneReady: true });
+}
