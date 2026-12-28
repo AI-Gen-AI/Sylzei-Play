@@ -84,7 +84,12 @@ export const SylzeiPlayApp: React.FC = () => {
   const [maxPracticeRequested,setMaxPracticeRequested]=useState(false);
   const [adventureSaving,setAdventureSaving]=useState(false);
   const [pendingLeave,setPendingLeave]=useState<LeaveTarget|null>(null);
-  const [lastHero,setLastHero]=useState<Hero|null>(null);
+  // WBS 3.4.1.01: the home hands the chosen hero over in the address, so one tap
+  // from the start screen lands on that hero's world.
+  const [lastHero,setLastHero]=useState<Hero|null>(()=>{
+    const requested=new URLSearchParams(window.location.search).get("hero");
+    return requested==="nova"?"Nova":requested==="max"?"Max":null;
+  });
   const [territory,setTerritory]=useState<{hero:Hero;origin:Origin;autoTravel:{destination:number;practice:boolean}|null}>({hero:"Max",origin:"map",autoTravel:null});
   const [mapPos,setMapPos]=useState<Position>(START_POSITION);
   const [adventureOrigin,setAdventureOrigin]=useState<RouteOrigin>("home");
