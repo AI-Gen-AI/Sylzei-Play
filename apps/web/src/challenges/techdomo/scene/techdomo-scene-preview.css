@@ -1,0 +1,5 @@
+.techdomo-preview{display:grid;gap:10px;min-block-size:100vh;padding:10px;box-sizing:border-box;background:#0e142a;color:#f9fbff}
+.techdomo-preview__head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.techdomo-preview__head p{margin:0;font-weight:600}
+.techdomo-preview__stage{position:relative;min-block-size:60vh;flex:1}
+.techdomo-preview__note{margin:0;opacity:.8}

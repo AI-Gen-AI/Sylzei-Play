@@ -5,10 +5,12 @@ import { SylzeiPlayApp } from "./screens/SylzeiPlayApp.js";
 
 const WalkingPreview = lazy(() => import("./adventure/WalkingPreview.js").then(module => ({ default: module.WalkingPreview })));
 const TechdomoRoute = lazy(() => import("./challenges/techdomo/TechdomoRoute.js").then(module => ({ default: module.TechdomoRoute })));
+const TechdomoScenePreview = lazy(() => import("./challenges/techdomo/scene/TechdomoScenePreview.js").then(module => ({ default: module.TechdomoScenePreview })));
 const PLAY_PATH = "/jugar";
 
 export const App: React.FC = () => {
   const path = window.location.pathname.replace(/\/$/, "");
+  if (path === "/jugar/techdomo/escena") return <Suspense fallback={null}><TechdomoScenePreview /></Suspense>;
   if (path === "/jugar/techdomo") return <Suspense fallback={null}><TechdomoRoute /></Suspense>;
   if (path === "/jugar/torre") return <Suspense fallback={null}><WalkingPreview /></Suspense>;
   const isPlayRoute = window.location.pathname.startsWith(PLAY_PATH);
