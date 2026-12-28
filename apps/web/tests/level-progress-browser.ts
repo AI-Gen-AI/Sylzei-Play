@@ -73,4 +73,26 @@ export async function levelProgressCases(test: (name: string, run: () => Promise
       await db.saveSlots.where("slotId").anyOf(["slot_1", "slot_2"]).delete();
     }
   });
+
+  await test("AC-169: la ayuda guardada es la del intento que pasa", async () => {
+    const db = fresh();
+    try {
+      const base = { slotId: "slot_1" as const, hero: "max" as const, familyId: "ordenes-caminos", level: 3, nowIso: when };
+      // Falla sin ayuda y luego pasa con A2: queda pasado con A2, no con la ayuda del fallo.
+      await recordLevelResult(db, { ...base, passed: false, assistance: "A0" });
+      const passed = await recordLevelResult(db, { ...base, passed: true, assistance: "A2" });
+      const row = passed.rows.find(entry => entry.level === 3)!;
+      if (row.assistance !== "A2") throw Error(`guardó ${row.assistance} en vez de la ayuda del intento que pasa`);
+      if (!row.done) throw Error("el nivel no quedó pasado");
+      // Un fallo posterior no la toca.
+      const failed = await recordLevelResult(db, { ...base, passed: false, assistance: "A0" });
+      if (failed.rows.find(entry => entry.level === 3)!.assistance !== "A2") throw Error("un fallo cambió la ayuda guardada");
+      // Y pasar de nuevo con menos ayuda sí la mejora.
+      const better = await recordLevelResult(db, { ...base, passed: true, assistance: "A0" });
+      if (better.rows.find(entry => entry.level === 3)!.assistance !== "A0") throw Error("una pasada con menos ayuda no mejoró la guardada");
+      // Pasar de nuevo con más ayuda no la empeora.
+      const worse = await recordLevelResult(db, { ...base, passed: true, assistance: "A1" });
+      if (worse.rows.find(entry => entry.level === 3)!.assistance !== "A0") throw Error("una pasada con más ayuda empeoró la guardada");
+    } finally { await db.delete(); }
+  });
 }

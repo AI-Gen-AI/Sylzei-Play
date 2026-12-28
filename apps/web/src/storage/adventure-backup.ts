@@ -10,10 +10,16 @@ const storyRow = z.object({slotId:SlotIdSchema,hero,story:StoryStateSchema.nulla
 // One point per zone. Old packages had a single row per hero and no `scriptId`.
 const zoneRow = z.object({slotId:SlotIdSchema,hero,scriptId:z.string().min(1).optional(),story:StoryStateSchema.nullable()});
 const trialRow = z.object({slotId:SlotIdSchema,hero,trial:TrialStateSchema});
+// Level progress travels with the partida: what is done, with what help, and how many tries.
+const levelRow = z.object({
+  slotId:SlotIdSchema, hero, familyId:z.string().min(1), level:z.number().int().min(1).max(100),
+  done:z.boolean(), assistance:z.enum(["A0","A1","A2"]), attempts:z.number().int().min(0), doneIso:z.string().optional(),
+});
 export const backupAdventureArrays = {
   storyRuns:z.array(z.unknown()), zoneRuns:z.array(z.unknown()).default([]), trialRuns:z.array(z.unknown()), journeyEvents:z.array(z.unknown()),
+  levelProgress:z.array(z.unknown()).default([]),
 };
-export type BackupAdventureArrays = { [K in keyof typeof backupAdventureArrays]:unknown[] };
+export type BackupAdventureArrays = { [K in Exclude<keyof typeof backupAdventureArrays,"levelProgress">]:unknown[] } & {levelProgress?:unknown[]};
 
 /** Count unusable rows only. Do not include payloads or local revision tokens in the diagnostic. */
 export function readPortableAdventureRows(slotId:SlotId,rows:BackupAdventureArrays) {
@@ -35,7 +41,8 @@ export function readPortableAdventureRows(slotId:SlotId,rows:BackupAdventureArra
     .map(r=>({...r,scriptId:r.story?.scriptId??"sin-aventura"}));
   const trialRuns=take(trialRow,rows.trialRuns,r=>r.hero,r=>r.trial.hero===r.hero);
   const journeyEvents=take(JourneyEventSchema,rows.journeyEvents,r=>`${r.characterId}:${r.eventId}`,r=>r.characterId==="char.max"||r.characterId==="char.nova");
-  return {storyRuns,zoneRuns,trialRuns,journeyEvents,skipped};
+  const levelProgress=take(levelRow,rows.levelProgress??[],r=>`${r.hero}:${r.familyId}:${r.level}`,()=>true);
+  return {storyRuns,zoneRuns,trialRuns,journeyEvents,levelProgress,skipped};
 }
 
 const legacyRowSchemas = {

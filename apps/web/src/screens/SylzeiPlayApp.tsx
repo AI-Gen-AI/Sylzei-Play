@@ -270,8 +270,8 @@ export const SylzeiPlayApp: React.FC = () => {
   const navBusy=busy||adventureSaving||pendingLeave!==null;
   return (
     <div className="ux3-root">
-    <main onPointerDownCapture={e=>{if(adventure)primeGameAudio(e.nativeEvent,!muted);}}
-      onKeyDownCapture={e=>{if(adventure&&!e.repeat)primeGameAudio(e.nativeEvent,!muted);}} data-game-context={context} data-ux3-screen-id={screen} className={"play-main game-shell"+(adventure?" game-shell--adventure":"")+(navigating?" ux3-has-nav":"")+(screen==="UX_10_NOVA_FIXTURE"?" play-main--nova":"")}>
+    <main onPointerDownCapture={e=>{if(adventure)primeGameAudio(e.nativeEvent,muted);}}
+      onKeyDownCapture={e=>{if(adventure&&!e.repeat)primeGameAudio(e.nativeEvent,muted);}} data-game-context={context} data-ux3-screen-id={screen} className={"play-main game-shell"+(adventure?" game-shell--adventure":"")+(navigating?" ux3-has-nav":"")+(screen==="UX_10_NOVA_FIXTURE"?" play-main--nova":"")}>
       <div className="ux3">
         <header className="top" aria-label="Controles del juego" data-game-hud="">
           <button type="button" className="brand" aria-label="Inicio" disabled={!navigating||navBusy} onClick={e=>selectTab("home",e.currentTarget)}>

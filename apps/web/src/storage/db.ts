@@ -277,6 +277,7 @@ export async function exportSlotBackup(
     db.saveSlots, db.narrativeProgress, db.characterProgress,
     db.competencyProgress, db.variantLedger, db.evidenceRecords,
     db.pendingPresentations, db.replayCheckpoints, db.zoneRuns, db.trialRuns, db.journeyEvents,
+    db.levelProgress,
   ], async () => {
     const slot = await db.saveSlots.get(slotId);
     if (!slot) {
@@ -298,6 +299,7 @@ export async function exportSlotBackup(
       zoneRuns:await db.zoneRuns.where("slotId").equals(slotId).toArray(),
       trialRuns:await db.trialRuns.where("slotId").equals(slotId).toArray(),
       journeyEvents:await db.journeyEvents.where("slotId").equals(slotId).toArray(),
+      levelProgress:await db.levelProgress.where("slotId").equals(slotId).toArray(),
       replayCheckpoints:(await db.replayCheckpoints.filter(row=>row.slotId===slotId).toArray()).flatMap(row=>{
         if("step" in row)return []; // Old markers did not contain a rehydratable cursor.
         return [ReplayCheckpointSchema.parse(row)];
@@ -313,7 +315,7 @@ export async function exportSlotBackup(
   SlotBackupPackageSchema.parse(packageV2);
   const {skipped,...adventure}=readPortableAdventureRows(slotId,rows);
   const skippedRows=portable.skipped+skipped;
-  if(!rows.zoneRuns.length&&!rows.trialRuns.length&&!rows.journeyEvents.length&&!skippedRows)return packageV2;
+  if(!rows.zoneRuns.length&&!rows.trialRuns.length&&!rows.journeyEvents.length&&!rows.levelProgress.length&&!skippedRows)return packageV2;
   const payload={...legacy,...adventure};
   return {format,saveSchemaVersion:3,exportedAtIso,checksumHex:computeSimpleChecksum(JSON.stringify(payload)),payload,skippedRows};
 }
@@ -405,6 +407,8 @@ export async function importSlotBackupSafely(rawUnknown:unknown,targetSlotId:Slo
         await db.zoneRuns.bulkAdd(zones.map(row=>({...row,slotId:targetSlotId,revision:crypto.randomUUID()})));
         await db.trialRuns.bulkAdd(adventure.trialRuns.map(row=>({...row,slotId:targetSlotId})));
         await db.journeyEvents.bulkAdd(adventure.journeyEvents.map(row=>({...row,slotId:targetSlotId})));
+        // El avance por niveles viaja con la partida; sin esto, restaurar una copia lo borraba.
+        if(adventure.levelProgress.length)await db.levelProgress.bulkAdd(adventure.levelProgress.map(row=>({...row,slotId:targetSlotId})));
       }
     }
   );

@@ -4,6 +4,7 @@ import { PUERTA } from "../src/content/torre/puerta.js";
 import { TORRE } from "../src/content/torre/guion.js";
 import { createIndexedDbAdventureStore } from "../src/storage/adventure-indexeddb.js";
 import { activateSlot, db, exportSlotBackup, importSlotBackupSafely } from "../src/storage/db.js";
+import { recordLevelResult } from "../src/storage/level-progress.js";
 
 const when="2026-12-26T12:00:00.000Z";
 const store=createIndexedDbAdventureStore(db);
@@ -117,4 +118,24 @@ export async function adventureBackupCases(test:(name:string,run:()=>Promise<voi
     if((await store.commit("slot_1", "max", TORRE.id,TORRE.id,newState.revision,change)).status!=="STALE")throw Error("Restore accepted a pre-restore gesture");
   });
 
+  await test("AC-169: el avance por niveles viaja en la copia y vuelve entero",async()=>{
+    await seed("slot_1",9);
+    const base={slotId:"slot_1" as const,nowIso:when};
+    await recordLevelResult(db,{...base,hero:"max",familyId:"ordenes-caminos",level:10,passed:true,assistance:"A1"});
+    await recordLevelResult(db,{...base,hero:"nova",familyId:"experimento-justo",level:3,passed:false,assistance:"A0"});
+    const copy=await exportSlotBackup("slot_1",when);
+    const carried=(copy.payload as {levelProgress?:unknown[]}).levelProgress??[];
+    if(carried.length!==2)throw Error(`la copia lleva ${carried.length} filas de avance, se esperaban 2`);
+    // Restaurar en otra partida trae el avance con la partida de destino.
+    await importSlotBackupSafely(copy,"slot_2");
+    const moved=await db.levelProgress.where("slotId").equals("slot_2").toArray();
+    if(moved.length!==2)throw Error(`la restauración dejó ${moved.length} filas de avance, se esperaban 2`);
+    const max=moved.find(row=>row.hero==="max"&&row.familyId==="ordenes-caminos"&&row.level===10);
+    if(!max||!max.done||max.assistance!=="A1")throw Error("el nivel pasado no volvió como estaba: "+JSON.stringify(max));
+    const nova=moved.find(row=>row.hero==="nova"&&row.familyId==="experimento-justo"&&row.level===3);
+    if(!nova||nova.done)throw Error("el intento fallido no volvió como intento fallido");
+    // Restaurar sobre la misma partida no borra el avance.
+    await importSlotBackupSafely(copy,"slot_1");
+    if(await db.levelProgress.where("slotId").equals("slot_1").count()!==2)throw Error("restaurar la copia borró el avance de la partida");
+  });
 }
