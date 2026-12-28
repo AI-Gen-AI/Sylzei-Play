@@ -103,6 +103,12 @@ if (query.has("visual")) {
     check(await snapshot() === before, "export wrote to IndexedDB");
     await press("Revisar borrado");
     await text("Confirmar borrado");
+    // AC-189: la confirmación dice qué se pierde y ofrece la copia también al borrar.
+    await text("de energía");
+    await text("último día 26/12/2026");
+    await press("Guardar copia de lo que hay");
+    await wait(() => host.querySelector<HTMLAnchorElement>('.adult-backup__confirm a[download]'), "keep copy before delete");
+    check(await snapshot() === before, "keeping a copy before deleting wrote to IndexedDB");
     // AC-189: the focused button is the one that does nothing.
     await wait(() => document.activeElement === button("Cancelar"), "confirmation focus on cancel");
     check(await snapshot() === before, "review wrote before confirmation");

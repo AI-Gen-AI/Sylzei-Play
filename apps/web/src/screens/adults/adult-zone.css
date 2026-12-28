@@ -55,18 +55,6 @@
   background: var(--color-background);
 }
 
-.site-nav__adults {
-  min-block-size: 44px;
-  padding: .45rem .8rem;
-  border: 1px solid var(--color-line);
-  border-radius: .5rem;
-  background: transparent;
-  color: var(--color-muted);
-  font: inherit;
-  cursor: pointer;
-}
-
-.site-nav__adults:focus-visible,
 .adult-zone__close:focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 3px;

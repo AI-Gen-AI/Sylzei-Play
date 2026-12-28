@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import { SiteHeader } from "../src/components/SiteHeader";
 import { AdultZone } from "../src/screens/adults/AdultZone";
 import { activateSlot, db } from "../src/storage/db";
+import { ADVENTURE_IDS } from "../src/screens/ux3/progress.js";
+import { JourneyEventSchema, NarrativeProgressStateSchema } from "@sylzei/content-schemas";
 import "@fontsource/lato/400.css";
 import "@fontsource/lato/700.css";
 import "../src/styles/global.css";
@@ -36,6 +38,17 @@ if (query.get("capture") === "1") {
   await db.delete(); await db.open();
   await activateSlot("slot_1", "SPIRAL", when);
   await activateSlot("slot_2", "STAR", when);
+  // A partida with a hero in progress, so the adult sees what is at stake.
+  await db.narrativeProgress.put(NarrativeProgressStateSchema.parse({
+    slotId: "slot_1", adventureId: ADVENTURE_IDS.Max, status: "IN_PROGRESS", currentNodeId: "N2",
+    visitedNodeIds: ["N1", "N2"], unlockedRegionIds: [], updatedAtIso: when,
+  }));
+  for (const eventId of ["zone.1", "zone.2"]) {
+    await db.journeyEvents.put(JourneyEventSchema.parse({
+      slotId: "slot_1", eventId, characterId: "char.max", meritKey: `merit.${eventId}`, kind: "REPAIR",
+      assistance: "A0", timestampIso: when, localDay: "2026-12-27",
+    }));
+  }
   let setStep: (value: string) => void = () => {};
   function CaptureHost() {
     const [step, set] = useState("menu");

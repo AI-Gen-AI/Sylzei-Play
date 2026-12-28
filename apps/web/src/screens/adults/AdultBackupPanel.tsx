@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { SlotIdSchema, type SaveSlot, type SlotId } from "@sylzei/content-schemas";
 import { db, deleteSlotSafely, exportSlotBackup, importSlotBackupSafely } from "../../storage/db";
 import { previewSlotBackup } from "./backup-preview";
+import { loadWorldProgress } from "../ux3/progress.js";
 import "./adult-backup.css";
 
 const names: Record<SlotId, string> = { slot_1: "Partida 1", slot_2: "Partida 2", slot_3: "Partida 3" };
@@ -11,7 +12,22 @@ const slotStamp = (slot?: SaveSlot) => slot ? JSON.stringify([
 ]) : null;
 
 type CheckedFile = ReturnType<typeof previewSlotBackup> & { raw: unknown; name: string };
-type Confirmation = { action: "restore" | "delete"; target: SlotId; stamp: string | null };
+
+/** AC-189: what the adult loses, not only the slot number. */
+async function describeSlot(slotId: SlotId): Promise<string> {
+  const [progress, energy, slot] = await Promise.all([
+    loadWorldProgress(slotId).catch(() => null),
+    db.journeyEvents.where("slotId").equals(slotId).count().catch(() => 0),
+    db.saveSlots.get(slotId),
+  ]);
+  const heroes = progress ? (["Max", "Nova"] as const).filter(hero => progress[hero].status !== "NOT_STARTED") : [];
+  const hero = heroes.length ? heroes.join(" y ") : "sin recorrido";
+  const day = slot?.lastActiveAtIso
+    ? new Intl.DateTimeFormat("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(slot.lastActiveAtIso))
+    : "sin fecha";
+  return `${hero} · ${energy} de energía · último día ${day}`;
+}
+type Confirmation = { action: "restore" | "delete"; target: SlotId; stamp: string | null; lost: string };
 type Feedback = { kind: "status" | "alert"; text: string };
 
 /** Mount only inside the adult area, outside an active adventure. WBS 3.2.5.02. */
@@ -76,7 +92,11 @@ export function AdultBackupPanel({ isGameRunning }: { isGameRunning?: () => bool
     if (!selected || lock.current) return;
     promptTrigger.current = trigger;
     setFeedback(null);
-    setConfirmation({ action, target: selected, stamp: slotStamp(selectedSlot) });
+    const target = selected;
+    setConfirmation({ action, target, stamp: slotStamp(selectedSlot), lost: "" });
+    void describeSlot(target).then(lost => {
+      setConfirmation(current => current && current.target === target && current.action === action ? { ...current, lost } : current);
+    });
   }
 
   function confirm() {
@@ -122,6 +142,8 @@ export function AdultBackupPanel({ isGameRunning }: { isGameRunning?: () => bool
       setFeedback({ kind: "status", text: text + (nextSlots ? "" : " Vuelve a abrir el panel para actualizar la lista de partidas.") });
     }, "No se ha podido completar la operación. No se ha cambiado ninguna partida.");
   }
+
+  const detail = confirmation?.lost ? ` · ${confirmation.lost}` : "";
 
   return <section className="adult-backup" aria-labelledby={`${id}-title`}>
     <header>
@@ -183,11 +205,11 @@ export function AdultBackupPanel({ isGameRunning }: { isGameRunning?: () => bool
     </fieldset>
     {confirmation && <div className="adult-backup__confirm" ref={prompt} tabIndex={-1} role="group" aria-labelledby={`${id}-confirm`}>
       <h3 id={`${id}-confirm`}>{confirmation.action === "delete" ? "Confirmar borrado" : "Confirmar restauración"}</h3>
-      <p>{confirmation.action === "delete" ? `Se borrará ${names[confirmation.target]} de este navegador. No se puede deshacer desde aquí.`
-        : confirmation.stamp ? `La copia sustituirá por completo el contenido de ${names[confirmation.target]}, que ya está ocupada.`
+      <p>{confirmation.action === "delete" ? `Se borrará ${names[confirmation.target]}${detail} de este navegador. No se puede deshacer desde aquí.`
+        : confirmation.stamp ? `La copia sustituirá por completo el contenido de ${names[confirmation.target]}${detail}, que ya está ocupada.`
         : `La copia se guardará en ${names[confirmation.target]}, que está vacía.`} Las otras partidas no se cambiarán.</p>
-      {confirmation.action === "restore" && confirmation.stamp && <div className="adult-backup__keep">
-        <p>Antes de sustituirla puedes guardar una copia de lo que hay ahora.</p>
+      {confirmation.stamp && <div className="adult-backup__keep">
+        <p>{confirmation.action === "delete" ? "Antes de borrarla puedes guardar una copia de lo que hay ahora." : "Antes de sustituirla puedes guardar una copia de lo que hay ahora."}</p>
         <button type="button" disabled={busy} onClick={() => void run(async () => {
           const copy = await exportSlotBackup(confirmation.target, new Date().toISOString());
           const blob = new Blob([JSON.stringify(copy)], { type: "application/json" });
