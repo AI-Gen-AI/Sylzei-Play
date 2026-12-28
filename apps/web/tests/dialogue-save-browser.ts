@@ -39,6 +39,33 @@ export async function dialogueSaveCases(test:(name:string,run:()=>Promise<void>)
     } finally {frame.remove();await clear();}
   });
 
+  await test("3.6.4.02: un doble toque mientras se guarda avanza lo mismo que uno solo",async()=>{
+    // El segundo toque llega con el primero todavía guardando: no puede contar dos veces.
+    const run=async(taps:number)=>{
+      await clear();
+      await activateSlot("slot_1","SPIRAL",new Date().toISOString());
+      localStorage.setItem(LAST_SLOT_KEY,"slot_1");
+      const frame=document.createElement("iframe");frame.width="390";frame.height="844";
+      frame.src="/jugar/torre?modo=dialogo&hero=max";document.body.append(frame);
+      const get=(selector:string)=>frame.contentDocument?.querySelector<HTMLElement>(selector);
+      const phrase=()=>get('[data-dialogue-text]')?.textContent??"";
+      const beat=()=>get("main[data-beat]")?.dataset.beat??"";
+      try {
+        await wait(()=>phrase().includes("solo tres encendidas")||null,"no welcome line");
+        const next=await wait(()=>get('[data-dialogue-next]'),"no Next button");
+        for(let i=0;i<taps;i++)next.click();
+        await pause(400);
+        const after=beat();
+        const saved=await wait(()=>db.zoneRuns.get(["slot_1","max",TORRE.id]).then(row=>row?.story??null),"nothing was saved");
+        if(saved.beatId!==after)throw Error(`guardado ${saved.beatId} pero la pantalla está en ${after}`);
+        return after;
+      } finally {frame.remove();}
+    };
+    const once=await run(1), twice=await run(2);
+    await clear();
+    if(once!==twice)throw Error(`un toque lleva a ${once} y dos toques a ${twice}: el doble toque avanza de más`);
+  });
+
   await test("AC-133: without a partida the walk stores nothing and the exit warning still warns",async()=>{
     await clear();
     const frame=document.createElement("iframe");frame.width="390";frame.height="844";
