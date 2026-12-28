@@ -119,7 +119,7 @@ export function AdultBackupPanel({ isGameRunning }: { isGameRunning?: () => bool
       const result = await db.transaction("rw", db.tables, async () => {
         if (isGameRunning?.()) return "playing" as const;
         if (slotStamp(await db.saveSlots.get(target)) !== stamp) return null;
-        if (action === "delete") { await deleteSlotSafely(target); return { skippedAdventureRows: 0 }; }
+        if (action === "delete") { await deleteSlotSafely(target); return { skippedRows: 0 }; }
         return importSlotBackupSafely(file!.raw, target);
       });
       if (result === "playing") {
@@ -136,7 +136,7 @@ export function AdultBackupPanel({ isGameRunning }: { isGameRunning?: () => bool
         setChecked(null);
         if (fileInput.current) fileInput.current.value = "";
       }
-      const skipped = result.skippedAdventureRows;
+      const skipped = result.skippedRows;
       const text = action === "delete" ? `Se ha borrado ${names[target]}.` :
         `Copia restaurada en ${names[target]}.${skipped ? skipped === 1 ? " Se ha apartado 1 dato que no se pudo leer." : ` Se han apartado ${skipped} datos que no se pudieron leer.` : ""}`;
       setFeedback({ kind: "status", text: text + (nextSlots ? "" : " Vuelve a abrir el panel para actualizar la lista de partidas.") });
@@ -175,7 +175,7 @@ export function AdultBackupPanel({ isGameRunning }: { isGameRunning?: () => bool
           const copy = await exportSlotBackup(target, new Date().toISOString());
           const blob = new Blob([JSON.stringify(copy)], { type: "application/json" });
           setDownload({ blob, name: `sylzei-partida-${SlotIdSchema.options.indexOf(target) + 1}.json` });
-          const skipped = copy.saveSchemaVersion === 3 ? copy.skippedAdventureRows : 0;
+          const skipped = copy.saveSchemaVersion === 3 ? copy.skippedRows : 0;
           setFeedback({ kind: "status", text: `Copia preparada.${skipped ? skipped === 1 ? " No incluye 1 dato que no se pudo leer." : ` No incluye ${skipped} datos que no se pudieron leer.` : ""}` });
         }, "No se ha podido preparar la copia. No se ha cambiado ninguna partida.");
       }}>Preparar copia</button>
