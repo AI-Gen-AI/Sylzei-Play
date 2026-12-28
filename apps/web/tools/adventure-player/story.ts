@@ -118,7 +118,8 @@ export async function playAdventure(frame: HTMLIFrameElement, run: StoryRun, opt
     await wait(() => stone(index).dataset.note === String(note), "la luz no se colocó");
   };
 
-  await wait(() => get("[data-dialogue-next]"), "la aventura no abrió");
+  // Abrir la página incluye una compilación local en frío; un arranque lento no es un callejón sin salida.
+  await wait(() => get("[data-dialogue-next]"), "la aventura no abrió", 30_000);
   await shot(beat() || "apertura");
   await go("carta");
   await go("baldosas");
