@@ -18,6 +18,7 @@ import { db } from "../../storage/db.js";
 import { createIndexedDbAdventureStore } from "../../storage/adventure-indexeddb.js";
 import type { AdventureStore } from "../../storage/adventure-store.js";
 import { readActiveSlot, rememberActiveSlot } from "../../storage/active-slot.js";
+import { hasDevicePreference, readDevicePreference } from "../../storage/device-preferences.js";
 import { useStoryRun } from "../../storage/use-story-run.js";
 import { pendingAfterSave, type SavedRun } from "../../storage/story-run.js";
 
@@ -162,6 +163,19 @@ function Walk({ pack, hero, gardens, art, onLeave, slotId, run, save }: WalkProp
   });
   const [line, setLine] = useState<SpokenLine | null>(active.cue[0] ?? null);
   const [quiet, setQuiet] = useState(false);
+  // El sonido de la Torre arranca como el resto del juego: manda el aparato si el adulto eligió,
+  // y si no, lo que diga la partida.
+  useEffect(() => {
+    if (!slotId) return;
+    if (hasDevicePreference("audioMuted")) {
+      const muted = readDevicePreference("audioMuted");
+      setQuiet(muted); setMuted(muted);
+      return;
+    }
+    let live = true;
+    void db.saveSlots.get(slotId).then(slot => { if (live && slot?.audioMuted) { setQuiet(true); setMuted(true); } }, () => { /* sin partida legible, suena como siempre */ });
+    return () => { live = false; };
+  }, [slotId]);
   const points = useMemo(() => journeyGains(active.moments, JOURNEY_POLICY).reduce((sum, { gain }) => ({ syl: sum.syl + gain.syl, zei: sum.zei + gain.zei, syn: sum.syn + gain.syn }), { syl: 0, zei: 0, syn: 0 }), [active.moments]);
   const beat = currentBeat(script, active.story), talking = active.cue.length > 0;
   const ask = useMemo(() => !talking && (beat.kind === "CHOICE" || beat.kind === "TEACH") ? dialogueLines([beat.ask], hero)[0] : undefined, [talking, beat, hero]);

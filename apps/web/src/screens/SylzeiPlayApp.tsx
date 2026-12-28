@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SaveSlotSchema, type SaveSlot, type SlotId } from "@sylzei/content-schemas";
 import { HomeScreen } from "./ux3/HomeScreen.js";
 import { RetosScreen } from "./ux3/RetosScreen.js";
@@ -27,6 +27,7 @@ import {AdventureReplayScreen} from "./ux3/AdventureReplayScreen.js";
 import {type ReplayScope} from "../storage/adventure-replay.js";
 import {primeGameAudio,stopGameAudio} from "../utils/gameAudio.js";
 import {LAST_SLOT_KEY,rememberActiveSlot} from "../storage/active-slot.js";
+import {hasDevicePreference,readDevicePreference} from "../storage/device-preferences.js";
 
 type ScreenId =
   | "UX_02_SLOTS"
@@ -86,7 +87,11 @@ export const SylzeiPlayApp: React.FC = () => {
     const stop=()=>{if(media.matches)stopGameAudio();};
     media.addEventListener("change",stop);return()=>{media.removeEventListener("change",stop);stopGameAudio();};
   },[]);
-  useEffect(()=>{if(activeSave?.audioMuted)stopGameAudio();},[activeSave?.audioMuted]);
+  const deviceMute=hasDevicePreference("audioMuted");
+  // Con el aparato elegido manda el aparato; sin elección, la partida como hasta ahora.
+  const muted=deviceMute?readDevicePreference("audioMuted"):activeSave?.audioMuted??false;
+  const saveView=useMemo(()=>activeSave?{...activeSave,audioMuted:muted}:null,[activeSave,muted]);
+  useEffect(()=>{if(muted)stopGameAudio();},[muted]);
   const [maxDraftDirty,setMaxDraftDirty]=useState(false);
   const [maxPracticeRequested,setMaxPracticeRequested]=useState(false);
   const [adventureSaving,setAdventureSaving]=useState(false);
@@ -262,8 +267,8 @@ export const SylzeiPlayApp: React.FC = () => {
   const navBusy=busy||adventureSaving||pendingLeave!==null;
   return (
     <div className="ux3-root">
-    <main onPointerDownCapture={e=>{if(adventure)primeGameAudio(e.nativeEvent,activeSave?.audioMuted??true);}}
-      onKeyDownCapture={e=>{if(adventure&&!e.repeat)primeGameAudio(e.nativeEvent,activeSave?.audioMuted??true);}} data-game-context={context} data-ux3-screen-id={screen} className={"play-main game-shell"+(adventure?" game-shell--adventure":"")+(navigating?" ux3-has-nav":"")+(screen==="UX_10_NOVA_FIXTURE"?" play-main--nova":"")}>
+    <main onPointerDownCapture={e=>{if(adventure)primeGameAudio(e.nativeEvent,!muted);}}
+      onKeyDownCapture={e=>{if(adventure&&!e.repeat)primeGameAudio(e.nativeEvent,!muted);}} data-game-context={context} data-ux3-screen-id={screen} className={"play-main game-shell"+(adventure?" game-shell--adventure":"")+(navigating?" ux3-has-nav":"")+(screen==="UX_10_NOVA_FIXTURE"?" play-main--nova":"")}>
       <div className="ux3">
         <header className="top" aria-label="Controles del juego" data-game-hud="">
           <button type="button" className="brand" aria-label="Inicio" disabled={!navigating||navBusy} onClick={e=>selectTab("home",e.currentTarget)}>
@@ -271,7 +276,7 @@ export const SylzeiPlayApp: React.FC = () => {
           <span className="ux3-context" aria-label="Contexto"><strong>{context}</strong>{activeSave?<span> · {EMBLEM_NAMES[activeSave.emblemId]}</span>:null}</span>
           <div className="ux3-top-actions">
             <button type="button" ref={helpTrigger} className="iconbtn" aria-label="Ayuda" aria-haspopup="dialog" aria-expanded={helpOpen} aria-controls="game-help" onClick={()=>{setSettingsOpen(false);setHelpOpen(v=>!v);}}><Icon name="help"/></button>
-            {adventure&&activeSave&&<button type="button" className="iconbtn game-sound" title={activeSave.audioMuted?"Activar sonido":"Silenciar sonido"}
+            {adventure&&activeSave&&!deviceMute&&<button type="button" className="iconbtn game-sound" title={activeSave.audioMuted?"Activar sonido":"Silenciar sonido"}
               aria-label={activeSave.audioMuted?"Activar sonido":"Silenciar sonido"} aria-pressed={activeSave.audioMuted} disabled={busy||adventureSaving}
               onClick={e=>{if(activeSave.audioMuted)primeGameAudio(e.nativeEvent,false);void togglePreference("audioMuted");}}>{activeSave.audioMuted?"♩ ×":"♫"}</button>}
             {navigating&&<button type="button" ref={settingsTrigger} className="iconbtn" aria-label="Configuración" disabled={navBusy} aria-haspopup="dialog" aria-expanded={settingsOpen} aria-controls="world-settings" onClick={()=>{setHelpOpen(false);setSettingsOpen(v=>!v);}}><Icon name="settings"/></button>}
@@ -382,9 +387,9 @@ export const SylzeiPlayApp: React.FC = () => {
       )}
 
       {replay&&activeSave&&(screen==="UX_06_MAX_ADVENTURE"||screen==="UX_10_NOVA_FIXTURE")&&<AdventureReplayScreen key={activeSave.slotId+replay.hero+String(replay.destination)}
-        save={activeSave} scope={replay} onBack={returnFromAdventure} backLabel={returnLabel} onSavingChange={setAdventureSaving} onDraftChange={setMaxDraftDirty}/>}
+        save={saveView??activeSave} scope={replay} onBack={returnFromAdventure} backLabel={returnLabel} onSavingChange={setAdventureSaving} onDraftChange={setMaxDraftDirty}/>}
       {screen === "UX_06_MAX_ADVENTURE" && activeSave && !replay && (
-        <MaxStoryScreen key={activeSave.slotId+String(maxPracticeRequested)} save={activeSave} initialPractice={maxPracticeRequested} initialC03Replay={maxC03Replay} campoEntry={campoEntry}
+        <MaxStoryScreen key={activeSave.slotId+String(maxPracticeRequested)} save={saveView??activeSave} initialPractice={maxPracticeRequested} initialC03Replay={maxC03Replay} campoEntry={campoEntry}
           onBack={returnFromAdventure} backLabel={returnLabel} onReplay={()=>replayFromStory("Max")} onPractice={practiceFromStory} onDraftChange={setMaxDraftDirty} onSavingChange={setAdventureSaving} />
       )}
 
@@ -396,7 +401,7 @@ export const SylzeiPlayApp: React.FC = () => {
       )}
 
       {screen === "UX_10_NOVA_FIXTURE" && activeSave && !replay && (
-        <NovaStoryScreen key={activeSave.slotId} save={activeSave} onBack={returnFromAdventure} backLabel={returnLabel} onReplay={()=>replayFromStory("Nova")} onSavingChange={setAdventureSaving} />
+        <NovaStoryScreen key={activeSave.slotId} save={saveView??activeSave} onBack={returnFromAdventure} backLabel={returnLabel} onReplay={()=>replayFromStory("Nova")} onSavingChange={setAdventureSaving} />
       )}
     </main>
     {navigating&&<BottomNav active={activeTab} disabled={navBusy} onSelect={selectTab} />}

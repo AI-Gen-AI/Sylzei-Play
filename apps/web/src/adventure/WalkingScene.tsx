@@ -1,3 +1,4 @@
+import { reducedMotion } from "./motion.js";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Hero, Spot, Stone } from "@sylzei/content-schemas";
 import { heroHeight, PARALLAX, stackOrder, type Point, type Scene } from "../content/torre/escenas.js";
@@ -12,7 +13,7 @@ import "./walking-scene.css";
 
 const asPercent = (n: number) => `${n}%`;
 const length = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 const TOP_BAR = 72, BUBBLE_GAP = 6;
 /** Over the leaning stone of the Torre, in % of the picture. */
 const SLAB: Point = [79, 24];

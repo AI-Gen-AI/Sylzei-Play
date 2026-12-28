@@ -1,3 +1,4 @@
+import { reducedMotion } from "./motion.js";
 import React, { useEffect, useRef } from "react";
 
 /** Slow specks of light in the air. Still when the device asks for less motion. */
@@ -5,7 +6,7 @@ export function Motes({ color }: { color: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!, pen = canvas.getContext("2d");
-    if (!pen || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!pen || reducedMotion()) return;
     const specks = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.4, v: .006 + Math.random() * .016, f: Math.random() * 7 }));
     let raf = 0, before = performance.now();
     const draw = (now: number) => {
