@@ -21,6 +21,12 @@ export const songInspection: FamilyInspection<Song, SongState, SongAction> = {
   ],
   check: {kind: "submit"},
   hintAction: { kind: "hint" },
+  follow: (c, _s, target) => {
+    if (target === "submit") return [{ kind: "submit" }];
+    const parts = target.split(":"), index = Number(parts[parts.length - 1]);
+    const stone = songNotes(c).slice(c.visible)[index];
+    return stone === undefined ? [] : [{ kind: "place", index, stone }];
+  },
   hintTarget: (c, s, level) => {
     if (level === 1) return "heard";
     const firstWrong = firstWrongStone(c, [...songNotes(c).slice(0, c.visible), ...s.slots]);

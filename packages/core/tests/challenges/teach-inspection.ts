@@ -41,6 +41,14 @@ export const teachInspection: FamilyInspection<TeachCase, TeachState, TeachActio
   },
   check: {kind: "check"},
   hintAction: { kind: "hint" },
+  follow: (c, _s, target) => {
+    if (target === "check") return [{ kind: "check" }];
+    const parts = target.split(":"), what = parts[0], piece = Number(parts[parts.length - 1]);
+    if (what === "remove") return [{ kind: "remove", piece }];
+    if (what !== "piece" || !Number.isInteger(piece) || !c.pieces[piece]) return [];
+    const place = c.mode === "PREDICT" ? answer(c, c.pieces[piece]!) : home(c, c.pieces[piece]!);
+    return [{ kind: "place", piece, place }];
+  },
   hintTarget: (c, s, level) => {
     if (level === 1) return c.mode === "PREDICT" ? "examples" : `feature:${c.target}`;
     if (c.mode === "SPOT") return `piece:${c.trays.findIndex((t, i) => t !== home(c, c.pieces[i]!))}`;
