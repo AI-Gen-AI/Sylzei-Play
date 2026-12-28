@@ -21,7 +21,7 @@ let server, chrome, socket;
 try {
   await mkdir(outDir, { recursive: true });
   const root = fileURLToPath(new URL("..", import.meta.url));
-  server = await createServer({ root, configFile: false, server: { host: "127.0.0.1", port: 0 }, clearScreen: false });
+  server = await createServer({ root, configFile: false, define: { __SYLZEI_BUILD_SHA__: JSON.stringify("") }, server: { host: "127.0.0.1", port: 0 }, clearScreen: false });
   await server.listen(0);
   const { port } = server.httpServer.address();
   const url = `http://127.0.0.1:${port}/tests/adult-zone-browser.html?isolated=1&capture=1`;

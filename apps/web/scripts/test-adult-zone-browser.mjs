@@ -11,7 +11,7 @@ const profile = await mkdtemp(join(tmpdir(), "sylzei-adult-zone-"));
 let server, chrome, socket;
 try {
   const root = fileURLToPath(new URL("..", import.meta.url));
-  server = await createServer({ root, configFile: false, server: { host: "127.0.0.1", port: 0 }, clearScreen: false });
+  server = await createServer({ root, configFile: false, define: { __SYLZEI_BUILD_SHA__: JSON.stringify("") }, server: { host: "127.0.0.1", port: 0 }, clearScreen: false });
   // Auto-assigned port and fresh Chrome profile keep this test away from real saves.
   await server.listen(0);
   const { port } = server.httpServer.address();

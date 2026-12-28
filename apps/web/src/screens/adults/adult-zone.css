@@ -70,3 +70,21 @@
   outline: 3px solid var(--color-accent);
   outline-offset: 3px;
 }
+
+.adult-zone__version {
+  margin-block-start: 1.5rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--color-line);
+  color: var(--color-muted);
+}
+
+.adult-zone__version h3 {
+  margin: 0 0 .25rem;
+  font-size: 1rem;
+  color: var(--color-foreground);
+}
+
+.adult-zone__version p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

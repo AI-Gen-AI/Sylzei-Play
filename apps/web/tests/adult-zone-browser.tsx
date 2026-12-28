@@ -88,6 +88,8 @@ await test("AC-189: «Para adultos» es el último del menú, abre la zona y Esc
   check(dialog.getAttribute("aria-modal") === "true", "the zone is not modal");
   check(dialog.getAttribute("aria-labelledby") === "adult-zone-title", "the zone is not labelled by its title");
   await wait(() => dialog.textContent?.includes("Copia de seguridad") && true, "backup panel");
+  check(dialog.textContent?.includes("Versión") && dialog.textContent?.includes("Compilación"),
+    "the zone does not show the build version for adults");
   const close = dialog.querySelector<HTMLButtonElement>(".adult-zone__close");
   check(document.activeElement === close, "focus is not on the zone's close button");
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));

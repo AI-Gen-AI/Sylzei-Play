@@ -58,6 +58,10 @@ export function AdultZone({ onClose }: { onClose: () => void }) {
       {blocked
         ? <p className="adult-zone__blocked" role="alert">Hay una partida en curso. Ciérrala para abrir esta zona.</p>
         : <AdultBackupPanel isGameRunning={playSessionLive} />}
+      <footer className="adult-zone__version">
+        <h3>Versión</h3>
+        <p>Compilación: {__SYLZEI_BUILD_SHA__ ? <code>{__SYLZEI_BUILD_SHA__}</code> : "No disponible"}</p>
+      </footer>
     </div>
   </div>;
 }
