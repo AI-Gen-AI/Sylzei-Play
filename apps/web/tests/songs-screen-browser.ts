@@ -60,14 +60,21 @@ export async function songsScreenCases(test: (name: string, run: () => Promise<v
           } else if (action.kind === "cannot-know") (await wait(() => get("[data-cannot]"), `nivel ${level}: no se ofrece «no se puede saber»`)).click();
           else if (action.kind === "submit") (await wait(() => get("[data-submit]"), `nivel ${level}: no hay botón de probar`)).click();
           await pause(10);
+          // Un fallo con piedras tapadas deja el caso nuevo detras de su boton.
+          const another = get("[data-another]");
+          if (another) { another.click(); await pause(40); break; }
           if (get("[data-songs]")?.dataset.won === "1") break;
         }
         }
         await wait(() => get("[data-songs]")?.dataset.won === "1", `el nivel ${level} no se ganó`);
-        const next = await wait(() => get("[data-next]"), `el nivel ${level} no ofrece el siguiente`);
         if (level < 30) {
+          const next = await wait(() => get("[data-next]"), `el nivel ${level} no ofrece el siguiente`);
           next.click();
           await wait(() => get("[data-songs]")?.dataset.level === String(level + 1), `el nivel ${level} no pasó al ${level + 1}`);
+        } else {
+          // El 30 no ofrece siguiente, pero siempre hay salida.
+          if (get("[data-next]")) throw Error("el nivel 30 ofrece otro nivel");
+          if (!get("[data-exit]")) throw Error("el nivel 30 no deja salir");
         }
       } catch (error) {
         const doc = frame.contentDocument;
@@ -93,7 +100,10 @@ export async function songsScreenCases(test: (name: string, run: () => Promise<v
       if (useless === undefined) return; // Este caso no tiene piedras que no separen: nada que probar.
       (await wait(() => get(`[data-stone="${useless}"]`), "no hay piedra tapada")).click();
       const said = await wait(() => get("[data-said]")?.textContent, "una piedra que no separa no dice nada");
-      if (!said?.includes("Otro caso")) throw Error(`una piedra que no separa debería traer otro caso: «${said}»`);
+      if (!said) throw Error("una piedra que no separa no dice nada");
+      const again = await wait(() => get("[data-another]"), "una piedra que no separa no ofrece otro caso");
+      again.click();
+      await pause(60);
       if (get("[data-songs]")?.dataset.won === "1") throw Error("una piedra que no separa no puede ganar");
       // El caso nuevo se puede jugar: hay tarjetas y piedras otra vez.
       if (!all("[data-card]").length || !all("[data-stone]").length) throw Error("el caso nuevo no se pintó");
@@ -103,4 +113,31 @@ export async function songsScreenCases(test: (name: string, run: () => Promise<v
     }
   });
 
+
+  await test("AC-190: la pista dice algo, senala y suena, y no gana sola", async () => {
+    const level = 23;
+    const {frame, get, all, wait} = open(level);
+    try {
+      await wait(() => get("[data-songs]"), "el nivel no abrio");
+      const sounded = () => Number(get("[data-songs]")?.dataset.sounded ?? 0);
+      const before = sounded();
+      const hint = await wait(() => get("[data-hint]"), "no hay pista");
+      hint.click();
+      const said = await wait(() => get("[data-said]")?.textContent, "la pista no dice nada");
+      if (!said || said.length < 8) throw Error(`la pista no explica nada: «${said}»`);
+      if (!frame.contentDocument!.querySelectorAll("[data-pointed='yes']").length) throw Error("la pista no senala nada en pantalla");
+      if (sounded() <= before) throw Error("la pista no suena");
+      if (get("[data-songs]")?.dataset.won === "1") throw Error("la pista gano el reto sola");
+      const opened = sounded();
+      const stone = all("[data-stone]").find(b => b.dataset.spot === "COVERED" && !b.dataset.open);
+      if (stone) {
+        stone.click();
+        await pause(80);
+        if (sounded() <= opened) throw Error("destapar una piedra no suena");
+      }
+      if (get("[data-left]")) throw Error("la pantalla sigue diciendo cuantas tarjetas quedan");
+    } finally {
+      frame.remove();
+    }
+  });
 }
