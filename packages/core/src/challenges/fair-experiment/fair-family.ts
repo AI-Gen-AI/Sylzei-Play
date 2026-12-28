@@ -1,6 +1,6 @@
 import { checkGenerationInput, type ChallengeFamily, type ChallengeHint } from "../challenge-family.js";
 import { compareConditions, type ExperimentCondition, type ExperimentSettings } from "./compare-conditions.js";
-import { ROWS, type FairRow } from "./fair-rows.js";
+import { ROWS, type FairRequires, type FairRow } from "./fair-rows.js";
 
 export const FAIR_CONDITIONS: readonly ExperimentCondition[] = [
   { id: "agua", options: ["poco", "mucho"] },
@@ -17,7 +17,7 @@ export const CLAIMS = ["A", "B", "iguales", "no se sabe"] as const;
 export type Claim = (typeof CLAIMS)[number];
 export type Conclusion = Readonly<{ growth: Claim; attribution: string | "nada" | "no se sabe" }>;
 
-export type FairAsk = Readonly<{ changed: readonly string[]; conclusion: Conclusion; why: boolean }>;
+export type FairAsk = Readonly<{ requires: FairRequires; why: boolean }>;
 export type FairRound = Readonly<{ open: Readonly<{ a: ExperimentSettings; b: ExperimentSettings }>; ask: FairAsk }>;
 export type FairCase = Readonly<{ level: number; available: readonly string[]; predict: boolean; rounds: readonly FairRound[] }>;
 export type FairState = Readonly<{
@@ -49,20 +49,34 @@ export function conclude(rule: WorldRule, a: ExperimentSettings, b: ExperimentSe
   return { growth, attribution };
 }
 
-const sameConclusion = (x: Conclusion, y: Conclusion) => x.growth === y.growth && x.attribution === y.attribution;
+/** Cumple la frase: ni un detalle de más (AC-192). */
+export function meetsRequires(req: FairRequires, a: ExperimentSettings, b: ExperimentSettings): boolean {
+  const changed: readonly string[] = compareConditions(FAIR_CONDITIONS, a, b).changed;
+  const conclusion = conclude(WORLD_RULE, a, b);
+  const same = (list: readonly string[]) => [...changed].sort().join() === [...list].sort().join();
+  if (req.changed && !same(req.changed)) return false;
+  if (req.changedCount !== undefined && changed.length !== req.changedCount) return false;
+  if (req.changedNonInfluential !== undefined) {
+    if (changed.some((id) => WORLD_RULE.influential.includes(id))) return false;
+    if (changed.length !== req.changedNonInfluential) return false;
+  }
+  if (req.alsoChanged && !req.alsoChanged.every((id) => changed.includes(id))) return false;
+  if (req.aLuz && a.luz !== req.aLuz) return false;
+  if (req.growth && conclusion.growth !== req.growth) return false;
+  if (req.attribution && conclusion.attribution !== req.attribution) return false;
+  return true;
+}
+
 const clone = (s: ExperimentSettings): ExperimentSettings => ({ ...s });
 const roundOf = (c: FairCase, s: FairState): FairRound => c.rounds[s.round]!;
-const kindOf = (changed: readonly string[]) => (changed.length === 0 ? "unchanged" : changed.length === 1 ? "one-difference" : "confounded");
 
-/** La ronda está resuelta: el par cumple lo que se pide y, en predecir, la respuesta es la que se defiende. */
+/** La ronda está resuelta: lo montado cumple la frase y, en predecir, la respuesta es la que se defiende. */
 export function roundMeets(c: FairCase, round: FairRound, a: ExperimentSettings, b: ExperimentSettings, claim: Claim | null, why: string | null = null): boolean {
-  const comparison = compareConditions(FAIR_CONDITIONS, a, b);
-  const conclusion = conclude(WORLD_RULE, a, b);
-  const structural = comparison.kind === kindOf(round.ask.changed) && [...comparison.changed].join() === round.ask.changed.join();
-  if (!structural || !sameConclusion(conclusion, round.ask.conclusion)) return false;
+  if (!meetsRequires(round.ask.requires, a, b)) return false;
   if (!c.predict) return true;
-  if (claim !== round.ask.conclusion.growth) return false;
-  return round.ask.why ? why === round.ask.conclusion.attribution : true;
+  const conclusion = conclude(WORLD_RULE, a, b);
+  if (claim !== conclusion.growth) return false;
+  return round.ask.why ? why === conclusion.attribution : true;
 }
 
 function parseSettings(value: unknown): ExperimentSettings {
@@ -88,15 +102,9 @@ function parseCase(raw: unknown): FairCase {
     if (!open || typeof open !== "object" || !ask || typeof ask !== "object") throw new TypeError("fair-experiment.round");
     const opening = open as Record<string, unknown>;
     const wanted = ask as Record<string, unknown>;
-    const { changed, conclusion, why } = wanted;
-    if (!Array.isArray(changed) || !changed.every((id) => typeof id === "string")) throw new TypeError("fair-experiment.ask");
-    if (!conclusion || typeof conclusion !== "object" || typeof why !== "boolean") throw new TypeError("fair-experiment.ask");
-    const said = conclusion as Record<string, unknown>;
-    if (!CLAIMS.includes(said.growth as Claim) || typeof said.attribution !== "string") throw new TypeError("fair-experiment.ask");
-    return {
-      open: { a: parseSettings(opening.a), b: parseSettings(opening.b) },
-      ask: { changed, conclusion: { growth: said.growth as Claim, attribution: said.attribution }, why },
-    };
+    const { requires, why } = wanted;
+    if (!requires || typeof requires !== "object" || typeof why !== "boolean") throw new TypeError("fair-experiment.ask");
+    return { open: { a: parseSettings(opening.a), b: parseSettings(opening.b) }, ask: { requires: requires as FairRequires, why } };
   });
   return { level, available, predict, rounds: parsed };
 }
@@ -112,78 +120,99 @@ function pick(seed: number, level: number, salt: number): number {
 
 const BASE: ExperimentSettings = { agua: "poco", luz: "sombra", maceta: "roja", sitio: "ventana" };
 const other = (id: string, value: string) => FAIR_CONDITIONS.find((c) => c.id === id)!.options.find((o) => o !== value)!;
-const jitter = (settings: ExperimentSettings, seed: number, level: number, salt: number): ExperimentSettings => ({
-  ...settings,
-  maceta: pick(seed, level, salt) % 2 === 0 ? "roja" : "azul",
-  sitio: pick(seed, level, salt + 1) % 2 === 0 ? "ventana" : "estante",
-});
-
-/** El par que cumple la fila: los dos valores que pide, con las condiciones que no influyen como vengan. */
-function targetOf(row: FairRow, seed: number, level: number, salt: number): { a: ExperimentSettings; b: ExperimentSettings } {
-  const base = jitter(BASE, seed, level, salt);
-  const a = { ...base }, b = { ...base };
-  for (const id of row.ask.changed) {
-    if (row.ask.growth === "A") { a[id] = FAIR_CONDITIONS.find((c) => c.id === id)!.options[1]!; b[id] = FAIR_CONDITIONS.find((c) => c.id === id)!.options[0]!; }
-    else if (row.ask.growth === "B") { b[id] = FAIR_CONDITIONS.find((c) => c.id === id)!.options[1]!; a[id] = FAIR_CONDITIONS.find((c) => c.id === id)!.options[0]!; }
-    else { a[id] = FAIR_CONDITIONS.find((c) => c.id === id)!.options[1]!; b[id] = FAIR_CONDITIONS.find((c) => c.id === id)!.options[1]!; }
+const settingsList: readonly ExperimentSettings[] = (() => {
+  const out: ExperimentSettings[] = [{}];
+  for (const condition of FAIR_CONDITIONS) {
+    const next: ExperimentSettings[] = [];
+    for (const settings of out) for (const value of condition.options) next.push({ ...settings, [condition.id]: value });
+    out.length = 0;
+    out.push(...next);
   }
-  return { a, b };
+  return out;
+})();
+
+const distance = (x: ExperimentSettings, y: ExperimentSettings) => FAIR_CONDITIONS.filter((c) => x[c.id] !== y[c.id]).length;
+
+/** Todos los pares que cumplen la frase del nivel. Se calcula una vez por fila. */
+const targetsCache = new Map<number, readonly { a: ExperimentSettings; b: ExperimentSettings }[]>();
+function targetsFor(row: FairRow): readonly { a: ExperimentSettings; b: ExperimentSettings }[] {
+  const cached = targetsCache.get(row.level);
+  if (cached) return cached;
+  const found: { a: ExperimentSettings; b: ExperimentSettings }[] = [];
+  for (const a of settingsList) for (const b of settingsList) if (meetsRequires(row.requires, a, b)) found.push({ a, b });
+  targetsCache.set(row.level, found);
+  return found;
 }
 
-/** Abrir con una palanca mal puesta: el nivel nunca se abre resuelto (AC-191). */
-function openFor(row: FairRow, target: { a: ExperimentSettings; b: ExperimentSettings }, seed: number, level: number, salt: number): { a: ExperimentSettings; b: ExperimentSettings } {
-  if (row.ask.changed.length === 0) {
-    // El encargo es «que sean iguales»: se abre con una diferencia que hay que quitar.
-    const id = row.available[pick(seed, level, salt) % row.available.length]!;
-    const pot = pick(seed, level, salt + 3) % 2 === 0 ? "a" : "b";
-    const wrong = other(id, target[pot][id]!);
-    return pot === "a" ? { a: { ...target.a, [id]: wrong }, b: { ...target.b } } : { a: { ...target.a }, b: { ...target.b, [id]: wrong } };
+/** El par válido más cercano a lo que hay montado: la pista no toca de más (AC-193). */
+function nearest(row: FairRow, current: { a: ExperimentSettings; b: ExperimentSettings }): { a: ExperimentSettings; b: ExperimentSettings } {
+  let best: { a: ExperimentSettings; b: ExperimentSettings } | null = null;
+  let bestCost = Infinity;
+  for (const target of targetsFor(row)) {
+    const cost = distance(current.a, target.a) + distance(current.b, target.b);
+    if (cost < bestCost) { bestCost = cost; best = target; }
   }
-  // El encargo pide una diferencia: se abre con las dos macetas iguales en esas palancas (AC-191).
-  const a = { ...target.a }, b = { ...target.b };
-  for (const id of row.ask.changed) { a[id] = target.a[id]!; b[id] = target.a[id]!; }
-  return { a, b };
+  if (!best) throw new Error(`fair-experiment.unsolvable:${row.level}`);
+  return best;
 }
 
-/** Un par de predecir con la conclusión pedida, para que las cuatro respuestas entren en el nivel. */
+/** Apertura con una palanca mal puesta: el nivel no se abre resuelto (AC-191) y cada caso pide otro gesto. */
+function openFor(row: FairRow, target: { a: ExperimentSettings; b: ExperimentSettings }, seed: number, level: number, index: number): { a: ExperimentSettings; b: ExperimentSettings } {
+  const options: { pot: "a" | "b"; id: string; value: string }[] = [];
+  for (const id of row.available) {
+    const condition = FAIR_CONDITIONS.find((c) => c.id === id)!;
+    for (const pot of ["a", "b"] as const) for (const value of condition.options) if (value !== target[pot][id]) options.push({ pot, id, value });
+  }
+  const start = (pick(seed, level, index + 1) + index * 3) % Math.max(options.length, 1);
+  for (let step = 0; step < options.length; step++) {
+    const choice = options[(start + step) % options.length]!;
+    const open = choice.pot === "a" ? { a: { ...target.a, [choice.id]: choice.value }, b: { ...target.b } } : { a: { ...target.a }, b: { ...target.b, [choice.id]: choice.value } };
+    if (!meetsRequires(row.requires, open.a, open.b)) return open;
+  }
+  throw new Error(`fair-experiment.already-solved:${row.level}`);
+}
+
+/** Un par de predecir con la conclusión pedida; la maceta y el sitio pueden ser distintos (24 a 27). */
 function predictPair(row: FairRow, growth: Claim, seed: number, level: number, salt: number): { a: ExperimentSettings; b: ExperimentSettings } {
-  const base = jitter(BASE, seed, level, salt);
-  if (growth === "iguales") return { a: { ...base }, b: { ...base } };
-  if (growth === "no se sabe") return { a: { ...base, agua: "mucho" }, b: { ...base, luz: "sol" } };
-  const id = row.ask.changed.find((x) => WORLD_RULE.influential.includes(x)) ?? "agua";
-  const condition = FAIR_CONDITIONS.find((c) => c.id === id)!;
+  const maceta = pick(seed, level, salt) % 2 === 0 ? "roja" : "azul";
+  const sitio = pick(seed, level, salt + 1) % 2 === 0 ? "ventana" : "estante";
+  const base: ExperimentSettings = { ...BASE, maceta, sitio };
+  const varied: ExperimentSettings = { ...BASE, maceta: maceta === "roja" ? "azul" : "roja", sitio: sitio === "ventana" ? "estante" : "ventana" };
+  if (growth === "iguales") {
+    // Crecen igual con las macetas distintas: no es lo mismo que dos macetas idénticas.
+    return pick(seed, level, salt + 2) % 2 === 0 ? { a: { ...base }, b: { ...varied } } : { a: { ...base }, b: { ...base } };
+  }
+  if (growth === "no se sabe") {
+    return pick(seed, level, salt + 2) % 2 === 0
+      ? { a: { ...base, agua: "mucho" }, b: { ...base, luz: "sol" } }
+      : { a: { ...varied, agua: "mucho" }, b: { ...varied, luz: "sol" } };
+  }
+  const influential = row.requires.changed?.find((id) => WORLD_RULE.influential.includes(id)) ?? (pick(seed, level, salt + 4) % 2 === 0 ? "agua" : "luz");
+  const condition = FAIR_CONDITIONS.find((c) => c.id === influential)!;
   const [low, high] = condition.options as [string, string];
-  return growth === "A" ? { a: { ...base, [id]: high }, b: { ...base, [id]: low } } : { a: { ...base, [id]: low }, b: { ...base, [id]: high } };
+  return growth === "A" ? { a: { ...base, [influential]: high }, b: { ...varied, [influential]: low } } : { a: { ...base, [influential]: low }, b: { ...varied, [influential]: high } };
 }
 
-const askFromPair = (pair: { a: ExperimentSettings; b: ExperimentSettings }, why: boolean): FairAsk => {
-  const comparison = compareConditions(FAIR_CONDITIONS, pair.a, pair.b);
-  return { changed: [...comparison.changed], conclusion: conclude(WORLD_RULE, pair.a, pair.b), why };
-};
-
-const askOf = (row: FairRow): FairAsk => ({
-  changed: [...row.ask.changed],
-  conclusion: { growth: row.ask.growth as Claim, attribution: row.ask.attribution },
-  why: row.ask.why,
-});
+const askOf = (row: FairRow): FairAsk => ({ requires: row.requires, why: false });
 
 const roundsFor = (row: FairRow, seed: number, level: number): FairRound[] => {
-  const rounds: FairRound[] = [];
   if (row.predict) {
-    // Dos casos seguidos con respuestas distintas, y las cuatro respuestas repartidas.
+    // Dos casos seguidos con respuestas distintas, sorteadas: la segunda no se adivina con la primera.
     const order: Claim[] = ["A", "B", "iguales", "no se sabe"];
-    const start = pick(seed, level, 7) % order.length;
-    for (let index = 0; index < 2; index++) {
-      const growth = order[(start + index) % order.length]!;
-      const pair = predictPair(row, growth, seed, level, 40 + index);
-      rounds.push({ open: pair, ask: askFromPair(pair, row.ask.why) });
+    const first = pick(seed, level, 7) % order.length;
+    const second = (first + 1 + (pick(seed, level, 9) % (order.length - 1))) % order.length;
+    const rounds: FairRound[] = [];
+    for (const [index, growth] of [order[first]!, order[second]!].entries()) {
+      const pair = predictPair(row, growth, seed, level, 40 + index * 5);
+      rounds.push({ open: pair, ask: { requires: { growth, ...(row.ask.includes("y por qué") ? { attribution: conclude(WORLD_RULE, pair.a, pair.b).attribution } : {}) }, why: row.ask.includes("y por qué") } });
     }
     return rounds;
   }
-  // Tres casos seguidos: cada uno abre con una palanca mal puesta distinta.
+  // Tres casos seguidos: cada uno abre con otra palanca u otra maceta mal puesta.
+  const rounds: FairRound[] = [];
   for (let index = 0; index < 3; index++) {
-    const target = targetOf(row, seed, level, 50 + index);
-    rounds.push({ open: openFor(row, target, seed, level, 60 + index), ask: askOf(row) });
+    const target = nearest(row, { a: BASE, b: BASE });
+    rounds.push({ open: openFor(row, target, seed, level, index), ask: askOf(row) });
   }
   return rounds;
 };
@@ -225,9 +254,11 @@ export const fairExperimentFamily: ChallengeFamily<FairCase, FairState, FairActi
     const actions: FairAction[] = [];
     for (const round of c.rounds) {
       if (c.predict) {
-        actions.push({ kind: "claim", claim: round.ask.conclusion.growth, why: round.ask.conclusion.attribution });
+        const conclusion = conclude(WORLD_RULE, round.open.a, round.open.b);
+        actions.push({ kind: "claim", claim: conclusion.growth, why: conclusion.attribution });
       } else {
-        const target = targetOfRow(c.level, round);
+        const row = ROWS[c.level - 1]!;
+        const target = nearest(row, round.open);
         for (const pot of ["a", "b"] as const) {
           for (const id of c.available) {
             if (round.open[pot][id] !== target[pot][id]) actions.push({ kind: "set", pot, id, value: target[pot][id]! });
@@ -242,30 +273,16 @@ export const fairExperimentFamily: ChallengeFamily<FairCase, FairState, FairActi
     if (s.done) return null;
     const current = roundOf(c, s);
     if (c.predict) {
-      if (s.claim === null) return { level: s.help === 0 ? 1 : 2, target: s.help === 0 ? "responde" : current.ask.conclusion.growth };
-      if (current.ask.why && s.why === null) return { level: s.help === 0 ? 1 : 2, target: s.help === 0 ? "di por qué" : current.ask.conclusion.attribution };
+      const conclusion = conclude(WORLD_RULE, current.open.a, current.open.b);
+      if (s.claim === null) return { level: s.help === 0 ? 1 : 2, target: s.help === 0 ? "responde" : conclusion.growth };
+      if (current.ask.why && s.why === null) return { level: s.help === 0 ? 1 : 2, target: s.help === 0 ? "di por qué" : conclusion.attribution };
       return { level: s.help === 0 ? 1 : 2, target: "pasa los días" };
     }
-    const target = targetOfRow(c.level, current);
+    const row = ROWS[c.level - 1]!;
+    const target = nearest(row, { a: s.a, b: s.b });
     const pending = (["a", "b"] as const).flatMap((pot) => c.available.filter((id) => s[pot][id] !== target[pot][id]).map((id) => ({ pot, id })));
     if (!pending.length) return { level: s.help === 0 ? 1 : 2, target: "pasa los días" };
     const first = pending[0]!;
     return { level: s.help === 0 ? 1 : 2, target: s.help === 0 ? first.id : target[first.pot][first.id]! };
   },
 };
-
-/** El par que cumple la ronda: se busca entre los valores posibles, con la estructura de la fila. */
-function targetOfRow(level: number, round: FairRound): { a: ExperimentSettings; b: ExperimentSettings } {
-  const row = ROWS[level - 1]!;
-  const values = FAIR_CONDITIONS.map((condition) => condition.options);
-  const all = (index: number, acc: ExperimentSettings[]): ExperimentSettings[] =>
-    index === FAIR_CONDITIONS.length ? acc : all(index + 1, acc.flatMap((settings) => values[index]!.map((value) => ({ ...settings, [FAIR_CONDITIONS[index]!.id]: value }))));
-  const candidates = all(0, [{}]);
-  const kind = kindOf(round.ask.changed);
-  for (const a of candidates) for (const b of candidates) {
-    const comparison = compareConditions(FAIR_CONDITIONS, a, b);
-    const conclusion = conclude(WORLD_RULE, a, b);
-    if (comparison.kind === kind && [...comparison.changed].join() === round.ask.changed.join() && sameConclusion(conclusion, round.ask.conclusion)) return { a, b };
-  }
-  throw new Error(`fair-experiment.unsolvable:${row.level}`);
-}

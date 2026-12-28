@@ -1,6 +1,6 @@
 # Biblioteca · tableros del reto «Órdenes y caminos»
 
-Dirección, 26/12/2026. Adelanto de 2.6.1.02 para que Desarrollo pueda hacer 3.6.2.02 con casos fijos. **Los diálogos no están escritos:** esperan a que Presidencia decida si el juego cuenta la misma historia que la serie. Los tableros no dependen de eso.
+Dirección, 26/12/2026. Adelanto de 2.6.1.02 para que Desarrollo pueda hacer 3.6.2.02 con casos fijos. Los diálogos, aprobados el 28/12, están en [biblioteca-guion.md](biblioteca-guion.md).
 
 ## Reglas
 - El niño pone órdenes en fila y suelta el carrito. Tres órdenes: **F** avanzar una casilla, **L** girar a la izquierda, **R** girar a la derecha. Girar no mueve de sitio.

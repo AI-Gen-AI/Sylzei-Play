@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { JourneyEventSchema, SlotIdSchema, StoryStateSchema, TrialStateSchema, type SlotId } from "@sylzei/content-schemas";
+import {
+  CharacterProgressStateSchema, CompetencyProgressStateSchema, EvidenceRecordSchema, JourneyEventSchema,
+  NarrativeProgressStateSchema, PendingPresentationSchema, ReplayCheckpointSchema, SlotIdSchema,
+  StoryStateSchema, TrialStateSchema, VariantAttemptLedgerSchema, type SlotId,
+} from "@sylzei/content-schemas";
 
 const hero = z.enum(["max", "nova"]);
 const storyRow = z.object({slotId:SlotIdSchema,hero,story:StoryStateSchema.nullable()});
@@ -32,4 +36,42 @@ export function readPortableAdventureRows(slotId:SlotId,rows:BackupAdventureArra
   const trialRuns=take(trialRow,rows.trialRuns,r=>r.hero,r=>r.trial.hero===r.hero);
   const journeyEvents=take(JourneyEventSchema,rows.journeyEvents,r=>`${r.characterId}:${r.eventId}`,r=>r.characterId==="char.max"||r.characterId==="char.nova");
   return {storyRuns,zoneRuns,trialRuns,journeyEvents,skipped};
+}
+
+const legacyRowSchemas = {
+  narrativeProgress: NarrativeProgressStateSchema,
+  characterProgress: CharacterProgressStateSchema,
+  competencyProgress: CompetencyProgressStateSchema,
+  variantLedger: VariantAttemptLedgerSchema,
+  evidenceRecords: EvidenceRecordSchema,
+  pendingPresentations: PendingPresentationSchema,
+} as const;
+
+/**
+ * AC-130: a damaged row is set aside and counted; the rest of the copy travels.
+ * A row from another partida or a repeated identifier is not damage, so it stays
+ * and the package schema keeps rejecting it.
+ */
+export function readPortableLegacyRows(rows: Record<string, unknown>): { rows: Record<string, unknown[]>; skipped: number } {
+  let skipped = 0;
+  const kept: Record<string, unknown[]> = {};
+  for (const [table, schema] of Object.entries(legacyRowSchemas)) {
+    const items = rows[table];
+    if (!Array.isArray(items)) continue;
+    kept[table] = items.flatMap(item => {
+      const parsed = schema.safeParse(item);
+      if (!parsed.success) { skipped++; return []; }
+      return [parsed.data];
+    });
+  }
+  if (Array.isArray(rows.replayCheckpoints)) {
+    // A point only means something while its adventure survives the same rule.
+    const stories = new Set((kept.narrativeProgress ?? []).map(row => (row as { adventureId: string }).adventureId));
+    kept.replayCheckpoints = rows.replayCheckpoints.flatMap(item => {
+      const parsed = ReplayCheckpointSchema.safeParse(item);
+      if (!parsed.success || !stories.has(parsed.data.adventureId)) { skipped++; return []; }
+      return [parsed.data];
+    });
+  }
+  return { rows: kept, skipped };
 }
