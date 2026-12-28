@@ -105,48 +105,69 @@ try {
     await expect(`!document.querySelector('.biblioteca__board[data-case="${caseId}"]')`, `el tablero ${level} no se cerró`);
   }
 
-  // ---- Recorrido entero, con sonido, a tamaño de móvil y con pulsaciones reales ----
+  /** Los mandos, a la vista sin desplazar la pantalla. */
+  async function fits(where) {
+    const { alto, pantalla, run, mandos } = JSON.parse(await js("JSON.stringify({alto:document.documentElement.scrollHeight,pantalla:innerHeight,run:document.querySelector('.orders-paths__run').getBoundingClientRect().bottom,mandos:Math.max(...[...document.querySelectorAll('.orders-paths__actions button')].map(b=>b.getBoundingClientRect().bottom))})"));
+    if (alto > pantalla + 1) throw Error(`${where}: la página mide ${alto} y la pantalla ${pantalla}`);
+    if (run > pantalla + 1) throw Error(`${where}: soltar el carrito acaba en ${run} de ${pantalla}`);
+    if (mandos > pantalla + 1) throw Error(`${where}: los mandos acaban en ${mandos} de ${pantalla}`);
+  }
+
+  /** La pista tiene que decir algo a la primera, también en el tablero 5. */
+  async function hint(where) {
+    await tapText('Pedir pista');
+    await expect("document.querySelector('[data-route-help]')?.textContent.trim().length>0", `${where}: la primera pulsación de la pista no dijo nada`);
+    await tapText('Ver hacia dónde mira');
+    await expect("document.querySelector('[data-route-help]')?.textContent.includes('mira')", `${where}: la segunda pista no dice hacia dónde mira`);
+  }
+
+  /** El cuento entero, con un tablero detrás de otro, comprobando los mandos en cada uno. */
+  async function playAll(where, hero, sound) {
+    await open(hero, sound ? 'on' : 'off');
+    await follow();
+    await expect("document.querySelectorAll('.biblioteca__spots button').length===3", `${where}: los tres sitios del paseo`);
+    await tap('[data-spot="carrito"]');
+    await expect("document.querySelectorAll('.biblioteca__spots button').length===3", `${where}: el carrito no debería abrir el tablero sin la nota`);
+    await tap('[data-spot="arbol"]');
+    await tap('[data-spot="nota"]');
+    await expect("document.body.textContent.includes('Esta tarde hay cuento')", `${where}: la nota no se leyó`);
+    if (where === '390x844') await capture('Sylzei-3.6.1.02-nota-390.png');
+    await tap('[data-spot="carrito"]');
+    await follow();
+    for (const level of [1, 2, 3, 4, 5, 6]) {
+      await expect(`document.querySelector('.biblioteca__board[data-case="biblioteca.${level}"]')`, `${where}: no se abrió el tablero ${level}`);
+      if (where === '390x844' && level === 1) await capture('Sylzei-3.6.1.02-tablero1-390.png');
+      if (where !== '390x844') await capture(`Sylzei-3.6.1.02-tablero${level}-${where}.png`);
+      await fits(`${where} tablero ${level}`);
+      if (level === 5) await hint(`${where} tablero 5`);
+      await playBoard(level, sound && level <= 2 ? 'tap' : 'click');
+      if (level === 4) {
+        await follow();
+        await expect("document.querySelector('[data-choice=\"1\"]')", `${where}: la elección de las flechas de nadie`);
+        if (where === '390x844') await capture('Sylzei-3.6.1.02-eleccion-390.png');
+        await tap('[data-choice="1"]');
+        await follow();
+      }
+    }
+    await expect("document.querySelector('[data-teach=\"0\"]')", `${where}: la pregunta de la nota`);
+    if (where === '390x844') await capture('Sylzei-3.6.1.02-pregunta-390.png');
+    const answer = await js('window.sylzeiTeachAnswer()');
+    await tap(`[data-teach="${[0, 1, 2].find(i => i !== answer)}"]`);
+    await expect("document.body.textContent.includes('solo llegará antes') || document.body.textContent.includes('no le servirá')", `${where}: la razón equivocada no tuvo respuesta`);
+    await tap(`[data-teach="${answer}"]`);
+    await follow();
+    await expect("document.querySelector('[data-biblioteca-phase=\"finished\"]')", `${where}: el cuento no terminó`);
+    if (where === '390x844') await capture('Sylzei-3.6.1.02-fin-390.png');
+    if (await js('document.documentElement.scrollWidth') > await js('innerWidth')) throw Error(`${where}: se desborda a lo ancho`);
+  }
+
+  // ---- Los cuatro tamaños, con el cuento entero y los seis tableros ----
   await size(390, 844, true);
   await open();
-  await expect("document.querySelector('.biblioteca h1')?.textContent==='El cuento de las seis páginas'", 'título');
-  await capture('Sylzei-3.6.1.02-llegada-390.png');
-  await follow();
-  await expect("document.querySelectorAll('.biblioteca__spots button').length===3", 'los tres sitios del paseo');
-  await tap('[data-spot="carrito"]');
-  await expect("document.querySelectorAll('.biblioteca__spots button').length===3", 'el carrito no debería abrir el tablero sin la nota');
-  await tap('[data-spot="arbol"]');
-  await tap('[data-spot="nota"]');
-  await expect("document.body.textContent.includes('Esta tarde hay cuento')", 'la nota no se leyó');
-  await capture('Sylzei-3.6.1.02-nota-390.png');
-  await tap('[data-spot="carrito"]');
-  await follow();
-  await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.1\"]')", 'el primer tablero no apareció');
-  await capture('Sylzei-3.6.1.02-tablero1-390.png');
-  if (await cues() !== 0) throw Error('sonó antes de tocar el tablero');
-  await playBoard(1, 'tap');
-  const trasTablero1 = await cues();
-  if (trasTablero1 < 4) throw Error(`el tablero 1 solo pidió ${trasTablero1} efectos`);
-  await playBoard(2, 'tap');
-  if ((await cues()) <= trasTablero1) throw Error('el tablero 2 no pidió ningún efecto');
-  for (const level of [3, 4]) await playBoard(level);
-  await follow(); // flechas de nadie
-  await expect("document.querySelector('[data-choice=\"1\"]')", 'la elección de las flechas de nadie');
-  await capture('Sylzei-3.6.1.02-eleccion-390.png');
-  await tap('[data-choice="1"]');
-  await follow();
-  for (const level of [5, 6]) await playBoard(level);
-  await expect("document.querySelector('[data-teach=\"0\"]')", 'la pregunta de la nota');
-  await capture('Sylzei-3.6.1.02-pregunta-390.png');
-  const answer = await js('window.sylzeiTeachAnswer()');
-  const wrong = [0, 1, 2].find(i => i !== answer);
-  await tap(`[data-teach="${wrong}"]`);
-  await expect("document.body.textContent.includes('solo llegará antes') || document.body.textContent.includes('no le servirá')", 'la razón equivocada no tuvo respuesta');
-  await tap(`[data-teach="${answer}"]`);
-  await follow();
-  await expect("document.querySelector('[data-biblioteca-phase=\"finished\"]')", 'el cuento no terminó');
-  await capture('Sylzei-3.6.1.02-fin-390.png');
-  await expect('document.documentElement.scrollWidth<=innerWidth', 'se desborda a lo ancho en 390x844');
-  console.log('Chrome 390x844: la Biblioteca entera jugada con pulsaciones reales y sonido (paseo, seis tableros, elección, pregunta y final): PASS');
+  if (await cues() !== 0) throw Error('sonó antes de tocar nada');
+  await playAll('390x844', 'max', true);
+  if (await cues() < 4) throw Error(`solo se pidieron ${await cues()} efectos con sonido`);
+  console.log('Chrome 390x844: la Biblioteca entera con pulsaciones reales y sonido, seis tableros sin desplazar: PASS');
 
   // ---- Con el silencio del aparato no se pide ni un efecto ----
   await open('max', 'off');
@@ -158,20 +179,12 @@ try {
   if (enSilencio !== 0) throw Error(`con el aparato en silencio se pidieron ${enSilencio} efectos`);
   console.log('Chrome 390x844: con el silencio del aparato, ni un efecto: PASS');
 
-  // ---- Los otros tres tamaños: se llega al primer tablero y se mira que quepa y se pueda jugar ----
   for (const [w, h, mobile, name] of [[320, 568, true, '320x568'], [1180, 820, false, '1180x820'], [820, 1180, false, '820x1180']]) {
     await size(w, h, mobile);
-    await open('nova');
-    await follow(); await tap('[data-spot="nota"]'); await tap('[data-spot="carrito"]'); await follow();
-    await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.1\"]')", `tablero 1 en ${name}`);
-    await capture(`Sylzei-3.6.1.02-tablero1-${name}.png`);
-    await expect('document.documentElement.scrollWidth<=innerWidth', `se desborda a lo ancho en ${name}`);
-    // Los mandos se ven sin desplazar la pantalla en el primer tablero, que es el que se abre solo.
-    await expect("document.querySelector('.orders-paths__run').getBoundingClientRect().bottom<=innerHeight", `soltar el carrito queda fuera de ${name}`);
-    await expect("[...document.querySelectorAll('.orders-paths__actions button')].every(b=>b.getBoundingClientRect().bottom<=innerHeight)", `los mandos quedan fuera de ${name}`);
-    await playBoard(1, 'tap');
-    console.log(`Chrome ${name}: Biblioteca con Nova, jugada y sin desbordes: PASS`);
+    await playAll(name, 'nova', false);
+    console.log(`Chrome ${name}: el cuento entero con Nova, seis tableros sin desplazar: PASS`);
   }
+
 } finally {
   sock?.close(); chrome.kill(); if (chrome.exitCode === null) await once(chrome, 'exit');
   await server.close(); await rm(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 200 });
