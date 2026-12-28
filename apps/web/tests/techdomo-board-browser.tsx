@@ -150,6 +150,53 @@ export async function techdomoBoardCases(test: Register) {
     }
   });
 
+  await test("TC-190 board con anclas: sobre la escena se coge una pieza y se pone en su bandeja", async () => {
+    // Con anclas el tablero pinta botones invisibles encima de la escena. Es el camino que se juega de verdad.
+    const c = teachFamily.generate(1, 1);
+    const anchors = {
+      trays: {
+        LEFT: { x: 10, y: 220, w: 160, h: 110 },
+        RIGHT: { x: 220, y: 220, w: 160, h: 110 },
+      },
+      pieces: Object.fromEntries(c.pieces.map((_, i) => [i, { x: 20 + i * 60, y: 40, w: 52, h: 52 }])),
+      button: { x: 160, y: 340, w: 70, h: 44 },
+    } as unknown as React.ComponentProps<typeof TechdomoBoard>["anchors"];
+    const mount = document.createElement("div");
+    mount.style.cssText = "width:390px;height:500px;position:relative";
+    document.body.append(mount);
+    const root = createRoot(mount);
+    function Stage() {
+      const [placed, setPlaced] = React.useState<readonly { piece: number; place: TeachPlace }[]>([]);
+      const [selected, setSelected] = React.useState<number>();
+      return <TechdomoBoard case={c} placed={placed} anchors={anchors} selected={selected}
+        onSelect={setSelected}
+        onPlace={(place) => {
+          if (selected === undefined) return;
+          setPlaced((all) => [...all.filter((x) => x.piece !== selected), { piece: selected, place }]);
+          setSelected(undefined);
+        }}
+        onRemove={(piece) => setPlaced((all) => all.filter((x) => x.piece !== piece))} />;
+    }
+    try {
+      root.render(<Stage />);
+      await paint();
+      const piece = mount.querySelector<HTMLButtonElement>('[data-piece="0"]');
+      if (!piece) throw Error("Con anclas no se puede coger ninguna pieza");
+      if (piece.getBoundingClientRect().width < 44) throw Error("La pieza de la escena mide menos de 44 px");
+      piece.click();
+      await paint();
+      const casa = c.pieces[0]![c.target] === 0 ? "LEFT" : "RIGHT";
+      const tray = mount.querySelector<HTMLButtonElement>(`[data-tray="${casa}"]`);
+      if (!tray || tray.disabled) throw Error("La bandeja no se abre al coger la pieza");
+      tray.click();
+      await paint();
+      if (!mount.querySelector('[data-placed="0"]')) throw Error("La pieza no se queda puesta en la bandeja");
+    } finally {
+      root.unmount();
+      mount.remove();
+    }
+  });
+
   await test("AC-190: la pantalla se juega entera: pista que enseña, fallo, reintento y nivel siguiente", async () => {
     const mount = document.createElement("div");
     mount.style.cssText = "width:390px";

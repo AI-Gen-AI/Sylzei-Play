@@ -50,6 +50,8 @@ const samePiece = (a: TeachPiece, b: TeachPiece) =>
 /** Escena provisional con formas simples: enseña el caso, mueve piezas y reacciona. Sin arte ni dependencias. */
 export function TechdomoBoard({ case: c, placed, machine = [], lit = [], crossed = [], extra, rule = false, refused, anchors, selected, busy = false, onSelect, onPlace, onRemove, onTap }: TechdomoBoardProps) {
   const values = trayValues(c);
+  const labelOf = (place: TeachPlace) =>
+    place === "UNSURE" ? "el estante de no se puede saber" : `la bandeja de lo ${values[place === "RIGHT" ? 1 : 0]}`;
   const at = (piece: number) => placed.find((x) => x.piece === piece)?.place;
   // En el 7 las piezas ya están puestas y las que pone la máquina ya se ven en su bandeja:
   // ninguna de las dos se repite en la caja.
@@ -123,7 +125,7 @@ export function TechdomoBoard({ case: c, placed, machine = [], lit = [], crossed
       <div className="techdomo-box">
         {c.pieces.map((piece, i) => (anchors.pieces[i] && !isMachine(i) ? (
           <button key={i} type="button" className="techdomo-hot" style={at(anchors.pieces[i]!)}
-            data-piece={i} data-placed={isPlaced(i) || undefined} data-selected={selected === i || undefined}
+            data-piece={i} data-placed={isPlaced(i) ? i : undefined} data-selected={selected === i || undefined}
             data-lit={lit.includes(i) || undefined} data-refused={refused === i || undefined}
             aria-pressed={selected === i} disabled={busy}
             aria-label={`${describePiece(piece, c.features)}${isPlaced(i) ? `, en ${labelOf(placed.find((x) => x.piece === i)!.place)}` : ""}`}
@@ -143,9 +145,6 @@ export function TechdomoBoard({ case: c, placed, machine = [], lit = [], crossed
       ) : null))}
     </section>;
   }
-
-  const labelOf = (place: TeachPlace) =>
-    place === "UNSURE" ? "el estante de no se puede saber" : `la bandeja de lo ${values[place === "RIGHT" ? 1 : 0]}`;
 
   const cell = (place: TeachPlace, label: string, glyph: React.ReactNode) => (
     <div className="techdomo-cell" key={place}>
