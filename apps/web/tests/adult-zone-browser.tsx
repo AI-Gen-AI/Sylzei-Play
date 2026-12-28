@@ -61,6 +61,14 @@ if (query.get("capture") === "1") {
       if (step === "blocked") { await wait(() => host.querySelector('[role="alert"]'), "blocked notice"); return "blocked"; }
       const panel = await wait(() => host.querySelector<HTMLElement>(".adult-backup"), "backup panel");
       if (step === "zone") return "zone";
+      if (step === "settings") {
+        const layer = await wait(() => host.querySelector<HTMLElement>(".adult-zone"), "zone layer");
+        layer.scrollTop = layer.scrollHeight;
+        // Show the switches in their chosen state, which is what the adult sees after using them.
+        for (const control of host.querySelectorAll<HTMLInputElement>('.adult-settings input[type="checkbox"]')) control.click();
+        await tick();
+        return "settings";
+      }
       const picker = await wait(() => panel.querySelector<HTMLSelectElement>("select:not(:disabled)"), "slot picker");
       picker.value = "slot_1";
       picker.dispatchEvent(new Event("change", { bubbles: true }));
@@ -90,6 +98,18 @@ await test("AC-189: «Para adultos» es el último del menú, abre la zona y Esc
   await wait(() => dialog.textContent?.includes("Copia de seguridad") && true, "backup panel");
   check(dialog.textContent?.includes("Versión") && dialog.textContent?.includes("Compilación"),
     "the zone does not show the build version for adults");
+  check(dialog.textContent?.includes("Voces pendientes de acreditar"), "the zone does not say the voices are not credited yet");
+  const switches = [...dialog.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+  check(switches.length === 2, `the zone has ${switches.length} device switches`);
+  for (const control of switches) {
+    check(!control.checked, "a device switch starts on without the adult having chosen");
+    control.click();
+  }
+  check(localStorage.getItem("sylzei.audio.muted") === "1" && localStorage.getItem("sylzei.motion.reduced") === "1",
+    "the switches did not store the device preference");
+  for (const control of switches) control.click();
+  check(localStorage.getItem("sylzei.audio.muted") === "0" && localStorage.getItem("sylzei.motion.reduced") === "0",
+    "the switches did not store the choice to turn off");
   const close = dialog.querySelector<HTMLButtonElement>(".adult-zone__close");
   check(document.activeElement === close, "focus is not on the zone's close button");
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));

@@ -13,7 +13,7 @@ const sizes = [
   { name: "1180x820", width: 1180, height: 820, scale: 1 },
   { name: "820x1180", width: 820, height: 1180, scale: 2 },
 ];
-const steps = ["menu", "zone", "confirm", "blocked"];
+const steps = ["menu", "zone", "settings", "confirm", "blocked"];
 const outDir = process.env.SYLZEI_SHOTS_DIR || "/downloads/adult-zone-shots";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const profile = await mkdtemp(join(tmpdir(), "sylzei-adult-zone-shots-"));

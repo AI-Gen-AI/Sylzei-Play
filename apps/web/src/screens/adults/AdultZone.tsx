@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AdultBackupPanel } from "./AdultBackupPanel";
+import { AdultSettings } from "./AdultSettings";
 import { playSessionLive } from "../../storage/play-session.js";
 import "./adult-zone.css";
 
@@ -58,6 +59,7 @@ export function AdultZone({ onClose }: { onClose: () => void }) {
       {blocked
         ? <p className="adult-zone__blocked" role="alert">Hay una partida en curso. Ciérrala para abrir esta zona.</p>
         : <AdultBackupPanel isGameRunning={playSessionLive} />}
+      {!blocked && <AdultSettings />}
       <footer className="adult-zone__version">
         <h3>Versión</h3>
         <p>Compilación: {__SYLZEI_BUILD_SHA__ ? <code>{__SYLZEI_BUILD_SHA__}</code> : "No disponible"}</p>

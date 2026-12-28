@@ -1,4 +1,5 @@
 .adult-zone {
+  color-scheme: dark;
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -87,4 +88,58 @@
 .adult-zone__version p {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.adult-settings {
+  margin-block-start: 1.5rem;
+  display: grid;
+  gap: .5rem;
+  color: var(--color-foreground);
+}
+
+.adult-settings h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.adult-settings__row {
+  display: flex;
+  gap: .625rem;
+  align-items: center;
+  min-block-size: 44px;
+}
+
+.adult-settings__row input {
+  appearance: none;
+  -webkit-appearance: none;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  margin: 0;
+  border: 2px solid var(--color-accent);
+  border-radius: .3rem;
+  background-color: var(--color-background);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 1rem 1rem;
+  cursor: pointer;
+}
+
+.adult-settings__row input:checked {
+  background-color: var(--color-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5' fill='none' stroke='%230b132b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.adult-settings__row input:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.adult-settings__row label {
+  font: inherit;
+}
+
+.adult-settings__note,
+.adult-settings p {
+  margin: 0;
+  color: var(--color-muted);
 }
