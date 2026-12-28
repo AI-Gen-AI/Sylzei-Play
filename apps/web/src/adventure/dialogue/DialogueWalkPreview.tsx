@@ -19,7 +19,7 @@ import { createIndexedDbAdventureStore } from "../../storage/adventure-indexeddb
 import type { AdventureStore } from "../../storage/adventure-store.js";
 import { readActiveSlot, rememberActiveSlot } from "../../storage/active-slot.js";
 import { useStoryRun } from "../../storage/use-story-run.js";
-import type { SavedRun } from "../../storage/story-run.js";
+import { pendingAfterSave, type SavedRun } from "../../storage/story-run.js";
 
 type Pack = Awaited<ReturnType<typeof zones.load>>;
 type WalkState = { story: StoryState; cue: readonly SpokenLine[]; show: ReadonlyMap<string, readonly Stone[]>; occurrence: number; moments: readonly JourneyEvent[];
@@ -211,21 +211,27 @@ function Walk({ pack, hero, gardens, art, onLeave, slotId, run, save }: WalkProp
   const touched = useRef<{ screen: string; input: string } | null>(null);
   const screenOf = (state: WalkState) => `${currentBeat(script, state.story).id}:${state.occurrence}`;
 
+  /** Another tab wrote first: this gesture is dropped and the point it stored is painted instead. */
+  const storedAfterAnotherTab = (next: WalkState, story: StoryState) => {
+    const stored = prepare(script, story, { occurrence: next.occurrence, moments: next.moments, ready: undefined, row: next.story.board?.placed, slotId: zone });
+    latest.current = stored;
+    return stored;
+  };
   const commit = (next: WalkState, beatAtTouch: string, paint: (applied: WalkState) => void) => {
     if (!save) { paint(next); return; }
     setPending(true);
     const task = queue.current.then(async () => {
       // The screen moved on while this touch waited: it was given for the screen it left behind.
       if (currentBeat(script, latest.current.story).id !== beatAtTouch && latest.current !== next) return null;
-      const result = await save(next.story, unsaved.current).catch(() => null);
-      if (!result) { setPending(true); return next; }
-      unsaved.current = [];
-      setPending(false);
-      if (result.status !== "STALE") return next;
-      // Another tab wrote first: this gesture is dropped and the stored point is painted instead.
-      const stored = prepare(script, result.story, { occurrence: next.occurrence, moments: next.moments, ready: undefined, row: next.story.board?.placed, slotId: zone });
-      latest.current = stored;
-      return stored;
+      // What travels now is a snapshot: a moment won while this save is on its way must stay pending.
+      const sent = unsaved.current;
+      const result = await save(next.story, sent).catch(() => null);
+      unsaved.current = pendingAfterSave(unsaved.current, sent, !result ? "FAILED" : result.status);
+      setPending(unsaved.current.length > 0);
+      if (!result) return next;
+      if (result.status === "STALE") return storedAfterAnotherTab(next, result.story);
+      return next;
+
     });
     queue.current = task.catch(() => undefined);
     void task.then(applied => { if (applied) paint(applied); });

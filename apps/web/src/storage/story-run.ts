@@ -11,6 +11,19 @@ export interface OpenedRun {
   readonly revision: string;
 }
 
+/**
+ * What stays pending after a save: only what was sent and really stored leaves the list.
+ * A save that failed, or that another tab won, stored nothing, so nothing is dropped.
+ */
+export function pendingAfterSave(
+  pending: readonly JourneyEvent[],
+  sent: readonly JourneyEvent[],
+  outcome: "SAVED" | "STALE" | "FAILED",
+): readonly JourneyEvent[] {
+  if (outcome !== "SAVED") return pending;
+  return pending.filter(event => !sent.includes(event));
+}
+
 export type SavedRun =
   | { readonly status: "SAVED"; readonly story: StoryState }
   /** Another tab wrote first: this gesture is discarded and the stored point is returned. */
