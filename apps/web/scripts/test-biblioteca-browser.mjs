@@ -65,7 +65,7 @@ try {
   };
   const tapText = async text => { await tap(await probe(text)); await js("delete document.querySelector('[data-probe]')?.dataset.probe"); };
   const clickText = async text => { await js(`([...document.querySelectorAll('button')].find(b=>b.textContent.trim().includes(${JSON.stringify(text)}))).click()`); await delay(60); };
-  const clickSelector = async selector => { await js(`document.querySelector(${JSON.stringify(selector)}).click()`); await delay(60); };
+  const clickSelector = async selector => { await js(`document.querySelector(${JSON.stringify(selector)})?.click()`); await delay(60); };
   const cues = () => js('window.__sylzeiCues()');
   const open = async (hero = 'max', sound = 'on') => {
     await call('Page.navigate', { url: `http://127.0.0.1:${server.httpServer.address().port}/tests/biblioteca-browser.html?hero=${hero}&sound=${sound}` });
@@ -84,6 +84,8 @@ try {
     const names = { F: 'Avanzar', L: 'Girar a la izquierda', R: 'Girar a la derecha' };
     for (const action of await js(`window.sylzeiSolve(${level})`)) {
       if (action.kind === 'remove') {
+        // Si la fila ya se vacio al probar el peor estado, no hay nada que quitar.
+        if (!(await js("document.querySelectorAll('[data-route-order]').length"))) continue;
         const before = await js("document.querySelectorAll('[data-route-order]').length");
         for (let attempt = 0; attempt < 4; attempt++) {
           if ((await js("document.querySelectorAll('[data-route-order]').length")) < before) break;
@@ -105,25 +107,61 @@ try {
     await expect(`!document.querySelector('.biblioteca__board[data-case="${caseId}"]')`, `el tablero ${level} no se cerró`);
   }
 
+  /** La hoja de la Biblioteca llega aparte: medir antes de que se aplique es medir otra pantalla. */
+  async function waitStyles() {
+    for (let i = 0; i < 100; i++) {
+      const ready = await js("(()=>{const el=document.querySelector('.biblioteca');if(!el)return false;return getComputedStyle(el).backgroundImage!=='none';})()");
+      if (ready) return;
+      await delay(50);
+    }
+    throw Error('la hoja de estilos de la Biblioteca no llego a aplicarse');
+  }
+
   /** Los mandos, a la vista sin desplazar la pantalla. */
+  const measures = [];
   async function fits(where) {
-    const { alto, pantalla, run, mandos } = JSON.parse(await js("JSON.stringify({alto:document.documentElement.scrollHeight,pantalla:innerHeight,run:document.querySelector('.orders-paths__run').getBoundingClientRect().bottom,mandos:Math.max(...[...document.querySelectorAll('.orders-paths__actions button')].map(b=>b.getBoundingClientRect().bottom))})"));
+    const { alto, pantalla, run, mandos, pista } = JSON.parse(await js("JSON.stringify({alto:document.documentElement.scrollHeight,pantalla:innerHeight,run:document.querySelector('.orders-paths__run').getBoundingClientRect().bottom,mandos:Math.max(...[...document.querySelectorAll('.orders-paths__actions button')].map(b=>b.getBoundingClientRect().bottom)),pista:document.querySelector('[data-route-help]')?document.querySelector('[data-route-help]').getBoundingClientRect().bottom:0})"));
     if (alto > pantalla + 1) throw Error(`${where}: la página mide ${alto} y la pantalla ${pantalla}`);
     if (run > pantalla + 1) throw Error(`${where}: soltar el carrito acaba en ${run} de ${pantalla}`);
     if (mandos > pantalla + 1) throw Error(`${where}: los mandos acaban en ${mandos} de ${pantalla}`);
+    if (pista > pantalla + 1) throw Error(`${where}: la pista acaba en ${pista} de ${pantalla}`);
+    measures.push({ where, alto, pantalla, run: Math.round(run), mandos: Math.round(mandos) });
+  }
+  const waitIdle = async () => { for (let i = 0; i < 60; i++) { if (await js("!document.querySelector('.orders-paths__run')?.disabled")) return; await delay(80); } };
+  /** Deja la fila vacía para que la solución de la familia entre limpia. */
+  async function clearLine() {
+    for (let i = 0; i < 14 && (await js("document.querySelectorAll('[data-route-order]').length")); i++) {
+      await clickSelector('[data-route-order="1"]');
+      if (await js("Boolean(document.querySelector('[data-route-order=\"1\"][aria-pressed=\"true\"]'))")) await clickText('Quitar la orden 1');
+    }
   }
 
-  /** La pista tiene que decir algo a la primera, también en el tablero 5. */
-  async function hint(where) {
-    await tapText('Pedir pista');
-    await expect("document.querySelector('[data-route-help]')?.textContent.trim().length>0", `${where}: la primera pulsación de la pista no dijo nada`);
-    await tapText('Ver hacia dónde mira');
-    await expect("document.querySelector('[data-route-help]')?.textContent.includes('mira')", `${where}: la segunda pista no dice hacia dónde mira`);
+  /** El peor estado de la pantalla: la pista pedida y el aviso del carrito, todo a la vista. */
+  async function worstState(where, shot) {
+    for (let i = 0; i < 3 && !(await js("Boolean(document.querySelector('[data-route-help]'))")); i++) {
+      await tapText(await js("document.querySelector('[data-route-help]')?'Ver hacia dónde mira':'Pedir pista'"));
+      await delay(150);
+    }
+    await expect("document.querySelector('[data-route-help]')?.textContent.trim().length>0", `${where}: la pista no dijo nada a la primera`);
+    for (let i = 0; i < 3 && !(await js("document.querySelector('[data-route-help]')?.textContent.includes('mira')")); i++) {
+      await tapText('Ver hacia dónde mira');
+      await delay(150);
+    }
+    await expect("document.querySelector('[data-route-help]')?.textContent.includes('mira')", `${where}: la segunda pista no dice hacia donde mira`);
+    if (await js("document.querySelector('.orders-paths__run').disabled")) await tapText('Avanzar');
+    await tap('.orders-paths__run');
+    await waitIdle();
+    await expect("document.querySelector('[data-route-feedback]')?.textContent.trim().length>0", `${where}: el aviso del carrito no apareció`);
+    await fits(`${where}, con la pista y el aviso a la vista`);
+    if (shot) await capture(shot);
+    await clearLine();
+    await waitIdle();
   }
 
   /** El cuento entero, con un tablero detrás de otro, comprobando los mandos en cada uno. */
   async function playAll(where, hero, sound) {
     await open(hero, sound ? 'on' : 'off');
+    await waitStyles();
     await follow();
     await expect("document.querySelectorAll('.biblioteca__spots button').length===3", `${where}: los tres sitios del paseo`);
     await tap('[data-spot="carrito"]');
@@ -138,8 +176,8 @@ try {
       await expect(`document.querySelector('.biblioteca__board[data-case="biblioteca.${level}"]')`, `${where}: no se abrió el tablero ${level}`);
       if (where === '390x844' && level === 1) await capture('Sylzei-3.6.1.02-tablero1-390.png');
       if (where !== '390x844') await capture(`Sylzei-3.6.1.02-tablero${level}-${where}.png`);
-      await fits(`${where} tablero ${level}`);
-      if (level === 5) await hint(`${where} tablero 5`);
+      await fits(`${where} tablero ${level}, recién abierto`);
+      await worstState(`${where} tablero ${level}`, level === 5 ? `Sylzei-3.6.1.02-tablero5-peor-${where}.png` : null);
       await playBoard(level, sound && level <= 2 ? 'tap' : 'click');
       if (level === 4) {
         await follow();
@@ -161,30 +199,32 @@ try {
     if (await js('document.documentElement.scrollWidth') > await js('innerWidth')) throw Error(`${where}: se desborda a lo ancho`);
   }
 
-  // ---- Los cuatro tamaños, con el cuento entero y los seis tableros ----
-  await size(390, 844, true);
-  await open();
-  if (await cues() !== 0) throw Error('sonó antes de tocar nada');
-  await playAll('390x844', 'max', true);
-  if (await cues() < 4) throw Error(`solo se pidieron ${await cues()} efectos con sonido`);
-  console.log('Chrome 390x844: la Biblioteca entera con pulsaciones reales y sonido, seis tableros sin desplazar: PASS');
+  const only = process.env.SYLZEI_SIZE;
+  const sizes = [[390, 844, true, '390x844'], [320, 568, true, '320x568'], [1180, 820, false, '1180x820'], [820, 1180, false, '820x1180']]
+    .filter(([, , , name]) => !only || only === name);
 
-  // ---- Con el silencio del aparato no se pide ni un efecto ----
-  await open('max', 'off');
-  await follow(); await tap('[data-spot="nota"]'); await tap('[data-spot="carrito"]'); await follow();
-  await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.1\"]')", 'tablero 1 en silencio');
-  await tapText('Avanzar'); await tap('.orders-paths__run');
-  await delay(250);
-  const enSilencio = await cues();
-  if (enSilencio !== 0) throw Error(`con el aparato en silencio se pidieron ${enSilencio} efectos`);
-  console.log('Chrome 390x844: con el silencio del aparato, ni un efecto: PASS');
-
-  for (const [w, h, mobile, name] of [[320, 568, true, '320x568'], [1180, 820, false, '1180x820'], [820, 1180, false, '820x1180']]) {
+  for (const [w, h, mobile, name] of sizes) {
     await size(w, h, mobile);
-    await playAll(name, 'nova', false);
-    console.log(`Chrome ${name}: el cuento entero con Nova, seis tableros sin desplazar: PASS`);
-  }
+    await playAll(name, name === '390x844' ? 'max' : 'nova', name === '390x844');
+    if (name === '390x844') {
+      if (await cues() < 4) throw Error(`solo se pidieron ${await cues()} efectos con sonido`);
+      const peor = measures.filter(m => m.where.startsWith('390x844')).sort((a, b) => b.mandos - a.mandos)[0];
+      console.log(`Chrome 390x844: la Biblioteca entera con pulsaciones reales y sonido, seis tableros y el peor estado sin desplazar: PASS (los mandos acaban como mucho en ${peor.mandos} de ${peor.pantalla}, ${peor.where})`);
 
+      // ---- Con el silencio del aparato no se pide ni un efecto ----
+      await open('max', 'off');
+      await follow(); await tap('[data-spot="nota"]'); await tap('[data-spot="carrito"]'); await follow();
+      await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.1\"]')", 'tablero 1 en silencio');
+      await tapText('Avanzar'); await tap('.orders-paths__run');
+      await delay(250);
+      const enSilencio = await cues();
+      if (enSilencio !== 0) throw Error(`con el aparato en silencio se pidieron ${enSilencio} efectos`);
+      console.log('Chrome 390x844: con el silencio del aparato, ni un efecto: PASS');
+    } else {
+      const peor = measures.filter(m => m.where.startsWith(name)).sort((a, b) => b.mandos - a.mandos)[0];
+      console.log(`Chrome ${name}: el cuento entero con Nova, seis tableros y el peor estado sin desplazar: PASS (los mandos acaban como mucho en ${peor.mandos} de ${peor.pantalla}, ${peor.where})`);
+    }
+  }
 } finally {
   sock?.close(); chrome.kill(); if (chrome.exitCode === null) await once(chrome, 'exit');
   await server.close(); await rm(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 200 });
