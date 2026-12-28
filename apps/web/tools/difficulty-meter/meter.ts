@@ -104,6 +104,8 @@ export function measure<C, S, A>(family: ChallengeFamily<C, S, A>, probe: Probe<
  * `solve` vacía la fila y la vuelve a poner, y eso no es lo que hace un niño.
  */
 export function routeGestures(c: RouteCase): {gestures: number; repairs: number} {
+  // Predecir no se resuelve tocando la fila: el gesto es poner la bandera.
+  if (c.mode === "predict") return {gestures: 1, repairs: 0};
   const key = (program: readonly RouteOrder[]) => program.join("");
   const seen = new Set([key(c.initial)]);
   let frontier: {program: RouteOrder[]; repairs: number}[] = [{program: [...c.initial], repairs: 0}];

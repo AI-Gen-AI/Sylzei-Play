@@ -64,9 +64,7 @@ export function BibliotecaScreen({ pack, hero, muted, onFinish }: {
     {view.phase === "story" && beat.kind === "CHALLENGE" && <div className="biblioteca__board" data-case={beat.caseId}>
       <p className="biblioteca__goal">{beat.goal?.text ?? "Lleva el carrito hasta la estrella."}</p>
       <OrdersAndPaths key={beat.id} challenge={ROUTES[Number(beat.caseId.split(".")[1]) - 1]!}
-        // AL FUSIONAR CON #88: si Órdenes y caminos suena por su cuenta (gameCue + muted), quitar
-        // este `onCue` y pasarle `muted={silent}`; si no, cada acción sonaría dos veces.
-        onCue={(cue) => gameCue(cue, silent)}
+        muted={silent}
         onSolved={() => { zone.dispatch({ type: "SOLVED", beatId: view.beatId }); refresh(); }} />
     </div>}
 
