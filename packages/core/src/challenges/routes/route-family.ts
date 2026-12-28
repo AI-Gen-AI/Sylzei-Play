@@ -120,11 +120,14 @@ export const routeFamily: ChallengeFamily<RouteCase, RouteState, RouteAction> = 
     return [...c.initial.map(() => ({ kind: "remove", index: 0 } as const)), ...shortest(c)!.map(order => ({ kind: "append", order } as const)), { kind: "run" }];
   },
   hint(c, state) {
-    if (state.help === 0 || state.result?.kind === "arrived") return null;
+    // AC-191/AC-192/AC-193: la pista responde siempre que no se haya ganado, con su nivel. Decisión
+    // provisional del 28/12: nivel 1 al empezar y nivel 2 tras pedirla. La pantalla decide si la enseña.
+    if (state.result?.kind === "arrived") return null;
     // A finished line that has not been tried yet needs a run, not a repair.
-    if (traceRoute(c, state.program).kind === "arrived") return { level: state.help, target: "run" };
+    const level = state.help === 0 ? 1 : 2;
+    if (traceRoute(c, state.program).kind === "arrived") return { level, target: "run" };
     const index = nextHint(c, state);
     const trace = traceRoute(c, state.program.slice(0, index));
-    return { level: state.help, target: `order:${index}${state.help === 2 ? `:${trace.position.heading}` : ""}` };
+    return { level, target: `order:${index}${level === 2 ? `:${trace.position.heading}` : ""}` };
   },
 };
