@@ -1,0 +1,161 @@
+import React from "react";
+import type { TeachCase, TeachFeature, TeachPiece, TeachPlace } from "@sylzei/content-schemas";
+
+import { describePiece, trayValues } from "./board.js";
+import "./techdomo-board.css";
+
+export interface TechdomoPlacement {
+  readonly piece: number;
+  readonly place: TeachPlace;
+}
+
+/** Lo que la máquina ha colocado: los ejemplos, lo que ya puso y lo que dice tras un intento. */
+export interface TechdomoMachinePlacement {
+  readonly piece: number;
+  readonly tray: TeachPlace;
+}
+
+export interface TechdomoBoardProps {
+  readonly case: TeachCase;
+  /** Lo que el niño ha puesto. */
+  readonly placed: readonly TechdomoPlacement[];
+  /** Dónde pone la máquina cada pieza tras un intento. */
+  readonly machine?: readonly TechdomoMachinePlacement[];
+  /** Piezas que brillan: las que sirven al tercer intento o la pista. */
+  readonly lit?: readonly number[];
+  /** Ideas que ya no encajan; se tachan. */
+  readonly crossed?: readonly TeachFeature[];
+  /** La pieza de justicia (AC-184): la que no estaba y descubre lo que la máquina aprendió mal. */
+  readonly extra?: { readonly piece: TeachPiece; readonly tray: TeachPlace };
+  /** La pista mira el rasgo: se encienden las bandejas. */
+  readonly rule?: boolean;
+  /** La pieza que acaba de volver porque su bandeja no era: se marca un momento. */
+  readonly refused?: number;
+  readonly selected?: number;
+  readonly busy?: boolean;
+  readonly onSelect: (piece: number) => void;
+  readonly onPlace: (place: TeachPlace) => void;
+  readonly onRemove: (piece: number) => void;
+  /** En el 7 el niño toca la pieza mal puesta; no hay bandejas que elegir. */
+  readonly onTap?: (piece: number) => void;
+}
+
+const COLOURS = ["#2f66d6", "#e89422", "#f49ac4"] as const;
+const samePiece = (a: TeachPiece, b: TeachPiece) =>
+  a.shape === b.shape && a.color === b.color && a.hole === b.hole && a.size === b.size && a.mark === b.mark;
+
+/** Escena provisional con formas simples: enseña el caso, mueve piezas y reacciona. Sin arte ni dependencias. */
+export function TechdomoBoard({ case: c, placed, machine = [], lit = [], crossed = [], extra, rule = false, refused, selected, busy = false, onSelect, onPlace, onRemove, onTap }: TechdomoBoardProps) {
+  const values = trayValues(c);
+  const at = (piece: number) => placed.find((x) => x.piece === piece)?.place;
+  // En el 7 las piezas ya están puestas y las que pone la máquina ya se ven en su bandeja:
+  // ninguna de las dos se repite en la caja.
+  const inBox = c.mode === "SPOT" ? [] : c.pieces.map((_, i) => i)
+    .filter((i) => at(i) === undefined && !machine.some((m) => m.piece === i));
+  const exampleOf = (piece: TeachPiece) => c.mode === "PREDICT" && c.examples.some((e) => samePiece(e.piece, piece));
+
+  const shownIn = (place: TeachPlace) => {
+    const items: React.ReactNode[] = [];
+    if (c.mode === "SPOT") {
+      c.pieces.forEach((piece, i) => {
+        if (c.trays[i] !== place) return;
+        items.push(<li key={`case-${i}`} data-case-piece={i} data-place={place}>
+          <button type="button" className="techdomo-piece" data-piece={i} disabled={busy}
+            aria-label={describePiece(piece, c.features)} onClick={() => onTap?.(i)}>
+            <Piece piece={piece}/>
+          </button>
+        </li>);
+      });
+    }
+    if (c.mode === "PREDICT") {
+      c.examples.forEach((e, k) => {
+        if (e.tray !== place) return;
+        items.push(<li key={`example-${k}`} data-example={k} data-place={place}>
+          <span className="techdomo-chip"><Piece piece={e.piece}/></span>
+        </li>);
+      });
+      c.shown.forEach((s, k) => {
+        if (s.tray !== place) return;
+        items.push(<li key={`shown-${k}`} data-machine-piece={k} data-place={place}>
+          <span className="techdomo-chip"><Piece piece={s.piece}/></span>
+        </li>);
+      });
+    }
+    machine.forEach((m) => {
+      if (m.tray !== place) return;
+      const piece = c.pieces[m.piece]!;
+      items.push(<li key={`machine-${m.piece}`} data-machine-piece={m.piece} data-place={place}>
+        <span className="techdomo-chip" role="img" aria-label={`${describePiece(piece, c.features)}, puesta por la máquina`}>
+          <Piece piece={piece}/><i className="techdomo-machine" aria-hidden="true"/>
+        </span>
+      </li>);
+    });
+    if (extra && extra.tray === place) {
+      items.push(<li key="machine-extra" data-machine-piece="extra" data-place={place}>
+        <span className="techdomo-chip" role="img" aria-label={`${describePiece(extra.piece, c.features)}, puesta por la máquina`}>
+          <Piece piece={extra.piece}/><i className="techdomo-machine" aria-hidden="true"/>
+        </span>
+      </li>);
+    }
+    placed.forEach((x) => {
+      if (x.place !== place) return;
+      items.push(<li key={`child-${x.piece}`} data-placed={x.piece} data-place={place}>
+        <button type="button" className="techdomo-piece" data-piece={x.piece} data-lit={lit.includes(x.piece) || undefined}
+          aria-label={`${describePiece(c.pieces[x.piece]!, c.features)}, en ${labelOf(place)}`}
+          disabled={busy} onClick={() => onRemove(x.piece)}>
+          <Piece piece={c.pieces[x.piece]!}/>
+        </button>
+      </li>);
+    });
+    return items;
+  };
+
+  const labelOf = (place: TeachPlace) =>
+    place === "UNSURE" ? "el estante de no se puede saber" : `la bandeja de lo ${values[place === "RIGHT" ? 1 : 0]}`;
+
+  const cell = (place: TeachPlace, label: string, glyph: React.ReactNode) => (
+    <div className="techdomo-cell" key={place}>
+      <button type="button" className="techdomo-tray" data-tray={place} data-ready={selected !== undefined || undefined} data-rule={rule || undefined}
+        aria-label={label} disabled={busy || selected === undefined} onClick={() => onPlace(place)}>{glyph}</button>
+      <ol className="techdomo-tray-pieces" aria-label={`Piezas en ${label.toLowerCase()}`}>{shownIn(place)}</ol>
+    </div>
+  );
+
+  return <section className="techdomo-board" aria-label="La máquina del Techdomo">
+    <div className="techdomo-trays" data-count={c.mode === "PREDICT" && c.unsure ? 3 : 2}>
+      {cell("LEFT", `Bandeja de lo ${values[0]}`, <Glyph feature={c.target} value={0}/>)}
+      {cell("RIGHT", `Bandeja de lo ${values[1]}`, <Glyph feature={c.target} value={1}/>)}
+      {c.mode === "PREDICT" && c.unsure && cell("UNSURE", "Estante de no se puede saber", <span className="techdomo-unsure" aria-hidden="true">?</span>)}
+    </div>
+    {crossed.length > 0 && <ul className="techdomo-crossed" aria-label="Ideas que no encajan">
+      {crossed.map((f) => <li key={f} data-crossed={f} aria-label={FEATURE_WORDS[f]}>
+        <span className="techdomo-crossed-glyphs" aria-hidden="true"><Glyph feature={f} value={0}/><Glyph feature={f} value={1}/></span>
+      </li>)}
+    </ul>}
+    {inBox.length > 0 && <ol className="techdomo-box" aria-label="Piezas en la caja">
+      {inBox.map((i) => <li key={i}>
+        <button type="button" className="techdomo-piece" data-piece={i} data-selected={selected === i || undefined}
+          data-lit={lit.includes(i) || undefined} data-refused={refused === i || undefined} aria-pressed={selected === i} disabled={busy}
+          aria-label={describePiece(c.pieces[i]!, c.features)} onClick={() => onSelect(i)}>
+          <Piece piece={c.pieces[i]!}/>
+        </button>
+      </li>)}
+    </ol>}
+  </section>;
+}
+
+/** El nombre de la idea se dibuja con su icono; la palabra solo la lee el lector de pantalla. */
+const FEATURE_WORDS: Readonly<Record<TeachFeature, string>> = { shape: "La forma", color: "El color", hole: "El agujero", size: "El tamaño", mark: "El dibujo" };
+
+export function Glyph({ feature, value }: { feature: TeachFeature; value: 0 | 1 }) {
+  if (feature === "color") return <span className="techdomo-glyph" aria-hidden="true" style={{ background: COLOURS[value] }}/>;
+  if (feature === "hole") return <span className="techdomo-glyph techdomo-glyph--hole" data-hole={value} aria-hidden="true"/>;
+  if (feature === "size") return <span className="techdomo-glyph techdomo-glyph--size" data-size={value} aria-hidden="true"/>;
+  if (feature === "mark") return <span className="techdomo-glyph techdomo-glyph--mark" data-mark={value} aria-hidden="true"/>;
+  return <span className="techdomo-glyph" data-shape={value} aria-hidden="true"/>;
+}
+
+export function Piece({ piece }: { piece: TeachPiece }) {
+  return <span className="techdomo-shape" data-shape={piece.shape} data-size={piece.size} data-mark={piece.mark}
+    data-hole={piece.hole} style={{ background: COLOURS[piece.color] }} aria-hidden="true"/>;
+}

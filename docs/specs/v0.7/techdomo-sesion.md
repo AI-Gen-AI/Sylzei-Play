@@ -22,6 +22,7 @@ Todas salen de `apps/web/src/content/techdomo/frases.ts`, copiadas tal cual de `
 ## Criterios
 
 - **AC-168.** Colocar y quitar se puede siempre; la máquina no empieza hasta pulsar «Enseñar», y comprobar con piezas de menos no gasta intento.
+- **AC-185, en la sesión.** Tras un intento fallido de enseñar, la sesión manda `classified` con dónde pone la máquina cada pieza que no era ejemplo.
 - **AC-184.** Todo fallo de enseñar deja ver el fallo: o hay una pieza que va a la otra bandeja, o la sesión entrega la pieza extra que lo descubre.
 - **AC-177, en lo que es texto.** Al fallar prediciendo sale otro caso, desde el tercer intento se tachan las ideas imposibles y «a la primera» no se da si hubo algún fallo. El motor no lo impone: lo lleva la sesión.
 - Los 30 niveles se terminan, acertando y fallando, sin quedarse sin salida.

@@ -18,12 +18,16 @@ export type TechdomoAction =
 export type TechdomoEffect =
   | { readonly kind: "say"; readonly say: Say }
   | { readonly kind: "lit"; readonly pieces: readonly number[] }
+  /** La pista mira el rasgo: se encienden las bandejas de la regla. */
+  | { readonly kind: "rule" }
   | { readonly kind: "returned"; readonly piece: number }
   | { readonly kind: "refused"; readonly piece: number }
   | { readonly kind: "tried"; readonly piece: number }
   | { readonly kind: "wrong"; readonly pieces: readonly number[] }
   /** La pieza que no está en la caja y descubre lo que la máquina aprendió mal (AC-184). */
   | { readonly kind: "extra"; readonly piece: TeachPiece }
+  /** Dónde pone la máquina cada pieza que no era ejemplo, después de un intento (AC-185). */
+  | { readonly kind: "classified"; readonly placements: readonly { readonly piece: number; readonly tray: TeachPlace }[] }
   | { readonly kind: "crossed"; readonly features: readonly TeachFeature[] }
   | { readonly kind: "completed" };
 
@@ -40,6 +44,8 @@ export interface TechdomoSession {
   readonly failed: boolean;
   /** La frase de «la máquina cree otra cosa» ya se ha dicho en esta sesión. */
   readonly seenFailure: boolean;
+  /** Toca decir la pista (al reintentar o al pedirla); se calla en cuanto se mueve una pieza. */
+  readonly speakHint: boolean;
   /** Lo que la máquina ha entendido mal en el último fallo de enseñar. */
   readonly learned?: TeachFeature;
   /** Las piezas que sobraban o estaban en otra bandeja en el último fallo. */
@@ -47,6 +53,10 @@ export interface TechdomoSession {
   /** El rasgo del nivel anterior, para no repetir el cartel de las bandejas. */
   readonly previousTarget?: TeachFeature;
 }
+
+/** Dos piezas son la misma si coinciden en todo lo que se ve. */
+const samePiece = (a: TeachPiece, b: TeachPiece) =>
+  a.shape === b.shape && a.color === b.color && a.hole === b.hole && a.size === b.size && a.mark === b.mark;
 
 const pixel = (say: PixelSay): Say => ({ who: "pixel", say });
 const hero = (say: HeroSay): Say => ({ who: "hero", say });
@@ -91,7 +101,7 @@ export function startTechdomo(level: number, seed: number, previousTarget?: Teac
   const c = teachFamily.generate(seed, level);
   return {
     level, seed, case: c, play: teachFamily.start(c), phase: "intro", attempt: 1,
-    failed: false, seenFailure: false, wrongPieces: [], previousTarget,
+    failed: false, seenFailure: false, speakHint: false, wrongPieces: [], previousTarget,
   };
 }
 
@@ -140,7 +150,7 @@ export function techdomoPhrases(s: TechdomoSession): readonly Say[] {
     if (s.level === 30) says.push(hero("t10"), pixel("t09"));
     return says;
   }
-  if (s.attempt < 2 || c.mode === "SPOT") return [];
+  if (!s.speakHint || s.attempt < 2 || c.mode === "SPOT") return [];
   if (c.mode === "PREDICT") return [s.attempt % 2 === 0 && c.shown.length ? hero("x03") : hero("x02")];
   if (c.slots === 3) return [s.attempt >= 3 ? hero("u17") : hero("u16")];
   return [s.attempt >= 3 ? WITH_THESE[c.target] : HINT[c.target]];
@@ -172,7 +182,12 @@ function fail(s: TechdomoSession, learned: TeachFeature | undefined, wrongPieces
   const c = s.case;
   const effects: TechdomoEffect[] = wrongPieces.length ? [{ kind: "wrong", pieces: wrongPieces }] : [];
   if (c.mode === "TEACH" && learned) {
-    const extra = revealingPiece(c, learned, play.placed.map((x) => x.piece));
+    const examples = play.placed.map((x) => x.piece);
+    effects.push({
+      kind: "classified",
+      placements: c.pieces.map((p, i) => ({ piece: i, tray: trayOf(p, learned) })).filter((x) => !examples.includes(x.piece)),
+    });
+    const extra = revealingPiece(c, learned, examples);
     if (extra) effects.push({ kind: "extra", piece: extra });
   }
   if (c.mode === "PREDICT" && s.attempt >= 3) {
@@ -197,7 +212,7 @@ export function stepTechdomo(s: TechdomoSession, action: TechdomoAction): { sess
     const c = s.case.mode === "PREDICT" ? teachFamily.generate(seed, s.level) : s.case;
     const session: TechdomoSession = {
       ...s, seed, case: c, play: teachFamily.start(c), phase: "play", attempt,
-      seenFailure: true, learned: undefined, wrongPieces: [],
+      seenFailure: true, speakHint: true, learned: undefined, wrongPieces: [],
     };
     // Al tercer intento de enseñar brillan unas piezas que sirven; lo demás sigue igual.
     const lit = c.mode === "TEACH" && attempt >= 3 ? solutionPieces(c) : [];
@@ -216,8 +231,18 @@ export function stepTechdomo(s: TechdomoSession, action: TechdomoAction): { sess
   if (action.kind === "hint") {
     const hint = teachFamily.hint(s.case, s.play);
     const next = teachFamily.step(s.case, s.play, { kind: "hint" });
-    const piece = hint?.target.startsWith("piece:") ? Number(hint.target.slice("piece:".length)) : undefined;
-    return { session: { ...s, play: next.state }, effects: piece === undefined ? [] : [{ kind: "lit", pieces: [piece] }] };
+    const target = hint?.target ?? "";
+    const lit = /piece:(\d+)$/.exec(target);
+    // La pista enseña algo siempre: la pieza que toca, los ejemplos que ya vio o el rasgo que hay que mirar.
+    const kase = s.case;
+    const examples = target === "examples" && kase.mode === "PREDICT"
+      ? kase.pieces.map((_, i) => i).filter((i) => kase.examples.some((e) => samePiece(e.piece, kase.pieces[i]!)))
+      : [];
+    const effects: TechdomoEffect[] = lit
+      ? [{ kind: "lit", pieces: [Number(lit[1])] }]
+      : examples.length ? [{ kind: "lit", pieces: examples }]
+      : target.startsWith("feature:") || target === "examples" ? [{ kind: "rule" }] : [];
+    return { session: { ...s, play: next.state, speakHint: true }, effects };
   }
   if (action.kind === "retry") return idle(s);
   const step = teachFamily.step(s.case, s.play, action);
@@ -230,5 +255,5 @@ export function stepTechdomo(s: TechdomoSession, action: TechdomoAction): { sess
   if (step.state.won) return { session: { ...s, play: step.state, phase: "won" }, effects: [...effects, { kind: "completed" }] };
   // En el 7, tocar una pieza que ya estaba bien no acierta y tampoco es un intento: solo gasta el «a la primera».
   const failed = s.failed || effects.some((e) => e.kind === "tried");
-  return { session: { ...s, play: step.state, failed }, effects };
+  return { session: { ...s, play: step.state, failed, speakHint: false }, effects };
 }

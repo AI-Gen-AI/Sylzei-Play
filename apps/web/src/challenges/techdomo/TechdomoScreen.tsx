@@ -1,0 +1,131 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Hero, TeachFeature, TeachPiece, TeachPlace } from "@sylzei/content-schemas";
+
+import { textOf, voiceOf } from "../../content/techdomo/frases.js";
+import { TechdomoBoard, type TechdomoMachinePlacement, type TechdomoPlacement } from "./TechdomoBoard.js";
+import { TECH_DOMO_LEVELS, startTechdomo, stepTechdomo, techdomoPhrases, type TechdomoSession } from "./session.js";
+import "./techdomo-screen.css";
+
+export interface TechdomoScreenProps {
+  readonly level: number;
+  readonly hero: Hero;
+  readonly seed?: number;
+  readonly onExit?: () => void;
+  readonly onLevel?: (level: number) => void;
+}
+
+/** Lo que el tablero tiene que marcar en este momento. Se limpia al reintentar. */
+interface Marks {
+  readonly machine: readonly TechdomoMachinePlacement[];
+  readonly lit: readonly number[];
+  readonly crossed: readonly TeachFeature[];
+  readonly extra?: { readonly piece: TeachPiece; readonly tray: TeachPlace };
+  readonly rule: boolean;
+  readonly refused?: number;
+}
+const NO_MARKS: Marks = { machine: [], lit: [], crossed: [], rule: false };
+
+const speaker = (hero: Hero, who: "hero" | "pixel") => (who === "hero" ? (hero === "max" ? "Max" : "Nova") : "Pixel");
+
+/** Pantalla de prueba del Techdomo: frases aprobadas, tablero y botones. No guarda nada. */
+export function TechdomoScreen({ level, hero, seed, onExit, onLevel }: TechdomoScreenProps) {
+  const [session, setSession] = useState<TechdomoSession>(() => startTechdomo(level, seed ?? (Date.now() >>> 0)));
+  const [said, setSaid] = useState(0);
+  const [marks, setMarks] = useState<Marks>(NO_MARKS);
+  const [selected, setSelected] = useState<number>();
+  const bubble = useRef<HTMLButtonElement>(null);
+  const phrases = techdomoPhrases(session);
+  const talking = said < phrases.length;
+  const line = talking ? phrases[said]! : null;
+
+  // Cambiar de nivel es empezar de cero: ni frases dichas, ni marcas, ni pieza elegida.
+  useEffect(() => {
+    setSession(startTechdomo(level, seed ?? (Date.now() >>> 0)));
+    setSaid(0);
+    setMarks(NO_MARKS);
+    setSelected(undefined);
+  }, [level, seed]);
+
+  useLayoutEffect(() => {
+    bubble.current?.focus({ preventScroll: true });
+  }, [said, session.phase]);
+
+  /** Un paso de la sesión: se dicen sus frases desde el principio y se marcan sus efectos. */
+  function move(result: ReturnType<typeof stepTechdomo>, keep: "none" | "machine" | "lit") {
+    const classified = result.effects.find((e) => e.kind === "classified") as { placements: readonly TechdomoMachinePlacement[] } | undefined;
+    const crossed = result.effects.find((e) => e.kind === "crossed") as { features: readonly TeachFeature[] } | undefined;
+    const extra = result.effects.find((e) => e.kind === "extra") as { piece: TeachPiece } | undefined;
+    const lit = result.effects.find((e) => e.kind === "lit") as { pieces: readonly number[] } | undefined;
+    const rule = result.effects.some((e) => e.kind === "rule");
+    const refused = result.effects.find((e) => e.kind === "refused") as { piece: number } | undefined;
+    setSession(result.session);
+    setSaid(0);
+    setMarks((before) => ({
+      machine: classified?.placements ?? (keep === "none" ? [] : before.machine),
+      crossed: crossed?.features ?? (keep === "none" ? [] : before.crossed),
+      extra: extra === undefined ? (keep === "none" ? undefined : before.extra) : extraAt(result.session, extra.piece),
+      lit: lit?.pieces ?? (keep === "lit" ? before.lit : []),
+      rule: rule || (keep === "lit" && before.rule),
+      refused: refused?.piece,
+    }));
+  }
+
+  function advance() {
+    if (said + 1 < phrases.length) { setSaid(said + 1); return; }
+    if (session.phase === "intro") move(stepTechdomo(session, { kind: "begin" }), "none");
+    else if (session.phase === "failed") move(stepTechdomo(session, { kind: "retry" }), "none");
+    // Una frase suelta (la pista, por ejemplo) se pasa y se calla: el tablero vuelve a estar libre.
+    else setSaid(phrases.length);
+  }
+
+  const placed: readonly TechdomoPlacement[] = session.play.placed.map((x) => ({ piece: x.piece, place: x.place }));
+  const ready = session.case.mode === "TEACH" ? placed.length === session.case.slots
+    : session.case.mode === "PREDICT" ? placed.length === session.case.pieces.length : false;
+  const won = session.phase === "won";
+  const canAdvance = talking;
+
+  return <main className="techdomo-screen">
+    <header className="techdomo-screen__head">
+      {onExit && <button type="button" className="torre-walk-back" onClick={onExit}>Volver</button>}
+      <p>Nivel {session.level} de {TECH_DOMO_LEVELS}</p>
+      <p aria-live="polite">{session.case.mode === "SPOT" ? "Encuentra la pieza mal puesta" : session.case.mode === "PREDICT" ? "¿Dónde la pondrá?" : "Enséñale con dos piezas"}</p>
+    </header>
+    {line && <section className="techdomo-screen__bubble" aria-label="Lo que dicen">
+      <strong>{speaker(hero, line.who)}</strong>
+      <p data-techdomo-line>{textOf(line)}</p>
+      {canAdvance && <button type="button" ref={bubble} data-techdomo-next onClick={advance}>Siguiente</button>}
+      <span className="techdomo-screen__voice" data-voice={voiceOf(line, hero)} aria-hidden="true"/>
+    </section>}
+    <TechdomoBoard case={session.case} placed={placed} machine={marks.machine} lit={marks.lit} crossed={marks.crossed}
+      extra={marks.extra} rule={marks.rule} refused={marks.refused} selected={selected} busy={talking || won}
+      onSelect={(piece) => setSelected(selected === piece ? undefined : piece)}
+      onPlace={(place: TeachPlace) => {
+        if (selected === undefined) return;
+        const result = stepTechdomo(session, { kind: "place", piece: selected, place });
+        move(result, "machine");
+        // Si la bandeja no era, la pieza vuelve marcada y la elección sigue: se puede probar la otra.
+        if (!result.effects.some((e) => e.kind === "refused")) setSelected(undefined);
+      }}
+      onRemove={(piece) => { move(stepTechdomo(session, { kind: "remove", piece }), "machine"); setSelected(undefined); }}
+      onTap={(piece) => {
+        const c = session.case;
+        if (c.mode !== "SPOT") return;
+        move(stepTechdomo(session, { kind: "place", piece, place: c.pieces[piece]![c.target] === 0 ? "LEFT" : "RIGHT" }), "machine");
+      }} />
+    <div className="techdomo-screen__actions">
+      {!won && session.case.mode !== "SPOT" && <button type="button" className="torre-walk-back" data-techdomo-check
+        disabled={talking || !ready} onClick={() => move(stepTechdomo(session, { kind: "check" }), "none")}>Enseñar</button>}
+      {!won && <button type="button" className="torre-walk-back" data-techdomo-hint
+        disabled={talking} onClick={() => move(stepTechdomo(session, { kind: "hint" }), "lit")}>Una pista</button>}
+      {won && !talking && session.level < TECH_DOMO_LEVELS && <button type="button" className="torre-walk-back" data-techdomo-next-level
+        onClick={() => onLevel?.(session.level + 1)}>Nivel {session.level + 1}</button>}
+      {won && !talking && session.level >= TECH_DOMO_LEVELS && <p role="status">Los treinta niveles están hechos.</p>}
+    </div>
+  </main>;
+}
+
+/** La pieza de justicia va a la bandeja que le toca según lo que la máquina entendió mal. */
+function extraAt(session: TechdomoSession, piece: TeachPiece): { piece: TeachPiece; tray: TeachPlace } {
+  const learned = session.learned ?? session.case.target;
+  return { piece, tray: piece[learned] === 0 ? "LEFT" : "RIGHT" };
+}

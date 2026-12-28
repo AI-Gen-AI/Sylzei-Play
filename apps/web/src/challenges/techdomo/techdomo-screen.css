@@ -1,0 +1,17 @@
+.techdomo-screen{display:flex;flex-direction:column;gap:8px;min-block-size:100%;padding:8px;box-sizing:border-box;background:#0e142a;color:#f9fbff}
+.techdomo-screen__head{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between}
+.techdomo-screen__head p{margin:0;font-weight:600}
+.techdomo-screen__bubble{display:grid;gap:6px;padding:10px;border:2px solid #6d7fa5;border-radius:12px;background:#131e36}
+.techdomo-screen__bubble p{margin:0}
+.techdomo-screen__bubble button{justify-self:start}
+.techdomo-screen__voice{display:none}
+.techdomo-screen__actions{display:flex;flex-wrap:wrap;gap:8px}
+.techdomo-screen__actions p{margin:0}
+@media (max-width:520px){.techdomo-screen__head p+p{flex-basis:100%}}
+/* El dibujo pequeño de la máquina: sin texto a la vista; el lector de pantalla ya lo dice. */
+.techdomo-board .techdomo-chip{position:relative}
+.techdomo-machine{position:absolute;right:0;bottom:0;inline-size:14px;block-size:11px;border:2px solid #8ff0ff;border-radius:3px;background:#0e142a}
+.techdomo-machine::before,.techdomo-machine::after{content:"";position:absolute;top:2px;inline-size:3px;block-size:3px;border-radius:50%;background:#8ff0ff}
+.techdomo-machine::before{left:1px}
+.techdomo-machine::after{right:1px}
+.techdomo-tray[data-rule]{border-style:solid;border-color:#ffe08a;box-shadow:0 0 0 4px #ffe08a33}
