@@ -290,6 +290,32 @@ Fusionadas: #65, #66, #67, #68, #70, #71 y #72. Vuelve la #69. Las respuestas de
 7. **Jugador automático (3.6.4.01) y guardado a prueba de golpes (3.6.4.02):** doble toque en todo, partida guardada, cerrar a medias y mil partidas con cortes. De paso, dos detalles del guardado: al terminar un guardado se borra toda la lista pendiente, aunque durante la espera se haya ganado algo más, y si otra pestaña escribió antes se pierde lo pendiente. Se borra solo lo que se envió y de verdad quedó guardado.
 8. **Tablas** de Ordenar las pruebas (3.6.7.08) y de Explicar a otro (3.6.7.09).
 
+### Respuestas y revisión, 28/12 por la mañana
+
+**#74, motor de Experimento justo: vuelve.** Los 20 niveles de construir se abren ya resueltos: pulsar el botón sin tocar nada gana el 100 % de mil casos en cada uno. Además no sigue la tabla aprobada.
+
+- **AC-191, para todas las familias:** pulsar el botón de comprobar sin haber tocado nada nunca gana. La batería común lo prueba en cada nivel, junto con las estrategias ciegas que convengan a esa familia. Una sola estrategia elegida a mano no mide nada.
+- El motor sigue la tabla fila a fila: la misma palanca, el mismo encargo y el estado de «Al abrir». Hoy el 3 y el 6 no piden macetas iguales, el 16 no cambia dos cosas que no influyan y el 1, el 3 y el 17 son el mismo encargo.
+- Dos casos seguidos pueden repetir respuesta: ocurre en la mitad de las partidas de casi todos los niveles 1 a 20. En 21 a 23, 26 a 28 y 30 pasa lo contrario: la segunda respuesta es siempre la otra, así que A y B a ciegas acierta la mitad. En predecir entran las cuatro respuestas y se pregunta también el porqué donde lo dice la tabla.
+
+**#73, zona de adultos: vuelve con cambios pequeños.** El bloqueo con el juego abierto en otra pestaña funciona, y al cerrarlo se libera.
+
+- El botón «Para adultos» sale gris y sin estilo: su diseño está en `adult-zone.css`, que solo se carga al abrir la zona.
+- Al borrar también se ofrece la copia dentro de la confirmación, igual que al restaurar.
+- La confirmación dice qué se pierde: héroe, energía y último día que se jugó, no solo «Partida 1».
+- Faltan sonido, menos movimiento, créditos y versión. Pueden ir en otro PR.
+
+**Preguntas 1 a 9**
+
+1. Álbum: al cerrar el encuentro, como provisional. Lo confirma Presidencia.
+2. Gran prueba: sí, cada forma con su ficha.
+3. Mapa: sí, por tramos.
+4. Contrastes de las tres primeras familias: sí, revisar antes de medir y sin umbrales nuevos.
+5. **Historia: no se aplica la propuesta.** Si el juego cuenta la misma historia que la serie lo decide Presidencia. Hasta entonces no se escriben diálogos de Biblioteca. Motores, tablas y pantallas siguen.
+6. 2.6.1.01: PR propia.
+8. Una tabla por revisión, sin esperar a la anterior para empezar la siguiente.
+9. Ratificado el momento `CHALLENGE` con `familyId` y `caseId` estable. Autorizado a tocar la pantalla de la Torre solo para que lea el registro: las capturas de antes y después tienen que ser iguales.
+
 ---
 
 ## Antes de empezar cada carril
