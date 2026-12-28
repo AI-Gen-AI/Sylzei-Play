@@ -15,17 +15,27 @@ import {difficultySheet} from "../tools/difficulty-meter/sheet.mjs";
 
 /** Un jugador que no mira el caso: pone cuatro órdenes al azar y suelta el carrito. */
 const routeProbe: Probe<RouteCase, RouteState, RouteAction> = {
-  actions: (_c, s) => [
-    ...ROUTE_ORDERS.map(order => ({kind: "append", order} as const)),
-    ...s.program.flatMap((_, index) => ROUTE_ORDERS.map(order => ({kind: "replace", index, order} as const))),
-    ...s.program.map((_, index) => ({kind: "remove", index} as const)),
-    {kind: "run" as const},
-  ],
-  won: (_c, s) => s.result?.kind === "arrived",
-  firstAttempt: (_c, random) => [
-    ...Array.from({length: 4}, () => ({kind: "append", order: ROUTE_ORDERS[Math.floor(random() * 3)]!} as const)),
-    {kind: "run" as const},
-  ],
+  actions: (c, s) => c.mode === "predict"
+    ? [
+      ...c.rows.flatMap((row, y) => [...row].flatMap((cell, x) => cell === "#" ? [] : [{kind: "flag" as const, point: {x, y}}])),
+      {kind: "run" as const},
+    ]
+    : [
+      ...ROUTE_ORDERS.map(order => ({kind: "append", order} as const)),
+      ...s.program.flatMap((_, index) => ROUTE_ORDERS.map(order => ({kind: "replace", index, order} as const))),
+      ...s.program.map((_, index) => ({kind: "remove", index} as const)),
+      {kind: "run" as const},
+    ],
+  // En predecir se gana poniendo la bandera donde el carrito se para, no llegando a la meta.
+  won: (c, s) => c.mode === "predict"
+    ? !!s.result && !!s.flag && s.flag.x === s.result.position.x && s.flag.y === s.result.position.y
+    : s.result?.kind === "arrived",
+  firstAttempt: (c, random) => c.mode === "predict"
+    ? [{kind: "run" as const}]
+    : [
+      ...Array.from({length: 4}, () => ({kind: "append", order: ROUTE_ORDERS[Math.floor(random() * 3)]!} as const)),
+      {kind: "run" as const},
+    ],
   gestures: routeGestures,
 };
 
@@ -115,8 +125,10 @@ describe("3.6.7.05 · el medidor mide y señala lo que baja", () => {
         expect(row.randomWins).toBeLessThanOrEqual(row.cases);
       }
     }
-    // Los dos respiros declarados de Órdenes no son una bajada: son un gesto nuevo.
-    expect(routes.drops).toEqual([]);
+    // Los dos respiros declarados de Órdenes no son una bajada: son un gesto nuevo. (El medidor
+    // ahora ve los 30 niveles y señala sus propias bajadas; aquí solo se comprueba lo declarado.)
+    expect(routes.drops).not.toContain(3);
+    expect(routes.drops).not.toContain(5);
     expect(routes.levels[2]).toMatchObject({level: 3, steps: 1, repairs: 1});
     const sheet = difficultySheet([routes, teach, songsMeasure]);
     expect(sheet).toContain("<table>");
