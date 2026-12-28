@@ -159,6 +159,46 @@ describe("3.6.7.05 · el medidor mide y señala lo que baja", () => {
     expect(sheet).toContain("de reparar");
   });
 
+  it("AC-193: señala la pista que toca de más y la que calla con trabajo por delante", () => {
+    // Control: una pista que habla siempre, incluso con el nivel ya resuelto.
+    const charlatana: ChallengeFamily<number, {value: number}, number> = {
+      ...ladder(), id: "control-pista-de-mas", hint: () => ({level: 1, target: "lo que sea"}),
+    };
+    const habladora = measure(charlatana, ladderProbe, {cases: 5, draw: c => `<b>${c}</b>`});
+    expect(habladora.hintsOver).toEqual(Array.from({length: 12}, (_, i) => i + 1));
+    expect(habladora.levels[2]).toMatchObject({level: 3, hintGestures: 3, hintExtra: 1, hintSilent: 0});
+
+    // Control: una pista que nunca habla teniendo trabajo por delante.
+    const muda = measure(ladder(), ladderProbe, {cases: 5, draw: c => `<b>${c}</b>`});
+    expect(muda.hintsSilent).toEqual(Array.from({length: 12}, (_, i) => i + 1));
+    expect(muda.levels[2]).toMatchObject({level: 3, hintGestures: 0, hintSilent: 3});
+
+    // Las familias de verdad traen las dos listas, aunque estén vacías.
+    const routes = measure(routeFamily, routeProbe, {cases: 20, gentle: [3, 5], draw: drawRoute});
+    expect(Array.isArray(routes.hintsOver)).toBe(true);
+    expect(Array.isArray(routes.hintsSilent)).toBe(true);
+    expect(Array.isArray(routes.twins)).toBe(true);
+  });
+
+  it("señala el nivel que repite el anterior", () => {
+    // Control: del 2 en adelante todos los niveles son el mismo caso.
+    const repetido: ChallengeFamily<number, {value: number}, number> = {
+      ...ladder(), id: "control-gemelos", generate: (_seed, level) => Math.min(level, 2),
+    };
+    const measured = measure(repetido, ladderProbe, {cases: 5, draw: c => `<b>${c}</b>`});
+    expect(measured.twins).toContain(3);
+    expect(measured.twins).toContain(4);
+    // El primero de tramo no se marca: es el que estrena.
+    expect(measured.twins).not.toContain(11);
+    expect(measured.levels[2]!.twin).toBe(1);
+    expect(measured.levels[1]!.twin).toBe(0);
+
+    // Y un nivel distinto del anterior no se marca.
+    const distinto = measure(ladder(), ladderProbe, {cases: 5, draw: c => `<b>${c}</b>`});
+    expect(distinto.twins).toEqual([]);
+    expect(distinto.levels[2]!.twin).toBe(0);
+  });
+
   it("escribe la hoja cuando se pide un directorio", async () => {
     const dir = process.env.SYLZEI_DIFFICULTY_DIR;
     if (!dir) return;

@@ -12,6 +12,8 @@ Por familia y por nivel, con el motor, no con la pantalla ni el reloj:
 - **Acierto al azar:** cuántos casos gana quien no mira el caso, con el intento que declara la propia familia y un generador reproducible. Se marca el nivel que llega al 20 %.
 - **Comprobar sin tocar:** cuántos casos se dan por ganados al pulsar comprobar sin haber tocado nada. AC-191 dice que nunca puede pasar, así que cualquier nivel con uno solo sale marcado en rojo en la hoja.
 - **Un caso dibujado por nivel:** el tablero de Órdenes y caminos, las piezas del Techdomo con su forma, color, agujero, tamaño y dibujo tal como los define la maqueta aprobada, la canción con sus piedras y las tarjetas con lo que suena, se tapa o falta.
+- **Pista contra el mínimo (AC-193):** recorre la solución mínima preguntando a la familia en cada estado. Cuenta los estados con trabajo por delante en los que la pista habla (`hintGestures`), los estados ya resueltos en los que sigue hablando (`hintExtra`, «pista de más») y los estados con trabajo en los que calla (`hintSilent`). AC-193 pide que hable mientras falte algo y que se calle al terminar.
+- **Parecido con el nivel anterior:** con los mismos casos, compara la solución del nivel con la del anterior. Si coinciden en cuatro de cada cinco casos o más, el nivel se marca como gemelo. No se marcan los primeros de tramo ni los respiros declarados.
 - **Niveles que bajan:** los que necesitan menos gestos que el anterior del mismo tramo. No se marcan los primeros de tramo ni los respiros que declara Dirección, que la hoja señala como «fácil a propósito».
 
 ## Ejecutar

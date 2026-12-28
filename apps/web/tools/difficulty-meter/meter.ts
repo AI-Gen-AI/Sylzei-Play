@@ -33,6 +33,14 @@ export type LevelMeasure = {
   emptyWins: number;
   cases: number;
   drawing: string;
+  /** Estados con trabajo por delante en los que la pista habla (AC-193: tiene que hablar). */
+  hintGestures: number;
+  /** Estados ya resueltos en los que la pista sigue hablando: toca de más. */
+  hintExtra: number;
+  /** Estados con trabajo por delante en los que la pista calla. */
+  hintSilent: number;
+  /** 0 a 1: cuánto se parece este nivel al anterior, con los mismos casos. */
+  twin: number;
 };
 
 export type FamilyMeasure = {
@@ -46,6 +54,12 @@ export type FamilyMeasure = {
   withoutTouching: number[];
   /** Niveles fáciles a propósito, declarados por Dirección. */
   gentle: number[];
+  /** Niveles donde la pista habla cuando ya no queda nada que hacer (AC-193). */
+  hintsOver: number[];
+  /** Niveles donde la pista calla teniendo trabajo por delante (AC-193). */
+  hintsSilent: number[];
+  /** Niveles que se parecen al anterior en cuatro de cada cinco casos o más. */
+  twins: number[];
 };
 
 export type MeasureOptions = {
@@ -80,6 +94,30 @@ export function measure<C, S, A>(family: ChallengeFamily<C, S, A>, probe: Probe<
       if (legal > 1) decisions += legal - 1;
       state = family.step(sample, state, action).state;
     }
+    // AC-193: la pista tiene que hablar mientras quede trabajo y callarse al terminar.
+    let hintGestures = 0, hintExtra = 0, hintSilent = 0;
+    let walk = family.start(sample);
+    for (const [index, action] of solution.entries()) {
+      const remaining = solution.length - index;
+      const hint = family.hint(sample, walk);
+      if (hint !== null && remaining > 0) hintGestures++;
+      if (hint !== null && remaining === 0) hintExtra++;
+      if (hint === null && remaining > 0) hintSilent++;
+      walk = family.step(sample, walk, action).state;
+    }
+    if (family.hint(sample, walk) !== null) hintExtra++;
+
+    // Parecido con el nivel anterior: mismos casos, misma solucion, mismo nivel de verdad.
+    let same = 0;
+    if (level > 1) {
+      for (let seed = 0; seed < cases; seed++) {
+        const here = JSON.stringify(family.solve(family.parseCase(family.generate(seed, level))));
+        const before = JSON.stringify(family.solve(family.parseCase(family.generate(seed, level - 1))));
+        if (here === before) same++;
+      }
+    }
+    const twin = level > 1 && cases > 0 ? same / cases : 0;
+
     let randomWins = 0, emptyWins = 0;
     const random = seeded(0x574253 + level);
     for (let seed = 0; seed < cases; seed++) {
@@ -95,6 +133,7 @@ export function measure<C, S, A>(family: ChallengeFamily<C, S, A>, probe: Probe<
       level, steps: gestures.gestures, repairs: gestures.repairs, decisions,
       answers: probe.actions(sample, family.start(sample)).length,
       randomWins, emptyWins, cases, drawing: options.draw(sample),
+      hintGestures, hintExtra, hintSilent, twin,
     });
   }
   const drops: number[] = [];
@@ -107,6 +146,9 @@ export function measure<C, S, A>(family: ChallengeFamily<C, S, A>, probe: Probe<
     id: family.id, levels, drops, gentle,
     lucky: levels.filter(r => r.level >= 3 && r.randomWins * 5 >= r.cases).map(r => r.level),
     withoutTouching: levels.filter(r => r.emptyWins > 0).map(r => r.level),
+    hintsOver: levels.filter(r => r.hintExtra > 0).map(r => r.level),
+    hintsSilent: levels.filter(r => r.hintSilent > 0).map(r => r.level),
+    twins: levels.filter(r => r.level > 1 && r.level % 10 !== 1 && !gentle.includes(r.level) && r.twin >= 0.8).map(r => r.level),
   };
 }
 
@@ -197,15 +239,31 @@ export function drawSong(c: {level: number; length: number; visible: number; rul
  */
 export function drawFair(c: {
   predict: boolean;
-  rounds: readonly {open: {a: Readonly<Record<string, string>>; b: Readonly<Record<string, string>>}; ask: {changed: readonly string[]; conclusion: {growth: string}; why: boolean}}[];
+  rounds: readonly {open: {a: Readonly<Record<string, string>>; b: Readonly<Record<string, string>>}; ask: {
+    why: boolean;
+    requires?: {
+      changed?: readonly string[];
+      changedCount?: number;
+      changedNonInfluential?: number;
+      alsoChanged?: readonly string[];
+      growth?: string;
+      attribution?: string;
+    };
+  }}[];
 }): string {
   const round = c.rounds[0]!;
   const pot = (name: string, settings: Readonly<Record<string, string>>) =>
     `<span class="chip">${esc(name)}: ${esc(Object.entries(settings).map(([id, value]) => `${id} ${value}`).join(", "))}</span>`;
-  const ask = c.predict
-    ? `responde ${esc(round.ask.conclusion.growth)}${round.ask.why ? " y di por qué" : ""}`
-    : `cambia ${esc(round.ask.changed.join(", ") || "nada")}`;
-  return `<div class="pieces">${pot("A", round.open.a)}${pot("B", round.open.b)}</div><p class="row">${ask}</p>`;
+  const requires = round.ask.requires ?? {};
+  const parts: string[] = [];
+  if (requires.changed?.length) parts.push(`cambia ${requires.changed.join(", ")}`);
+  if (requires.changedCount !== undefined) parts.push(`cambia ${requires.changedCount}`);
+  if (requires.changedNonInfluential !== undefined) parts.push(`${requires.changedNonInfluential} que no influyen`);
+  if (requires.alsoChanged?.length) parts.push(`también ${requires.alsoChanged.join(", ")}`);
+  if (requires.growth) parts.push(`responde ${requires.growth}`);
+  if (requires.attribution) parts.push(`fue ${requires.attribution}`);
+  const ask = `${parts.length ? parts.join("; ") : "sin condición"}${round.ask.why ? " y di por qué" : ""}`;
+  return `<div class="pieces">${pot("A", round.open.a)}${pot("B", round.open.b)}</div><p class="row">${esc(ask)}</p>`;
 }
 
 /** Un caso de tarjetas: las tarjetas y las piedras que se oyen, se tapan o faltan. */
