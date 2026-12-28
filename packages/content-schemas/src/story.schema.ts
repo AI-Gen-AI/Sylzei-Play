@@ -99,6 +99,20 @@ export const BeatSchema = z.discriminatedUnion("kind", [
     done: z.array(LineSchema).default([]),
     award: AwardSchema, next: BeatId,
   }),
+  /**
+   * Un reto de una familia jugable (`biblioteca.md`, pieza CHALLENGE ratificada el 27/12).
+   * La historia dice qué se cuenta alrededor; la familia dice qué se juega y qué cuenta como llegar.
+   */
+  z.strictObject({
+    ...base, kind: z.literal("CHALLENGE"), goal,
+    familyId: z.string().regex(/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/, "Usa un identificador de familia estable."),
+    caseId: z.string().regex(/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/, "Usa un identificador de caso estable."),
+    /** Lo que se dice al empezar; el reto en sí lo lleva la familia. */
+    miss: LineSchema,
+    hints: z.array(LineSchema).min(1).max(2),
+    done: z.array(LineSchema).min(1).max(3),
+    award: AwardSchema.optional(), next: BeatId,
+  }),
   z.strictObject({
     ...base, kind: z.literal("CHOICE"), ask: LineSchema,
     options: z.array(z.object({ text: z.string().min(2).max(48), lines: z.array(LineSchema).default([]), award: AwardSchema.optional(), tempting: z.boolean().default(false), next: BeatId })).min(2).max(3),

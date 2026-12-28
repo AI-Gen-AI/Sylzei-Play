@@ -61,4 +61,5 @@ export function createZoneRegistry(entries: Readonly<Record<string, ZoneLoader>>
 
 export const zones = createZoneRegistry({
   torre: () => import("./torre.pack").then(({ default: data }) => data),
+  biblioteca: () => import("./biblioteca.pack").then(({ default: data }) => data),
 });

@@ -1,0 +1,243 @@
+import { spawn } from 'node:child_process';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { once } from 'node:events';
+import { createServer } from 'vite';
+import { devToolsPort } from './devtools-port.mjs';
+const delay = ms => new Promise(r => setTimeout(r, ms));
+const root = fileURLToPath(new URL('..', import.meta.url));
+// El arnés arranca Vite sin config: el sello de compilación se define aquí.
+const server = await createServer({ root, server: { host: '127.0.0.1', port: 0 },
+  define: { __SYLZEI_BUILD_SHA__: JSON.stringify('prueba-biblioteca') } });
+await server.listen();
+const profile = await mkdtemp(join(tmpdir(), 'syl-biblio-'));
+const chrome = spawn(process.env.CHROME_BIN || 'google-chrome', ['--headless=new', '--disable-background-networking', '--autoplay-policy=no-user-gesture-required', '--remote-debugging-port=0', `--user-data-dir=${profile}`]);
+let sock;
+try {
+  const port = await devToolsPort(join(profile, 'DevToolsActivePort'), { alive: () => chrome.exitCode === null });
+  const page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(p => p.type === 'page');
+  sock = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => sock.addEventListener('open', r, { once: true }));
+  let id = 0;
+  const call = (method, params = {}) => new Promise((r, j) => { const token = ++id; const fn = e => { const m = JSON.parse(e.data); if (m.id === token) { sock.removeEventListener('message', fn); m.error ? j(Error(JSON.stringify(m.error))) : r(m.result); } }; sock.addEventListener('message', fn); sock.send(JSON.stringify({ id: token, method, params })); });
+  const js = async expression => { const r = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw Error(JSON.stringify(r.exceptionDetails)); return r.result.value; };
+  async function expect(expr, what) { for (let i = 0; i < 80; i++) { if (await js(`Boolean(${expr})`)) return; await delay(80); } throw Error(what || expr); }
+  async function capture(name) {
+    if (!process.env.SYLZEI_EVIDENCE_DIR) return;
+    const { data } = await call('Page.captureScreenshot', { format: 'png' });
+    await writeFile(join(process.env.SYLZEI_EVIDENCE_DIR, name), Buffer.from(data, 'base64'));
+  }
+  let touching = true;
+  async function size(width, height, mobile, fast = false) {
+    touching = mobile;
+    await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
+    await call('Emulation.setTouchEmulationEnabled', mobile ? { enabled: true, maxTouchPoints: 1 } : { enabled: false });
+    // Sin reducir el movimiento a proposito: el sonido de la casa se calla cuando hay reduccion.
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: fast ? 'reduce' : 'no-preference' }] });
+  }
+  /** Centro del elemento, llevándolo antes a la vista como haría quien va a tocarlo. */
+  async function centre(selector) {
+    await js(`document.querySelector(${JSON.stringify(selector)})?.scrollIntoView({block:'center'})`);
+    await delay(40);
+    return js(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)return null;const r=el.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];})()`);
+  }
+  /** Pulsación real por CDP: es la que cuenta como gesto del niño y la que deja sonar el audio. */
+  async function tap(selector) {
+    const point = await centre(selector);
+    if (!point) throw Error(`no existe ${selector}`);
+    const [x, y] = point;
+    if (touching) {
+      await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } else {
+      await call('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+      await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+    }
+  }
+  const probe = async text => {
+    for (let i = 0; i < 40; i++) {
+      const found = await js(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim().includes(${JSON.stringify(text)}));if(!b)return null;b.dataset.probe='1';return true;})()`);
+      if (found) return '[data-probe="1"]';
+      await delay(50);
+    }
+    throw Error(`no aparece el botón «${text}»`);
+  };
+  const tapText = async text => { await tap(await probe(text)); await js("delete document.querySelector('[data-probe]')?.dataset.probe"); };
+  const clickText = async text => { await js(`([...document.querySelectorAll('button')].find(b=>b.textContent.trim().includes(${JSON.stringify(text)}))).click()`); await delay(30); };
+  const clickSelector = async selector => { await js(`document.querySelector(${JSON.stringify(selector)})?.click()`); await delay(30); };
+  const cues = () => js('window.__sylzeiCues()');
+  const open = async (hero = 'max', sound = 'on', beat = null) => {
+    await call('Page.navigate', { url: `http://127.0.0.1:${server.httpServer.address().port}/tests/biblioteca-browser.html?hero=${hero}&sound=${sound}${beat ? `&beat=${beat}` : ''}` });
+    await expect("document.querySelector('.biblioteca h1')", 'no apareció la Biblioteca');
+  };
+  const follow = () => tapText('Seguir');
+
+  /**
+   * Juega un tablero con las órdenes que da la propia familia.
+   * `tap` usa pulsaciones reales de CDP (lo que hace falta para el sonido); `click` es el camino
+   * de siempre para los tableros con fila de partida, donde hay que quitar órdenes.
+   */
+  async function playBoard(level, mode = 'click') {
+    const caseId = `biblioteca.${level}`;
+    await expect(`document.querySelector('.biblioteca__board[data-case="${caseId}"]')`, `no se abrió el tablero ${level}`);
+    const names = { F: 'Avanzar', L: 'Girar a la izquierda', R: 'Girar a la derecha' };
+    for (const action of await js(`window.sylzeiSolve(${level})`)) {
+      if (action.kind === 'remove') {
+        // Si la fila ya se vacio al probar el peor estado, no hay nada que quitar.
+        if (!(await js("document.querySelectorAll('[data-route-order]').length"))) continue;
+        const before = await js("document.querySelectorAll('[data-route-order]').length");
+        for (let attempt = 0; attempt < 4; attempt++) {
+          if ((await js("document.querySelectorAll('[data-route-order]').length")) < before) break;
+          await clickSelector('[data-route-order="1"]');
+          if (await js("Boolean(document.querySelector('[data-route-order=\"1\"][aria-pressed=\"true\"]'))")) await clickText('Quitar la orden 1');
+        }
+        if ((await js("document.querySelectorAll('[data-route-order]').length")) >= before) throw Error(`no se pudo quitar una orden en el tablero ${level}`);
+      } else if (action.kind === 'append') {
+        if (mode === 'tap') await tapText(names[action.order]); else await clickText(names[action.order]);
+      } else if (action.kind === 'run') {
+        for (let i = 0; i < 4 && !(await js("!document.querySelector('.orders-paths__run')?.disabled")); i++) await delay(120);
+        if (mode === 'tap') await tap('.orders-paths__run'); else await clickSelector('.orders-paths__run');
+      }
+    }
+    for (let i = 0; i < 4 && (await js(`Boolean(document.querySelector('.biblioteca__board[data-case="${caseId}"]'))`)); i++) {
+      if (await js("!document.querySelector('.orders-paths__run')?.disabled")) await clickSelector('.orders-paths__run');
+      await delay(350);
+    }
+    await expect(`!document.querySelector('.biblioteca__board[data-case="${caseId}"]')`, `el tablero ${level} no se cerró`);
+  }
+
+  /** La hoja de la Biblioteca llega aparte: medir antes de que se aplique es medir otra pantalla. */
+  async function waitStyles() {
+    for (let i = 0; i < 100; i++) {
+      const ready = await js("(()=>{const el=document.querySelector('.biblioteca');if(!el)return false;return getComputedStyle(el).backgroundImage!=='none';})()");
+      if (ready) return;
+      await delay(50);
+    }
+    throw Error('la hoja de estilos de la Biblioteca no llego a aplicarse');
+  }
+
+  /** Los mandos, a la vista sin desplazar la pantalla. */
+  const measures = [];
+  async function fits(where) {
+    const { alto, pantalla, run, mandos, pista } = JSON.parse(await js("JSON.stringify({alto:document.documentElement.scrollHeight,pantalla:innerHeight,run:document.querySelector('.orders-paths__run').getBoundingClientRect().bottom,mandos:Math.max(...[...document.querySelectorAll('.orders-paths__actions button')].map(b=>b.getBoundingClientRect().bottom)),pista:document.querySelector('[data-route-help]')?document.querySelector('[data-route-help]').getBoundingClientRect().bottom:0})"));
+    if (alto > pantalla + 1) throw Error(`${where}: la página mide ${alto} y la pantalla ${pantalla}`);
+    if (run > pantalla + 1) throw Error(`${where}: soltar el carrito acaba en ${run} de ${pantalla}`);
+    if (mandos > pantalla + 1) throw Error(`${where}: los mandos acaban en ${mandos} de ${pantalla}`);
+    if (pista > pantalla + 1) throw Error(`${where}: la pista acaba en ${pista} de ${pantalla}`);
+    measures.push({ where, alto, pantalla, run: Math.round(run), mandos: Math.round(mandos) });
+  }
+  const waitIdle = async () => { for (let i = 0; i < 60; i++) { if (await js("!document.querySelector('.orders-paths__run')?.disabled")) return; await delay(80); } };
+  /** Deja la fila vacía para que la solución de la familia entre limpia. */
+  async function clearLine() {
+    for (let i = 0; i < 14 && (await js("document.querySelectorAll('[data-route-order]').length")); i++) {
+      await clickSelector('[data-route-order="1"]');
+      if (await js("Boolean(document.querySelector('[data-route-order=\"1\"][aria-pressed=\"true\"]'))")) await clickText('Quitar la orden 1');
+    }
+  }
+
+  /** El peor estado de la pantalla: la pista pedida y el aviso del carrito, todo a la vista. */
+  async function worstState(where, shot) {
+    for (let i = 0; i < 3 && !(await js("Boolean(document.querySelector('[data-route-help]'))")); i++) {
+      await tapText(await js("document.querySelector('[data-route-help]')?'Ver hacia dónde mira':'Pedir pista'"));
+      await delay(150);
+    }
+    await expect("document.querySelector('[data-route-help]')?.textContent.trim().length>0", `${where}: la pista no dijo nada a la primera`);
+    for (let i = 0; i < 3 && !(await js("document.querySelector('[data-route-help]')?.textContent.includes('mira')")); i++) {
+      await tapText('Ver hacia dónde mira');
+      await delay(150);
+    }
+    await expect("document.querySelector('[data-route-help]')?.textContent.includes('mira')", `${where}: la segunda pista no dice hacia donde mira`);
+    if (await js("document.querySelector('.orders-paths__run').disabled")) await tapText('Avanzar');
+    await tap('.orders-paths__run');
+    await waitIdle();
+    await expect("document.querySelector('[data-route-feedback]')?.textContent.trim().length>0", `${where}: el aviso del carrito no apareció`);
+    await fits(`${where}, con la pista y el aviso a la vista`);
+    if (shot) await capture(shot);
+    await clearLine();
+    await waitIdle();
+  }
+
+  /** El cuento entero, con un tablero detrás de otro, comprobando los mandos en cada uno. */
+  async function playAll(where, hero, sound) {
+    await open(hero, sound ? 'on' : 'off');
+    await waitStyles();
+    await follow();
+    await expect("document.querySelectorAll('.biblioteca__spots button').length===3", `${where}: los tres sitios del paseo`);
+    await tap('[data-spot="carrito"]');
+    await expect("document.querySelectorAll('.biblioteca__spots button').length===3", `${where}: el carrito no debería abrir el tablero sin la nota`);
+    await tap('[data-spot="arbol"]');
+    await tap('[data-spot="nota"]');
+    await expect("document.body.textContent.includes('Esta tarde hay cuento')", `${where}: la nota no se leyó`);
+    if (where === '390x844') await capture('Sylzei-3.6.1.02-nota-390.png');
+    await tap('[data-spot="carrito"]');
+    await follow();
+    for (const level of [1, 2, 3, 4, 5, 6]) {
+      await expect(`document.querySelector('.biblioteca__board[data-case="biblioteca.${level}"]')`, `${where}: no se abrió el tablero ${level}`);
+      if (where === '390x844' && level === 1) await capture('Sylzei-3.6.1.02-tablero1-390.png');
+      if (where !== '390x844') await capture(`Sylzei-3.6.1.02-tablero${level}-${where}.png`);
+      await fits(`${where} tablero ${level}, recién abierto`);
+      await worstState(`${where} tablero ${level}`, level === 5 ? `Sylzei-3.6.1.02-tablero5-peor-${where}.png` : null);
+      await playBoard(level, sound && level <= 2 ? 'tap' : 'click');
+      if (level === 4) {
+        await follow();
+        await expect("document.querySelector('[data-choice=\"1\"]')", `${where}: la elección de las flechas de nadie`);
+        if (where === '390x844') await capture('Sylzei-3.6.1.02-eleccion-390.png');
+        await tap('[data-choice="1"]');
+        await follow();
+      }
+    }
+    await expect("document.querySelector('[data-teach=\"0\"]')", `${where}: la pregunta de la nota`);
+    if (where === '390x844') await capture('Sylzei-3.6.1.02-pregunta-390.png');
+    const answer = await js('window.sylzeiTeachAnswer()');
+    await tap(`[data-teach="${[0, 1, 2].find(i => i !== answer)}"]`);
+    await expect("document.body.textContent.includes('solo llegará antes') || document.body.textContent.includes('no le servirá')", `${where}: la razón equivocada no tuvo respuesta`);
+    await tap(`[data-teach="${answer}"]`);
+    await follow();
+    await expect("document.querySelector('[data-biblioteca-phase=\"finished\"]')", `${where}: el cuento no terminó`);
+    if (where === '390x844') await capture('Sylzei-3.6.1.02-fin-390.png');
+    if (await js('document.documentElement.scrollWidth') > await js('innerWidth')) throw Error(`${where}: se desborda a lo ancho`);
+  }
+
+  const only = process.env.SYLZEI_SIZE;
+  const sizes = [[390, 844, true, '390x844'], [320, 568, true, '320x568'], [1180, 820, false, '1180x820'], [820, 1180, false, '820x1180']]
+    .filter(([, , , name]) => !only || only === name);
+
+  let opened = false;
+  /** Abre la zona directamente en un tablero y lo mide en su peor estado. */
+  async function checkBoard(where, level) {
+    if (!opened) { await open(where === '390x844' ? 'max' : 'nova', 'off', `pagina-${level}`); opened = true; }
+    else await js(`window.__sylzeiGoTo('pagina-${level}')`);
+    await waitStyles();
+    await expect(`document.querySelector('.biblioteca__board[data-case="biblioteca.${level}"]')`, `${where}: no se abrio el tablero ${level}`);
+    await fits(`${where} tablero ${level}, recien abierto`);
+    await worstState(`${where} tablero ${level}`, `Sylzei-3.6.1.02-tablero${level}-peor-${where}.png`);
+  }
+
+  for (const [w, h, mobile, name] of sizes) {
+    await size(w, h, mobile, name !== '390x844');
+    if (name === '390x844') {
+      // Un solo recorrido entero, el que prueba la historia de principio a fin y el sonido.
+      await playAll(name, 'max', true);
+      if (await cues() < 4) throw Error(`solo se pidieron ${await cues()} efectos con sonido`);
+      // Y el silencio del aparato: ni un efecto aunque se pulse lo mismo.
+      await open('max', 'off');
+      await follow(); await tap('[data-spot="nota"]'); await tap('[data-spot="carrito"]'); await follow();
+      await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.1\"]')", 'tablero 1 en silencio');
+      await tapText('Avanzar'); await tap('.orders-paths__run');
+      await delay(250);
+      const enSilencio = await cues();
+      if (enSilencio !== 0) throw Error(`con el aparato en silencio se pidieron ${enSilencio} efectos`);
+    } else {
+      // En los demas tamanos no se repite el recorrido: se abre cada tablero que toca medir.
+      opened = false;
+      for (const level of name === '320x568' ? [1, 2, 3, 4, 5, 6] : [3, 5]) await checkBoard(name, level);
+    }
+    const peor = measures.filter(m => m.where.startsWith(name)).sort((a, b) => b.mandos - a.mandos)[0];
+    const cuantos = name === '320x568' || name === '390x844' ? 'los seis tableros' : 'los tableros 3 y 5';
+    console.log(`Chrome ${name}: ${name === '390x844' ? 'recorrido entero con sonido y ' : ''}mandos a la vista en ${cuantos}: PASS (lo peor: ${peor.mandos} de ${peor.pantalla}, ${peor.where})`);
+  }
+} finally {
+  sock?.close(); chrome.kill(); if (chrome.exitCode === null) await once(chrome, 'exit');
+  await server.close(); await rm(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 200 });
+}

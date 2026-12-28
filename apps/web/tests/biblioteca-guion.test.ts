@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { linesIn } from "@sylzei/content-schemas";
+import { ZonePackSchema } from "../../../packages/content-schemas/src/zone.schema";
+import { ROUTES } from "@sylzei/core";
+import { BIBLIOTECA_CHALLENGES, BIBLIOTECA_STORY, BIBLIOTECA_VOICES } from "../src/content/biblioteca/guion.js";
+
+/** Paquete mínimo para probar los topes de la zona sin inventar arte. */
+function pack(challenges: readonly { familyId: string; caseId: string }[]) {
+  return {
+    formatVersion: 1 as const,
+    id: "biblioteca",
+    scenes: {},
+    places: { biblioteca: { kind: "map" as const } },
+    cast: ["max", "nova"],
+    story: BIBLIOTECA_STORY,
+    challenges: [...challenges],
+    voices: BIBLIOTECA_VOICES,
+    opens: [],
+  };
+}
+
+test("el guion es el aprobado: los momentos y su orden", () => {
+  assert.deepEqual(BIBLIOTECA_STORY.beats.map((beat) => beat.id), [
+    "llegada", "sala", "carrito",
+    "pagina-1", "pagina-2", "pagina-3", "pagina-4",
+    "flechas-de-nadie", "que-hacemos", "se-para", "las-seguimos",
+    "pagina-5", "pagina-6", "pregunta", "el-cuento", "fin",
+  ]);
+  assert.equal(BIBLIOTECA_STORY.title, "El cuento de las seis páginas");
+  assert.equal(BIBLIOTECA_STORY.start, "llegada");
+});
+
+test("seis páginas, seis retos de Órdenes y caminos, en el orden en que se juegan", () => {
+  const retos = BIBLIOTECA_STORY.beats.flatMap((beat) => beat.kind === "CHALLENGE" ? [`${beat.familyId}:${beat.caseId}`] : []);
+  assert.deepEqual(retos, BIBLIOTECA_CHALLENGES.map(({ familyId, caseId }) => `${familyId}:${caseId}`));
+  assert.equal(retos.length, 6);
+  // Cada caso declarado tiene su tablero de verdad en la familia.
+  for (const { familyId, caseId } of BIBLIOTECA_CHALLENGES) {
+    assert.equal(familyId, "routes");
+    const level = Number(caseId.split(".")[1]);
+    assert.ok(ROUTES[level - 1], `la familia no tiene el caso ${caseId}`);
+  }
+});
+
+test("AC-182: un reto que la historia cuenta y la zona no declara se rechaza en su momento", () => {
+  const completo = ZonePackSchema.safeParse(pack(BIBLIOTECA_CHALLENGES));
+  assert.equal(completo.success, true, completo.success ? "" : JSON.stringify(completo.error.issues));
+
+  const falta = ZonePackSchema.safeParse(pack(BIBLIOTECA_CHALLENGES.filter(({ caseId }) => caseId !== "biblioteca.4")));
+  assert.equal(falta.success, false);
+  const issue = falta.error!.issues.find((item) => item.path.join(".") === "story.beats.6");
+  assert.ok(issue, `se esperaba el aviso en el momento del tablero 4: ${JSON.stringify(falta.error!.issues)}`);
+  assert.match(issue.message, /routes:biblioteca\.4/);
+});
+
+test("las voces de estas frases son un bloque reservado, y todavía no hay ninguna grabación", () => {
+  const ids = BIBLIOTECA_STORY.beats.flatMap(linesIn).flatMap((line) =>
+    typeof line.voice === "string" ? [line.voice] : [line.voice.nova, line.voice.max]);
+  assert.ok(ids.length > 0);
+  for (const id of ids) assert.match(id, /^(nova_n|max_m)4\d\d$/, `${id} se sale del bloque reservado`);
+  assert.equal(new Set(ids).size, ids.length, "dos frases comparten voz");
+  assert.deepEqual(Object.keys(BIBLIOTECA_VOICES), [], "todavía no hay grabaciones que declarar");
+});
+
+test("ninguna frase pasa de 16 palabras, que es lo que cabe en un globo", () => {
+  for (const line of BIBLIOTECA_STORY.beats.flatMap(linesIn)) {
+    const words = line.text.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+    assert.ok(words <= 16, `${words} palabras: ${line.text}`);
+  }
+});
