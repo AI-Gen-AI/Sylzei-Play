@@ -27,6 +27,7 @@ const routeProbe: Probe<RouteCase, RouteState, RouteAction> = {
     {kind: "run" as const},
   ],
   gestures: routeGestures,
+  hintStep: (c, s) => routeFamily.step(c, s, {kind: "hint"}).state,
 };
 
 /** Control: el nivel es la solución, y el 5 baja a propósito. */
@@ -178,6 +179,35 @@ describe("3.6.7.05 · el medidor mide y señala lo que baja", () => {
     expect(Array.isArray(routes.hintsOver)).toBe(true);
     expect(Array.isArray(routes.hintsSilent)).toBe(true);
     expect(Array.isArray(routes.twins)).toBe(true);
+  });
+
+  it("pide la pista antes de juzgarla: sin pedirla, Órdenes parecía muda", () => {
+    // Sin el paso de pista, la familia devuelve null mientras help sea 0 y el medidor se equivoca.
+    const sinPedir = measure(routeFamily, {...routeProbe, hintStep: undefined}, {cases: 20, gentle: [3, 5], draw: drawRoute});
+    expect(sinPedir.hintsSilent.length).toBeGreaterThan(0);
+    // Pidiéndola, los seis niveles tienen pista y no se marcan como mudos.
+    const pidiendo = measure(routeFamily, routeProbe, {cases: 20, gentle: [3, 5], draw: drawRoute});
+    expect(pidiendo.hintsSilent).toEqual([]);
+    for (const row of pidiendo.levels) expect(row.hintGestures).toBeGreaterThan(0);
+  });
+
+  it("el umbral del azar es el que enseña la hoja", () => {
+    // Un motor de mentira donde gana quien no mira exactamente 21 de cada 100 casos.
+    const acierta = (gana: number): ChallengeFamily<number, {value: number}, number> => ({
+      ...ladder(),
+      id: `control-azar-${gana}`,
+      generate: (seed) => (seed < gana ? 1 : 0),
+      start: () => ({value: 0}),
+      solve: () => [1],
+    });
+    const sondeo = {...ladderProbe, firstAttempt: () => [1] as const};
+    const veintiuno = measure(acierta(21), sondeo, {cases: 100, draw: c => `<b>${c}</b>`});
+    const diecinueve = measure(acierta(19), sondeo, {cases: 100, draw: c => `<b>${c}</b>`});
+    expect(veintiuno.levels[2]!.randomWins).toBe(21);
+    expect(Math.round(veintiuno.levels[2]!.randomWins * 100 / veintiuno.levels[2]!.cases)).toBe(21);
+    // La hoja pinta 21 % y el nivel va marcado; con 19 % no.
+    expect(veintiuno.lucky).toContain(3);
+    expect(diecinueve.lucky).not.toContain(3);
   });
 
   it("señala el nivel que repite el anterior", () => {

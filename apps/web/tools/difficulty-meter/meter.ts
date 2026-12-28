@@ -19,6 +19,12 @@ export type Probe<C, S, A> = {
    * Sin esto se usa la longitud de la solución.
    */
   gestures?(c: C): {gestures: number; repairs: number};
+  /**
+   * Estado después de pedir la pista. Hay familias que no dan pista hasta que el niño la pide
+   * (en Órdenes, `hint` devuelve null mientras `help` sea 0 y se pide con `{kind:"hint"}`).
+   * Sin esto el medidor diría que la pista calla cuando lo que pasa es que nadie la ha pedido.
+   */
+  hintStep?(c: C, s: S): S;
 };
 
 export type LevelMeasure = {
@@ -99,13 +105,14 @@ export function measure<C, S, A>(family: ChallengeFamily<C, S, A>, probe: Probe<
     let walk = family.start(sample);
     for (const [index, action] of solution.entries()) {
       const remaining = solution.length - index;
-      const hint = family.hint(sample, walk);
+      const asked = probe.hintStep ? probe.hintStep(sample, walk) : walk;
+      const hint = family.hint(sample, asked);
       if (hint !== null && remaining > 0) hintGestures++;
       if (hint !== null && remaining === 0) hintExtra++;
       if (hint === null && remaining > 0) hintSilent++;
       walk = family.step(sample, walk, action).state;
     }
-    if (family.hint(sample, walk) !== null) hintExtra++;
+    if (family.hint(sample, probe.hintStep ? probe.hintStep(sample, walk) : walk) !== null) hintExtra++;
 
     // Parecido con el nivel anterior: mismos casos, misma solucion, mismo nivel de verdad.
     let same = 0;
@@ -144,7 +151,8 @@ export function measure<C, S, A>(family: ChallengeFamily<C, S, A>, probe: Probe<
   }
   return {
     id: family.id, levels, drops, gentle,
-    lucky: levels.filter(r => r.level >= 3 && r.randomWins * 5 >= r.cases).map(r => r.level),
+    // El mismo redondeo que la hoja: si la hoja enseña 20 % o más, el nivel va marcado.
+    lucky: levels.filter(r => r.level >= 3 && (r.cases ? Math.round(r.randomWins * 100 / r.cases) >= 20 : false)).map(r => r.level),
     withoutTouching: levels.filter(r => r.emptyWins > 0).map(r => r.level),
     hintsOver: levels.filter(r => r.hintExtra > 0).map(r => r.level),
     hintsSilent: levels.filter(r => r.hintSilent > 0).map(r => r.level),
