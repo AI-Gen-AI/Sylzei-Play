@@ -1,10 +1,15 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Hero, TeachFeature, TeachPiece, TeachPlace } from "@sylzei/content-schemas";
 
 import { textOf, voiceOf } from "../../content/techdomo/frases.js";
 import { TechdomoBoard, type TechdomoMachinePlacement, type TechdomoPlacement } from "./TechdomoBoard.js";
 import { TECH_DOMO_LEVELS, startTechdomo, stepTechdomo, techdomoPhrases, type TechdomoSession } from "./session.js";
+import { gameCue, primeGameAudio } from "../../utils/gameAudio.js";
+import type { Anchors } from "./stage/workshop.js";
 import "./techdomo-screen.css";
+
+// La escena se pide aparte: `three` no entra en el paquete de la aplicación.
+const TechdomoStage = lazy(() => import("./stage/TechdomoStage.js").then((m) => ({ default: m.TechdomoStage })));
 
 export interface TechdomoScreenProps {
   readonly level: number;
@@ -12,6 +17,8 @@ export interface TechdomoScreenProps {
   readonly seed?: number;
   readonly onExit?: () => void;
   readonly onLevel?: (level: number) => void;
+  /** Sin sonido si el adulto lo ha quitado. Los efectos son del sintetizador de la casa, sin grabaciones. */
+  readonly muted?: boolean;
 }
 
 /** Lo que el tablero tiene que marcar en este momento. Se limpia al reintentar. */
@@ -28,11 +35,12 @@ const NO_MARKS: Marks = { machine: [], lit: [], crossed: [], rule: false };
 const speaker = (hero: Hero, who: "hero" | "pixel") => (who === "hero" ? (hero === "max" ? "Max" : "Nova") : "Pixel");
 
 /** Pantalla de prueba del Techdomo: frases aprobadas, tablero y botones. No guarda nada. */
-export function TechdomoScreen({ level, hero, seed, onExit, onLevel }: TechdomoScreenProps) {
+export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted = false }: TechdomoScreenProps) {
   const [session, setSession] = useState<TechdomoSession>(() => startTechdomo(level, seed ?? (Date.now() >>> 0)));
   const [said, setSaid] = useState(0);
   const [marks, setMarks] = useState<Marks>(NO_MARKS);
   const [selected, setSelected] = useState<number>();
+  const [anchors, setAnchors] = useState<Anchors | undefined>(undefined);
   const bubble = useRef<HTMLButtonElement>(null);
   const phrases = techdomoPhrases(session);
   const talking = said < phrases.length;
@@ -52,6 +60,9 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel }: TechdomoS
 
   /** Un paso de la sesión: se dicen sus frases desde el principio y se marcan sus efectos. */
   function move(result: ReturnType<typeof stepTechdomo>, keep: "none" | "machine" | "lit") {
+    if (result.session.phase === "won") gameCue("success", muted);
+    else if (result.session.phase === "failed") gameCue("error", muted);
+    else if (result.effects.length) gameCue("place", muted);
     const classified = result.effects.find((e) => e.kind === "classified") as { placements: readonly TechdomoMachinePlacement[] } | undefined;
     const crossed = result.effects.find((e) => e.kind === "crossed") as { features: readonly TeachFeature[] } | undefined;
     const extra = result.effects.find((e) => e.kind === "extra") as { piece: TeachPiece } | undefined;
@@ -78,17 +89,29 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel }: TechdomoS
     else setSaid(phrases.length);
   }
 
-  const placed: readonly TechdomoPlacement[] = session.play.placed.map((x) => ({ piece: x.piece, place: x.place }));
+  const placed: readonly TechdomoPlacement[] = useMemo(
+    () => session.play.placed.map((x) => ({ piece: x.piece, place: x.place })),
+    [session.play.placed],
+  );
   const ready = session.case.mode === "TEACH" ? placed.length === session.case.slots
     : session.case.mode === "PREDICT" ? placed.length === session.case.pieces.length : false;
   const won = session.phase === "won";
+  const check = !won && session.case.mode !== "SPOT"
+    ? <button type="button" className="techdomo-screen__big" data-techdomo-check
+        style={anchors ? { left: `${anchors.button.x}px`, top: `${anchors.button.y}px`, inlineSize: `${anchors.button.w}px`, blockSize: `${anchors.button.h}px` } : undefined}
+        disabled={talking || !ready} onClick={() => move(stepTechdomo(session, { kind: "check" }), "none")}>Enseñar</button>
+    : null;
   const canAdvance = talking;
 
-  return <main className="techdomo-screen">
+  return <main className="techdomo-screen" onPointerDown={(e) => primeGameAudio(e.nativeEvent, muted)}>
     <header className="techdomo-screen__head">
-      {onExit && <button type="button" className="torre-walk-back" onClick={onExit}>Volver</button>}
-      <p>Nivel {session.level} de {TECH_DOMO_LEVELS}</p>
-      <p aria-live="polite">{session.case.mode === "SPOT" ? "Encuentra la pieza mal puesta" : session.case.mode === "PREDICT" ? "¿Dónde la pondrá?" : "Enséñale con dos piezas"}</p>
+      {onExit && <button type="button" className="torre-walk-back techdomo-screen__back" onClick={onExit} aria-label="Volver">‹</button>}
+      <ol className="techdomo-screen__dots" aria-label={`Nivel ${session.level} de ${TECH_DOMO_LEVELS}`}>
+        {Array.from({ length: 10 }, (_, i) => (
+          <li key={i} data-dot={i} data-on={i < ((session.level - 1) % 10) + 1 || undefined} aria-current={i === (session.level - 1) % 10 ? "step" : undefined} />
+        ))}
+      </ol>
+      <p className="techdomo-screen__mode" aria-live="polite">{session.case.mode === "SPOT" ? "Encuentra la pieza mal puesta" : session.case.mode === "PREDICT" ? "¿Dónde la pondrá?" : "Enséñale con dos piezas"}</p>
     </header>
     {line && <section className="techdomo-screen__bubble" aria-label="Lo que dicen">
       <strong>{speaker(hero, line.who)}</strong>
@@ -96,9 +119,17 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel }: TechdomoS
       {canAdvance && <button type="button" ref={bubble} data-techdomo-next onClick={advance}>Siguiente</button>}
       <span className="techdomo-screen__voice" data-voice={voiceOf(line, hero)} aria-hidden="true"/>
     </section>}
+    <div className="techdomo-screen__stage">
+      <Suspense fallback={null}>
+        <TechdomoStage case={session.case} placed={placed}
+          machine={marks.machine.map((m) => ({ piece: m.piece, place: m.tray as TeachPlace }))}
+          mood={won ? "happy" : session.phase === "failed" ? "wrong" : selected !== undefined ? "look" : "sleep"}
+          onAnchors={setAnchors} />
+      </Suspense>
+    {anchors && check}
     <TechdomoBoard case={session.case} placed={placed} machine={marks.machine} lit={marks.lit} crossed={marks.crossed}
-      extra={marks.extra} rule={marks.rule} refused={marks.refused} selected={selected} busy={talking || won}
-      onSelect={(piece) => setSelected(selected === piece ? undefined : piece)}
+      extra={marks.extra} rule={marks.rule} refused={marks.refused} anchors={anchors} selected={selected} busy={talking || won}
+      onSelect={(piece) => { gameCue("rotate", muted); setSelected(selected === piece ? undefined : piece); }}
       onPlace={(place: TeachPlace) => {
         if (selected === undefined) return;
         const result = stepTechdomo(session, { kind: "place", piece: selected, place });
@@ -112,12 +143,12 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel }: TechdomoS
         if (c.mode !== "SPOT") return;
         move(stepTechdomo(session, { kind: "place", piece, place: c.pieces[piece]![c.target] === 0 ? "LEFT" : "RIGHT" }), "machine");
       }} />
+    </div>
     <div className="techdomo-screen__actions">
-      {!won && session.case.mode !== "SPOT" && <button type="button" className="torre-walk-back" data-techdomo-check
-        disabled={talking || !ready} onClick={() => move(stepTechdomo(session, { kind: "check" }), "none")}>Enseñar</button>}
-      {!won && <button type="button" className="torre-walk-back" data-techdomo-hint
+      {!anchors && check}
+      {!won && <button type="button" className="techdomo-screen__hint" data-techdomo-hint
         disabled={talking} onClick={() => move(stepTechdomo(session, { kind: "hint" }), "lit")}>Una pista</button>}
-      {won && !talking && session.level < TECH_DOMO_LEVELS && <button type="button" className="torre-walk-back" data-techdomo-next-level
+      {won && !talking && session.level < TECH_DOMO_LEVELS && <button type="button" className="techdomo-screen__big" data-techdomo-next-level
         onClick={() => onLevel?.(session.level + 1)}>Nivel {session.level + 1}</button>}
       {won && !talking && session.level >= TECH_DOMO_LEVELS && <p role="status">Los treinta niveles están hechos.</p>}
     </div>

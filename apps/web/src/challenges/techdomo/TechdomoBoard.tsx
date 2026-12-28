@@ -2,6 +2,7 @@ import React from "react";
 import type { TeachCase, TeachFeature, TeachPiece, TeachPlace } from "@sylzei/content-schemas";
 
 import { describePiece, trayValues } from "./board.js";
+import type { Anchors } from "./stage/workshop.js";
 import "./techdomo-board.css";
 
 export interface TechdomoPlacement {
@@ -31,6 +32,8 @@ export interface TechdomoBoardProps {
   readonly rule?: boolean;
   /** La pieza que acaba de volver porque su bandeja no era: se marca un momento. */
   readonly refused?: number;
+  /** Dónde caen las cosas en la escena. Con anclas, los botones se ponen encima de la escena. */
+  readonly anchors?: Anchors;
   readonly selected?: number;
   readonly busy?: boolean;
   readonly onSelect: (piece: number) => void;
@@ -45,7 +48,7 @@ const samePiece = (a: TeachPiece, b: TeachPiece) =>
   a.shape === b.shape && a.color === b.color && a.hole === b.hole && a.size === b.size && a.mark === b.mark;
 
 /** Escena provisional con formas simples: enseña el caso, mueve piezas y reacciona. Sin arte ni dependencias. */
-export function TechdomoBoard({ case: c, placed, machine = [], lit = [], crossed = [], extra, rule = false, refused, selected, busy = false, onSelect, onPlace, onRemove, onTap }: TechdomoBoardProps) {
+export function TechdomoBoard({ case: c, placed, machine = [], lit = [], crossed = [], extra, rule = false, refused, anchors, selected, busy = false, onSelect, onPlace, onRemove, onTap }: TechdomoBoardProps) {
   const values = trayValues(c);
   const at = (piece: number) => placed.find((x) => x.piece === piece)?.place;
   // En el 7 las piezas ya están puestas y las que pone la máquina ya se ven en su bandeja:
@@ -109,6 +112,37 @@ export function TechdomoBoard({ case: c, placed, machine = [], lit = [], crossed
     });
     return items;
   };
+
+  // Con anclas, los botones se ponen encima de la escena: lo que se toca es lo que se ve.
+  if (anchors) {
+    const at = (rect: { x: number; y: number; w: number; h: number }) =>
+      ({ position: "absolute" as const, left: `${rect.x}px`, top: `${rect.y}px`, inlineSize: `${rect.w}px`, blockSize: `${rect.h}px` });
+    const isPlaced = (i: number) => placed.some((x) => x.piece === i);
+    const isMachine = (i: number) => machine.some((x) => x.piece === i);
+    return <section className="techdomo-board techdomo-board--stage" aria-label="La máquina del Techdomo">
+      <div className="techdomo-box">
+        {c.pieces.map((piece, i) => (anchors.pieces[i] && !isMachine(i) ? (
+          <button key={i} type="button" className="techdomo-hot" style={at(anchors.pieces[i]!)}
+            data-piece={i} data-placed={isPlaced(i) || undefined} data-selected={selected === i || undefined}
+            data-lit={lit.includes(i) || undefined} data-refused={refused === i || undefined}
+            aria-pressed={selected === i} disabled={busy}
+            aria-label={`${describePiece(piece, c.features)}${isPlaced(i) ? `, en ${labelOf(placed.find((x) => x.piece === i)!.place)}` : ""}`}
+            onClick={() => (isPlaced(i) ? onRemove(i) : onSelect(i))} />
+        ) : null))}
+        {machine.map((m) => (anchors.pieces[m.piece] ? (
+          <span key={`m-${m.piece}`} className="techdomo-hot techdomo-hot--machine" style={at(anchors.pieces[m.piece]!)}
+            data-machine-piece={m.piece} data-place={m.tray} role="img"
+            aria-label={`${describePiece(c.pieces[m.piece]!, c.features)}, puesta por la máquina`} />
+        ) : null))}
+      </div>
+      {(["LEFT", "RIGHT"] as const).map((place) => (anchors.trays[place] ? (
+        <button key={place} type="button" className="techdomo-hot techdomo-hot--tray" style={at(anchors.trays[place]!)}
+          data-tray={place} data-ready={selected !== undefined || undefined} data-rule={rule || undefined}
+          aria-label={place === "LEFT" ? `Bandeja de lo ${values[0]}` : `Bandeja de lo ${values[1]}`}
+          disabled={busy || selected === undefined} onClick={() => onPlace(place)} />
+      ) : null))}
+    </section>;
+  }
 
   const labelOf = (place: TeachPlace) =>
     place === "UNSURE" ? "el estante de no se puede saber" : `la bandeja de lo ${values[place === "RIGHT" ? 1 : 0]}`;
