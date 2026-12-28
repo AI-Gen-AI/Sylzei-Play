@@ -42,6 +42,6 @@ export function writeDevicePreference(preference: DevicePreference, value: boole
   try {
     area.setItem(KEYS[preference], value ? "1" : "0");
   } catch {
-    // Storage full or blocked: the screen keeps its own value.
+    // almacenamiento lleno o bloqueado: la pantalla se queda con su valor
   }
 }
