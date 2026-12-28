@@ -1,0 +1,27 @@
+/* 3.6.7.14 · Canciones 11 a 30. Cuatro tamaños: 1180x820, 820x1180, 390x844 y 320x568. */
+.songs{--ink:#f7f4ee;--paper:#2a2119;--stone:#c9a06a;--heard:#f2c14e;--covered:#3d3a52;
+ display:flex;flex-direction:column;gap:.75rem;min-height:100dvh;padding:.75rem;
+ background:radial-gradient(circle at 50% 30%,#3a2f24,#1b1712);color:var(--ink);font-family:system-ui,sans-serif}
+.songs-bar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:1.1rem}
+.songs button{min-height:44px;min-width:44px;border-radius:.6rem;border:2px solid #6b5b4a;background:#241d16;color:var(--ink);font:inherit;cursor:pointer}
+.songs button:focus-visible{outline:3px solid #9df3ff;outline-offset:2px}
+.songs-cards{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
+.songs-cards button{flex:1 1 8rem;padding:.4rem;max-width:14rem}
+.songs-cards button.struck{opacity:.45;text-decoration:line-through}
+.songs-notes{display:flex;flex-wrap:wrap;gap:.15rem;justify-content:center}
+.songs-notes i{font-style:normal;font-size:.95rem;background:#4a3a28;border-radius:.25rem;padding:.1rem .3rem}
+.songs-stones{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;padding:.5rem;background:#2a2119;border-radius:.8rem}
+.songs-stones button{font-weight:700;font-size:1rem;width:44px;height:44px;border-radius:50%}
+.songs-stones button.heard{background:var(--heard);color:#1b1712;border-color:#8a6b23}
+.songs-stones button.covered{background:var(--covered)}
+.songs-stones button.opened{background:var(--heard);color:#1b1712}
+.songs-stones button.missing{background:#3a4a5e}
+.songs-stones button.broken{background:#4a2f3a;border-style:dashed;cursor:default}
+.songs-stones button:disabled{cursor:default}
+.songs-stones button.choosing{outline:3px solid #9df3ff}
+.songs-picker{display:flex;gap:.4rem;justify-content:center;flex-wrap:wrap}
+.songs-actions{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin-top:auto}
+.songs-said{min-height:1.5rem;text-align:center;margin:0;color:#f2c14e}
+.songs-left{margin:0;text-align:center;color:#9fb0c9}
+.songs-next{align-self:center;background:#2f9e63;border-color:#1f7a4a;padding:0 1rem}
+@media (min-width:820px){.songs{padding:1.5rem}.songs-stones button{width:52px;height:52px;font-size:1.1rem}}
