@@ -5,6 +5,7 @@ import { textOf, voiceOf } from "../../content/techdomo/frases.js";
 import { TechdomoBoard, type TechdomoMachinePlacement, type TechdomoPlacement } from "./TechdomoBoard.js";
 import { TECH_DOMO_LEVELS, startTechdomo, stepTechdomo, techdomoPhrases, type TechdomoSession } from "./session.js";
 import { gameCue, primeGameAudio } from "../../utils/gameAudio.js";
+import { deviceAudioMuted } from "./sound.js";
 import type { Anchors } from "./stage/workshop.js";
 import "./techdomo-screen.css";
 
@@ -35,7 +36,15 @@ const NO_MARKS: Marks = { machine: [], lit: [], crossed: [], rule: false };
 const speaker = (hero: Hero, who: "hero" | "pixel") => (who === "hero" ? (hero === "max" ? "Max" : "Nova") : "Pixel");
 
 /** Pantalla de prueba del Techdomo: frases aprobadas, tablero y botones. No guarda nada. */
-export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted = false }: TechdomoScreenProps) {
+export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted: asked }: TechdomoScreenProps) {
+  // El silencio del aparato manda: si el adulto lo ha apagado, no suena nada.
+  const [muted, setMuted] = useState(() => asked ?? deviceAudioMuted());
+  useEffect(() => {
+    const read = () => setMuted(asked ?? deviceAudioMuted());
+    read();
+    window.addEventListener("storage", read);
+    return () => window.removeEventListener("storage", read);
+  }, [asked]);
   const [session, setSession] = useState<TechdomoSession>(() => startTechdomo(level, seed ?? (Date.now() >>> 0)));
   const [said, setSaid] = useState(0);
   const [marks, setMarks] = useState<Marks>(NO_MARKS);
@@ -103,7 +112,7 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted = fal
     : null;
   const canAdvance = talking;
 
-  return <main className="techdomo-screen" onPointerDown={(e) => primeGameAudio(e.nativeEvent, muted)}>
+  return <main className="techdomo-screen" data-techdomo-muted={muted || undefined} onPointerDown={(e) => primeGameAudio(e.nativeEvent, muted)}>
     <header className="techdomo-screen__head">
       {onExit && <button type="button" className="torre-walk-back techdomo-screen__back" onClick={onExit} aria-label="Volver">‹</button>}
       <ol className="techdomo-screen__dots" aria-label={`Nivel ${session.level} de ${TECH_DOMO_LEVELS}`}>

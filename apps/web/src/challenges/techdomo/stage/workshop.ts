@@ -192,6 +192,7 @@ export function createWorkshop(host: HTMLElement) {
   };
 
   const target = new THREE.Vector3(0, 0.5, -1.4);
+  const targetAncho = new THREE.Vector3(0, 1.15, -1.4);
   const away = new THREE.Vector3(0, 7.2, -9.4).normalize();
   const resize = (width: number, height: number) => {
     renderer.setSize(width, height, false);
@@ -202,8 +203,9 @@ export function createWorkshop(host: HTMLElement) {
     const alto = camera.aspect < 1 ? 6.0 : 4.6;
     const ancho = camera.aspect < 1 ? 5.2 : 7.6;
     const distance = Math.max(alto / half, ancho / (half * camera.aspect));
-    camera.position.copy(target).add(away.clone().multiplyScalar(distance));
-    camera.lookAt(target);
+    const mira = camera.aspect > 1.6 ? targetAncho : target;
+    camera.position.copy(mira).add(away.clone().multiplyScalar(distance));
+    camera.lookAt(mira);
     camera.updateProjectionMatrix();
   };
 
@@ -238,8 +240,13 @@ export function createWorkshop(host: HTMLElement) {
       pieces[item.piece] = rectAt(traySlot(item.place, counts[item.place] ?? 0), width, height);
       counts[item.place] = (counts[item.place] ?? 0) + 1;
     }
-    const b = project(BOTON, width, height);
-    return { trays, pieces, button: { x: b.x - 44, y: b.y - 44, w: 88, h: 88 } };
+    // El botón es el disco: su ancho en pantalla, y el texto en el centro.
+    const izq = project(BOTON.clone().add(new THREE.Vector3(-0.62, 0, 0)), width, height);
+    const der = project(BOTON.clone().add(new THREE.Vector3(0.62, 0, 0)), width, height);
+    const centro = project(BOTON, width, height);
+    const anchoPx = Math.max(44, der.x - izq.x);
+    const altoPx = Math.max(44, anchoPx * 0.62);
+    return { trays, pieces, button: { x: centro.x - anchoPx / 2, y: centro.y - altoPx / 2, w: anchoPx, h: altoPx } };
   };
 
   return {

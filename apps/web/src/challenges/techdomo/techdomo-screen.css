@@ -31,7 +31,7 @@
 @media (max-height:520px){.techdomo-screen__bubble{inset-block-end:64px;padding:6px}.techdomo-screen__actions{inset-block-end:4px}}
 
 /* El botón grande de la escena y la pista, sin grises. */
-.techdomo-screen__big{border:0;border-radius:50%;background:transparent;color:#22303a;font:700 15px/1 system-ui;cursor:pointer;display:grid;place-items:center}
+.techdomo-screen__big{border:0;border-radius:50%;background:transparent;color:#22303a;font:700 14px/1 system-ui;cursor:pointer;display:grid;place-items:center;padding:0}
 .techdomo-screen__big:disabled{opacity:.45;color:#5a6a78}
 .techdomo-screen__hint{border:3px solid #2d7d80;border-radius:999px;background:#1f5f63cc;color:#f4efe3;font:600 13px/1 system-ui;padding:10px 14px;cursor:pointer}
 .techdomo-screen__hint:disabled{opacity:.5}
