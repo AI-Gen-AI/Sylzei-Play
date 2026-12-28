@@ -3,6 +3,7 @@ import { ROUTES } from "@sylzei/core";
 import type { Hero } from "@sylzei/content-schemas";
 import type { ZonePack } from "../../../../../packages/content-schemas/src/zone.schema";
 import { OrdersAndPaths } from "../../mechanics/routes/OrdersAndPaths";
+import { readDevicePreference } from "../../storage/device-preferences";
 import { startGrayZone } from "../../zones/gray-zone-session";
 import { gameCue } from "../../utils/gameAudio";
 import "./biblioteca.css";
@@ -11,11 +12,13 @@ const NAME: Record<string, string> = { max: "Max", nova: "Nova", pixel: "Pixel",
 
 /** La Biblioteca contada: cada momento del guion, y en los retos el tablero de Órdenes y caminos. */
 export function BibliotecaScreen({ pack, hero, muted, onFinish }: {
-  pack: ZonePack; hero: Hero; muted: boolean; onFinish?: () => void;
+  pack: ZonePack; hero: Hero; /** Si no se dice, manda el silencio del aparato. */ muted?: boolean; onFinish?: () => void;
 }) {
   const zone = useMemo(() => startGrayZone(pack, hero), [pack, hero]);
   const [view, setView] = useState(() => zone.read());
   const refresh = useCallback(() => setView(zone.read()), [zone]);
+  const storedSilence = useMemo(() => readDevicePreference("audioMuted"), []);
+  const silent = muted ?? storedSilence;
   const beat = zone.beat();
   // La razón buena no sale siempre la primera: se gira el orden con el nombre del momento.
   const teachOrder = useMemo(() => {
@@ -24,7 +27,7 @@ export function BibliotecaScreen({ pack, hero, muted, onFinish }: {
     return beat.options.map((_, i) => (i + shift) % beat.options.length);
   }, [beat]);
 
-  function say(cue: "success" | "error") { gameCue(cue, muted); }
+  function say(cue: "success" | "error") { gameCue(cue, silent); }
 
   return <section className="biblioteca" data-biblioteca-phase={view.phase}>
     <header className="biblioteca__head">
@@ -59,7 +62,8 @@ export function BibliotecaScreen({ pack, hero, muted, onFinish }: {
     {view.phase === "story" && beat.kind === "CHALLENGE" && <div className="biblioteca__board" data-case={beat.caseId}>
       <p className="biblioteca__goal">{beat.goal?.text ?? "Lleva el carrito hasta la estrella."}</p>
       <OrdersAndPaths key={beat.id} challenge={ROUTES[Number(beat.caseId.split(".")[1]) - 1]!}
-        onSolved={() => { say("success"); zone.dispatch({ type: "SOLVED", beatId: view.beatId }); refresh(); }} />
+        onCue={(cue) => gameCue(cue, silent)}
+        onSolved={() => { zone.dispatch({ type: "SOLVED", beatId: view.beatId }); refresh(); }} />
     </div>}
 
     {view.phase === "story" && beat.kind === "CHOICE" && <div className="biblioteca__choice">

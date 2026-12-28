@@ -8,7 +8,11 @@ const names = { F: "Avanzar", L: "Girar a la izquierda", R: "Girar a la derecha"
 const symbols = { F: "↑", L: "↶", R: "↷" } as const;
 
 /** Mount with a key per case. The host owns progression; this view is independent of storage. */
-export function OrdersAndPaths({ challenge, onSolved }: { challenge: RouteCase; onSolved?: () => void }) {
+export function OrdersAndPaths({ challenge, onSolved, onCue }: {
+  challenge: RouteCase; onSolved?: () => void;
+  /** Avisos de sonido para quien monta el tablero; sin esto el tablero sigue callado. */
+  onCue?: (cue: "rotate" | "place" | "success" | "error") => void;
+}) {
   const [state, setState] = useState(() => routeFamily.start(challenge));
   const [selected, setSelected] = useState<number | null>(null);
   const [frame, setFrame] = useState(0);
@@ -23,6 +27,10 @@ export function OrdersAndPaths({ challenge, onSolved }: { challenge: RouteCase; 
   }, [animating, result, frame]);
   function apply(action: RouteAction) {
     const next = routeFamily.step(challenge, state, action).state;
+    onCue?.(action.kind === "run"
+      ? next.result?.kind === "arrived" ? "success" : "error"
+      : action.kind === "append" || action.kind === "replace" ? (action.order === "F" ? "place" : "rotate")
+      : action.kind === "remove" ? "place" : "rotate");
     if (action.kind === "run") setFrame(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? (next.result?.path.length ?? 1) - 1 : 0);
     if (action.kind === "append" || action.kind === "replace" || action.kind === "remove") {
       setSelected(null);

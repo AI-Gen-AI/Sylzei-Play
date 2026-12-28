@@ -106,6 +106,9 @@ try {
     await expect(`document.querySelector('.biblioteca__board[data-case="biblioteca.1"]')`, `tablero 1 en ${name}`);
     await capture(`Sylzei-3.6.1.02-tablero1-${name}.png`);
     await expect('document.documentElement.scrollWidth<=innerWidth', `se desborda a lo ancho en ${name}`);
+    // Los mandos tienen que verse sin desplazar la pantalla: soltar el carrito y las tres ordenes.
+    await expect("document.querySelector('.orders-paths__run').getBoundingClientRect().bottom<=innerHeight", `soltar el carrito queda fuera de ${name}`);
+    await expect("[...document.querySelectorAll('.orders-paths__actions button')].every(b=>b.getBoundingClientRect().bottom<=innerHeight)", `los mandos quedan fuera de ${name}`);
     console.log(`Chrome ${name}: Biblioteca con Nova, sin desborde horizontal: PASS`);
   }
 } finally {

@@ -17,7 +17,9 @@ declare global {
 window.sylzeiSolve = (level: number) => routeFamily.solve(ROUTES[level - 1]!);
 
 const hero: Hero = new URLSearchParams(location.search).get("hero") === "nova" ? "nova" : "max";
-const muted = new URLSearchParams(location.search).get("sound") !== "on";
+// Sin decir nada, la pantalla lee el silencio del aparato; la prueba puede forzarlo.
+const sound = new URLSearchParams(location.search).get("sound");
+const muted = sound === "on" ? false : sound === "off" ? true : undefined;
 
 function Fixture() {
   const [pack, setPack] = useState<ZonePack | null>(null);

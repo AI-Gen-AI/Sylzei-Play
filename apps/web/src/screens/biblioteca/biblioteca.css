@@ -52,3 +52,22 @@
   .biblioteca { padding: 0.6rem; font-size: 15px; }
   .biblioteca__button { min-height: 3rem; }
 }
+
+/* En pantallas bajas (un movil apaisado o un 320x568) los mandos tienen que verse sin buscar:
+   se recorta la cabecera del tablero, que repite lo que ya dice la Biblioteca, y se aprieta. */
+@media (max-height: 660px) {
+  .biblioteca { gap: 0.45rem; padding: 0.5rem; }
+  .biblioteca__head h1 { font-size: 1.05rem; }
+  .biblioteca__where { font-size: 0.72rem; }
+  .biblioteca__board .orders-paths { padding: 0.4rem; }
+  .biblioteca__board .orders-paths > header,
+  .biblioteca__board .orders-paths__edit,
+  .biblioteca__board .orders-paths__start { display: none; }
+  .biblioteca__board .orders-paths__board { grid-template-columns: repeat(4, minmax(0, 2.3rem)) !important; gap: 0.18rem; padding-block: 0.15rem; }
+  .biblioteca__board .orders-paths__cell { font-size: 1.05rem; }
+  .biblioteca__board .orders-paths p { margin: 0.2rem 0; font-size: 0.9rem; }
+  .biblioteca__board .orders-paths__line,
+  .biblioteca__board .orders-paths__actions { padding-block: 0.12rem; gap: 0.3rem; }
+  .biblioteca__board .orders-paths button { min-height: 38px; padding: 0.15rem 0.45rem; font-size: 0.9rem; }
+  .biblioteca__goal { margin-bottom: 0.25rem; font-size: 0.92rem; }
+}
