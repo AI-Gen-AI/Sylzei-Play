@@ -29,6 +29,8 @@ export type LevelMeasure = {
   decisions: number;
   answers: number;
   randomWins: number;
+  /** Casos que se ganan pulsando comprobar sin haber tocado nada (AC-191: tienen que ser cero). */
+  emptyWins: number;
   cases: number;
   drawing: string;
 };
@@ -40,6 +42,8 @@ export type FamilyMeasure = {
   drops: number[];
   /** Niveles donde quien no mira el caso acierta uno de cada cinco o más. */
   lucky: number[];
+  /** Niveles que se ganan pulsando comprobar sin tocar nada. AC-191: ninguno. */
+  withoutTouching: number[];
   /** Niveles fáciles a propósito, declarados por Dirección. */
   gentle: number[];
 };
@@ -76,18 +80,21 @@ export function measure<C, S, A>(family: ChallengeFamily<C, S, A>, probe: Probe<
       if (legal > 1) decisions += legal - 1;
       state = family.step(sample, state, action).state;
     }
-    let randomWins = 0;
+    let randomWins = 0, emptyWins = 0;
     const random = seeded(0x574253 + level);
     for (let seed = 0; seed < cases; seed++) {
       const c = family.parseCase(family.generate(seed, level));
-      let s = family.start(c);
+      const start = family.start(c);
+      // AC-191: comprobar sin haber tocado nada nunca puede ganar.
+      if (probe.won(c, start)) emptyWins++;
+      let s = start;
       for (const action of probe.firstAttempt(c, random)) s = family.step(c, s, action).state;
       if (probe.won(c, s)) randomWins++;
     }
     levels.push({
       level, steps: gestures.gestures, repairs: gestures.repairs, decisions,
       answers: probe.actions(sample, family.start(sample)).length,
-      randomWins, cases, drawing: options.draw(sample),
+      randomWins, emptyWins, cases, drawing: options.draw(sample),
     });
   }
   const drops: number[] = [];
@@ -96,7 +103,11 @@ export function measure<C, S, A>(family: ChallengeFamily<C, S, A>, probe: Probe<
     const before = levels[index - 1]!;
     if (row.steps < before.steps) drops.push(row.level);
   }
-  return {id: family.id, levels, drops, lucky: levels.filter(r => r.level >= 3 && r.randomWins * 5 >= r.cases).map(r => r.level), gentle};
+  return {
+    id: family.id, levels, drops, gentle,
+    lucky: levels.filter(r => r.level >= 3 && r.randomWins * 5 >= r.cases).map(r => r.level),
+    withoutTouching: levels.filter(r => r.emptyWins > 0).map(r => r.level),
+  };
 }
 
 /**
@@ -178,6 +189,23 @@ export function drawSong(c: {level: number; length: number; visible: number; rul
   const stone = (filled: boolean, i: number) => `<svg viewBox="0 0 18 18" width="18" height="18" role="img"><circle cx="9" cy="9" r="8" fill="${filled ? "#f2c14e" : "none"}" stroke="#8b979d" stroke-width="2"/><text x="9" y="13" font-size="9" text-anchor="middle" fill="${filled ? "#141925" : "#8b979d"}">${filled ? "" : "?"}</text></svg>`;
   const stones = Array.from({length: c.length}, (_, i) => stone(i < c.visible, i)).join("");
   return `<div class="pieces">${stones}</div><p class="row">${esc(c.rule.kind)}</p>`;
+}
+
+/**
+ * Un caso del Experimento justo: las dos macetas de la primera ronda con sus condiciones y lo que se pregunta.
+ * Lo que ve el niño son las dos macetas abiertas, no la pantalla.
+ */
+export function drawFair(c: {
+  predict: boolean;
+  rounds: readonly {open: {a: Readonly<Record<string, string>>; b: Readonly<Record<string, string>>}; ask: {changed: readonly string[]; conclusion: {growth: string}; why: boolean}}[];
+}): string {
+  const round = c.rounds[0]!;
+  const pot = (name: string, settings: Readonly<Record<string, string>>) =>
+    `<span class="chip">${esc(name)}: ${esc(Object.entries(settings).map(([id, value]) => `${id} ${value}`).join(", "))}</span>`;
+  const ask = c.predict
+    ? `responde ${esc(round.ask.conclusion.growth)}${round.ask.why ? " y di por qué" : ""}`
+    : `cambia ${esc(round.ask.changed.join(", ") || "nada")}`;
+  return `<div class="pieces">${pot("A", round.open.a)}${pot("B", round.open.b)}</div><p class="row">${ask}</p>`;
 }
 
 /** Un caso de tarjetas: las tarjetas y las piedras que se oyen, se tapan o faltan. */

@@ -10,6 +10,7 @@ Por familia y por nivel, con el motor, no con la pantalla ni el reloj:
 - **Alternativas:** jugadas que puede sopesar a lo largo de la solución, sin contar la elegida. No es lo mismo que los gestos: mide cuánto hay que decidir en cada uno.
 - **Respuestas:** jugadas legales al empezar, que es la *k* de la tabla de niveles.
 - **Acierto al azar:** cuántos casos gana quien no mira el caso, con el intento que declara la propia familia y un generador reproducible. Se marca el nivel que llega al 20 %.
+- **Comprobar sin tocar:** cuántos casos se dan por ganados al pulsar comprobar sin haber tocado nada. AC-191 dice que nunca puede pasar, así que cualquier nivel con uno solo sale marcado en rojo en la hoja.
 - **Un caso dibujado por nivel:** el tablero de Órdenes y caminos, las piezas del Techdomo con su forma, color, agujero, tamaño y dibujo tal como los define la maqueta aprobada, la canción con sus piedras y las tarjetas con lo que suena, se tapa o falta.
 - **Niveles que bajan:** los que necesitan menos gestos que el anterior del mismo tramo. No se marcan los primeros de tramo ni los respiros que declara Dirección, que la hoja señala como «fácil a propósito».
 
@@ -23,7 +24,7 @@ SYLZEI_DIFFICULTY_DIR=/tmp/dificultad corepack pnpm --filter @sylzei/web exec vi
 
 Sin `SYLZEI_DIFFICULTY_DIR` la prueba solo mide y comprueba; con él escribe `dificultad.html` y `dificultad.json` en ese directorio. Abre `dificultad.html` en el navegador. No hay servicio externo, ni subida, ni nada que forme parte del bundle.
 
-La prueba incluye una familia de control que baja a propósito, comprueba que dos piezas distintas del Techdomo se dibujan distintas y que reparar cuenta un gesto, y mide las familias que hoy tienen motor y escalera: Órdenes y caminos (6 niveles), Techdomo (30) y canciones (30).
+La prueba incluye una familia de control que baja a propósito, comprueba que dos piezas distintas del Techdomo se dibujan distintas y que reparar cuenta un gesto, y mide las familias que hoy tienen motor y escalera: Órdenes y caminos (6 niveles), Techdomo (30), canciones (30) y el Experimento justo (30, con el motor del PR #80).
 
 ## Lo que ya ha encontrado
 
