@@ -311,7 +311,7 @@ Fusionadas: #65, #66, #67, #68, #70, #71 y #72. Vuelve la #69. Las respuestas de
 2. Gran prueba: sí, cada forma con su ficha.
 3. Mapa: sí, por tramos.
 4. Contrastes de las tres primeras familias: sí, revisar antes de medir y sin umbrales nuevos.
-5. **Historia: decidido el 28/12.** Episodios paralelos en el mismo mundo: [universo.md](universo.md#la-historia-del-juego). El guion de Biblioteca está propuesto en [biblioteca-guion.md](biblioteca-guion.md).
+5. **Historia: decidido el 28/12.** Episodios paralelos en el mismo mundo: [universo.md](universo.md#la-historia-del-juego). El guion de Biblioteca, aprobado el 28/12, está en [biblioteca-guion.md](biblioteca-guion.md).
 6. 2.6.1.01: PR propia.
 8. Una tabla por revisión, sin esperar a la anterior para empezar la siguiente.
 9. Ratificado el momento `CHALLENGE` con `familyId` y `caseId` estable. Autorizado a tocar la pantalla de la Torre solo para que lea el registro: las capturas de antes y después tienen que ser iguales.
@@ -371,7 +371,7 @@ Fusionadas: #73, #77 y #79. Vuelven #75, #76, #78, #80 y #81. #69 y #74 quedan c
 5. **Motor de Órdenes y caminos, 30 niveles (3.6.7.06),** con AC-191, AC-192 y AC-193 desde la primera prueba.
 6. **Pantalla de canciones 11 a 30 (3.6.7.14).**
 7. **Guardado a prueba de golpes (3.6.4.02):** mil partidas con cortes.
-8. **Biblioteca en gris (3.6.1.02 y 3.6.1.05):** el momento `CHALLENGE` y, con él, [el guion entero](biblioteca-guion.md) jugable con Max y con Nova. Textos como datos: pueden cambiar al aprobarse.
+8. **Biblioteca en gris (3.6.1.02 y 3.6.1.05):** el momento `CHALLENGE` y, con él, [el guion entero](biblioteca-guion.md) jugable con Max y con Nova. Textos como datos.
 9. **Tablas** de Ordenar las pruebas (3.6.7.08) y Explicar a otro (3.6.7.09), con todas las respuestas válidas de cada nivel a la vista.
 
 ---

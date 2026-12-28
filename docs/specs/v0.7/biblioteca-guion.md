@@ -1,6 +1,6 @@
 # Biblioteca · «El cuento de las seis páginas»
 
-- **WBS:** 2.6.1.02. **Estado:** propuesta de Dirección, 28/12/2026. Las frases las aprueba Presidencia antes de grabarlas. Mientras tanto se puede montar en gris con este texto.
+- **WBS:** 2.6.1.02. **Estado:** historia y frases APROBADAS por Presidencia el 28/12/2026. Falta la revisión de Pedagogía (G2).
 - **Reto y tableros:** [biblioteca.md](biblioteca.md), sin cambios.
 
 ## La idea
@@ -97,6 +97,6 @@ Son los que ya existen; no se crea ninguno.
 
 ## Falta
 
-- Aprobación de las frases por Presidencia y revisión de Pedagogía (G2).
-- Grabarlas con las voces elegidas, cuando estén aprobadas.
+- Revisión de Pedagogía (G2).
+- Grabar las frases con las voces elegidas y que Presidencia las oiga.
 - El dibujo del cuento, en seis trozos, y las capas de la sala. En gris bastan seis cajas numeradas.
