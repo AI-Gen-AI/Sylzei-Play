@@ -430,7 +430,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
  await test("P1 AC-02: reversible core, vector and static fallback, reload and all slots unchanged",()=>withPlay(async(frame,doc)=>{
   await newExploration(doc);
   await db.saveSlots.add({...(await db.saveSlots.get("slot_1"))!,slotId:"slot_2",emblemId:"STAR"});
-  if(db.tables.length!==12)throw Error("Verify every persisted table, including zone runs and replay checkpoints");
+  if(db.tables.length!==13)throw Error("Verify every persisted table, including zone runs, level progress and replay checkpoints");
   const snapshot=async()=>JSON.stringify(await Promise.all(db.tables.map(t=>t.toArray().then(rows=>rows.map(row=>{
    if(t.name!=="saveSlots")return row;
    const {lastActiveAtIso:_,...saved}=row;return saved;
@@ -2343,7 +2343,7 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   await completeBothAdventures();
   const {activateSlot}=await import("../src/storage/db");
   await activateSlot("slot_2","STAR","2026-12-24T08:00:00Z");
-  if(db.tables.length!==12)throw Error("Expected all twelve stored tables");
+  if(db.tables.length!==13)throw Error("Expected all thirteen stored tables");
   const exact=async()=>JSON.stringify(await Promise.all(db.tables.map(table=>table.toArray())));
   const beforeExact=await exact(),before=await storedTables();
   await openExploration(doc);

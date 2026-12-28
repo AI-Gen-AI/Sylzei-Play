@@ -38,6 +38,8 @@ export type LocalReplayCheckpoint=(ReplayCheckpoint & {localRevision?:string}) |
 /** The story row holds the adventure revision even if only a trial or moment was written. */
 export interface LocalStoryRun { slotId: SlotId; hero: Hero; scriptId: string; story: StoryState | null; revision: string }
 export interface LocalTrialRun { slotId: SlotId; hero: Hero; trial: TrialState }
+/** One level of one family for one hero. Repeating a level never takes anything away. */
+export interface LocalLevelProgress { slotId: SlotId; hero: Hero; familyId: string; level: number; done: boolean; assistance: AssistanceLevel; attempts: number; doneIso?: string }
 
 export class SylzeiPlayDatabase extends Dexie {
   saveSlots!: Table<SaveSlot, SlotId>;
@@ -53,6 +55,7 @@ export class SylzeiPlayDatabase extends Dexie {
   storyRuns!: Table<{ slotId: SlotId; hero: Hero; story: StoryState | null; revision: string }, [SlotId, Hero]>;
   zoneRuns!: Table<LocalStoryRun, [SlotId, Hero, string]>;
   trialRuns!: Table<LocalTrialRun, [SlotId, Hero]>;
+  levelProgress!: Table<LocalLevelProgress, [SlotId, Hero, string, number]>;
 
   constructor(dbName: string) {
     super(dbName);
@@ -94,6 +97,11 @@ export class SylzeiPlayDatabase extends Dexie {
           await tx.table("storyRuns").delete([row.slotId, row.hero]);
         } catch { /* the row stays where it is, untouched */ }
       }
+    });
+    // Level progress by hero and family: what is done, with what help, and how many tries.
+    // Nothing on disk moves; the table starts empty and only records what is played from now on.
+    this.version(5).stores({
+      levelProgress: "[slotId+hero+familyId+level], [slotId+hero+familyId], slotId",
     });
   }
 }
@@ -304,7 +312,8 @@ export async function exportSlotBackup(
 }
 
 const slotTables = [db.saveSlots,db.narrativeProgress,db.characterProgress,db.competencyProgress,db.variantLedger,
-  db.evidenceRecords,db.pendingPresentations,db.replayCheckpoints,db.storyRuns,db.zoneRuns,db.trialRuns,db.journeyEvents];
+  db.evidenceRecords,db.pendingPresentations,db.replayCheckpoints,db.storyRuns,db.zoneRuns,db.trialRuns,db.journeyEvents,
+  db.levelProgress];
 
 /** Called only inside a write transaction spanning all slot tables. */
 async function clearSlotRows(targetSlotId: SlotId): Promise<void> {
@@ -312,6 +321,7 @@ async function clearSlotRows(targetSlotId: SlotId): Promise<void> {
   await db.characterProgress.where("slotId").equals(targetSlotId).delete();
   await db.competencyProgress.where("slotId").equals(targetSlotId).delete();
   await db.variantLedger.where("slotId").equals(targetSlotId).delete();
+  await db.levelProgress.where("slotId").equals(targetSlotId).delete();
   await db.evidenceRecords.filter((e) => e.slotId === targetSlotId).delete();
   await db.pendingPresentations.filter((p) => p.slotId === targetSlotId).delete();
   await db.replayCheckpoints.filter(row=>row.slotId===targetSlotId).delete();
