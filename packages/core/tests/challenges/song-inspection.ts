@@ -19,6 +19,7 @@ export const songInspection: FamilyInspection<Song, SongState, SongAction> = {
     ...Array.from({ length: c.length - c.visible }, (_, index) => ({ kind: "place", index, stone: stones[Math.floor(random() * 6)]! } as const)),
     { kind: "submit" },
   ],
+  check: {kind: "submit"},
   hintAction: { kind: "hint" },
   hintTarget: (c, s, level) => {
     if (level === 1) return "heard";

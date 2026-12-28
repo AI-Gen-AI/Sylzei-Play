@@ -13,6 +13,8 @@ export interface FamilyInspection<C, S, A> {
   firstAttempt(c: C, random: () => number): readonly A[];
   hintAction: A;
   hintTarget(c: C, s: S, level: 1 | 2): string;
+  /** La jugada de comprobar de esta familia. AC-191: sin tocar nada, comprobar nunca gana. */
+  check?: A;
 }
 
 const data = (v: unknown) => JSON.stringify(v);
@@ -96,6 +98,8 @@ export function verifyFamily<C, S, A>(
       if (data(raw) !== data(f.generate(seed, level))) fail("determinism", at);
       const c = f.parseCase(raw);
       if (!i.won(c, replay(c, f.solve(c)))) fail("solvability", at);
+      // AC-191: pulsar comprobar sin haber tocado nada no puede ganar, en ningún nivel ni con ninguna semilla.
+      if (i.check !== undefined && i.won(c, replay(c, [i.check]))) fail("no-touch", at);
       if (level >= 3 && i.won(c, replay(c, i.firstAttempt(c, rnd)))) randomWins++;
       cases++;
     }
