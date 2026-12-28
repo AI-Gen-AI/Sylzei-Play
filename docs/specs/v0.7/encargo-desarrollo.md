@@ -251,6 +251,45 @@ La #62 está fusionada. El detalle de las demás está en cada PR y en [niveles.
 7. **Explicar a otro (3.6.7.09):** la tabla puede empezar ya. El ayudante hace literalmente lo que se le dice, así que el programa ejecuta los pasos y mira el resultado.
 8. **Jugador automático:** que toque dos veces cada botón y que juegue con partida guardada, cerrando a medias.
 
+### Revisión del 28/12
+
+Fusionadas: #65, #66, #67, #68, #70, #71 y #72. Vuelve la #69. Las respuestas de abajo valen como decisión: no hace falta esperar otra confirmación.
+
+**Cómo se entrega desde hoy**
+
+- **AC-190:** ninguna pantalla se da por lista sin haberla jugado de principio a fin en el navegador. La prueba automática recorre todos los niveles de la familia y, en cada modo de juego, gana, falla y vuelve a intentar, pide una pista y pasa al nivel siguiente. Si un paso no avanza, falla.
+- El PR trae capturas de esos momentos en los cuatro tamaños. Si hay referencia aprobada, van a su lado. Quien entrega dice en qué queda por debajo.
+- Las pruebas de navegador entran en el CI. Una que solo se lanza a mano no cuenta.
+- **No se espera.** Lo escrito en una ficha está aprobado. Si falta un detalle, se elige lo más sencillo, se anota en el PR y se sigue. Una duda que de verdad pare el trabajo se escribe entera en el issue #22; una que no está allí no ha llegado.
+- Se puede trabajar encima de una rama sin fusionar.
+
+**#69, Techdomo: vuelve**
+
+- **No se pasa del nivel 1.** Al ganar, «Siguiente» repite «¡A la primera!» sin fin y el botón de nivel sigue apagado. `advance` vuelve a la primera frase cuando la fase no es `intro` ni `failed`.
+- **No se puede reintentar.** Tras fallar, la frase del segundo intento se repite igual y las piezas quedan apagadas.
+- **«Una pista» no enseña nada:** la pantalla no atiende el efecto `lit`. Tampoco atiende `extra`, que es la pieza de justicia de AC-184, ni `crossed`: en predecir tacha todas las ideas en vez de las que no encajan. Desde el tercer intento brillan todas las piezas, no las que sirven.
+- **Lo que coloca la máquina sale dos veces,** en la bandeja y en la caja.
+- **El aspecto está muy por debajo de la maqueta aprobada:** cajas planas arriba y dos tercios de pantalla vacíos. Se hace ya la escena con `three` cargado aparte, solo al entrar en el Techdomo, y la ficha de 3D va en el mismo PR. Máquina, mesa, bandejas y piezas con volumen, luz y sombra, hechas con geometría propia y las medidas de `medidas.json`. Los personajes van como hueco: los pone Dirección cuando se cierre el repositorio.
+- **Anillo o etiqueta:** el anillo y además un dibujo pequeño de la máquina, sin texto a la vista. El lector de pantalla dice «puesta por la máquina».
+
+**Respuestas**
+
+- **Experimento justo:** la respuesta cambia de un caso a otro del mismo nivel, y solo en 21 a 30 se responde antes de ver pasar los días. En 1 a 20 se construye, pasan los días y se ve.
+- **Ordenar las pruebas:** el modelo de cartas que declaran hechos con un solo orden válido es AC-186, ya aprobado. Adelante con las seis historias.
+- **Zona de adultos:** sonido, menos movimiento, créditos y versión, sí. Partidas de prueba, no: van en 5.2.1.06.
+- **AC-130:** la fila dañada se aparta, se cuenta y se dice cuántas son; el resto se importa. Es lo que ya hace el panel.
+
+**Orden de trabajo, en paralelo**
+
+1. **Techdomo jugable (3.6.7.04):** lo de arriba, con el dedo (3.6.7.03) y la pantalla de niveles (3.6.7.02). Es lo primero que verá Presidencia.
+2. **Motores de 30 niveles** de Órdenes y caminos (3.6.7.06) y de Experimento justo (3.6.7.07), con batería y hoja del medidor. En los dos, dos niveles seguidos no comparten respuesta: hoy coinciden 26 con 27 y 29 con 30 en Órdenes, y 24 con 25 y 29 con 30 en Experimento.
+3. **Pantalla de las canciones 11 a 30 (3.6.7.14).**
+4. **Inicio con dos héroes (3.4.1.01):** abierto al fusionar #67. Con el arte y el estilo que ya usa la Torre.
+5. **Zona de adultos (3.2.5.02 y 3.4.1.02),** con AC-189 y las pruebas del panel dentro del CI.
+6. **Avance por niveles (3.6.7.01).**
+7. **Jugador automático (3.6.4.01) y guardado a prueba de golpes (3.6.4.02):** doble toque en todo, partida guardada, cerrar a medias y mil partidas con cortes. De paso, dos detalles del guardado: al terminar un guardado se borra toda la lista pendiente, aunque durante la espera se haya ganado algo más, y si otra pestaña escribió antes se pierde lo pendiente. Se borra solo lo que se envió y de verdad quedó guardado.
+8. **Tablas** de Ordenar las pruebas (3.6.7.08) y de Explicar a otro (3.6.7.09).
+
 ---
 
 ## Antes de empezar cada carril
