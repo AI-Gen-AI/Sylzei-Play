@@ -67,3 +67,7 @@ Abrir la página incluye una compilación local en frío. Por eso la primera esp
 - Los dos casos limpian la base al empezar y al terminar: no dejan partida en el perfil temporal.
 
 AC-190: el caso de la aventura entera gana, falla, pide pista, reintenta y llega al cierre en cada pasada, y las capturas van a los cuatro tamaños. Lo que aún no hace es recorrer «todos los niveles» de una familia de retos: eso entra con la pantalla de las canciones 11 a 30.
+
+## En el CI
+
+El jugador entra en `apps/web/scripts/test-browser-pr.mjs`, que es lo que corre en cada PR, con un trozo propio: la zona sin salida (AC-159), el toque que no para, el doble toque en todos los botones (AC-187) y la partida guardada. Son cuatro casos y algo menos de dos minutos. La tanda completa, a cuatro tamaños y con los dos héroes, se lanza a mano con el comando de arriba: no cabe en el tiempo del PR.

@@ -65,6 +65,25 @@ for(const page of pages){
  const {name,code}=await launchPage(page);
  if(code!==0)failures.push(`${name} did not pass`);
 }
+// 3.6.4.01 · el jugador automático, en el mismo flujo: la zona sin salida, el toque que no para,
+// el doble toque en todos los botones y la partida guardada. La tanda completa a cuatro tamaños
+// se lanza a mano y no cabe aquí.
+const playerFilter='prueba:|tocar sin parar|TC-187|partida guardada';
+const player=await new Promise(resolve=>{
+ const child=spawn(process.execPath,[suite],{env:{...env,SYLZEI_ADVENTURE_PLAYER:'1',SYLZEI_TEST_FILTER:playerFilter},stdio:['ignore','pipe','pipe']});
+ let stdout='',stderr='';
+ child.stdout.setEncoding('utf8').on('data',chunk=>{stdout+=chunk;});
+ child.stderr.setEncoding('utf8').on('data',chunk=>{stderr+=chunk;});
+ child.on('error',error=>{stderr+=`${error.message}\n`;});
+ child.on('close',code=>resolve({code,stdout,stderr}));
+});
+process.stdout.write(player.stdout);
+process.stderr.write(player.stderr);
+const playerLines=player.stdout.split(/\r?\n/);
+const playerTotals=playerLines.filter(line=>line.startsWith('STORAGE_BROWSER '));
+if(player.code!==0||playerLines.some(line=>line.startsWith('FAIL '))||playerTotals.length!==1||!/^STORAGE_BROWSER [1-9]\d*\/\1$/.test(playerTotals[0])){
+ failures.push('El jugador automático no pasó');
+}
 if(failures.length){
  for(const failure of failures)console.error(failure);
  process.exitCode=1;
