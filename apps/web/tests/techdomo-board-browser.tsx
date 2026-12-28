@@ -138,8 +138,9 @@ export async function techdomoBoardCases(test: Register) {
         t.click();
         await paint();
       }
-      if (teach.disabled) throw Error(`Con dos piezas no se puede enseñar: ${mount.querySelectorAll("[data-placed]").length} puestas`);
-      teach.click();
+      const teachNow = mount.querySelector<HTMLButtonElement>("[data-techdomo-check]");
+      if (!teachNow || teachNow.disabled) throw Error(`Con dos piezas no se puede enseñar: ${mount.querySelectorAll("[data-placed]").length} puestas`);
+      teachNow.click();
       await paint();
       if (!mount.querySelector("[data-techdomo-line]")) throw Error("Al fallar no se dice nada");
       if (!mount.querySelector('[data-machine-piece="0"]') || !mount.querySelector('[data-machine-piece="3"]')) throw Error("No se ve dónde pone la máquina las otras piezas");

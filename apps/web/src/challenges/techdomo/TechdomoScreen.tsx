@@ -135,7 +135,6 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted: aske
           mood={won ? "happy" : session.phase === "failed" ? "wrong" : selected !== undefined ? "look" : "sleep"}
           onAnchors={setAnchors} />
       </Suspense>
-    {anchors && check}
     <TechdomoBoard case={session.case} placed={placed} machine={marks.machine} lit={marks.lit} crossed={marks.crossed}
       extra={marks.extra} rule={marks.rule} refused={marks.refused} anchors={anchors} selected={selected} busy={talking || won}
       onSelect={(piece) => { gameCue("rotate", muted); setSelected(selected === piece ? undefined : piece); }}
@@ -154,13 +153,14 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted: aske
       }} />
     </div>
     <div className="techdomo-screen__actions">
-      {!anchors && check}
       {!won && <button type="button" className="techdomo-screen__hint" data-techdomo-hint
         disabled={talking} onClick={() => move(stepTechdomo(session, { kind: "hint" }), "lit")}>Una pista</button>}
       {won && !talking && session.level < TECH_DOMO_LEVELS && <button type="button" className="techdomo-screen__big" data-techdomo-next-level
         onClick={() => onLevel?.(session.level + 1)}>Nivel {session.level + 1}</button>}
       {won && !talking && session.level >= TECH_DOMO_LEVELS && <p role="status">Los treinta niveles están hechos.</p>}
     </div>
+    {/* Capa fija: el botón de enseñar no cambia de sitio en el árbol, solo de coordenadas. */}
+    <div className="techdomo-screen__layer">{check}</div>
   </main>;
 }
 
