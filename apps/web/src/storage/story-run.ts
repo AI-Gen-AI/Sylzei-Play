@@ -24,9 +24,6 @@ export function createStoryRun(store: AdventureStore, slotId: SlotId, hero: Hero
   let revision: string | null = null;
   // Saves go in a row: a quick second touch must not read the revision the first one already used.
   let queue: Promise<unknown> = Promise.resolve();
-  // 3.6.4.02: momentos ganados que todavía no consta que estén guardados. Solo se quita lo que se
-  // envió y de verdad quedó en el disco: un corte, o que otra pestaña escriba antes, no borra nada.
-  let pending: readonly JourneyEvent[] = [];
   const resumed = (saved: StoryState | null) => resumeStory(script, saved, hero).state;
 
   async function open(): Promise<OpenedRun> {
@@ -37,18 +34,10 @@ export function createStoryRun(store: AdventureStore, slotId: SlotId, hero: Hero
   }
 
   function save(story: StoryState, moments: readonly JourneyEvent[] = []): Promise<SavedRun> {
-    const known = new Set(pending.map(event => event.eventId));
-    pending = [...pending, ...moments.filter(event => !known.has(event.eventId))];
     const task = queue.then(async () => {
       if (revision === null) throw Error("La aventura todavía no se ha abierto");
-      const batch = pending;
-      const result = await store.commit(slotId, hero, script.id, revision, { story, moments: batch });
+      const result = await store.commit(slotId, hero, script.id, revision, { story, moments });
       revision = result.save.revision;
-      // Lo guardado se reconoce por su identificador, no por "el envío entero": si durante la espera
-      // se ganó algo más, eso sigue pendiente; y si otra pestaña escribió antes, lo que sí llegó a
-      // estar en el disco se descuenta igual.
-      const stored = new Set(result.save.events.map(event => event.eventId));
-      pending = pending.filter(event => !stored.has(event.eventId));
       return result.status === "SAVED" ? { status: "SAVED" as const, story } : { status: "STALE" as const, story: resumed(result.save.story) };
     });
     // One failure must not stop the saves that come after it.
@@ -56,5 +45,5 @@ export function createStoryRun(store: AdventureStore, slotId: SlotId, hero: Hero
     return task;
   }
 
-  return { open, save, get revision() { return revision; }, get pending() { return pending; } };
+  return { open, save, get revision() { return revision; } };
 }
