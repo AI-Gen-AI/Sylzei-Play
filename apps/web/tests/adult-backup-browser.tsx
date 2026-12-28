@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import type { ReactElement } from "react";
 import { JourneyEventSchema, type SlotId } from "@sylzei/content-schemas";
 import { startStory } from "@sylzei/core";
 import { AdultBackupPanel } from "../src/screens/adults/AdultBackupPanel";
@@ -70,10 +71,10 @@ async function captureCopy(slot: SlotId = "slot_1") {
   check(link.href.startsWith("blob:") && link.download === `sylzei-partida-${slot.at(-1)}.json`, "export destination or filename incorrect");
   return fetch(link.href).then(response => response.json());
 }
-async function test(name: string, run: () => Promise<void>) {
+async function test(name: string, run: () => Promise<void>, element: () => ReactElement = () => <AdultBackupPanel />) {
   await seed();
   const root = createRoot(host);
-  root.render(<AdultBackupPanel />);
+  root.render(element());
   try { await run(); cases.push({ name, ok: true }); }
   catch (error) { cases.push({ name, ok: false, error: String(error) }); }
   finally { root.unmount(); }
@@ -102,7 +103,14 @@ if (query.has("visual")) {
     check(await snapshot() === before, "export wrote to IndexedDB");
     await press("Revisar borrado");
     await text("Confirmar borrado");
-    await wait(() => document.activeElement?.classList.contains("adult-backup__confirm"), "confirmation focus");
+    // AC-189: la confirmación dice qué se pierde y ofrece la copia también al borrar.
+    await text("de energía");
+    await text("último día 26/12/2026");
+    await press("Guardar copia de lo que hay");
+    await wait(() => host.querySelector<HTMLAnchorElement>('.adult-backup__confirm a[download]'), "keep copy before delete");
+    check(await snapshot() === before, "keeping a copy before deleting wrote to IndexedDB");
+    // AC-189: the focused button is the one that does nothing.
+    await wait(() => document.activeElement === button("Cancelar"), "confirmation focus on cancel");
     check(await snapshot() === before, "review wrote before confirmation");
     await press("Cancelar");
     await wait(() => document.activeElement === button("Revisar borrado"), "cancel returns focus");
@@ -124,7 +132,7 @@ if (query.has("visual")) {
     const before = await snapshot(), source = await snapshot("slot_1");
     const copy = await captureCopy();
     await text("No incluye 1 dato");
-    check(copy.skippedAdventureRows === 1 && copy.payload.journeyEvents.length === 1 && await snapshot() === before, "export omission count, valid rows or source changed");
+    check(copy.skippedRows === 1 && copy.payload.journeyEvents.length === 1 && await snapshot() === before, "export omission count, valid rows or source changed");
     const payload = { ...copy.payload, journeyEvents: [...copy.payload.journeyEvents, { broken: true }] };
     await choose({ ...copy, payload }); await text("está dañado");
     check(button("Revisar restauración")?.disabled && await snapshot() === before, "damaged file accepted or wrote");
@@ -149,6 +157,40 @@ if (query.has("visual")) {
     await press("Revisar restauración"); await text("sustituirá por completo el contenido de Partida 3");
     await press("Restaurar copia"); await text("Copia restaurada en Partida 3");
     check((await db.saveSlots.get("slot_3"))?.emblemId === "STAR", "legacy file did not restore");
+  });
+  let playing = false;
+  await test("AC-189: antes de restaurar se ofrece una copia de lo que hay y una partida en curso bloquea la confirmación", async () => {
+    const copy = await captureCopy("slot_1");
+    await choose(copy); await text("Formato actual");
+    await select("slot_2");
+    await press("Revisar restauración"); await text("Confirmar restauración");
+    const before = await snapshot();
+    await press("Guardar copia de lo que hay");
+    await wait(() => host.querySelector<HTMLAnchorElement>('.adult-backup__confirm a[download]'), "keep copy download");
+    check(await snapshot() === before, "keeping a copy wrote to IndexedDB");
+    playing = true;
+    await press("Restaurar copia"); await text("Hay una partida en curso");
+    check(await snapshot() === before, "a running game did not stop the restore");
+    playing = false;
+    await press("Revisar restauración"); await text("Confirmar restauración");
+    await press("Restaurar copia"); await text("Copia restaurada en Partida 2");
+  }, () => <AdultBackupPanel isGameRunning={() => playing} />);
+  await test("AC-130: una fila narrativeProgress dañada se aparta, se cuenta y el resto se importa", async () => {
+    const broken = { slotId: "slot_1", adventureId: "adv.max.symmetry_core", status: "BROKEN", currentNodeId: "N3",
+      visitedNodeIds: [], unlockedRegionIds: [], updatedAtIso: when };
+    await db.narrativeProgress.put(broken as never);
+    const copy = await captureCopy("slot_1");
+    check(copy.saveSchemaVersion === 3 && copy.skippedRows === 1 && copy.payload.narrativeProgress.length === 0,
+      `export did not set the damaged row aside: ${copy.saveSchemaVersion}/${copy.skippedRows}/${copy.payload.narrativeProgress.length}`);
+    await text("No incluye 1 dato");
+    const payload = { ...copy.payload, narrativeProgress: [broken] };
+    await choose({ ...copy, payload, checksumHex: checksum(payload) });
+    await text("Se apartará 1 dato");
+    await select("slot_3");
+    await press("Revisar restauración"); await text("Partida 3, que está vacía");
+    await press("Restaurar copia"); await text("Se ha apartado 1 dato");
+    check((await db.saveSlots.get("slot_3"))?.emblemId === "SPIRAL", "the rest of the copy was not imported");
+    check(await db.narrativeProgress.where("slotId").equals("slot_3").count() === 0, "the damaged row was written");
   });
 }
 Object.assign(window, { adultBackupCases: cases, adultBackupReady: true });

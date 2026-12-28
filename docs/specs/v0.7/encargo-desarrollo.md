@@ -290,6 +290,90 @@ Fusionadas: #65, #66, #67, #68, #70, #71 y #72. Vuelve la #69. Las respuestas de
 7. **Jugador automático (3.6.4.01) y guardado a prueba de golpes (3.6.4.02):** doble toque en todo, partida guardada, cerrar a medias y mil partidas con cortes. De paso, dos detalles del guardado: al terminar un guardado se borra toda la lista pendiente, aunque durante la espera se haya ganado algo más, y si otra pestaña escribió antes se pierde lo pendiente. Se borra solo lo que se envió y de verdad quedó guardado.
 8. **Tablas** de Ordenar las pruebas (3.6.7.08) y de Explicar a otro (3.6.7.09).
 
+### Respuestas y revisión, 28/12 por la mañana
+
+**#74, motor de Experimento justo: vuelve.** Los 20 niveles de construir se abren ya resueltos: pulsar el botón sin tocar nada gana el 100 % de mil casos en cada uno. Además no sigue la tabla aprobada.
+
+- **AC-191, para todas las familias:** pulsar el botón de comprobar sin haber tocado nada nunca gana. La batería común lo prueba en cada nivel, junto con las estrategias ciegas que convengan a esa familia. Una sola estrategia elegida a mano no mide nada.
+- El motor sigue la tabla fila a fila: la misma palanca, el mismo encargo y el estado de «Al abrir». Hoy el 3 y el 6 no piden macetas iguales, el 16 no cambia dos cosas que no influyan y el 1, el 3 y el 17 son el mismo encargo.
+- Dos casos seguidos pueden repetir respuesta: ocurre en la mitad de las partidas de casi todos los niveles 1 a 20. En 21 a 23, 26 a 28 y 30 pasa lo contrario: la segunda respuesta es siempre la otra, así que A y B a ciegas acierta la mitad. En predecir entran las cuatro respuestas y se pregunta también el porqué donde lo dice la tabla.
+
+**#73, zona de adultos: vuelve con cambios pequeños.** El bloqueo con el juego abierto en otra pestaña funciona, y al cerrarlo se libera.
+
+- El botón «Para adultos» sale gris y sin estilo: su diseño está en `adult-zone.css`, que solo se carga al abrir la zona.
+- Al borrar también se ofrece la copia dentro de la confirmación, igual que al restaurar.
+- La confirmación dice qué se pierde: héroe, energía y último día que se jugó, no solo «Partida 1».
+- Faltan sonido, menos movimiento, créditos y versión. Pueden ir en otro PR.
+
+**Preguntas 1 a 9**
+
+1. Álbum: al cerrar el encuentro, como provisional. Lo confirma Presidencia.
+2. Gran prueba: sí, cada forma con su ficha.
+3. Mapa: sí, por tramos.
+4. Contrastes de las tres primeras familias: sí, revisar antes de medir y sin umbrales nuevos.
+5. **Historia: decidido el 28/12.** Episodios paralelos en el mismo mundo: [universo.md](universo.md#la-historia-del-juego). El guion de Biblioteca, aprobado el 28/12, está en [biblioteca-guion.md](biblioteca-guion.md).
+6. 2.6.1.01: PR propia.
+8. Una tabla por revisión, sin esperar a la anterior para empezar la siguiente.
+9. Ratificado el momento `CHALLENGE` con `familyId` y `caseId` estable. Autorizado a tocar la pantalla de la Torre solo para que lea el registro: las capturas de antes y después tienen que ser iguales.
+
+### Revisión del 28/12 a mediodía
+
+Fusionadas: #73, #77 y #79. Vuelven #75, #76, #78, #80 y #81. #69 y #74 quedan como historia.
+
+**Dos reglas para todas las familias**
+
+- **AC-192, toda respuesta correcta vale.** Si lo que ha montado el niño cumple la frase que se le pide, gana. El juego no exige además detalles que la frase no dice. La batería recorre todos los estados posibles de cada nivel y compara la frase con el juicio del motor: ni rechaza uno bueno ni acepta uno malo. Si de verdad se quiere un detalle más, se escribe en la frase.
+- **AC-193, la pista solo toca lo que falta.** Desde cualquier estado, seguir las pistas gana con el menor número de gestos posible.
+
+**#76, avance y guardado: vuelve con tres cambios**
+
+- **El juego se queda mudo.** `primeGameAudio(evento, !muted)` está al revés: con el sonido activo no arranca el audio, y con el sonido quitado sí. Medido en la aventura de Max: antes se crea un motor de audio al tocar; con este PR, ninguno. Va `muted`, y una prueba de navegador para los dos casos.
+- **La ayuda se guarda mal.** Quien falla sin ayuda y luego pasa con A2 queda como pasado con A0. La ayuda guardada es la del intento que pasa; un fallo no la fija.
+- **El avance por niveles va en la copia de seguridad,** con su prueba de ida y vuelta. Hoy restaurar una copia borra el avance.
+
+**#78, Inicio con dos héroes: vuelve; el dibujo va bien**
+
+- **AC-084 no se cumple.** Una partida nueva que toca a Nova llega a «Elige tu partida», no a la Torre con ella. Sin partida guardada se usa la primera libre sin preguntar, y con partida se sigue en el punto guardado.
+- A 390 y a 320 los dos héroes van uno al lado del otro: hoy a 320 Nova sale cortada.
+- Quien vuelve ve primero a su héroe, con «Seguir».
+- Debajo queda otra portada con «Jugar ahora». Solo hay una entrada al juego; el resto baja a información para familias, sin botón de jugar.
+- Se hace encima de #76, que ya lee el héroe de la dirección: una sola lectura, no dos.
+
+**#80, motor de Experimento justo: vuelve.** AC-191 ya se cumple: pulsar sin tocar nada no gana nunca.
+
+- **Rechaza respuestas correctas (AC-192).** «Que solo cambie el agua» solo vale si crece la B. En el 14, cambiar la maceta también deja las plantas iguales y se rechaza. Pasa en 1, 2, 7, 12, 13, 14, 17, 18, 19 y 20; en 13, 17, 18 y 20 se rechazan tres de cada cuatro. En el 9 pasa al revés: vale un montaje con la A a la sombra.
+- **La pista toca de más (AC-193)** en 13, 14, 15, 17, 18, 19 y 20, entre el 84 % y el 95 % de los casos.
+- **21 a 30 son el mismo nivel diez veces.** Todos sacan los mismos cuatro casos con la misma frecuencia. La maceta y el sitio nunca son distintos, así que desaparece lo que enseñan 24, 25, 26 y 27. «Crecen igual» sale siempre con dos macetas idénticas.
+- **La segunda respuesta se adivina con la primera:** tras A siempre va B, tras B iguales, tras iguales «no se sabe». El orden se sortea.
+- **En 1 a 20 los tres casos piden lo mismo y se resuelven igual.** Cada caso abre con otra palanca u otra maceta mal puesta, de modo que repetir los gestos del anterior no gana. La batería lo prueba.
+
+**#81, medidor:** va detrás de #80. Añade dos medidas: gestos de la pista contra el mínimo, y cuánto se parecen dos niveles seguidos.
+
+**#75, Techdomo: vuelve.** Las reglas ya funcionan: se falla, se reintenta, se gana y se pasa de nivel. La pantalla no se puede enseñar.
+
+- **El tablero y la escena son dos pantallas.** Se juega con cajas planas en el tercio de arriba y el resto queda vacío; el 3D está en otra dirección y no se toca. Tiene que ser una sola cosa: las piezas, las bandejas y el botón se tocan dentro de la escena.
+- **La escena llena la pantalla** a 1180×820, 820×1180, 390×844 y 844×390. En vertical la cámara se acerca: ninguna pieza mide menos de 44 px.
+- **Mesa de taller, no una tabla.** Máquina con cara en su pantalla y dos ruedas, bandeja redonda y bandeja cuadrada con borde y su dibujo en el fondo, estante con separadores para las piezas, botón grande en el centro y cajón delante. Madera, verde azulado y blanco roto. Luz de lado, sombra suave bajo cada pieza y fondo de taller desenfocado hecho con formas propias.
+- **La máquina reacciona:** duerme, mira la pieza que se coge, se equivoca y se alegra.
+- **Las piezas se cogen con el dedo** y vuelven solas si caen fuera; una pieza puesta se puede quitar. También valen dos toques y el teclado.
+- **Fuera los botones grises y la cabecera de texto.** Nivel con diez puntos arriba, como la maqueta.
+- Dos huecos encima de la máquina y del armario para los personajes, que pone Dirección.
+- El PR trae las capturas al lado de las de la maqueta aprobada, que tiene Presidencia, y dice en qué queda por debajo. Si no hay forma de llegar, se dice antes de abrirlo.
+
+**Una corrección de Dirección al fusionar #73:** si se pulsaba «Guardar copia» y enseguida «Cancelar», el foco se perdía. La prueba ya lo veía, pero solo con la máquina cargada. Las pruebas de navegador se lanzan también cinco a la vez antes de entregar.
+
+**Orden de trabajo, en paralelo**
+
+1. **#76** con sus tres cambios. Es lo más corto y #78 depende de él.
+2. **Techdomo (3.6.7.04):** una sola escena, como arriba. Es lo principal.
+3. **#80 y #81,** con AC-192 y AC-193. Las dos reglas se pasan también a Techdomo, canciones y Órdenes.
+4. **#78** encima de #76.
+5. **Motor de Órdenes y caminos, 30 niveles (3.6.7.06),** con AC-191, AC-192 y AC-193 desde la primera prueba.
+6. **Pantalla de canciones 11 a 30 (3.6.7.14).**
+7. **Guardado a prueba de golpes (3.6.4.02):** mil partidas con cortes.
+8. **Biblioteca en gris (3.6.1.02 y 3.6.1.05):** el momento `CHALLENGE` y, con él, [el guion entero](biblioteca-guion.md) jugable con Max y con Nova. Textos como datos.
+9. **Tablas** de Ordenar las pruebas (3.6.7.08) y Explicar a otro (3.6.7.09), con todas las respuestas válidas de cada nivel a la vista.
+
 ---
 
 ## Antes de empezar cada carril

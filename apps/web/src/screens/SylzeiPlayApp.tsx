@@ -28,6 +28,7 @@ import {type ReplayScope} from "../storage/adventure-replay.js";
 import {primeGameAudio,stopGameAudio} from "../utils/gameAudio.js";
 import {LAST_SLOT_KEY,rememberActiveSlot} from "../storage/active-slot.js";
 import {hasDevicePreference,readDevicePreference} from "../storage/device-preferences.js";
+import { startPlaySessionBeat } from "../storage/play-session.js";
 
 type ScreenId =
   | "UX_02_SLOTS"
@@ -111,6 +112,8 @@ export const SylzeiPlayApp: React.FC = () => {
     document.body.classList.add("ux3-body");
     return()=>document.body.classList.remove("ux3-body");
   },[]);
+  // AC-189: the adult area checks this beat before opening and before touching a save.
+  useEffect(()=>startPlaySessionBeat(),[]);
   const leaveDialog=useRef<HTMLDialogElement>(null);
   const leaveTrigger=useRef<HTMLButtonElement|null>(null);
   useEffect(()=>{

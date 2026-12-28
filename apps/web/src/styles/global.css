@@ -922,3 +922,27 @@ dialog.play-leave-confirm {
 dialog.play-leave-confirm::backdrop {background:#061020b8;}
 dialog.play-leave-confirm h2 {margin-top:0;font-size:1.2rem;}
 dialog.play-leave-confirm .button {min-height:44px;}
+
+/* WBS 3.4.1.02: the adult entry belongs to the header, which loads this sheet.
+   It must not depend on the zone's own stylesheet, which arrives on open. */
+.site-nav__adults {
+  min-block-size: 44px;
+  padding: .45rem .8rem;
+  border: 1px solid var(--color-line);
+  border-radius: .5rem;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.site-nav__adults:hover,
+.site-nav__adults:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-foreground);
+}
+
+.site-nav__adults:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}

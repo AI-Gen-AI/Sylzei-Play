@@ -59,3 +59,17 @@ No uses otra instalación, servidor remoto, ni ningún perfil o partida real. El
 Con la base `d3a1da6`, la aventura entera pasa con los dos héroes y los cuatro tamaños: ocho pasadas de 25 momentos, 200 capturas, más las 48 del tramo a pie. Se generan con una pasada por tamaño y se unen con `merge-evidence.mjs`.
 
 Abrir la página incluye una compilación local en frío. Por eso la primera espera del jugador es de 30 s y no de los 9 s de cada paso: un arranque lento no es un callejón sin salida del juego. Con 9 s, la pasada de 1180×820 con Nova fallaba al abrir y no por un defecto de la pantalla.
+
+## Doble toque y partida guardada (28/12)
+
+- **TC-187, doble toque en todos los botones:** la aventura entera se juega tocando cada botón dos veces seguidas, a 16 ms, y tiene que llegar al cierre igual. Si un segundo toque repitiera la jugada, la pantalla se iría dos momentos por delante y el recorrido se pararía en el paso siguiente: el caso falla y dice en qué momento.
+- **TC-159, partida guardada:** se activa una partida, se juega hasta un momento con nombre, se recarga la pestaña como quien cierra el navegador y se comprueba que vuelve al mismo momento, con los mismos destinos a la vista, y que sigue avanzando. La partida de la Torre trae su propio punto, así que el caso no exige empezar por el principio.
+- Los dos casos limpian la base al empezar y al terminar: no dejan partida en el perfil temporal.
+
+AC-190: el caso de la aventura entera gana, falla, pide pista, reintenta y llega al cierre en cada pasada, y las capturas van a los cuatro tamaños. Lo que aún no hace es recorrer «todos los niveles» de una familia de retos: eso entra con la pantalla de las canciones 11 a 30.
+
+## En el CI
+
+El jugador entra en `apps/web/scripts/test-browser-pr.mjs`, que es lo que corre en cada PR, con un trozo propio: la zona sin salida (AC-159), el toque que no para, el doble toque en todos los botones (AC-187) y la partida guardada. Son cuatro casos y algo menos de dos minutos. La tanda completa, a cuatro tamaños y con los dos héroes, se lanza a mano con el comando de arriba: no cabe en el tiempo del PR.
+
+Un detalle del arranque: la primera espera de cada caso es de 30 s, no de los 9 s de cada paso. En el CI, con la máquina en frío, 9 s no bastaban y el caso de tocar sin parar fallaba al abrir, no por el juego. Y el paso del jugador se juzga por lo que el hijo escribe (`STORAGE_BROWSER n/n` sin ningún `FAIL`), no por su código de salida: al cerrar, la limpieza del perfil temporal puede fallar después de haber pasado todos los casos.

@@ -56,7 +56,7 @@ try {
     cases = response.result?.value;
     if (!cases) await pause(100);
   }
-  if (!Array.isArray(cases) || cases.length !== 3) throw Error("Backup suite did not report its three cases");
+  if (!Array.isArray(cases) || cases.length !== 5) throw Error("Backup suite did not report its five cases");
   for (const result of cases) console.log(`${result.ok ? "PASS" : "FAIL"} ${result.name}${result.error ? `: ${result.error}` : ""}`);
   if (cases.some(test => !test.ok) || errors.length) process.exitCode = 1;
 } finally {

@@ -56,7 +56,7 @@ export async function adventureBackupCases(test:(name:string,run:()=>Promise<voi
     const legal=(await db.journeyEvents.where("slotId").equals("slot_1").first())!;
     await db.journeyEvents.put({...legal,eventId:"backup.malformed",localDay:"not-a-day"});
     const copy=await exportSlotBackup("slot_1",when);
-    if(copy.saveSchemaVersion!==3||copy.skippedAdventureRows!==1||copy.payload.journeyEvents.length!==8)throw Error("Export did not count and omit exactly the damaged row");
+    if(copy.saveSchemaVersion!==3||copy.skippedRows!==1||copy.payload.journeyEvents.length!==8)throw Error("Export did not count and omit exactly the damaged row");
     if(await db.journeyEvents.where("slotId").equals("slot_1").count()!==9)throw Error("Export changed the source");
     const legacy={format:copy.format,saveSchemaVersion:2,exportedAtIso:copy.exportedAtIso,payload:{...copy.payload}};
     const {storyRuns,trialRuns,journeyEvents,zoneRuns,...v2}=legacy.payload;
@@ -69,7 +69,7 @@ export async function adventureBackupCases(test:(name:string,run:()=>Promise<voi
     if(!failed||await tables()!==prior)throw Error("A changed backup with the original checksum wrote to the save");
     // Use a self-consistent synthetic fixture to exercise row validation after integrity checks.
     const outcome=await importSlotBackupSafely({...damaged,checksumHex:sum(damaged.payload)},"slot_2");
-    if(outcome.skippedAdventureRows!==2||await db.journeyEvents.where("slotId").equals("slot_2").count()!==8)throw Error("Restore did not report one damaged row and one duplicate, without counting an export omission twice");
+    if(outcome.skippedRows!==2||await db.journeyEvents.where("slotId").equals("slot_2").count()!==8)throw Error("Restore did not report one damaged row and one duplicate, without counting an export omission twice");
     const valid=await db.journeyEvents.get(["slot_2",legal.characterId,legal.eventId]);
     if(valid?.assistance!==legal.assistance)throw Error("A subsequent duplicate altered the first valid merit");
     await importSlotBackupSafely({...legacy,payload:v2,checksumHex:sum(v2)},"slot_2");
