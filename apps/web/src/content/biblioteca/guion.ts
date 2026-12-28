@@ -37,7 +37,7 @@ export const BIBLIOTECA_STORY = StoryScriptSchema.parse({
           hero(407, "«Esta tarde hay cuento. Pero sus seis páginas están por las mesas. ¿Las traéis?»"),
           hero(409, "Hay que traer las seis páginas."),
         ] },
-      { id: "arbol", label: "El árbol pequeño", at: [50, 28], stand: [52, 40], optional: true,
+      { id: "arbol", label: "El árbol pequeño", at: [50, 28], stand: [52, 50], optional: true,
         lines: [buddy(411, "Seis ramas y seis páginas. ¡No puede ser casualidad!")] },
       { id: "carrito", label: "El carrito", at: [62, 55], stand: [66, 68], next: "carrito",
         goal: hero(413, "Ahora, ve al carrito.") },
