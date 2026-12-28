@@ -1,4 +1,4 @@
-import type { TeachCase, TeachFeature, TeachPlace } from "@sylzei/content-schemas";
+import type { TeachCase, TeachFeature, TeachPiece, TeachPlace } from "@sylzei/content-schemas";
 import { teachFamily, teachPredict } from "@sylzei/core";
 import { describe, expect, it } from "vitest";
 
@@ -293,6 +293,51 @@ describe("sesión del Techdomo (3.6.7.04 a)", () => {
           expect(next.phase, where).toBe("intro");
         }
       }
+    }
+  });
+
+  it("AC-191: comprobar sin tocar nada no gana nunca y ninguna estrategia ciega gana todos los niveles", () => {
+    const niveles = TECH_DOMO_LEVELS;
+    const semillas = [1, 2, 3];
+    for (let level = 1; level <= niveles; level++) {
+      for (const seed of semillas) {
+        const s = run(played(level, seed), { kind: "check" }).session;
+        expect(s.phase, `nivel ${level}, semilla ${seed}: gana sin tocar nada`).not.toBe("won");
+      }
+    }
+    type Ciega = { readonly nombre: string; readonly elige: (piece: TeachPiece, i: number) => TeachPlace };
+    const porRasgo = (nombre: string, rasgo: keyof TeachPiece): Ciega => ({
+      nombre, elige: (piece) => (piece[rasgo] === 0 ? "LEFT" : "RIGHT"),
+    });
+    const ciegas: readonly Ciega[] = [
+      { nombre: "todo a la izquierda", elige: () => "LEFT" },
+      { nombre: "todo a la derecha", elige: () => "RIGHT" },
+      { nombre: "alternando", elige: (_p, i) => (i % 2 === 0 ? "LEFT" : "RIGHT") },
+      porRasgo("por forma", "shape"),
+      porRasgo("por color", "color"),
+      porRasgo("por agujero", "hole"),
+      porRasgo("por tamaño", "size"),
+      porRasgo("por dibujo", "mark"),
+    ];
+    const juega = (s: TechdomoSession, ciega: Ciega): TechdomoSession => {
+      const c = s.case;
+      if (c.mode === "SPOT") {
+        const piece = ciega.nombre === "todo a la derecha" ? c.pieces.length - 1 : 0;
+        return run(s, { kind: "place", piece, place: c.pieces[piece]![c.target] === 0 ? "RIGHT" : "LEFT" }).session;
+      }
+      const cuantas = c.mode === "TEACH" ? c.slots : c.pieces.length;
+      let t = s;
+      for (let i = 0; i < cuantas; i++) {
+        t = run(t, { kind: "place", piece: i, place: ciega.elige(c.pieces[i]!, i) }).session;
+      }
+      return run(t, { kind: "check" }).session;
+    };
+    for (const ciega of ciegas) {
+      let nivelesGanados = 0;
+      for (let level = 1; level <= niveles; level++) {
+        if (semillas.every((seed) => juega(played(level, seed), ciega).phase === "won")) nivelesGanados += 1;
+      }
+      expect(nivelesGanados, `«${ciega.nombre}» gana entero ${nivelesGanados} de ${niveles} niveles`).toBeLessThan(niveles);
     }
   });
 });
