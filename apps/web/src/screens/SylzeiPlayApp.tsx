@@ -58,6 +58,13 @@ const EMBLEM_NAMES: Record<SaveSlot["emblemId"], string> = {
 
 function readLastSlot():string|null {try{return localStorage.getItem(LAST_SLOT_KEY);}catch{return null;}}
 const rememberSlot=rememberActiveSlot;
+/** El héroe que pide el enlace del Inicio (`/jugar?hero=max|nova`). */
+function entryHero():Hero|null {
+  try {
+    const value=new URLSearchParams(window.location.search).get("hero")?.toLowerCase();
+    return value==="max"?"Max":value==="nova"?"Nova":null;
+  } catch { return null; }
+}
 
 export const SylzeiPlayApp: React.FC = () => {
   const [screen, setScreen] = useState<ScreenId>("UX_02_SLOTS");
@@ -120,7 +127,7 @@ export const SylzeiPlayApp: React.FC = () => {
 
   useEffect(()=>{
     // /jugar is already an explicit entry route. Do not ask to enter twice.
-    void openSlots(true);
+    void openSlots(true, entryHero() ?? undefined);
   },[]);
 
   function leave(target:LeaveTarget){
@@ -160,7 +167,7 @@ export const SylzeiPlayApp: React.FC = () => {
     else leave(target);
   }
 
-  async function openSlots(resumeLast = false) {
+  async function openSlots(resumeLast = false, enterHero?: Hero) {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
@@ -184,7 +191,8 @@ export const SylzeiPlayApp: React.FC = () => {
           await db.saveSlots.put(saved);
           return saved;
         });
-        if(resumed){setActiveSave(resumed);setScreen("UX_01_HOME");}
+        // Con partida activa, el héroe del enlace entra jugando: un toque hasta su territorio.
+        if(resumed){setActiveSave(resumed);if(enterHero)openTerritory(enterHero,"map");else setScreen("UX_01_HOME");}
         else available=(await db.saveSlots.toArray()).map(slot=>SaveSlotSchema.parse(slot));
       }
       setSavedSlots(available);
