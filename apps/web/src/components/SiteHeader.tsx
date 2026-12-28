@@ -1,5 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { LOGO_HEIGHT, LOGO_SRC, LOGO_WIDTH } from "../content/media.js";
+import { playSessionLive } from "../storage/play-session.js";
+
+const AdultZone = lazy(() => import("../screens/adults/AdultZone.js").then(module => ({ default: module.AdultZone })));
 
 const SECTION_LINKS = [
   { id: "universo", label: "Universo" },
@@ -16,7 +19,11 @@ export interface SiteHeaderProps {
 
 export const SiteHeader: React.FC<SiteHeaderProps> = ({ isHome }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isAdultZoneOpen, setIsAdultZoneOpen] = useState(false);
+  // AC-189: the entry is not offered while a game is open in this browser.
+  const [isGameRunning, setIsGameRunning] = useState(() => playSessionLive());
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const adultTrigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!isMenuOpen) return;
@@ -32,9 +39,18 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({ isHome }) => {
   }, [isMenuOpen]);
 
   const closeMenu = () => setIsMenuOpen(false);
+  const closeAdultZone = () => {
+    const opener = adultTrigger.current;
+    setIsAdultZoneOpen(false);
+    // The entry lives inside the collapsed menu, so the focus falls back to the
+    // menu button whenever the entry is no longer visible.
+    if (opener && opener.offsetParent !== null) opener.focus();
+    else toggleRef.current?.focus();
+  };
   const sectionHref = (id: string) => (isHome ? `#${id}` : `/#${id}`);
 
   return (
+    <>
     <header className="site-header">
       <a className="brand-link" href="/" onClick={closeMenu}>
         <img
@@ -51,7 +67,7 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({ isHome }) => {
         className="menu-toggle"
         aria-expanded={isMenuOpen}
         aria-controls="site-menu"
-        onClick={() => setIsMenuOpen((open) => !open)}
+        onClick={() => { setIsMenuOpen((open) => !open); setIsGameRunning(playSessionLive()); }}
       >
         <span className="sr-only">{isMenuOpen ? "Cerrar menú" : "Abrir menú"}</span>
         <span className="menu-toggle__icon" aria-hidden="true" />
@@ -70,7 +86,20 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({ isHome }) => {
         >
           Sylzei Play
         </a>
+        {!isGameRunning && (
+          <button
+            ref={adultTrigger}
+            type="button"
+            className="site-nav__adults"
+            aria-haspopup="dialog"
+            onClick={() => { closeMenu(); setIsAdultZoneOpen(true); }}
+          >
+            Para adultos
+          </button>
+        )}
       </nav>
     </header>
+    {isAdultZoneOpen && <Suspense fallback={null}><AdultZone onClose={closeAdultZone} /></Suspense>}
+    </>
   );
 };
