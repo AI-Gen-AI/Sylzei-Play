@@ -124,7 +124,7 @@ if (query.has("visual")) {
     const before = await snapshot(), source = await snapshot("slot_1");
     const copy = await captureCopy();
     await text("No incluye 1 dato");
-    check(copy.skippedAdventureRows === 1 && copy.payload.journeyEvents.length === 1 && await snapshot() === before, "export omission count, valid rows or source changed");
+    check(copy.skippedRows === 1 && copy.payload.journeyEvents.length === 1 && await snapshot() === before, "export omission count, valid rows or source changed");
     const payload = { ...copy.payload, journeyEvents: [...copy.payload.journeyEvents, { broken: true }] };
     await choose({ ...copy, payload }); await text("está dañado");
     check(button("Revisar restauración")?.disabled && await snapshot() === before, "damaged file accepted or wrote");
@@ -149,6 +149,23 @@ if (query.has("visual")) {
     await press("Revisar restauración"); await text("sustituirá por completo el contenido de Partida 3");
     await press("Restaurar copia"); await text("Copia restaurada en Partida 3");
     check((await db.saveSlots.get("slot_3"))?.emblemId === "STAR", "legacy file did not restore");
+  });
+  await test("AC-130: una fila narrativeProgress dañada se aparta, se cuenta y el resto se importa", async () => {
+    const broken = { slotId: "slot_1", adventureId: "adv.max.symmetry_core", status: "BROKEN", currentNodeId: "N3",
+      visitedNodeIds: [], unlockedRegionIds: [], updatedAtIso: when };
+    await db.narrativeProgress.put(broken as never);
+    const copy = await captureCopy("slot_1");
+    check(copy.saveSchemaVersion === 3 && copy.skippedRows === 1 && copy.payload.narrativeProgress.length === 0,
+      `export did not set the damaged row aside: ${copy.saveSchemaVersion}/${copy.skippedRows}/${copy.payload.narrativeProgress.length}`);
+    await text("No incluye 1 dato");
+    const payload = { ...copy.payload, narrativeProgress: [broken] };
+    await choose({ ...copy, payload, checksumHex: checksum(payload) });
+    await text("Se apartará 1 dato");
+    await select("slot_3");
+    await press("Revisar restauración"); await text("Partida 3, que está vacía");
+    await press("Restaurar copia"); await text("Se ha apartado 1 dato");
+    check((await db.saveSlots.get("slot_3"))?.emblemId === "SPIRAL", "the rest of the copy was not imported");
+    check(await db.narrativeProgress.where("slotId").equals("slot_3").count() === 0, "the damaged row was written");
   });
 }
 Object.assign(window, { adultBackupCases: cases, adultBackupReady: true });
