@@ -4,6 +4,7 @@ import { PUERTA } from "../src/content/torre/puerta.js";
 import { TORRE } from "../src/content/torre/guion.js";
 import { createIndexedDbAdventureStore } from "../src/storage/adventure-indexeddb.js";
 import { activateSlot, db, exportSlotBackup, importSlotBackupSafely } from "../src/storage/db.js";
+import { recordLevelResult } from "../src/storage/level-progress.js";
 
 const when="2026-12-26T12:00:00.000Z";
 const store=createIndexedDbAdventureStore(db);
@@ -56,7 +57,7 @@ export async function adventureBackupCases(test:(name:string,run:()=>Promise<voi
     const legal=(await db.journeyEvents.where("slotId").equals("slot_1").first())!;
     await db.journeyEvents.put({...legal,eventId:"backup.malformed",localDay:"not-a-day"});
     const copy=await exportSlotBackup("slot_1",when);
-    if(copy.saveSchemaVersion!==3||copy.skippedAdventureRows!==1||copy.payload.journeyEvents.length!==8)throw Error("Export did not count and omit exactly the damaged row");
+    if(copy.saveSchemaVersion!==3||copy.skippedRows!==1||copy.payload.journeyEvents.length!==8)throw Error("Export did not count and omit exactly the damaged row");
     if(await db.journeyEvents.where("slotId").equals("slot_1").count()!==9)throw Error("Export changed the source");
     const legacy={format:copy.format,saveSchemaVersion:2,exportedAtIso:copy.exportedAtIso,payload:{...copy.payload}};
     const {storyRuns,trialRuns,journeyEvents,zoneRuns,...v2}=legacy.payload;
@@ -69,7 +70,7 @@ export async function adventureBackupCases(test:(name:string,run:()=>Promise<voi
     if(!failed||await tables()!==prior)throw Error("A changed backup with the original checksum wrote to the save");
     // Use a self-consistent synthetic fixture to exercise row validation after integrity checks.
     const outcome=await importSlotBackupSafely({...damaged,checksumHex:sum(damaged.payload)},"slot_2");
-    if(outcome.skippedAdventureRows!==2||await db.journeyEvents.where("slotId").equals("slot_2").count()!==8)throw Error("Restore did not report one damaged row and one duplicate, without counting an export omission twice");
+    if(outcome.skippedRows!==2||await db.journeyEvents.where("slotId").equals("slot_2").count()!==8)throw Error("Restore did not report one damaged row and one duplicate, without counting an export omission twice");
     const valid=await db.journeyEvents.get(["slot_2",legal.characterId,legal.eventId]);
     if(valid?.assistance!==legal.assistance)throw Error("A subsequent duplicate altered the first valid merit");
     await importSlotBackupSafely({...legacy,payload:v2,checksumHex:sum(v2)},"slot_2");
@@ -117,4 +118,24 @@ export async function adventureBackupCases(test:(name:string,run:()=>Promise<voi
     if((await store.commit("slot_1", "max", TORRE.id,TORRE.id,newState.revision,change)).status!=="STALE")throw Error("Restore accepted a pre-restore gesture");
   });
 
+  await test("AC-169: el avance por niveles viaja en la copia y vuelve entero",async()=>{
+    await seed("slot_1",9);
+    const base={slotId:"slot_1" as const,nowIso:when};
+    await recordLevelResult(db,{...base,hero:"max",familyId:"ordenes-caminos",level:10,passed:true,assistance:"A1"});
+    await recordLevelResult(db,{...base,hero:"nova",familyId:"experimento-justo",level:3,passed:false,assistance:"A0"});
+    const copy=await exportSlotBackup("slot_1",when);
+    const carried=(copy.payload as {levelProgress?:unknown[]}).levelProgress??[];
+    if(carried.length!==2)throw Error(`la copia lleva ${carried.length} filas de avance, se esperaban 2`);
+    // Restaurar en otra partida trae el avance con la partida de destino.
+    await importSlotBackupSafely(copy,"slot_2");
+    const moved=await db.levelProgress.where("slotId").equals("slot_2").toArray();
+    if(moved.length!==2)throw Error(`la restauración dejó ${moved.length} filas de avance, se esperaban 2`);
+    const max=moved.find(row=>row.hero==="max"&&row.familyId==="ordenes-caminos"&&row.level===10);
+    if(!max||!max.done||max.assistance!=="A1")throw Error("el nivel pasado no volvió como estaba: "+JSON.stringify(max));
+    const nova=moved.find(row=>row.hero==="nova"&&row.familyId==="experimento-justo"&&row.level===3);
+    if(!nova||nova.done)throw Error("el intento fallido no volvió como intento fallido");
+    // Restaurar sobre la misma partida no borra el avance.
+    await importSlotBackupSafely(copy,"slot_1");
+    if(await db.levelProgress.where("slotId").equals("slot_1").count()!==2)throw Error("restaurar la copia borró el avance de la partida");
+  });
 }

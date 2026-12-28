@@ -59,10 +59,15 @@ export async function recordLevelResult(db: SylzeiPlayDatabase, result: LevelRes
   await db.transaction("rw", db.levelProgress, async () => {
     const key = [result.slotId, result.hero, result.familyId, result.level] as const;
     const before = await db.levelProgress.get(key);
+    // La ayuda guardada es la del intento que pasa: un fallo no la fija, y pasar de nuevo
+    // con más ayuda no empeora la que ya tenía.
+    const assistance = result.passed
+      ? before?.done ? bestAssistance(before.assistance, result.assistance) : result.assistance
+      : before?.assistance ?? result.assistance;
     const row: LevelRow = {
       slotId: result.slotId, hero: result.hero, familyId: result.familyId, level: result.level,
       done: before?.done || result.passed,
-      assistance: before ? bestAssistance(before.assistance, result.assistance) : result.assistance,
+      assistance,
       attempts: (before?.attempts ?? 0) + 1,
       doneIso: before?.doneIso ?? (result.passed ? result.nowIso : undefined),
     };

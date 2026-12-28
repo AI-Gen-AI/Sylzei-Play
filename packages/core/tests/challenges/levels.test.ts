@@ -38,3 +38,14 @@ describe("AC-165: una familia declara cuántos niveles tiene, hasta cien", () =>
     for (const levels of [0, 101, 2.5, Number.NaN]) expect(() => levelsOf(ladder(levels))).toThrow(/levels/);
   });
 });
+
+describe("AC-191: comprobar sin haber tocado nada nunca gana", () => {
+  it("la batería lo detecta en una familia que se abre resuelta", () => {
+    // Cualquier jugada gana: la de comprobar también, sin haber tocado nada.
+    const cheats = { ...ladder(), id: "cheats", step: (c: number) => ({ state: { value: c, help: 1 as const }, effects: [] }) };
+    expect(() => verifyFamily(cheats, { ...inspection, check: 0 }, { seedsPerLevel: 2, examples: [] })).toThrow(/no-touch/);
+  });
+  it("la familia que empieza en blanco pasa con la jugada de comprobar", () => {
+    expect(verifyFamily(ladder(), { ...inspection, check: 0 }, { seedsPerLevel: 2, examples: [] }).cases).toBe(20);
+  });
+});

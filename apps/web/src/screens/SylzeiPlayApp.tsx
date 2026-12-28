@@ -28,6 +28,7 @@ import {type ReplayScope} from "../storage/adventure-replay.js";
 import {primeGameAudio,stopGameAudio} from "../utils/gameAudio.js";
 import {LAST_SLOT_KEY,rememberActiveSlot} from "../storage/active-slot.js";
 import {hasDevicePreference,readDevicePreference} from "../storage/device-preferences.js";
+import { startPlaySessionBeat } from "../storage/play-session.js";
 
 type ScreenId =
   | "UX_02_SLOTS"
@@ -116,6 +117,8 @@ export const SylzeiPlayApp: React.FC = () => {
     document.body.classList.add("ux3-body");
     return()=>document.body.classList.remove("ux3-body");
   },[]);
+  // AC-189: the adult area checks this beat before opening and before touching a save.
+  useEffect(()=>startPlaySessionBeat(),[]);
   const leaveDialog=useRef<HTMLDialogElement>(null);
   const leaveTrigger=useRef<HTMLButtonElement|null>(null);
   useEffect(()=>{
@@ -283,8 +286,8 @@ export const SylzeiPlayApp: React.FC = () => {
   const navBusy=busy||adventureSaving||pendingLeave!==null;
   return (
     <div className="ux3-root">
-    <main onPointerDownCapture={e=>{if(adventure)primeGameAudio(e.nativeEvent,!muted);}}
-      onKeyDownCapture={e=>{if(adventure&&!e.repeat)primeGameAudio(e.nativeEvent,!muted);}} data-game-context={context} data-ux3-screen-id={screen} className={"play-main game-shell"+(adventure?" game-shell--adventure":"")+(navigating?" ux3-has-nav":"")+(screen==="UX_10_NOVA_FIXTURE"?" play-main--nova":"")}>
+    <main onPointerDownCapture={e=>{if(adventure)primeGameAudio(e.nativeEvent,muted);}}
+      onKeyDownCapture={e=>{if(adventure&&!e.repeat)primeGameAudio(e.nativeEvent,muted);}} data-game-context={context} data-ux3-screen-id={screen} className={"play-main game-shell"+(adventure?" game-shell--adventure":"")+(navigating?" ux3-has-nav":"")+(screen==="UX_10_NOVA_FIXTURE"?" play-main--nova":"")}>
       <div className="ux3">
         <header className="top" aria-label="Controles del juego" data-game-hud="">
           <button type="button" className="brand" aria-label="Inicio" disabled={!navigating||navBusy} onClick={e=>selectTab("home",e.currentTarget)}>

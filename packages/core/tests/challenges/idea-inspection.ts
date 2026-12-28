@@ -65,6 +65,7 @@ export const ideaInspection: FamilyInspection<SongIdeas, IdeaState, IdeaAction> 
     if (c.finish || !covered.length) out.push(...c.spots.flatMap((k, index): IdeaAction[] => (k === "MISSING" || k === "COVERED" ? [{ kind: "place", index, stone: (Math.floor(r() * 6) + 1) as Stone }] : [])));
     return [...out, { kind: "submit" }];
   },
+  check: {kind: "submit"},
   hintAction: { kind: "hint" },
   hintTarget: (c, s, level) => {
     if (level === 1) return "cards";

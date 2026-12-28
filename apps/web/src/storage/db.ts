@@ -1,6 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import { z } from "zod";
-import { backupAdventureArrays, readPortableAdventureRows } from "./adventure-backup.js";
+import { backupAdventureArrays, readPortableAdventureRows, readPortableLegacyRows } from "./adventure-backup.js";
 import {
   SlotBackupPackageSchema,
   SlotBackupPayloadV2Schema,
@@ -259,9 +259,13 @@ const v3Envelope = z.object({
   format:z.literal("sylzei-play-slot-backup"),saveSchemaVersion:z.literal(3),exportedAtIso:z.string(),checksumHex:z.string().min(8),payload:z.record(z.unknown()),
 });
 const v3Arrays = z.object(backupAdventureArrays);
+const looseEnvelope = z.object({
+  format:z.literal("sylzei-play-slot-backup"), saveSchemaVersion:z.union([z.literal(1),z.literal(2),z.literal(3)]),
+  exportedAtIso:z.string(), checksumHex:z.string().min(8), payload:z.record(z.unknown()),
+});
 type PortableV2 = Extract<SlotBackupPackage,{saveSchemaVersion:2}>;
 type PortableRows = Omit<ReturnType<typeof readPortableAdventureRows>,"skipped">;
-type PortableV3 = Omit<PortableV2,"saveSchemaVersion"|"payload"> & {saveSchemaVersion:3;payload:PortableV2["payload"]&PortableRows;skippedAdventureRows:number};
+type PortableV3 = Omit<PortableV2,"saveSchemaVersion"|"payload"> & {saveSchemaVersion:3;payload:PortableV2["payload"]&PortableRows;skippedRows:number};
 
 export async function exportSlotBackup(
   slotId: SlotId,
@@ -273,6 +277,7 @@ export async function exportSlotBackup(
     db.saveSlots, db.narrativeProgress, db.characterProgress,
     db.competencyProgress, db.variantLedger, db.evidenceRecords,
     db.pendingPresentations, db.replayCheckpoints, db.zoneRuns, db.trialRuns, db.journeyEvents,
+    db.levelProgress,
   ], async () => {
     const slot = await db.saveSlots.get(slotId);
     if (!slot) {
@@ -294,6 +299,7 @@ export async function exportSlotBackup(
       zoneRuns:await db.zoneRuns.where("slotId").equals(slotId).toArray(),
       trialRuns:await db.trialRuns.where("slotId").equals(slotId).toArray(),
       journeyEvents:await db.journeyEvents.where("slotId").equals(slotId).toArray(),
+      levelProgress:await db.levelProgress.where("slotId").equals(slotId).toArray(),
       replayCheckpoints:(await db.replayCheckpoints.filter(row=>row.slotId===slotId).toArray()).flatMap(row=>{
         if("step" in row)return []; // Old markers did not contain a rehydratable cursor.
         return [ReplayCheckpointSchema.parse(row)];
@@ -301,14 +307,17 @@ export async function exportSlotBackup(
     };
   });
 
-  const legacy=SlotBackupPayloadV2Schema.parse(rows);
+  // AC-130: a damaged row is set aside and counted here, before the package is validated.
+  const portable=readPortableLegacyRows(rows as unknown as Record<string,unknown>);
+  const legacy=SlotBackupPayloadV2Schema.parse({...rows,...portable.rows});
   const format="sylzei-play-slot-backup" as const;
   const packageV2={format,saveSchemaVersion:2,exportedAtIso,checksumHex:computeSimpleChecksum(JSON.stringify(legacy)),payload:legacy} as const;
   SlotBackupPackageSchema.parse(packageV2);
-  if(!rows.zoneRuns.length&&!rows.trialRuns.length&&!rows.journeyEvents.length)return packageV2;
   const {skipped,...adventure}=readPortableAdventureRows(slotId,rows);
+  const skippedRows=portable.skipped+skipped;
+  if(!rows.zoneRuns.length&&!rows.trialRuns.length&&!rows.journeyEvents.length&&!rows.levelProgress.length&&!skippedRows)return packageV2;
   const payload={...legacy,...adventure};
-  return {format,saveSchemaVersion:3,exportedAtIso,checksumHex:computeSimpleChecksum(JSON.stringify(payload)),payload,skippedAdventureRows:skipped};
+  return {format,saveSchemaVersion:3,exportedAtIso,checksumHex:computeSimpleChecksum(JSON.stringify(payload)),payload,skippedRows};
 }
 
 const slotTables = [db.saveSlots,db.narrativeProgress,db.characterProgress,db.competencyProgress,db.variantLedger,
@@ -340,14 +349,17 @@ export async function deleteSlotSafely(slotId:SlotId):Promise<void> {
   });
 }
 
-export async function importSlotBackupSafely(rawUnknown:unknown,targetSlotId:SlotId):Promise<{skippedAdventureRows:number}> {
+export async function importSlotBackupSafely(rawUnknown:unknown,targetSlotId:SlotId):Promise<{skippedRows:number}> {
   SlotIdSchema.parse(targetSlotId);
-  const candidate=v3Envelope.safeParse(rawUnknown);
+  const envelope=looseEnvelope.safeParse(rawUnknown);
   const broken=()=>new Error("Integridad inválida: el archivo de respaldo está dañado.");
-  if(candidate.success&&computeSimpleChecksum(JSON.stringify(candidate.data.payload))!==candidate.data.checksumHex)throw broken();
-  const parsed=SlotBackupPackageSchema.parse(candidate.success?{...candidate.data,saveSchemaVersion:2}:rawUnknown);
-  if(!candidate.success&&computeSimpleChecksum(JSON.stringify(parsed.payload))!==parsed.checksumHex)throw broken();
-  const adventure=candidate.success?readPortableAdventureRows(parsed.payload.slot.slotId,v3Arrays.parse(candidate.data.payload)):undefined;
+  if(!envelope.success)throw new Error("La copia no tiene el formato de una copia de Sylzei.");
+  const {payload:incoming,saveSchemaVersion,...rest}=envelope.data;
+  if(computeSimpleChecksum(JSON.stringify(incoming))!==envelope.data.checksumHex)throw broken();
+  // AC-130: a damaged row is set aside and counted; the rest of the copy is imported.
+  const portable=readPortableLegacyRows(incoming);
+  const parsed=SlotBackupPackageSchema.parse({...rest,saveSchemaVersion:saveSchemaVersion===3?2:saveSchemaVersion,payload:{...incoming,...portable.rows}});
+  const adventure=saveSchemaVersion===3?readPortableAdventureRows(parsed.payload.slot.slotId,v3Arrays.parse(incoming)):undefined;
 
   await db.transaction(
     "rw",
@@ -395,8 +407,10 @@ export async function importSlotBackupSafely(rawUnknown:unknown,targetSlotId:Slo
         await db.zoneRuns.bulkAdd(zones.map(row=>({...row,slotId:targetSlotId,revision:crypto.randomUUID()})));
         await db.trialRuns.bulkAdd(adventure.trialRuns.map(row=>({...row,slotId:targetSlotId})));
         await db.journeyEvents.bulkAdd(adventure.journeyEvents.map(row=>({...row,slotId:targetSlotId})));
+        // El avance por niveles viaja con la partida; sin esto, restaurar una copia lo borraba.
+        if(adventure.levelProgress.length)await db.levelProgress.bulkAdd(adventure.levelProgress.map(row=>({...row,slotId:targetSlotId})));
       }
     }
   );
-  return {skippedAdventureRows:adventure?.skipped??0};
+  return {skippedRows:portable.skipped+(adventure?.skipped??0)};
 }
