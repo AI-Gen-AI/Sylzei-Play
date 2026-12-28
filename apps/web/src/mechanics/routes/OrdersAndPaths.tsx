@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ROUTE_ORDERS, routeFamily, type RouteAction, type RouteCase, type RouteHeading } from "@sylzei/core";
 import "./orders-and-paths.css";
 
@@ -8,7 +8,7 @@ const names = { F: "Avanzar", L: "Girar a la izquierda", R: "Girar a la derecha"
 const symbols = { F: "↑", L: "↶", R: "↷" } as const;
 
 /** Mount with a key per case. The host owns progression; this view is independent of storage. */
-export function OrdersAndPaths({ challenge }: { challenge: RouteCase }) {
+export function OrdersAndPaths({ challenge, onSolved }: { challenge: RouteCase; onSolved?: () => void }) {
   const [state, setState] = useState(() => routeFamily.start(challenge));
   const [selected, setSelected] = useState<number | null>(null);
   const [frame, setFrame] = useState(0);
@@ -34,6 +34,9 @@ export function OrdersAndPaths({ challenge }: { challenge: RouteCase }) {
   const [, indexText, hintHeading] = hint?.target.split(":") ?? [];
   const hintIndex = Number(indexText);
   const finished = result && !animating;
+  // Quien monta el tablero puede enterarse de la llegada sin copiar las reglas del juego.
+  const solved = finished && result.kind === "arrived", told = useRef(false);
+  useEffect(() => { if (solved && !told.current) { told.current = true; onSolved?.(); } }, [solved, onSolved]);
   const width = challenge.rows[0]!.length;
   const goalDescription = `Destino: fila ${challenge.goal.y + 1}, columna ${challenge.goal.x + 1}. La salida mira ${headingText[challenge.start.heading]}.`;
   return <section className="orders-paths" aria-labelledby={title}>
