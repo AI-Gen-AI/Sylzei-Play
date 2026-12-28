@@ -5,29 +5,49 @@
 .songs-bar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:1.1rem}
 .songs button{min-height:44px;min-width:44px;border-radius:.6rem;border:2px solid #6b5b4a;background:#241d16;color:var(--ink);font:inherit;cursor:pointer}
 .songs button:focus-visible{outline:3px solid #9df3ff;outline-offset:2px}
-.songs-cards{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
-.songs-cards button{flex:1 1 8rem;padding:.4rem;max-width:14rem}
-.songs-cards button.struck{opacity:.45;text-decoration:line-through}
-.songs-notes{display:flex;flex-wrap:wrap;gap:.15rem;justify-content:center}
-.songs-notes i{font-style:normal;font-size:.95rem;background:#4a3a28;border-radius:.25rem;padding:.1rem .3rem}
-.songs-row{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;padding:.5rem;background:#2a2119;border-radius:.8rem}
-.songs-row button{font-weight:700;font-size:1rem;width:44px;height:44px;border-radius:50%}
-.songs-row button.heard{background:var(--heard);color:#1b1712;border-color:#8a6b23}
-.songs-row button.covered{background:var(--covered)}
-.songs-row button.opened{background:var(--heard);color:#1b1712}
-.songs-row button.missing{background:#3a4a5e}
-.songs-row button.broken{background:#4a2f3a;border-style:dashed;cursor:default}
-.songs-row button:disabled{cursor:default}
-.songs-row button.choosing{outline:3px solid #9df3ff}
+/* Las piedras arriba y cada canción debajo, con cada nota en la columna de su piedra. */
+.songs-grid{display:grid;gap:.45rem;align-items:center;justify-items:stretch;padding:.5rem;background:#2a2119;border-radius:.8rem;max-width:34rem;margin:0 auto}
+.songs-stone{font-weight:700;font-size:1rem;width:100%;min-width:0;max-width:52px;aspect-ratio:1;justify-self:center;border-radius:50%}
+.songs-card-name{font-size:.7rem;letter-spacing:.04em;text-transform:uppercase;color:#c9a06a;padding-left:.2rem;margin-top:.2rem;text-align:left}
+.songs-note{display:flex;align-items:center;justify-content:center;min-width:0;min-height:2.2rem;padding:.1rem;background:#3a2f24;border-color:#8a7b69;border-radius:.4rem}
+.songs-note.struck{opacity:.4}
+.songs-note .torre-mark{width:1.8rem;height:1.8rem}
+.songs-note.pointed{box-shadow:0 0 0 4px #f2c14e, 0 0 18px #f2c14e}
+/* Las casillas caben en su columna: si no, el mínimo táctil de 44 px las descuadra con las piedras. */
+.songs button.songs-note,.songs button.songs-stone{min-width:0}
+.songs-stone.heard{background:var(--heard);color:#1b1712;border-color:#8a6b23}
+.songs-stone.covered{background:var(--covered)}
+.songs-stone.opened{background:var(--heard);color:#1b1712}
+.songs-stone.missing{background:#3a4a5e}
+.songs-stone.broken{background:#4a2f3a;border-style:dashed;cursor:default}
+.songs-stone:disabled{cursor:default}
+.songs-stone.choosing{outline:3px solid #9df3ff}
+/* Max, el mismo héroe y el mismo arte de la Torre, al lado de lo que dice. */
+.songs-teach{display:flex;align-items:flex-end;gap:.5rem}
+.songs-hero{flex:none;width:44px;height:72px;position:relative}
+.songs-hero img{width:100%;height:100%;object-fit:contain;display:block}
+.songs-teach .songs-said{flex:1;text-align:left}
 .songs-picker{display:flex;gap:.4rem;justify-content:center;flex-wrap:wrap}
-.songs-actions{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin-top:auto}
+.songs-actions{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap}
 .songs-said{min-height:1.5rem;text-align:center;margin:0;color:#f2c14e}
 .songs-left{margin:0;text-align:center;color:#9fb0c9}
 .songs-next{align-self:center;background:#2f9e63;border-color:#1f7a4a;padding:0 1rem}
-@media (min-width:820px){.songs{padding:1.5rem}.songs-row button{width:52px;height:52px;font-size:1.1rem}}
+@media (min-width:820px){.songs{padding:1.5rem}.songs-stone{font-size:1.1rem}.songs-hero{width:60px;height:96px}}
 
 /* La mesa del taller: el mismo lenguaje que el tablero de piedras de la Torre. */
 .songs-scene{position:relative;display:flex;flex-direction:column;gap:.6rem;padding:.6rem;border-radius:1rem;
  background:linear-gradient(#6d6052,#8a7b69);box-shadow:inset 0 4px 10px #0008, 0 0 0 4px #d8c9b1}
 .songs-stone .torre-mark{width:100%;height:100%}
 .songs-stone.pointed{box-shadow:0 0 0 4px #f2c14e, 0 0 18px #f2c14e}
+
+/* El gesto del tramo, antes de empezar; y la cancion encendida al ganar. */
+.songs-intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7rem;padding:1.2rem;background:#1b1712e8;text-align:center;z-index:5}
+.songs-intro p{margin:0;max-width:22rem;line-height:1.35;font-size:1.05rem}
+.songs-intro button{background:#2f9e63;border-color:#1f7a4a;padding:0 1rem}
+.songs{position:relative}
+.songs-stone.sung{box-shadow:0 0 0 3px #f2c14e, 0 0 22px #f2c14e;transition:box-shadow .2s}
+
+/* En pantallas bajas todo se aprieta para que «Salir» quepa sin desplazar. */
+@media (max-height:620px){.songs{gap:.4rem;padding:.5rem}.songs-hero{width:36px;height:56px}
+ .songs-stone{max-width:44px}.songs-note{min-height:1.85rem}.songs-note .torre-mark{width:1.5rem;height:1.5rem}
+ .songs-said{font-size:.9rem}.songs-card-name{margin-top:.1rem;font-size:.62rem}}

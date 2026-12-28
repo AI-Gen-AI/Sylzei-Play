@@ -38,6 +38,13 @@ export async function songsScreenCases(test: (name: string, run: () => Promise<v
       const {frame, get, all, wait} = open(level);
       try {
         await wait(() => get("[data-songs]"), `el nivel ${level} no abrió`);
+        // Los niveles que estrenan gesto lo enseñan antes; se cierra para jugar.
+        const begin = get("[data-begin]");
+        if (begin) {
+          if (!(frame.contentDocument!.querySelector(".songs-intro")?.textContent ?? "").trim()) throw Error(`el nivel ${level} no enseña el gesto`);
+          begin.click();
+          await pause(40);
+        }
         // AC-190 en el 11: primero se falla y se pide pista, y desde ahí se gana.
         if (level === 11) {
           get("[data-submit]")!.click();

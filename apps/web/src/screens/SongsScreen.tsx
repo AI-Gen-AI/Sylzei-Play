@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { ideaFamily, songCardsLeft, ideaSongs, songStonesToPlace } from "@sylzei/core";
 import type { IdeaState } from "@sylzei/core";
 import type { SongIdeas, Stone } from "@sylzei/content-schemas";
+import { Actor } from "../adventure/Actor.js";
 import { Mark } from "../adventure/StoneLights.js";
 import { notes as playNotes } from "../adventure/sound/browser-sound.js";
 import "../adventure/board/stone-board.css";
@@ -78,6 +79,9 @@ function SongsBoard() {
   const [pointed, setPointed] = useState<string | null>(null);
   const [sounded, setSounded] = useState(0);
   const [waiting, setWaiting] = useState(false);
+  // Cada tramo estrena un gesto: el nivel que lo estrena lo enseña antes de empezar.
+  const [showing, setShowing] = useState(() => [11, 21].includes(levelOf(params.get("nivel"))));
+  const [lit, setLit] = useState(-1);
   /** Suena y se cuenta: la prueba comprueba que cada piedra y cada pista se oyen. */
   const sound = (list: readonly number[]) => { playNotes(list, .12); setSounded(n => n + 1); };
   const notesOf = useMemo(() => ideaSongs(caseOf), [caseOf]);
@@ -97,7 +101,13 @@ function SongsBoard() {
     }
     setState(next.state);
     setSaid(saidFor(next.effects));
-    if (next.effects.includes("completed")) sound([1, 3, 5]);
+    if (next.effects.includes("completed")) {
+      // La canción entera, piedra a piedra, con sus luces.
+      const song = notesOf[caseOf.truth]!;
+      setLit(0);
+      sound(song);
+      song.forEach((_, i) => window.setTimeout(() => setLit(i + 1), 260 * (i + 1)));
+    }
   }
 
   function saidFor(effects: readonly string[]) {
@@ -161,22 +171,19 @@ function SongsBoard() {
     play({kind: "open", index});
   };
 
-  return <main className="songs" data-songs data-level={level} data-won={state.won ? "1" : "0"} data-seed={seed} data-sounded={sounded}>
+  return <main className="songs" data-songs data-level={level} data-won={state.won ? "1" : "0"} data-seed={seed} data-sounded={sounded} data-lit={lit} data-showing={showing ? "1" : "0"}>
+    {showing && <section className="songs-intro" role="dialog" aria-label="Cómo se juega">
+      <p>{level < 21 ? "Aparta las tarjetas que no valgan. Las piedras te dicen cuál sobra." : "Destapa una piedra que separe las tarjetas."}</p>
+      <button type="button" data-begin onClick={() => setShowing(false)}>Empezar</button>
+    </section>}
     <header className="songs-bar">
       <strong>Nivel {level}</strong>
       <button type="button" data-hint data-pointed={pointed?.startsWith("card") ? "yes" : undefined} onClick={askHint}>Pista</button>
     </header>
 
     <section className="songs-scene" aria-label="La mesa del taller">
-      <div className="songs-cards" role="group" aria-label="Tarjetas">
-        {caseOf.cards.map((_, card) => <button key={card} type="button" data-card={card}
-          aria-pressed={state.struck.includes(card)} className={state.struck.includes(card) ? "struck" : ""}
-          onClick={() => play({kind: state.struck.includes(card) ? "unstrike" : "strike", card})}>
-          <span className="songs-notes">{notesOf[card]!.map((note, i) => <i key={i} data-note={note}>{note}</i>)}</span>
-        </button>)}
-      </div>
-
-      <div className="songs-row" role="group" aria-label="Piedras">
+      <div className="songs-grid" role="group" aria-label="Piedras y canciones"
+        style={{gridTemplateColumns: `repeat(${caseOf.spots.length}, minmax(0, 1fr))`}}>
         {caseOf.spots.map((spot, index) => {
           const heard = spot === "HEARD", covered = spot === "COVERED", missing = spot === "MISSING";
           const opened = state.opened.includes(index), filled = state.slots[index];
@@ -186,10 +193,23 @@ function SongsBoard() {
             data-open={covered && opened ? "yes" : undefined} data-note={filled ?? undefined}
             data-pointed={pointedAt ? "yes" : undefined}
             disabled={state.won || !(toPlace.includes(index) || (covered && !opened))}
-            className={`songs-stone ${spot.toLowerCase()}${opened ? " opened" : ""}${slot === index ? " choosing" : ""}${pointedAt ? " pointed" : ""}`}
+            className={`songs-stone ${spot.toLowerCase()}${opened ? " opened" : ""}${slot === index ? " choosing" : ""}${pointedAt ? " pointed" : ""}${state.won && lit > index ? " sung" : ""}`}
             onClick={() => (toPlace.includes(index) ? setSlot(index) : covered && !opened ? open(index) : undefined)}>
             {note ? <Mark note={note} /> : spot === "BROKEN" ? "×" : filled ? <Mark note={filled} /> : "?"}
           </button>;
+        })}
+        {caseOf.cards.map((_, card) => {
+          // Cada nota es una casilla de la misma rejilla que las piedras: así cae en su columna exacta.
+          const struck = state.struck.includes(card), on = !!pointed?.startsWith("card");
+          return <React.Fragment key={card}>
+            <div className="songs-card-name" style={{gridColumn: "1 / -1"}}>{`Canción ${card + 1}`}</div>
+            {notesOf[card]!.map((note, i) => <button key={i} type="button" data-card={card} data-note={note}
+              aria-pressed={struck} data-pointed={on ? "yes" : undefined}
+              className={`songs-note${struck ? " struck" : ""}${on ? " pointed" : ""}`}
+              onClick={() => play({kind: struck ? "unstrike" : "strike", card})}>
+              <Mark note={note} />
+            </button>)}
+          </React.Fragment>;
         })}
       </div>
     </section>
@@ -204,7 +224,10 @@ function SongsBoard() {
       <button type="button" data-submit onClick={() => play({kind: "submit"})}>Probar</button>
     </footer>
 
-    <p className="songs-said" role="status" data-said>{said}</p>
+    <section className="songs-teach" aria-label="Max">
+      <div className="songs-hero" aria-hidden="true"><Actor who="max" pose="quieto" facing="derecha" height={72} /></div>
+      <p className="songs-said" role="status" data-said>{said || (level < 21 ? "Aparta la canción que no valga: las piedras dicen cuál sobra." : "Destapa la piedra que separa las dos canciones.")}</p>
+    </section>
     {waiting && <button type="button" className="songs-next" data-another onClick={anotherCase}>Otro caso</button>}
     {state.won && level < LAST && <button type="button" className="songs-next" data-next onClick={nextLevel}>Nivel siguiente</button>}
     <button type="button" className="songs-exit" data-exit onClick={() => { window.location.href = "/jugar/torre"; }}>Salir</button>
