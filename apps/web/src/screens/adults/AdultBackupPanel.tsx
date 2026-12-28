@@ -45,6 +45,7 @@ export function AdultBackupPanel({ isGameRunning }: { isGameRunning?: () => bool
   const prompt = useRef<HTMLDivElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const promptTrigger = useRef<HTMLButtonElement | null>(null);
+  const returning = useRef(false);
   const picker = useRef<HTMLSelectElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const selectedSlot = slots?.find(slot => slot.slotId === selected);
@@ -65,7 +66,16 @@ export function AdultBackupPanel({ isGameRunning }: { isGameRunning?: () => bool
   }, [download]);
 
   // AC-189: the focused button is always the one that does nothing.
-  useEffect(() => { if (confirmation) cancel.current?.focus(); }, [confirmation]);
+  // Only when the prompt opens: the detail that arrives later must not pull the focus back.
+  const asking = !!confirmation;
+  useEffect(() => { if (asking) cancel.current?.focus(); }, [asking]);
+
+  // The trigger stays disabled while a copy is being prepared, so the focus goes back once it can take it.
+  useEffect(() => {
+    if (asking || busy || !returning.current) return;
+    returning.current = false;
+    promptTrigger.current?.focus();
+  }, [asking, busy]);
 
   async function run(work: () => Promise<void>, failure: string) {
     if (lock.current) return;
@@ -219,8 +229,8 @@ export function AdultBackupPanel({ isGameRunning }: { isGameRunning?: () => bool
       </div>}
       <div className="adult-backup__actions">
         <button type="button" ref={cancel} onClick={() => {
+          returning.current = true;
           setConfirmation(null);
-          requestAnimationFrame(() => promptTrigger.current?.focus());
         }}>Cancelar</button>
         <button type="button" data-backup-confirm onClick={confirm}>{confirmation.action === "delete" ? "Borrar partida" : "Restaurar copia"}</button>
       </div>
