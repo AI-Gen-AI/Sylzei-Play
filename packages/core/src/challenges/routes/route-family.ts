@@ -94,7 +94,7 @@ function parseCase(raw: unknown): RouteCase {
  * construir, reparar y predecir. Las seis primeras son los tableros de Biblioteca y no cambian.
  * `expect` es la casilla de parada que la tabla fija para cada nivel de predecir.
  */
-type TableRow = readonly [RouteMode, readonly string[], string, readonly [number, number]?];
+type TableRow = readonly [mode: RouteMode, rows: readonly string[], program: string, expect?: [number, number]];
 const TABLE: readonly TableRow[] = [
   ["build", ["E..*"], "FFF"],
   ["build", ["...*", "E.#."], "FLFRFF"],

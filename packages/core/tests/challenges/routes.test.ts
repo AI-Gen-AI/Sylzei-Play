@@ -108,18 +108,21 @@ describe("AC-191, AC-192 y AC-193 · Órdenes y caminos en la batería común", 
   // donde sí cabe: construir/reparar cortos y predecir, cuyo grafo es pequeño. Los niveles 7 a 20 se
   // comprueban nivel a nivel en las pruebas de abajo. Subir el presupuesto o podar el grafo es
   // decisión de Dirección.
+  const predictEndsAttempt = (c: RouteCase, s: RouteState) => c.mode === "predict" && s.result !== null && !won(c, s);
   const slice = (...levels: number[]) => ({
     ...routeFamily, levels: levels.length,
     generate: (seed: number, level: number) => routeFamily.generate(seed, levels[level - 1]!),
   });
 
-  it("los seis niveles cortos pasan la batería con la pista que responde siempre", () => {
+  it("los seis niveles cortos y los diez de predecir pasan la batería con la pista que responde siempre", () => {
     const short = verifyFamily(slice(1, 2, 3, 4, 5, 6), inspection, { seedsPerLevel: 2, examples: [], gentle: [3, 5] });
     expect(short.cases).toBe(12);
     expect(short.checkedExampleGraphs).toBe(6);
-    // Predecir: la batería todavía no lo cubre. Deja tres estados sin salida en el nivel 21 (bandera
-    // en la salida y en la casilla siguiente): el grafo los ve sin camino a una victoria aunque la
-    // bandera se puede mover antes de soltar el carrito. Queda anotado para la siguiente entrega. 
+    // Predecir cierra el intento al fallar (la tabla: «al fallar sale otro caso del mismo nivel»), así
+    // que esos estados se cuentan pero no se les exige volver a ganar el mismo caso.
+    const predicting = verifyFamily(slice(21, 22, 23, 24, 25, 26, 27, 28, 29, 30), inspection, { seedsPerLevel: 2, examples: [], endsAttempt: predictEndsAttempt });
+    expect(predicting.cases).toBe(20);
+    expect(predicting.checkedExampleGraphs).toBe(10);
   });
 
   it("AC-191: soltar el carrito sin tocar nada no gana nunca", () => {

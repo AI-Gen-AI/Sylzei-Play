@@ -30,9 +30,7 @@ export function OrdersAndPaths({ challenge }: { challenge: RouteCase }) {
     }
     setState(next);
   }
-  // La familia responde siempre (AC-191/192/193); la pantalla enseña la pista solo si se ha pedido,
-  // y pide la del nivel anterior para que el primer toque dé la pista suave.
-  const hint = state.help > 0 ? routeFamily.hint(challenge, { ...state, help: (state.help - 1) as 0 | 1 | 2 }) : null;
+  const hint = routeFamily.hint(challenge, state);
   const [, indexText, hintHeading] = hint?.target.split(":") ?? [];
   const hintIndex = Number(indexText);
   const finished = result && !animating;
