@@ -88,6 +88,14 @@ export const ZonePackSchema = z.strictObject({
       }
     }
   });
+  // AC-182: el reto que cuenta la historia tiene que estar declarado en la zona, y se dice en qué momento falta.
+  const declaredChallenges = new Set(pack.challenges.map(({ familyId, caseId }) => `${familyId}:${caseId}`));
+  pack.story.beats.forEach((beat, i) => {
+    if (beat.kind !== "CHALLENGE") return;
+    if (!declaredChallenges.has(`${beat.familyId}:${beat.caseId}`)) {
+      issue(ctx, ["story", "beats", i], `El reto ${beat.familyId}:${beat.caseId} no está entre los retos de la zona.`);
+    }
+  });
   const cases = new Set<string>();
   pack.challenges.forEach(({ familyId, caseId }, i) => {
     const key = `${familyId}:${caseId}`;
