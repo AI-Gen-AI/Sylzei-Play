@@ -1,5 +1,5 @@
 import { resumeStory, startStory } from "@sylzei/core";
-import type { Hero, JourneyEvent, SlotId, StoryScript, StoryState } from "@sylzei/content-schemas";
+import { JourneyEventSchema, type Hero, type JourneyEvent, type SlotId, type StoryScript, type StoryState } from "@sylzei/content-schemas";
 import type { AdventureStore } from "./adventure-store.js";
 
 export interface OpenedRun {
@@ -29,17 +29,46 @@ export type SavedRun =
   /** Another tab wrote first: this gesture is discarded and the stored point is returned. */
   | { readonly status: "STALE"; readonly story: StoryState };
 
+/** Dónde se apunta lo ganado que todavía no consta guardado, para que cerrar a medias no lo borre. */
+export interface PendingMoments {
+  read(): readonly JourneyEvent[];
+  write(moments: readonly JourneyEvent[]): void;
+}
+
+const PREFIX = "sylzei.run.pending.";
+
+/** Lo pendiente vive en el navegador: si se cierra la pestaña a mitad de un guardado, sigue ahí. */
+export function browserPending(slotId: SlotId, hero: Hero, scriptId: string): PendingMoments {
+  const key = `${PREFIX}${slotId}.${hero}.${scriptId}`;
+  const storage = () => (typeof localStorage === "undefined" ? null : localStorage);
+  const parse = (raw: string | null): JourneyEvent[] => {
+    if (!raw) return [];
+    try {
+      const list: unknown = JSON.parse(raw);
+      if (!Array.isArray(list)) return [];
+      return list.flatMap(item => { const event = JourneyEventSchema.safeParse(item); return event.success ? [event.data] : []; });
+    } catch { return []; }
+  };
+  return {
+    read: () => parse(storage()?.getItem(key) ?? null),
+    write: (moments) => {
+      try { if (moments.length) storage()?.setItem(key, JSON.stringify(moments)); else storage()?.removeItem(key); }
+      catch { /* sin sitio para apuntarlo: se queda solo en memoria */ }
+    },
+  };
+}
+
 /**
  * One hero's run of one zone, saved after every accepted change. The revision comes from the
  * store, never from the screen, so a second tab cannot make this one overwrite it.
  */
-export function createStoryRun(store: AdventureStore, slotId: SlotId, hero: Hero, script: StoryScript) {
+export function createStoryRun(store: AdventureStore, slotId: SlotId, hero: Hero, script: StoryScript, pendingStore: PendingMoments = browserPending(slotId, hero, script.id)) {
   let revision: string | null = null;
   // Saves go in a row: a quick second touch must not read the revision the first one already used.
   let queue: Promise<unknown> = Promise.resolve();
   // 3.6.4.02: momentos ganados que todavía no consta que estén guardados. Solo se quita lo que se
   // envió y de verdad quedó en el disco: un corte, o que otra pestaña escriba antes, no borra nada.
-  let pending: readonly JourneyEvent[] = [];
+  let pending: readonly JourneyEvent[] = pendingStore.read();
   const resumed = (saved: StoryState | null) => resumeStory(script, saved, hero).state;
 
   async function open(): Promise<OpenedRun> {
@@ -52,6 +81,7 @@ export function createStoryRun(store: AdventureStore, slotId: SlotId, hero: Hero
   function save(story: StoryState, moments: readonly JourneyEvent[] = []): Promise<SavedRun> {
     const known = new Set(pending.map(event => event.eventId));
     pending = [...pending, ...moments.filter(event => !known.has(event.eventId))];
+    pendingStore.write(pending);
     const task = queue.then(async () => {
       if (revision === null) throw Error("La aventura todavía no se ha abierto");
       const batch = pending;
@@ -62,6 +92,7 @@ export function createStoryRun(store: AdventureStore, slotId: SlotId, hero: Hero
       // estar en el disco se descuenta igual.
       const stored = new Set(result.save.events.map(event => event.eventId));
       pending = pending.filter(event => !stored.has(event.eventId));
+      pendingStore.write(pending);
       return result.status === "SAVED" ? { status: "SAVED" as const, story } : { status: "STALE" as const, story: resumed(result.save.story) };
     });
     // One failure must not stop the saves that come after it.

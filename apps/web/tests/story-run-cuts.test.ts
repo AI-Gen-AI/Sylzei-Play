@@ -60,4 +60,68 @@ describe("3.6.4.02 · AC-160: mil partidas con cortes", () => {
       expect(run.pending, `partida ${game}: quedó algo pendiente después del último guardado`).toEqual([]);
     }
   }, 180_000);
+
+  it("un disco lleno no borra lo que estaba pendiente", async () => {
+    const real = createMemoryAdventureStore();
+    let full = 2;
+    const store: AdventureStore = {
+      load: (slotId, who, scriptId) => real.load(slotId, who, scriptId),
+      async commit(slotId, who, scriptId, from, change) {
+        if (full-- > 0) throw Object.assign(Error("disco lleno"), { name: "QuotaExceededError" });
+        return real.commit(slotId, who, scriptId, from, change);
+      },
+    };
+    const run = createStoryRun(store, slot, hero, TORRE);
+    await run.open();
+    const earned = [moment("lleno.0"), moment("lleno.1")];
+    for (const event of earned) { try { await run.save(checkpoint(), [event]); } catch { /* disco lleno */ } }
+    expect(run.pending.map(event => event.eventId)).toEqual(["lleno.0", "lleno.1"]);
+    await run.save(checkpoint());
+    const saved = await store.load(slot, hero, TORRE.id), ids = saved.events.map(event => event.eventId);
+    expect(earned.every(event => ids.includes(event.eventId))).toBe(true);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(run.pending).toEqual([]);
+  });
+
+  it("cerrar a medias no pierde lo que se acaba de ganar", async () => {
+    // Lo pendiente apunta fuera del hilo de la pantalla: sobrevive a que se cierre la pestaña.
+    let kept: readonly JourneyEvent[] = [];
+    const pendingStore = { read: () => kept, write: (moments: readonly JourneyEvent[]) => { kept = [...moments]; } };
+    const real = createMemoryAdventureStore();
+    let cut = true;
+    const store: AdventureStore = {
+      load: (slotId, who, scriptId) => real.load(slotId, who, scriptId),
+      async commit(slotId, who, scriptId, from, change) {
+        if (cut) throw Error("corte: se cierra la pestaña a mitad");
+        return real.commit(slotId, who, scriptId, from, change);
+      },
+    };
+    const first = createStoryRun(store, slot, hero, TORRE, pendingStore);
+    await first.open();
+    const event = moment("cierre.0");
+    await first.save(checkpoint(), [event]).catch(() => undefined);
+    // Se vuelve a abrir la aventura, ya sin cortes.
+    cut = false;
+    const second = createStoryRun(store, slot, hero, TORRE, pendingStore);
+    await second.open();
+    expect(second.pending.map(moment => moment.eventId)).toEqual(["cierre.0"]);
+    await second.save(checkpoint());
+    const saved = await real.load(slot, hero, TORRE.id);
+    expect(saved.events.map(moment => moment.eventId)).toEqual(["cierre.0"]);
+    expect(second.pending).toEqual([]);
+  });
+
+  it("un reloj que retrocede no pierde ni duplica un momento", async () => {
+    const store = createMemoryAdventureStore(), run = createStoryRun(store, slot, hero, TORRE);
+    await run.open();
+    // El reloj del aparato se va hacia atrás: los momentos llegan con fechas cada vez más antiguas.
+    const earned = [3, 2, 1, 0].map((back) => newMoment([], JourneyEventSchema.parse({
+      eventId: `reloj.${back}`, slotId: slot, characterId: `char.${hero}`, kind: "DISCOVER", meritKey: "merit.test.torre",
+      assistance: "A0", timestampIso: `2026-12-2${back}T10:00:00.000Z`, localDay: `2026-12-2${back}`,
+    })));
+    for (const event of earned) await run.save(checkpoint(), [event]);
+    const saved = await store.load(slot, hero, TORRE.id), ids = saved.events.map(event => event.eventId);
+    expect(earned.map(event => event.eventId).every(id => ids.includes(id))).toBe(true);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
 });
