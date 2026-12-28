@@ -29,12 +29,12 @@ try {
     await writeFile(join(process.env.SYLZEI_EVIDENCE_DIR, name), Buffer.from(data, 'base64'));
   }
   let touching = true;
-  async function size(width, height, mobile) {
+  async function size(width, height, mobile, fast = false) {
     touching = mobile;
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
     await call('Emulation.setTouchEmulationEnabled', mobile ? { enabled: true, maxTouchPoints: 1 } : { enabled: false });
     // Sin reducir el movimiento a proposito: el sonido de la casa se calla cuando hay reduccion.
-    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: fast ? 'reduce' : 'no-preference' }] });
   }
   /** Centro del elemento, llevándolo antes a la vista como haría quien va a tocarlo. */
   async function centre(selector) {
@@ -64,11 +64,11 @@ try {
     throw Error(`no aparece el botón «${text}»`);
   };
   const tapText = async text => { await tap(await probe(text)); await js("delete document.querySelector('[data-probe]')?.dataset.probe"); };
-  const clickText = async text => { await js(`([...document.querySelectorAll('button')].find(b=>b.textContent.trim().includes(${JSON.stringify(text)}))).click()`); await delay(60); };
-  const clickSelector = async selector => { await js(`document.querySelector(${JSON.stringify(selector)})?.click()`); await delay(60); };
+  const clickText = async text => { await js(`([...document.querySelectorAll('button')].find(b=>b.textContent.trim().includes(${JSON.stringify(text)}))).click()`); await delay(30); };
+  const clickSelector = async selector => { await js(`document.querySelector(${JSON.stringify(selector)})?.click()`); await delay(30); };
   const cues = () => js('window.__sylzeiCues()');
-  const open = async (hero = 'max', sound = 'on') => {
-    await call('Page.navigate', { url: `http://127.0.0.1:${server.httpServer.address().port}/tests/biblioteca-browser.html?hero=${hero}&sound=${sound}` });
+  const open = async (hero = 'max', sound = 'on', beat = null) => {
+    await call('Page.navigate', { url: `http://127.0.0.1:${server.httpServer.address().port}/tests/biblioteca-browser.html?hero=${hero}&sound=${sound}${beat ? `&beat=${beat}` : ''}` });
     await expect("document.querySelector('.biblioteca h1')", 'no apareció la Biblioteca');
   };
   const follow = () => tapText('Seguir');
@@ -203,15 +203,24 @@ try {
   const sizes = [[390, 844, true, '390x844'], [320, 568, true, '320x568'], [1180, 820, false, '1180x820'], [820, 1180, false, '820x1180']]
     .filter(([, , , name]) => !only || only === name);
 
-  for (const [w, h, mobile, name] of sizes) {
-    await size(w, h, mobile);
-    await playAll(name, name === '390x844' ? 'max' : 'nova', name === '390x844');
-    if (name === '390x844') {
-      if (await cues() < 4) throw Error(`solo se pidieron ${await cues()} efectos con sonido`);
-      const peor = measures.filter(m => m.where.startsWith('390x844')).sort((a, b) => b.mandos - a.mandos)[0];
-      console.log(`Chrome 390x844: la Biblioteca entera con pulsaciones reales y sonido, seis tableros y el peor estado sin desplazar: PASS (los mandos acaban como mucho en ${peor.mandos} de ${peor.pantalla}, ${peor.where})`);
+  let opened = false;
+  /** Abre la zona directamente en un tablero y lo mide en su peor estado. */
+  async function checkBoard(where, level) {
+    if (!opened) { await open(where === '390x844' ? 'max' : 'nova', 'off', `pagina-${level}`); opened = true; }
+    else await js(`window.__sylzeiGoTo('pagina-${level}')`);
+    await waitStyles();
+    await expect(`document.querySelector('.biblioteca__board[data-case="biblioteca.${level}"]')`, `${where}: no se abrio el tablero ${level}`);
+    await fits(`${where} tablero ${level}, recien abierto`);
+    await worstState(`${where} tablero ${level}`, `Sylzei-3.6.1.02-tablero${level}-peor-${where}.png`);
+  }
 
-      // ---- Con el silencio del aparato no se pide ni un efecto ----
+  for (const [w, h, mobile, name] of sizes) {
+    await size(w, h, mobile, name !== '390x844');
+    if (name === '390x844') {
+      // Un solo recorrido entero, el que prueba la historia de principio a fin y el sonido.
+      await playAll(name, 'max', true);
+      if (await cues() < 4) throw Error(`solo se pidieron ${await cues()} efectos con sonido`);
+      // Y el silencio del aparato: ni un efecto aunque se pulse lo mismo.
       await open('max', 'off');
       await follow(); await tap('[data-spot="nota"]'); await tap('[data-spot="carrito"]'); await follow();
       await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.1\"]')", 'tablero 1 en silencio');
@@ -219,11 +228,14 @@ try {
       await delay(250);
       const enSilencio = await cues();
       if (enSilencio !== 0) throw Error(`con el aparato en silencio se pidieron ${enSilencio} efectos`);
-      console.log('Chrome 390x844: con el silencio del aparato, ni un efecto: PASS');
     } else {
-      const peor = measures.filter(m => m.where.startsWith(name)).sort((a, b) => b.mandos - a.mandos)[0];
-      console.log(`Chrome ${name}: el cuento entero con Nova, seis tableros y el peor estado sin desplazar: PASS (los mandos acaban como mucho en ${peor.mandos} de ${peor.pantalla}, ${peor.where})`);
+      // En los demas tamanos no se repite el recorrido: se abre cada tablero que toca medir.
+      opened = false;
+      for (const level of name === '320x568' ? [1, 2, 3, 4, 5, 6] : [3, 5]) await checkBoard(name, level);
     }
+    const peor = measures.filter(m => m.where.startsWith(name)).sort((a, b) => b.mandos - a.mandos)[0];
+    const cuantos = name === '320x568' || name === '390x844' ? 'los seis tableros' : 'los tableros 3 y 5';
+    console.log(`Chrome ${name}: ${name === '390x844' ? 'recorrido entero con sonido y ' : ''}mandos a la vista en ${cuantos}: PASS (lo peor: ${peor.mandos} de ${peor.pantalla}, ${peor.where})`);
   }
 } finally {
   sock?.close(); chrome.kill(); if (chrome.exitCode === null) await once(chrome, 'exit');

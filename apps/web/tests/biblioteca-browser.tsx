@@ -28,18 +28,24 @@ window.sylzeiSolve = (level: number) => routeFamily.solve(ROUTES[level - 1]!);
 const hero: Hero = new URLSearchParams(location.search).get("hero") === "nova" ? "nova" : "max";
 // Sin decir nada, la pantalla lee el silencio del aparato; la prueba puede forzarlo.
 const sound = new URLSearchParams(location.search).get("sound");
+// Atajo solo para la prueba: abrir la zona en un momento concreto en vez de jugar hasta él.
+const jump = new URLSearchParams(location.search).get("beat");
 const muted = sound === "on" ? false : sound === "off" ? true : undefined;
 
 function Fixture() {
   const [pack, setPack] = useState<ZonePack | null>(null);
+  // Atajo de prueba: saltar de tablero sin recargar la pagina.
+  const [start, setStart] = useState<string | null>(jump);
+  (window as unknown as { __sylzeiGoTo?: (beat: string) => void }).__sylzeiGoTo = setStart;
   if (!pack) {
     void zones.load("biblioteca").then((loaded) => {
       const teach = loaded.story.beats.find((beat) => beat.kind === "TEACH");
       window.sylzeiTeachAnswer = () => (teach?.kind === "TEACH" ? teach.answer : -1);
-      setPack(loaded);
+      setPack(jump && loaded.story.beats.some((beat) => beat.id === jump) ? { ...loaded, story: { ...loaded.story, start: jump } } : loaded);
     });
     return <p>Cargando la Biblioteca…</p>;
   }
-  return <BibliotecaScreen pack={pack} hero={hero} muted={muted} />;
+  const story = start ? { ...pack.story, start } : pack.story;
+  return <BibliotecaScreen key={start ?? "inicio"} pack={{ ...pack, story }} hero={hero} muted={muted} />;
 }
 createRoot(document.getElementById("fixture")!).render(<Fixture/>);
