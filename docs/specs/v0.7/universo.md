@@ -8,9 +8,19 @@ Dirección, 26/12/2026. Presidencia pide abrir varios frentes y pensar en todo e
 
 > El repositorio es público. Aquí no se escribe ningún secreto de los libros: solo lugares y juegos. Si una tarea necesita saber más de la historia, se pregunta en #22 sin contarla.
 
+## La historia del juego
+
+**Decidido por Presidencia el 28/12/2026, para esta fase:**
+
+- El juego cuenta **historias paralelas**, como episodios aparte de los libros. Mismo mundo y mismos temas.
+- Las referencias al pasado, al presente y al futuro son las mismas que en los libros. Una historia del juego no las contradice ni las cambia.
+- Las zonas, su descubrimiento, la evolución y los demás personajes siguen lo ya definido. No se inventan otros.
+- Cada episodio se entiende sin haber visto la serie ni leído los libros, y no cuenta sus sorpresas.
+- La Torre y los Jardines se quedan como están: ya están aprobados y grabados.
+
 ## Las zonas
 
-**Primera etapa: descubrir y comprobar.** Sigue los ocho episodios de la temporada 1.
+**Primera etapa: descubrir y comprobar.** Mismos lugares y temas que la temporada 1, con historias propias del juego.
 
 | N.º | Zona | Lo que se vive | Lo que se aprende | Reto |
 |---|---|---|---|---|
