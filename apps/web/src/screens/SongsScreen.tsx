@@ -1,10 +1,10 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { ideaFamily, songCardsLeft, ideaSongs, songStonesToPlace } from "@sylzei/core";
 import type { IdeaState } from "@sylzei/core";
 import type { SongIdeas, Stone } from "@sylzei/content-schemas";
 import { Actor } from "../adventure/Actor.js";
 import { Mark } from "../adventure/StoneLights.js";
-import { notes as playNotes } from "../adventure/sound/browser-sound.js";
+import { notes as playNotes, primeAudio } from "../adventure/sound/browser-sound.js";
 import "../adventure/board/stone-board.css";
 import "./songs-screen.css";
 
@@ -82,8 +82,11 @@ function SongsBoard() {
   // Cada tramo estrena un gesto: el nivel que lo estrena lo enseña antes de empezar.
   const [showing, setShowing] = useState(() => [11, 21].includes(levelOf(params.get("nivel"))));
   const [lit, setLit] = useState(-1);
-  /** Suena y se cuenta: la prueba comprueba que cada piedra y cada pista se oyen. */
-  const sound = (list: readonly number[]) => { playNotes(list, .12); setSounded(n => n + 1); };
+  /** El audio se prepara en el primer toque de verdad; sin gesto el navegador no deja sonar. */
+  const primed = useRef(false);
+  const prime = () => { if (!primed.current) { primed.current = true; primeAudio(); } };
+  /** Suena y se cuenta: `data-sounded` solo sube si de verdad hay osciladores sonando. */
+  const sound = (list: readonly number[]) => { const played = playNotes(list, .12); if (played > 0) setSounded(n => n + played); };
   const notesOf = useMemo(() => ideaSongs(caseOf), [caseOf]);
   const toPlace = useMemo(() => songStonesToPlace(caseOf, state.opened), [caseOf, state.opened]);
   const left = useMemo(() => songCardsLeft(caseOf, state.opened), [caseOf, state.opened]);
@@ -171,7 +174,7 @@ function SongsBoard() {
     play({kind: "open", index});
   };
 
-  return <main className="songs" data-songs data-level={level} data-won={state.won ? "1" : "0"} data-seed={seed} data-sounded={sounded} data-lit={lit} data-showing={showing ? "1" : "0"}>
+  return <main className="songs" onPointerDown={prime} data-songs data-level={level} data-won={state.won ? "1" : "0"} data-seed={seed} data-sounded={sounded} data-lit={lit} data-showing={showing ? "1" : "0"}>
     {showing && <section className="songs-intro" role="dialog" aria-label="Cómo se juega">
       <p>{level < 21 ? "Aparta las tarjetas que no valgan. Las piedras te dicen cuál sobra." : "Destapa una piedra que separe las tarjetas."}</p>
       <button type="button" data-begin onClick={() => setShowing(false)}>Empezar</button>

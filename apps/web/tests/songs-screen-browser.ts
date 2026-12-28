@@ -30,7 +30,22 @@ export async function songsScreenCases(test: (name: string, run: () => Promise<v
       }
       throw Error(why);
     };
-    return {frame, doc, get, all, wait};
+    /** Un toque de verdad: el navegador entrega pointerdown/up y el clic, como un dedo. */
+    const press = async (el: HTMLElement) => {
+      el.setAttribute("data-test-user-gesture", "");
+      await wait(() => !el.isConnected || !el.hasAttribute("data-test-user-gesture"), "el navegador no entregó el toque");
+    };
+    /** Cuenta los osciladores que se crean de verdad dentro de la pantalla. */
+    const oscillators = () => {
+      const win = frame.contentWindow as (Window & {AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext}) | null;
+      const proto = (win?.AudioContext ?? win?.webkitAudioContext)?.prototype as (AudioContext & {createOscillator: () => OscillatorNode}) | undefined;
+      if (!proto) throw Error("la pantalla no tiene AudioContext");
+      let count = 0;
+      const original = proto.createOscillator;
+      proto.createOscillator = function (this: AudioContext) { count++; return original.call(this); };
+      return () => count;
+    };
+    return {frame, doc, get, all, wait, press, oscillators};
   };
 
   await test("AC-190: los veinte niveles de las canciones se ganan desde la pantalla", async () => {
@@ -123,24 +138,29 @@ export async function songsScreenCases(test: (name: string, run: () => Promise<v
 
   await test("AC-190: la pista dice algo, senala y suena, y no gana sola", async () => {
     const level = 23;
-    const {frame, get, all, wait} = open(level);
+    const {frame, get, all, wait, press, oscillators: countOscillators} = open(level);
     try {
       await wait(() => get("[data-songs]"), "el nivel no abrio");
       const sounded = () => Number(get("[data-songs]")?.dataset.sounded ?? 0);
+      const oscillators = countOscillators();
       const before = sounded();
       const hint = await wait(() => get("[data-hint]"), "no hay pista");
-      hint.click();
+      // QA: la pista se toca con un dedo de verdad; sin gesto el navegador no deja sonar.
+      await press(hint);
       const said = await wait(() => get("[data-said]")?.textContent, "la pista no dice nada");
       if (!said || said.length < 8) throw Error(`la pista no explica nada: «${said}»`);
       if (!frame.contentDocument!.querySelectorAll("[data-pointed='yes']").length) throw Error("la pista no senala nada en pantalla");
       if (sounded() <= before) throw Error("la pista no suena");
+      if (oscillators() <= 0) throw Error("la pista no creó ni un oscilador: la pantalla está muda");
       if (get("[data-songs]")?.dataset.won === "1") throw Error("la pista gano el reto sola");
       const opened = sounded();
       const stone = all("[data-stone]").find(b => b.dataset.spot === "COVERED" && !b.dataset.open);
       if (stone) {
-        stone.click();
-        await pause(80);
+        const heard = oscillators();
+        await press(stone);
+        await pause(120);
         if (sounded() <= opened) throw Error("destapar una piedra no suena");
+        if (oscillators() <= heard) throw Error("destapar una piedra no creó ningún oscilador");
       }
       if (get("[data-left]")) throw Error("la pantalla sigue diciendo cuantas tarjetas quedan");
     } finally {

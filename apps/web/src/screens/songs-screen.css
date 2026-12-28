@@ -8,7 +8,7 @@
 /* Las piedras arriba y cada canción debajo, con cada nota en la columna de su piedra. */
 .songs-grid{display:grid;gap:.45rem;align-items:center;justify-items:stretch;padding:.5rem;background:#2a2119;border-radius:.8rem;max-width:34rem;margin:0 auto}
 .songs-stone{font-weight:700;font-size:1rem;width:100%;min-width:0;max-width:52px;aspect-ratio:1;justify-self:center;border-radius:50%}
-.songs-card-name{font-size:.7rem;letter-spacing:.04em;text-transform:uppercase;color:#c9a06a;padding-left:.2rem;margin-top:.2rem;text-align:left}
+.songs-card-name{font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:#c9a06a;padding-left:.2rem;margin-top:.2rem;text-align:left}
 .songs-note{display:flex;align-items:center;justify-content:center;min-width:0;min-height:2.2rem;padding:.1rem;background:#3a2f24;border-color:#8a7b69;border-radius:.4rem}
 .songs-note.struck{opacity:.4}
 .songs-note .torre-mark{width:1.8rem;height:1.8rem}
@@ -50,4 +50,8 @@
 /* En pantallas bajas todo se aprieta para que «Salir» quepa sin desplazar. */
 @media (max-height:620px){.songs{gap:.4rem;padding:.5rem}.songs-hero{width:36px;height:56px}
  .songs-stone{max-width:44px}.songs-note{min-height:1.85rem}.songs-note .torre-mark{width:1.5rem;height:1.5rem}
- .songs-said{font-size:.9rem}.songs-card-name{margin-top:.1rem;font-size:.62rem}}
+ .songs-said{font-size:.9rem}.songs-card-name{margin-top:.1rem;font-size:14px}}
+
+/* Pantallas estrechas: se recorta el aire para que cada casilla gane ancho sin romper las columnas. */
+@media (max-width:420px){.songs{padding:.25rem}.songs-scene{padding:.2rem;border-radius:.6rem}.songs-grid{padding:.2rem;gap:.15rem}
+ .songs-card-name{font-size:14px;padding-left:.1rem}.songs-note{min-height:2.4rem}}

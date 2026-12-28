@@ -32,6 +32,10 @@ try {
       return JSON.stringify({piedras:c('[data-stone]'),c1:c('[data-card="0"]'),c2:c('[data-card="1"]')});})()`);
     const { piedras, c1, c2 } = JSON.parse(out);
     const diff = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - (b[i] ?? v))));
-    console.log(`${w}x${h} columnas=${piedras.length} desfase cancion1=${diff(piedras, c1)} cancion2=${diff(piedras, c2)}`);
+    const widths = await run(`(()=>{const ws=s=>[...document.querySelectorAll(s)].map(n=>+n.getBoundingClientRect().width.toFixed(1));
+      const font=s=>{const n=document.querySelector(s);return n?+parseFloat(getComputedStyle(n).fontSize).toFixed(1):null};
+      const w=ws('[data-stone]'), n=ws('[data-card="0"]');
+      return JSON.stringify({piedra:Math.min(...w),piedraMax:Math.max(...w),nota:Math.min(...n),notaMax:Math.max(...n),rotulo:font('.songs-card-name')});})()`);
+    console.log(`${w}x${h} columnas=${piedras.length} desfase=${diff(piedras, c1)}/${diff(piedras, c2)} ${widths}`);
   }
 } finally { socket?.close(); chrome?.kill(); await server?.close(); await pause(200); await rm(profile, { force: true, recursive: true, maxRetries: 3 }); }
