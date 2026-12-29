@@ -9,9 +9,16 @@ export interface Anchors {
   readonly pieces: Record<number, Rect>;
   readonly button: Rect;
 }
+/** Lo que la escena necesita de una pieza: todo lo que se ve, no solo forma y color. */
+export interface PieceLook {
+  readonly shape: number;
+  readonly color: number;
+  readonly hole: number;
+  readonly size: number;
+  readonly mark: number;
+}
 export interface StageState {
-  readonly shapes: readonly number[];
-  readonly colours: readonly number[];
+  readonly pieces: readonly PieceLook[];
   readonly placed: readonly { readonly piece: number; readonly place: Place }[];
   readonly machine: readonly { readonly piece: number; readonly place: Place }[];
   readonly mood: Mood;
@@ -22,15 +29,65 @@ export interface StageState {
 const mat = (color: string, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...extra });
 
-function pieceMesh(shape: number, color: number): THREE.Mesh {
-  const s = MEDIDAS.pieza;
-  const geometry = shape === 0
-    ? new THREE.CylinderGeometry(s / 2, s / 2, 0.34, 26)
-    : shape === 1 ? new THREE.BoxGeometry(s, 0.34, s) : new THREE.CylinderGeometry(s / 2, s / 2, 0.34, 3);
-  const mesh = new THREE.Mesh(geometry, mat(LOOK.piezas[color] ?? LOOK.piezas[0], { roughness: 0.55 }));
+/** El contorno de la pieza visto desde arriba: redonda, cuadrada o triangular. */
+function outline(shape: number, r: number): THREE.Shape {
+  const s = new THREE.Shape();
+  if (shape === 1) {
+    s.moveTo(-r, -r); s.lineTo(r, -r); s.lineTo(r, r); s.lineTo(-r, r); s.closePath();
+  } else if (shape === 2) {
+    for (let k = 0; k < 3; k++) {
+      const a = -Math.PI / 2 + (k * Math.PI * 2) / 3;
+      const x = Math.cos(a) * r * 1.15, y = Math.sin(a) * r * 1.15;
+      if (k === 0) s.moveTo(x, y); else s.lineTo(x, y);
+    }
+    s.closePath();
+  } else {
+    s.absarc(0, 0, r, 0, Math.PI * 2, false);
+  }
+  return s;
+}
+
+/** Rayas para el dibujo: la textura se pinta una vez por color y se reutiliza. */
+const rayas = new Map<string, THREE.Texture>();
+function rayasTexture(hex: string): THREE.Texture {
+  const hecha = rayas.get(hex);
+  if (hecha) return hecha;
+  const lienzo = document.createElement("canvas");
+  lienzo.width = lienzo.height = 64;
+  const g = lienzo.getContext("2d")!;
+  g.fillStyle = hex;
+  g.fillRect(0, 0, 64, 64);
+  g.strokeStyle = "rgba(255,255,255,.85)";
+  g.lineWidth = 7;
+  for (let i = -64; i < 128; i += 20) {
+    g.beginPath(); g.moveTo(i, 64); g.lineTo(i + 64, 0); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(lienzo);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  rayas.set(hex, t);
+  return t;
+}
+
+/** La pieza con todo lo que se ve: forma, tamaño, agujero y dibujo. */
+function pieceMesh(p: PieceLook): THREE.Mesh {
+  const r = (MEDIDAS.pieza / 2) * (p.size ? 0.68 : 1);
+  const contorno = outline(p.shape, r);
+  if (p.hole) {
+    const hueco = new THREE.Path();
+    hueco.absarc(0, 0, r * 0.34, 0, Math.PI * 2, true);
+    contorno.holes.push(hueco);
+  }
+  const geometry = new THREE.ExtrudeGeometry(contorno, { depth: 0.34, bevelEnabled: false, curveSegments: 26 });
+  // El contorno se dibuja en el plano y se extruye hacia arriba: la pieza queda apoyada en el suelo.
+  geometry.rotateX(-Math.PI / 2);
+  const color = LOOK.piezas[p.color] ?? LOOK.piezas[0];
+  const material = p.mark
+    ? mat("#ffffff", { map: rayasTexture(color), roughness: 0.5 })
+    : mat(color, { roughness: 0.55 });
+  const mesh = new THREE.Mesh(geometry, material);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-  mesh.position.y = 0.19;
   return mesh;
 }
 
@@ -179,11 +236,11 @@ export function createWorkshop(host: HTMLElement) {
       estante.receiveShadow = true;
       piezas.add(estante);
     }
-    const inBox = state.shapes.map((_, i) => i)
+    const inBox = state.pieces.map((_, i) => i)
       .filter((i) => !state.placed.some((p) => p.piece === i) && !state.machine.some((m) => m.piece === i));
     inBox.forEach((i, order) => {
       const pos = boxSlot(order);
-      const mesh = pieceMesh(state.shapes[i]!, state.colours[i]!);
+      const mesh = pieceMesh(state.pieces[i]!);
       mesh.scale.setScalar(0.72);
       mesh.position.set(pos.x, pos.y, pos.z);
       piezas.add(mesh);
@@ -192,7 +249,7 @@ export function createWorkshop(host: HTMLElement) {
     for (const item of [...state.machine, ...state.placed]) {
       const pos = traySlot(item.place, counts[item.place] ?? 0);
       counts[item.place] = (counts[item.place] ?? 0) + 1;
-      const mesh = pieceMesh(state.shapes[item.piece]!, state.colours[item.piece]!);
+      const mesh = pieceMesh(state.pieces[item.piece]!);
       mesh.position.set(pos.x, pos.y, pos.z);
       piezas.add(mesh);
     }
@@ -240,7 +297,7 @@ export function createWorkshop(host: HTMLElement) {
     const pieces: Record<number, Rect> = {};
     let order = 0;
     const counts: Record<string, number> = { LEFT: 0, RIGHT: 0, UNSURE: 0 };
-    for (let i = 0; i < state.shapes.length; i++) {
+    for (let i = 0; i < state.pieces.length; i++) {
       if (state.placed.some((p) => p.piece === i) || state.machine.some((m) => m.piece === i)) continue;
       pieces[i] = rectAt(boxSlot(order++), width, height);
     }

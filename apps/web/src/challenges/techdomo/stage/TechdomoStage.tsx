@@ -30,10 +30,9 @@ export function TechdomoStage({ case: c, pieces, placed, machine, fixed = [], un
   avisar.current = onAnchors;
 
   const dibujo = pieces ?? c.pieces;
-  const shapes = dibujo.map((p) => p.shape);
-  const colours = dibujo.map((p) => p.color);
+  const looks = dibujo.map((p) => ({ shape: p.shape, color: p.color, hole: p.hole, size: p.size, mark: p.mark }));
   state.current = {
-    shapes, colours, mood, unsure,
+    pieces: looks, mood, unsure,
     placed: placed.map((p) => ({ piece: p.piece, place: p.place as "LEFT" | "RIGHT" | "UNSURE" })),
     machine: [...fixed, ...machine].map((p) => ({ piece: p.piece, place: p.place as "LEFT" | "RIGHT" | "UNSURE" })),
   };
