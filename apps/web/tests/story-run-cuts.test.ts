@@ -4,7 +4,7 @@ import type { Hero, JourneyEvent, SlotId } from "@sylzei/content-schemas";
 import { newMoment, startStory } from "@sylzei/core";
 import { TORRE } from "../src/content/torre/guion.js";
 import { createMemoryAdventureStore, type AdventureStore } from "../src/storage/adventure-store.js";
-import { createStoryRun } from "../src/storage/story-run.js";
+import { clearPending, createStoryRun } from "../src/storage/story-run.js";
 
 const slot: SlotId = "slot_1", hero: Hero = "max";
 const checkpoint = () => startStory(TORRE, hero).state;
@@ -109,6 +109,19 @@ describe("3.6.4.02 · AC-160: mil partidas con cortes", () => {
     const saved = await real.load(slot, hero, TORRE.id);
     expect(saved.events.map(moment => moment.eventId)).toEqual(["cierre.0"]);
     expect(second.pending).toEqual([]);
+  });
+
+  it("un navegador sin localStorage abre la aventura y guarda igual", async () => {
+    // En Node no hay localStorage: es el caso de un navegador que lo tiene negado.
+    if (typeof localStorage !== "undefined") throw Error("esta prueba necesita un entorno sin localStorage");
+    const real = createMemoryAdventureStore(), run = createStoryRun(real, slot, hero, TORRE);
+    await run.open();
+    const event = moment("sin-almacen.1");
+    await run.save(checkpoint(), [event]);
+    const saved = await real.load(slot, hero, TORRE.id);
+    expect(saved.events.map(moment => moment.eventId)).toEqual(["sin-almacen.1"]);
+    expect(run.pending).toEqual([]);
+    expect(() => clearPending(slot)).not.toThrow();
   });
 
   it("un reloj que retrocede no pierde ni duplica un momento", async () => {

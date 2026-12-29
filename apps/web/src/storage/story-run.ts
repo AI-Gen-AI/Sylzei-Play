@@ -38,9 +38,31 @@ export interface PendingMoments {
 const PREFIX = "sylzei.run.pending.";
 
 /** Lo pendiente vive en el navegador: si se cierra la pestaña a mitad de un guardado, sigue ahí. */
+/** El navegador puede no tener almacén (sin `localStorage`, o negado): la aventura se abre igual. */
+function safeStorage(): Storage | null {
+  try { return typeof localStorage === "undefined" ? null : localStorage; } catch { return null; }
+}
+
+/**
+ * Lo pendiente de una partida se va con ella. Si se borra la partida, o se restaura una copia en su
+ * hueco, los puntos de la anterior no pueden volver a la nueva.
+ */
+export function clearPending(slotId: SlotId): void {
+  const storage = safeStorage();
+  if (!storage) return;
+  const prefix = `${PREFIX}${slotId}.`, keys: string[] = [];
+  try {
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (key?.startsWith(prefix)) keys.push(key);
+    }
+    for (const key of keys) storage.removeItem(key);
+  } catch { /* sin almacén no hay nada que borrar */ }
+}
+
 export function browserPending(slotId: SlotId, hero: Hero, scriptId: string): PendingMoments {
   const key = `${PREFIX}${slotId}.${hero}.${scriptId}`;
-  const storage = () => (typeof localStorage === "undefined" ? null : localStorage);
+  const storage = safeStorage;
   const parse = (raw: string | null): JourneyEvent[] => {
     if (!raw) return [];
     try {
@@ -50,7 +72,7 @@ export function browserPending(slotId: SlotId, hero: Hero, scriptId: string): Pe
     } catch { return []; }
   };
   return {
-    read: () => parse(storage()?.getItem(key) ?? null),
+    read: () => { try { return parse(storage()?.getItem(key) ?? null); } catch { return []; } },
     write: (moments) => {
       try { if (moments.length) storage()?.setItem(key, JSON.stringify(moments)); else storage()?.removeItem(key); }
       catch { /* sin sitio para apuntarlo: se queda solo en memoria */ }

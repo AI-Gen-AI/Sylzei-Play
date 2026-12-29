@@ -5,7 +5,7 @@ import {TORRE} from "../src/content/torre/guion.js";
 import {JourneyEventSchema} from "@sylzei/content-schemas";
 import {newMoment, startStory} from "@sylzei/core";
 import {createMemoryAdventureStore, type AdventureStore} from "../src/storage/adventure-store.js";
-import {createStoryRun} from "../src/storage/story-run.js";
+import {clearPending, createStoryRun} from "../src/storage/story-run.js";
 
 const pause=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 
@@ -126,6 +126,31 @@ export async function dialogueSaveCases(test:(name:string,run:()=>Promise<void>)
       if(!saved.events.some(event=>event.eventId===moment.eventId))throw Error("al volver, el momento pendiente no llegó a guardarse");
       if(localStorage.getItem(pendingKey))throw Error("lo pendiente no se borró después de guardarse");
     } finally {await clear();try{localStorage.removeItem(pendingKey);}catch{ /* nada apuntado */ }}
+  });
+
+  await test("3.6.4.02: lo pendiente se va con su partida y no entra en la que ocupe su hueco",async()=>{
+    await clear();
+    const keyOf=(slotId:string)=>`sylzei.run.pending.${slotId}.max.${TORRE.id}`;
+    try {
+      const real=createMemoryAdventureStore(),{store}=cutsUntil(real);
+      for(const slotId of ["slot_1","slot_2"]){
+        const run=createStoryRun(store,slotId as "slot_1"|"slot_2","max",TORRE);
+        await run.open();
+        await run.save(startStory(TORRE,"max").state,[torreMoment(`hueco.${slotId}`)]).catch(()=>undefined);
+        if(!localStorage.getItem(keyOf(slotId)))throw Error(`la partida ${slotId} no apuntó lo suyo`);
+      }
+      // Se borra (o se restaura una copia en) el hueco de slot_1: lo pendiente de la anterior se va con ella.
+      clearPending("slot_1");
+      if(localStorage.getItem(keyOf("slot_1")))throw Error("lo pendiente de la partida borrada siguió ahí");
+      if(!localStorage.getItem(keyOf("slot_2")))throw Error("borrar una partida se llevó por delante lo pendiente de otra");
+      // La partida nueva que ocupe ese hueco no hereda los puntos de la anterior.
+      const fresh=createStoryRun(store,"slot_1","max",TORRE);
+      await fresh.open();
+      if(fresh.pending.length)throw Error("la partida nueva heredó puntos pendientes de la anterior");
+    } finally {
+      try{localStorage.removeItem(keyOf("slot_1"));localStorage.removeItem(keyOf("slot_2"));}catch{ /* nada apuntado */ }
+      await clear();
+    }
   });
 
   await test("3.6.4.02: con localStorage lleno se sigue jugando, pero cerrar pierde lo pendiente",async()=>{
