@@ -1,0 +1,76 @@
+/* 3.6.7.14 · Canciones 11 a 30. Cuatro tamaños: 1180x820, 820x1180, 390x844 y 320x568. */
+.songs{--ink:#f7f4ee;--paper:#2a2119;--stone:#c9a06a;--heard:#f2c14e;--covered:#3d3a52;
+ display:flex;flex-direction:column;justify-content:center;gap:.75rem;min-height:100dvh;padding:.75rem;
+ background:url("/assets/environments/torre/ground.webp") center/cover no-repeat,
+  url("/assets/environments/torre/far.webp") center/cover no-repeat,#1b1712;
+ color:var(--ink);font-family:system-ui,sans-serif;position:relative}
+/* Un velo sobre la sala para que la mesa y lo que dice Max se lean siempre. */
+.songs::before{content:"";position:fixed;inset:0;background:#1b1712b8;pointer-events:none;z-index:0}
+.songs>*{position:relative;z-index:1}
+.songs-bar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:1.1rem}
+.songs button{min-height:44px;min-width:44px;border-radius:.6rem;border:2px solid #6b5b4a;background:#241d16;color:var(--ink);font:inherit;cursor:pointer}
+.songs button:focus-visible{outline:3px solid #9df3ff;outline-offset:2px}
+/* Las piedras arriba y cada canción debajo, con cada nota en la columna de su piedra. */
+.songs-grid{display:flex;flex-direction:column;gap:.3rem;padding:.5rem;background:#2a2119;border-radius:.8rem;max-width:34rem;margin:0 auto;width:100%}
+.songs-line{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:.2rem;align-items:center;justify-items:stretch}
+.songs-stone{font-weight:700;font-size:1rem;width:100%;min-width:0;max-width:52px;aspect-ratio:1;justify-self:center;border-radius:50%}
+.songs-card-name{font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:#c9a06a;padding-left:.2rem;margin-top:.2rem;text-align:left}
+.songs-note{display:flex;align-items:center;justify-content:center;min-width:0;min-height:2.2rem;padding:.1rem;background:#3a2f24;border-color:#8a7b69;border-radius:.4rem}
+.songs-note.struck{opacity:.4}
+.songs-note .torre-mark{width:2.1rem;height:2.1rem}
+.songs-note .torre-mark path{stroke-width:9}
+.songs-note.pointed{box-shadow:0 0 0 4px #f2c14e, 0 0 18px #f2c14e}
+/* Las casillas caben en su columna: si no, el mínimo táctil de 44 px las descuadra con las piedras. */
+.songs button.songs-note,.songs button.songs-stone{min-width:0}
+.songs-stone.heard{background:var(--heard);color:#1b1712;border-color:#8a6b23}
+.songs-stone.covered{background:var(--covered)}
+.songs-stone.opened{background:var(--heard);color:#1b1712}
+.songs-stone.missing{background:#3a4a5e}
+.songs-stone.broken{background:#4a2f3a;border-style:dashed;cursor:default}
+.songs-stone:disabled{cursor:default}
+.songs-stone.choosing{outline:3px solid #9df3ff}
+/* Max, el mismo héroe y el mismo arte de la Torre, al lado de lo que dice. */
+.songs-teach{display:flex;align-items:flex-end;gap:.6rem;max-width:34rem;margin:0 auto;width:100%}
+/* El héroe, al tamaño que tiene en la Torre, no un icono. */
+.songs-hero{flex:none;width:66px;height:104px;position:relative}
+.songs-hero img{width:100%;height:100%;object-fit:contain;display:block}
+.songs-teach .songs-said{flex:1;text-align:left}
+.songs-picker{display:flex;gap:.4rem;justify-content:center;flex-wrap:wrap}
+.songs-actions{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap}
+.songs-said{min-height:1.5rem;text-align:center;margin:0;color:#f2c14e}
+.songs-left{margin:0;text-align:center;color:#9fb0c9}
+.songs-next{align-self:center;background:#2f9e63;border-color:#1f7a4a;padding:0 1rem}
+@media (min-width:820px){.songs{padding:1.5rem}.songs-stone{font-size:1.1rem}.songs-hero{width:92px;height:146px}.songs-grid,.songs-teach{max-width:38rem}}
+
+/* La mesa del taller: el mismo lenguaje que el tablero de piedras de la Torre. */
+.songs-scene{position:relative;display:flex;flex-direction:column;gap:.6rem;padding:.6rem;border-radius:1rem;max-width:36rem;margin:0 auto;width:100%;
+ background:linear-gradient(#6d6052e6,#8a7b69e6);box-shadow:inset 0 4px 10px #0008, 0 0 0 4px #d8c9b1}
+.songs-stone .torre-mark{width:100%;height:100%}
+.songs-stone.pointed{box-shadow:0 0 0 4px #f2c14e, 0 0 18px #f2c14e}
+
+/* El gesto del tramo, antes de empezar; y la cancion encendida al ganar. */
+.songs-intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7rem;padding:1.2rem;background:#1b1712e8;text-align:center;z-index:5}
+.songs-intro p{margin:0;max-width:22rem;line-height:1.35;font-size:1.05rem}
+.songs-intro button{background:#2f9e63;border-color:#1f7a4a;padding:0 1rem}
+.songs{position:relative}
+.songs-stone.sung{box-shadow:0 0 0 3px #f2c14e, 0 0 22px #f2c14e;transition:box-shadow .2s}
+
+/* En pantallas bajas todo se aprieta para que «Salir» quepa sin desplazar. */
+@media (max-height:620px){.songs{gap:.4rem;padding:.5rem}.songs-hero{width:36px;height:56px}
+ .songs-stone{max-width:44px}.songs-note{min-height:1.85rem}.songs-note .torre-mark{width:1.5rem;height:1.5rem}
+ .songs-said{font-size:.9rem}.songs-card-name{margin-top:.1rem;font-size:14px}}
+
+/* Pantallas estrechas: se recorta el aire para que cada casilla gane ancho sin romper las columnas. */
+@media (max-width:420px){.songs{padding:.25rem}.songs-scene{padding:.2rem;border-radius:.6rem}.songs-grid{padding:.2rem;gap:.15rem}
+ .songs-card-name{font-size:14px;padding-left:.1rem}.songs-note{min-height:2.4rem}}
+
+/* La nota es lo que se compara: sobre piedra amarilla se dibuja en tinta oscura, no en blanco. */
+.songs-stone.heard .torre-mark path,.songs-stone.opened .torre-mark path{stroke:#241d16}
+.songs-stone.heard .torre-mark circle,.songs-stone.opened .torre-mark circle{fill:#241d16;stroke:#241d16}
+
+/* «Salir» es una salida de la Torre, no una barra que ocupa todo el ancho. */
+.songs .songs-exit{min-width:0;padding:0 .8rem;font-size:.95rem;background:#241d16;border-color:#8a7b69}
+.songs-bar{justify-content:flex-start;gap:.5rem}
+.songs-bar strong{margin-right:auto}
+/* Decisión 5: por debajo de 360 px, piedras de 44 px y dos filas de cinco (las filas las pinta la pantalla). */
+@media (max-width:359px){.songs .songs-stone{width:44px;height:44px;max-width:44px;justify-self:center}.songs-grid{max-width:100%}}
