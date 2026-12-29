@@ -122,23 +122,38 @@ function SongsBoard() {
     return SAID[effects[0] ?? ""] ?? "";
   }
 
-  /** La pista la decide el motor. Aquí se enseña a quién señala y se oye. */
+  /**
+   * La pista la decide el motor. Aquí se enseña a quién señala, se dice qué toca y se oye.
+   * El primer toque habla de lo que hay que mirar en este tramo; el segundo señala la jugada exacta.
+   */
   function askHint() {
     const hint = ideaFamily.hint(caseOf, state);
     play({kind: "hint"});
     if (!hint) { setSaid("Ya está: prueba."); setPointed(null); return; }
-    const first = hint.level === 1;
-    setPointed(hint.target);
     const index = Number(hint.target.split(":").pop());
+    if (hint.level === 1) {
+      // En 21-30 lo que se hace es destapar piedras: la primera pista no puede hablar de tarjetas.
+      const stones = level >= 21;
+      setPointed(stones ? "stones" : "cards");
+      setSaid(stones ? "Mira las piedras: una de ellas separa las dos canciones." : "Mira las tarjetas: una sobra. Las piedras dicen cuál.");
+      sound(notesOf[caseOf.truth]!.slice(0, 3));
+      return;
+    }
+    setPointed(hint.target);
     if (hint.target.startsWith("open:stone") || hint.target.startsWith("slot:stone")) {
-      setSaid(first ? "Mira esta piedra: puede quitar la razón a una tarjeta." : "Destapa esta piedra.");
+      setSaid("Destapa esta piedra.");
       const note = notesOf[caseOf.truth]?.[index];
       if (note) sound([note]);
-    } else {
-      setSaid(first ? "Mira las tarjetas: una sobra." : "Aparta una tarjeta que no valga.");
-      // También suena: la canción entera, corta, para volver a mirar las tarjetas con el oído.
-      sound(notesOf[caseOf.truth]!.slice(0, 3));
+      return;
     }
+    // La tarjeta que hay que apartar (o devolver) se señala ella misma, no solo el botón de la pista.
+    if (hint.target.startsWith("strike:card") || hint.target.startsWith("unstrike:card")) {
+      setSaid(hint.target.startsWith("strike") ? "Aparta esta tarjeta: no vale." : "Devuelve esta tarjeta: sí vale.");
+      sound(notesOf[caseOf.truth]!.slice(0, 3));
+      return;
+    }
+    if (hint.target === "cannot-know") { setSaid("Aquí no se puede saber: dilo."); return; }
+    setSaid("Ya está: prueba.");
   }
 
   /** El caso siguiente del mismo nivel, cuando el niño ya ha visto que paso. */
@@ -191,7 +206,8 @@ function SongsBoard() {
           const heard = spot === "HEARD", covered = spot === "COVERED", missing = spot === "MISSING";
           const opened = state.opened.includes(index), filled = state.slots[index];
           const note = heard || opened ? notesOf[caseOf.truth]![index] : null;
-          const pointedAt = pointed === `open:stone:${index}` || pointed === `slot:stone:${index}`;
+          // Señalar las piedras tapadas es lo que pide la primera pista en los niveles 21-30.
+          const pointedAt = pointed === `open:stone:${index}` || pointed === `slot:stone:${index}` || (pointed === "stones" && covered && !opened);
           return <button key={index} type="button" data-stone={index} data-spot={spot}
             data-open={covered && opened ? "yes" : undefined} data-note={filled ?? undefined}
             data-pointed={pointedAt ? "yes" : undefined}
@@ -203,7 +219,8 @@ function SongsBoard() {
         })}
         {caseOf.cards.map((_, card) => {
           // Cada nota es una casilla de la misma rejilla que las piedras: así cae en su columna exacta.
-          const struck = state.struck.includes(card), on = !!pointed?.startsWith("card");
+          const struck = state.struck.includes(card);
+          const on = pointed === "cards" || pointed === `strike:card:${card}` || pointed === `unstrike:card:${card}`;
           return <React.Fragment key={card}>
             <div className="songs-card-name" style={{gridColumn: "1 / -1"}}>{`Canción ${card + 1}`}</div>
             {notesOf[card]!.map((note, i) => <button key={i} type="button" data-card={card} data-note={note}

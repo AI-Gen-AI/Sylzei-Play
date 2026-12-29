@@ -11,7 +11,8 @@
 .songs-card-name{font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:#c9a06a;padding-left:.2rem;margin-top:.2rem;text-align:left}
 .songs-note{display:flex;align-items:center;justify-content:center;min-width:0;min-height:2.2rem;padding:.1rem;background:#3a2f24;border-color:#8a7b69;border-radius:.4rem}
 .songs-note.struck{opacity:.4}
-.songs-note .torre-mark{width:1.8rem;height:1.8rem}
+.songs-note .torre-mark{width:2.1rem;height:2.1rem}
+.songs-note .torre-mark path{stroke-width:9}
 .songs-note.pointed{box-shadow:0 0 0 4px #f2c14e, 0 0 18px #f2c14e}
 /* Las casillas caben en su columna: si no, el mínimo táctil de 44 px las descuadra con las piedras. */
 .songs button.songs-note,.songs button.songs-stone{min-width:0}
@@ -55,3 +56,7 @@
 /* Pantallas estrechas: se recorta el aire para que cada casilla gane ancho sin romper las columnas. */
 @media (max-width:420px){.songs{padding:.25rem}.songs-scene{padding:.2rem;border-radius:.6rem}.songs-grid{padding:.2rem;gap:.15rem}
  .songs-card-name{font-size:14px;padding-left:.1rem}.songs-note{min-height:2.4rem}}
+
+/* La nota es lo que se compara: sobre piedra amarilla se dibuja en tinta oscura, no en blanco. */
+.songs-stone.heard .torre-mark path,.songs-stone.opened .torre-mark path{stroke:#241d16}
+.songs-stone.heard .torre-mark circle,.songs-stone.opened .torre-mark circle{fill:#241d16;stroke:#241d16}

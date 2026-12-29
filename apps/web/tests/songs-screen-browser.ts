@@ -136,6 +136,33 @@ export async function songsScreenCases(test: (name: string, run: () => Promise<v
   });
 
 
+  await test("3.6.7.14: la pista habla del tramo y señala la pieza que dice", async () => {
+    // Nivel 11: se apartan tarjetas. La segunda pista tiene que señalar una tarjeta concreta, no solo el botón.
+    const cards = open(11);
+    try {
+      await cards.wait(() => cards.get("[data-songs]"), "el nivel 11 no abrió");
+      const begin = cards.get("[data-begin]");
+      if (begin) { begin.click(); await pause(40); }
+      cards.get("[data-hint]")!.click();
+      await pause(60);
+      const first = cards.get("[data-said]")?.textContent ?? "";
+      if (!/tarjeta/i.test(first)) throw Error(`la primera pista del 11 no habla de tarjetas: «${first}»`);
+      cards.get("[data-hint]")!.click();
+      await pause(60);
+      if (!cards.doc().querySelector('[data-card][data-pointed="yes"]')) throw Error("la segunda pista del 11 no señala ninguna tarjeta");
+    } finally { cards.frame.remove(); }
+    // Nivel 23: se destapan piedras. La primera pista no puede hablar de tarjetas y tiene que señalar una tapada.
+    const stones = open(23);
+    try {
+      await stones.wait(() => stones.get("[data-songs]"), "el nivel 23 no abrió");
+      stones.get("[data-hint]")!.click();
+      await pause(60);
+      const said = stones.get("[data-said]")?.textContent ?? "";
+      if (/tarjeta/i.test(said)) throw Error(`la primera pista del 23 habla de tarjetas: «${said}»`);
+      if (!stones.doc().querySelector('[data-stone][data-spot="COVERED"][data-pointed="yes"]')) throw Error("la primera pista del 23 no señala ninguna piedra tapada");
+    } finally { stones.frame.remove(); }
+  });
+
   await test("AC-190: la pista dice algo, senala y suena, y no gana sola", async () => {
     const level = 23;
     const {frame, get, all, wait, press, oscillators: countOscillators} = open(level);
