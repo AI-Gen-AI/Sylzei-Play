@@ -251,8 +251,10 @@ export function drawFairPot(name: string, settings: Readonly<Record<string, stri
   const drops = settings.agua === "mucho" ? 3 : 1;
   const sun = settings.luz === "sol";
   const shelf = settings.sitio === "estante";
+  // El estante va sobre pared clara, como la ventana: si el fondo se oscureciera, cambiar solo el sitio
+  // parecería un cambio de luz (aviso de QA del 29/12).
   const place = shelf
-    ? `<rect x="6" y="112" width="108" height="6" fill="#8a6a45"/><rect x="6" y="118" width="108" height="14" fill="#5d4830"/>`
+    ? `<rect x="6" y="8" width="108" height="98" fill="#f4ecdf"/><rect x="6" y="112" width="108" height="8" rx="2" fill="#c9a97a"/><rect x="6" y="120" width="108" height="12" fill="#e0cba6"/>`
     : `<rect x="8" y="10" width="104" height="86" fill="#cfe4f5"/><rect x="58" y="10" width="5" height="86" fill="#9db8cd"/><rect x="8" y="52" width="104" height="5" fill="#9db8cd"/>`;
   const light = sun
     ? `<circle cx="102" cy="20" r="10" fill="#f2c14e"/>` +

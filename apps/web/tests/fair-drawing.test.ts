@@ -20,6 +20,14 @@ describe("AC-194 · el par de Experimento justo se ve", () => {
     expect(drawFairPair({ ...BASE }, { ...BASE })).toBe(drawFairPair({ ...BASE }, { ...BASE }));
   });
 
+  it("el estante no oscurece la escena: el sitio se lee solo, sin parecer un cambio de luz", () => {
+    const shelf = drawFairPot("A", { ...BASE, sitio: "estante" });
+    const window = drawFairPot("A", { ...BASE, sitio: "ventana" });
+    expect(shelf).toContain("#f4ecdf");
+    expect(shelf).not.toContain("#5d4830");
+    expect(window).not.toContain("#f4ecdf");
+  });
+
   it("el dibujo no escribe ningún valor: se mira, no se lee", () => {
     for (const value of ["poco", "mucho", "sombra", "sol", "roja", "azul", "ventana", "estante"]) {
       expect(drawFairPot("A", { ...BASE })).not.toContain(value);
