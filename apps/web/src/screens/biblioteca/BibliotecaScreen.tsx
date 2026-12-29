@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { JOURNEY_POLICY, ROUTES, sparksTotal } from "@sylzei/core";
-import type { Hero } from "@sylzei/content-schemas";
+import type { Award, Hero, StoryState } from "@sylzei/content-schemas";
 import type { ZonePack } from "../../../../../packages/content-schemas/src/zone.schema";
 import { OrdersAndPaths } from "../../mechanics/routes/OrdersAndPaths";
 import { readDevicePreference } from "../../storage/device-preferences";
@@ -13,12 +13,17 @@ const NAME: Record<string, string> = { max: "Max", nova: "Nova", pixel: "Pixel",
 const speakerName = (who: string, hero: Hero) => NAME[who === "hero" ? hero : who === "buddy" ? (hero === "max" ? "nova" : "max") : who] ?? "";
 
 /** La Biblioteca contada: cada momento del guion, y en los retos el tablero de Órdenes y caminos. */
-export function BibliotecaScreen({ pack, hero, muted, onFinish }: {
-  pack: ZonePack; hero: Hero; /** Si no se dice, manda el silencio del aparato. */ muted?: boolean; onFinish?: () => void;
+export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish }: {
+  pack: ZonePack; hero: Hero; /** Si no se dice, manda el silencio del aparato. */ muted?: boolean;
+  /** El punto guardado de esta partida, si lo hay. */
+  saved?: StoryState | null;
+  /** Cada vez que la historia avanza: quien la monta guarda. Con premio, cuando la pagina paga. */
+  onAdvance?: (story: StoryState, award?: Award) => void;
+  onFinish?: () => void;
 }) {
-  const zone = useMemo(() => startGrayZone(pack, hero), [pack, hero]);
+  const zone = useMemo(() => startGrayZone(pack, hero, saved ?? null), [pack, hero, saved]);
   const [view, setView] = useState(() => zone.read());
-  const refresh = useCallback(() => setView(zone.read()), [zone]);
+  const refresh = useCallback((award?: Award) => { setView(zone.read()); onAdvance?.(zone.state(), award); }, [zone, onAdvance]);
   // Lo que dice la historia al fallar y al pedir pista: las frases del guion, no las del tablero.
   const [said, setSaid] = useState<{ miss: boolean; hint: 0 | 1 | 2 }>({ miss: false, hint: 0 });
   // Los puntos de la pagina, para decirlos justo al llegar al momento siguiente.
@@ -83,7 +88,7 @@ export function BibliotecaScreen({ pack, hero, muted, onFinish }: {
           zone.dispatch({ type: "SOLVED", beatId: view.beatId });
           const next = zone.read();
           setAward(sparks ? { beatId: next.beatId, sparks } : null);
-          refresh();
+          refresh(beat.award);
         }} />
       {said.miss && <p className="biblioteca__said" data-biblioteca-miss>
         <strong>{speakerName(beat.miss.who, hero)}</strong> {beat.miss.text}

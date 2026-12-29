@@ -63,7 +63,14 @@ try {
     }
     throw Error(`no aparece el botón «${text}»`);
   };
-  const tapText = async text => { await tap(await probe(text)); await js("delete document.querySelector('[data-probe]')?.dataset.probe"); };
+  // Si la pantalla se repinta entre mirar y tocar, el boton se busca otra vez.
+  const tapText = async text => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const selector = await probe(text);
+      try { await tap(selector); await js("delete document.querySelector('[data-probe]')?.dataset.probe"); return; }
+      catch { if (attempt === 2) throw Error(`no se pudo pulsar «${text}»`); }
+    }
+  };
   const clickText = async text => { await js(`([...document.querySelectorAll('button')].find(b=>b.textContent.trim().includes(${JSON.stringify(text)}))).click()`); await delay(30); };
   const clickSelector = async selector => { await js(`document.querySelector(${JSON.stringify(selector)})?.click()`); await delay(30); };
   const cues = () => js('window.__sylzeiCues()');
@@ -222,7 +229,7 @@ try {
     await worstState(`${where} tablero ${level}`, `Sylzei-3.6.1.02-tablero${level}-peor-${where}.png`, level);
   }
 
-  for (const [w, h, mobile, name] of sizes) {
+  for (const [w, h, mobile, name] of process.env.SYLZEI_SKIP_SIZES ? [] : sizes) {
     await size(w, h, mobile, name !== '390x844');
     if (name === '390x844') {
       // Un solo recorrido entero, el que prueba la historia de principio a fin y el sonido.
@@ -245,6 +252,23 @@ try {
     const cuantos = name === '320x568' || name === '390x844' ? 'los seis tableros' : 'los tableros 3 y 5';
     console.log(`Chrome ${name}: ${name === '390x844' ? 'recorrido entero con sonido y ' : ''}mandos a la vista en ${cuantos}: PASS (lo peor: ${peor.mandos} de ${peor.pantalla}, ${peor.where})`);
   }
+
+  // ---- Con el guardado de verdad (en memoria): jugar, salir y volver tiene que retomar ----
+  await size(390, 844, true);
+  await call('Page.navigate', { url: `http://127.0.0.1:${server.httpServer.address().port}/tests/biblioteca-browser.html?run=1&sound=off&hero=max` });
+  await expect("document.querySelector('.biblioteca h1')", 'la Biblioteca con guardado no abrio');
+  await waitStyles();
+  await follow(); await tap('[data-spot="nota"]'); await tap('[data-spot="carrito"]'); await follow();
+  await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.1\"]')", 'no llego al tablero 1 con guardado');
+  // Salir y volver: se monta otra vez y tiene que abrir donde se dejo, no por el principio.
+  await js('window.__sylzeiRemount()');
+  await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.1\"]')", 'al volver no retomo el tablero 1');
+  if (await js("document.body.textContent.includes('La Biblioteca! Y ese es su arbol pequeno')")) throw Error('al volver empezo por el principio');
+  // Y lo ganado tambien: se resuelve el tablero 1, se vuelve a montar y sigue en el 2.
+  await playBoard(1, 'tap');
+  await js('window.__sylzeiRemount()');
+  await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.2\"]')", 'al volver no retomo el tablero 2');
+  console.log('Chrome 390x844: con guardado, jugar, salir y volver retoma donde se dejo: PASS');
 } finally {
   sock?.close(); chrome.kill(); if (chrome.exitCode === null) await once(chrome, 'exit');
   await server.close(); await rm(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 200 });
