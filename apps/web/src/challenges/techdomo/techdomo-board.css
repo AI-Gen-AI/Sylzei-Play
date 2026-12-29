@@ -54,3 +54,7 @@
 .techdomo-hot--tray[data-ready]{outline:3px dashed #8ff0ff;outline-offset:2px}
 .techdomo-hot--tray[data-rule]{outline:4px solid #ffe08a;outline-offset:2px}
 .techdomo-hot--machine{pointer-events:none}
+/* El estante de la interrogación: se ve y se puede tocar, también encima de la escena. */
+.techdomo-hot--shelf{border-radius:16px;border:3px solid #ffe08a;background:#101a3099;display:grid;place-items:center}
+.techdomo-hot--shelf[data-ready]{outline:3px dashed #8ff0ff;outline-offset:2px}
+.techdomo-hot--shelf:disabled{border-color:#8a7f5e}

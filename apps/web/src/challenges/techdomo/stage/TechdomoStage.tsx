@@ -11,6 +11,8 @@ export interface TechdomoStageProps {
   readonly pieces?: readonly TeachPiece[];
   readonly placed: readonly { readonly piece: number; readonly place: TeachPlace }[];
   readonly machine: readonly { readonly piece: number; readonly place: TeachPlace }[];
+  /** En predecir con «no se puede saber» se dibuja el estante de la interrogación. */
+  readonly unsure?: boolean;
   /** Piezas que ya vienen puestas de fábrica: los ejemplos de predecir y las del 7. Se dibujan en su bandeja. */
   readonly fixed?: readonly { readonly piece: number; readonly place: TeachPlace }[];
   readonly mood: Mood;
@@ -19,7 +21,7 @@ export interface TechdomoStageProps {
 }
 
 /** La escena del taller: mesa, máquina, bandejas, estante y botón. Se toca con el tablero de encima. */
-export function TechdomoStage({ case: c, pieces, placed, machine, fixed = [], mood, onAnchors }: TechdomoStageProps) {
+export function TechdomoStage({ case: c, pieces, placed, machine, fixed = [], unsure = false, mood, onAnchors }: TechdomoStageProps) {
   const host = useRef<HTMLDivElement>(null);
   const taller = useRef<ReturnType<typeof createWorkshop> | undefined>(undefined);
   const state = useRef<StageState | undefined>(undefined);
@@ -31,7 +33,7 @@ export function TechdomoStage({ case: c, pieces, placed, machine, fixed = [], mo
   const shapes = dibujo.map((p) => p.shape);
   const colours = dibujo.map((p) => p.color);
   state.current = {
-    shapes, colours, mood,
+    shapes, colours, mood, unsure,
     placed: placed.map((p) => ({ piece: p.piece, place: p.place as "LEFT" | "RIGHT" | "UNSURE" })),
     machine: [...fixed, ...machine].map((p) => ({ piece: p.piece, place: p.place as "LEFT" | "RIGHT" | "UNSURE" })),
   };

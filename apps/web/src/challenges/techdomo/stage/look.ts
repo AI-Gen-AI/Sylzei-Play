@@ -20,11 +20,15 @@ const L = MEDIDAS.bandejas.izquierda, R = MEDIDAS.bandejas.derecha;
 export const CASA = { x: MEDIDAS.caja.x, z: MEDIDAS.caja.z };
 export const BOTON = new THREE.Vector3(0, 0.3, -2.3);
 
+/** El estante de «no se puede saber»: en la misma caja, a la derecha. */
+export const SHELF = { x: CASA.x - 2.75, z: CASA.z - 0.15, w: 1.4, d: 1.3 } as const;
 export const trayCenter = (place: Place): THREE.Vector3 => {
+  if (place === "UNSURE") return new THREE.Vector3(SHELF.x, 0.16, SHELF.z);
   const [x0, x1, z0, z1] = place === "LEFT" ? L : R;
   return new THREE.Vector3((x0 + x1) / 2, 0.16, (z0 + z1) / 2);
 };
 export const traySize = (place: Place): [number, number] => {
+  if (place === "UNSURE") return [SHELF.w, SHELF.d];
   const [x0, x1, z0, z1] = place === "LEFT" ? L : R;
   return [x1 - x0, z1 - z0];
 };

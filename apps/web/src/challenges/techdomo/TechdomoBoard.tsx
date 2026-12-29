@@ -163,7 +163,7 @@ export function TechdomoBoard({ case: c, pieces: todas, placed, machine = [], li
           if (isMachine(i)) return null;
           return (
             <button key={i} type="button" className="techdomo-hot" style={at(rect)}
-              data-piece={i} data-placed={mine ? i : undefined} data-selected={selected === i || undefined}
+              data-piece={i} data-placed={mine ? i : undefined} data-place={mine ? placed.find((x) => x.piece === i)!.place : undefined} data-selected={selected === i || undefined}
               data-lit={lit.includes(i) || undefined} data-refused={refused === i || undefined}
               aria-pressed={selected === i} disabled={busy}
               aria-label={`${describePiece(piece, c.features)}${mine ? `, en ${labelOf(placed.find((x) => x.piece === i)!.place)}` : ""}`}
@@ -176,6 +176,14 @@ export function TechdomoBoard({ case: c, pieces: todas, placed, machine = [], li
             aria-label={`${describePiece(c.pieces[m.piece]!, c.features)}, puesta por la máquina`} />
         ) : null))}
       </div>
+      {c.mode === "PREDICT" && c.unsure && anchors.trays.UNSURE ? (
+        <button type="button" className="techdomo-hot techdomo-hot--shelf" style={at(anchors.trays.UNSURE)}
+          data-tray="UNSURE" data-ready={selected !== undefined || undefined}
+          aria-label="Estante de no se puede saber"
+          disabled={busy || selected === undefined} onClick={() => onPlace("UNSURE")}>
+          <span className="techdomo-unsure" aria-hidden="true">?</span>
+        </button>
+      ) : null}
       {(["LEFT", "RIGHT"] as const).map((place) => (anchors.trays[place] ? (
         <button key={place} type="button" className="techdomo-hot techdomo-hot--tray" style={at(anchors.trays[place]!)}
           data-tray={place} data-ready={selected !== undefined || undefined} data-rule={rule || undefined}

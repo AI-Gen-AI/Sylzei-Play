@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import { MEDIDAS } from "../scene/medidas.js";
-import { BOTON, boxSlot, CASA, LOOK, trayCenter, traySize, traySlot, type Mood, type Place } from "./look.js";
+import { BOTON, boxSlot, CASA, LOOK, SHELF, trayCenter, traySize, traySlot, type Mood, type Place } from "./look.js";
 
 export interface Rect { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
 export interface Anchors {
@@ -15,6 +15,8 @@ export interface StageState {
   readonly placed: readonly { readonly piece: number; readonly place: Place }[];
   readonly machine: readonly { readonly piece: number; readonly place: Place }[];
   readonly mood: Mood;
+  /** En predecir con «no se puede saber» hay un tercer sitio: el estante de la interrogación. */
+  readonly unsure?: boolean;
 }
 
 const mat = (color: string, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
@@ -171,6 +173,12 @@ export function createWorkshop(host: HTMLElement) {
 
   const paint = (state: StageState) => {
     clear();
+    if (state.unsure) {
+      const estante = new THREE.Mesh(new THREE.BoxGeometry(SHELF.w, 0.14, SHELF.d), mat(LOOK.verdeClaro, { roughness: 0.6 }));
+      estante.position.set(SHELF.x, 0.1, SHELF.z);
+      estante.receiveShadow = true;
+      piezas.add(estante);
+    }
     const inBox = state.shapes.map((_, i) => i)
       .filter((i) => !state.placed.some((p) => p.piece === i) && !state.machine.some((m) => m.piece === i));
     inBox.forEach((i, order) => {
@@ -222,7 +230,7 @@ export function createWorkshop(host: HTMLElement) {
 
   const anchors = (state: StageState, width: number, height: number): Anchors => {
     const trays: Partial<Record<Place, Rect>> = {};
-    for (const place of ["LEFT", "RIGHT"] as const) {
+    for (const place of (state.unsure ? ["LEFT", "RIGHT", "UNSURE"] : ["LEFT", "RIGHT"]) as Place[]) {
       const c = trayCenter(place);
       const [w, d] = traySize(place);
       const a = project(new THREE.Vector3(c.x - w / 2, 0.16, c.z + d / 2), width, height);

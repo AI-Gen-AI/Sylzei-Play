@@ -155,6 +155,7 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted: aske
     <div className="techdomo-screen__stage">
       <Suspense fallback={null}>
         <TechdomoStage case={session.case} pieces={pieces} placed={placed} fixed={fixed}
+          unsure={session.case.mode === "PREDICT" && session.case.unsure}
           machine={marks.machine.map((m) => ({ piece: m.piece, place: m.tray as TeachPlace }))}
           mood={won ? "happy" : session.phase === "failed" ? "wrong" : selected !== undefined ? "look" : "sleep"}
           onAnchors={setAnchors} />
