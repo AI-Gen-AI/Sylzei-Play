@@ -163,6 +163,25 @@ export async function songsScreenCases(test: (name: string, run: () => Promise<v
     } finally { stones.frame.remove(); }
   });
 
+  await test("AC-194: lo que se dice se ve: dos canciones se distinguen en una piedra a la vista", async () => {
+    // La pantalla dice «las piedras dicen cuál sobra»: en alguna piedra que se ve, las dos canciones tienen que diferir.
+    for (const level of [11, 13, 15, 17, 19]) {
+      const {frame, doc, get, wait} = open(level);
+      try {
+        await wait(() => get("[data-songs]"), `el nivel ${level} no abrió`);
+        const begin = get("[data-begin]");
+        if (begin) { begin.click(); await pause(40); }
+        const notesOf = (card: number) => [...doc().querySelectorAll(`[data-card="${card}"]`)].map(cell => Number(cell.dataset.note));
+        const heard = [...doc().querySelectorAll('[data-stone][data-spot="HEARD"]')].map(stone => Number(stone.dataset.stone));
+        const first = notesOf(0), second = notesOf(1);
+        if (!first.length || !second.length) throw Error(`el nivel ${level} no pinta las dos canciones`);
+        if (!heard.some(index => first[index] !== second[index])) {
+          throw Error(`el nivel ${level} dice que las piedras dicen cuál sobra y ninguna piedra a la vista separa las dos canciones`);
+        }
+      } finally { frame.remove(); }
+    }
+  });
+
   await test("AC-190: la pista dice algo, senala y suena, y no gana sola", async () => {
     const level = 23;
     const {frame, get, all, wait, press, oscillators: countOscillators} = open(level);
