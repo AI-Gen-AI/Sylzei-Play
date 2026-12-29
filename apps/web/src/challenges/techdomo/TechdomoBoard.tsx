@@ -138,6 +138,21 @@ export function TechdomoBoard({ case: c, pieces: todas, placed, machine = [], li
     const isPlaced = (i: number) => placed.some((x) => x.piece === i);
     const isMachine = (i: number) => machine.some((x) => x.piece === i);
     return <section className="techdomo-board techdomo-board--stage" aria-label="La máquina del Techdomo">
+      {/* Las bandejas van debajo: si una pieza cae dentro, la pieza es lo que se toca. */}
+      {c.mode !== "SPOT" && (["LEFT", "RIGHT"] as const).map((place) => (anchors.trays[place] ? (
+        <button key={place} type="button" className="techdomo-hot techdomo-hot--tray" style={at(anchors.trays[place]!)}
+          data-tray={place} data-ready={selected !== undefined || undefined} data-rule={rule || undefined}
+          aria-label={place === "LEFT" ? `Bandeja de lo ${values[0]}` : `Bandeja de lo ${values[1]}`}
+          disabled={busy || selected === undefined} onClick={() => onPlace(place)} />
+      ) : null))}
+      {c.mode === "PREDICT" && c.unsure && anchors.trays.UNSURE ? (
+        <button type="button" className="techdomo-hot techdomo-hot--shelf" style={at(anchors.trays.UNSURE)}
+          data-tray="UNSURE" data-ready={selected !== undefined || undefined}
+          aria-label="Estante de no se puede saber"
+          disabled={busy || selected === undefined} onClick={() => onPlace("UNSURE")}>
+          <span className="techdomo-unsure" aria-hidden="true">?</span>
+        </button>
+      ) : null}
       <div className="techdomo-box">
         {piezas.map((piece, i) => {
           const rect = anchors.pieces[i];
@@ -146,18 +161,20 @@ export function TechdomoBoard({ case: c, pieces: todas, placed, machine = [], li
           const fixedPlace = casePlace(i);
           // Las que traen los ejemplos de predecir no están en el caso: solo se miran en su bandeja.
           if (i >= c.pieces.length) return (
-            <span key={i} className="techdomo-hot" style={at(rect)} data-case-piece={i} data-place={fixedPlace} role="img"
+            <span key={i} className="techdomo-hot techdomo-hot--case" style={at(rect)} data-case-piece={i} data-place={fixedPlace} role="img"
               aria-label={`${describePiece(piece, c.features)}, en ${labelOf(fixedPlace ?? "LEFT")}`} />
           );
           // Lo que ya está en una bandeja se toca ahí, no en la caja. En el 7 se toca para señalar la mala;
           // en predecir solo se mira.
           if (fixedPlace !== undefined) return c.mode === "SPOT" ? (
+            // En el 7 la pieza se toca: `disabled` la dejaría fuera del dedo (Chrome no la cuenta),
+            // así que se marca ocupada y el manejador no hace nada mientras habla Pixel.
             <button key={i} type="button" className="techdomo-hot" style={at(rect)}
               data-piece={i} data-case-piece={i} data-place={fixedPlace}
               aria-label={`${describePiece(piece, c.features)}, en ${labelOf(fixedPlace)}`}
-              disabled={busy} onClick={() => onTap?.(i)} />
+              aria-disabled={busy || undefined} onClick={() => { if (!busy) onTap?.(i); }} />
           ) : (
-            <span key={i} className="techdomo-hot" style={at(rect)} data-case-piece={i} data-place={fixedPlace} role="img"
+            <span key={i} className="techdomo-hot techdomo-hot--case" style={at(rect)} data-case-piece={i} data-place={fixedPlace} role="img"
               aria-label={`${describePiece(piece, c.features)}, en ${labelOf(fixedPlace)}`} />
           );
           if (isMachine(i)) return null;
@@ -176,20 +193,6 @@ export function TechdomoBoard({ case: c, pieces: todas, placed, machine = [], li
             aria-label={`${describePiece(c.pieces[m.piece]!, c.features)}, puesta por la máquina`} />
         ) : null))}
       </div>
-      {c.mode === "PREDICT" && c.unsure && anchors.trays.UNSURE ? (
-        <button type="button" className="techdomo-hot techdomo-hot--shelf" style={at(anchors.trays.UNSURE)}
-          data-tray="UNSURE" data-ready={selected !== undefined || undefined}
-          aria-label="Estante de no se puede saber"
-          disabled={busy || selected === undefined} onClick={() => onPlace("UNSURE")}>
-          <span className="techdomo-unsure" aria-hidden="true">?</span>
-        </button>
-      ) : null}
-      {(["LEFT", "RIGHT"] as const).map((place) => (anchors.trays[place] ? (
-        <button key={place} type="button" className="techdomo-hot techdomo-hot--tray" style={at(anchors.trays[place]!)}
-          data-tray={place} data-ready={selected !== undefined || undefined} data-rule={rule || undefined}
-          aria-label={place === "LEFT" ? `Bandeja de lo ${values[0]}` : `Bandeja de lo ${values[1]}`}
-          disabled={busy || selected === undefined} onClick={() => onPlace(place)} />
-      ) : null))}
     </section>;
   }
 

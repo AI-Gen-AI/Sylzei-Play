@@ -198,6 +198,56 @@ export async function techdomoBoardCases(test: Register) {
     }
   });
 
+  await test("TC-185b: en el 7 cada pieza de la bandeja es lo que se toca, no la bandeja de debajo", async () => {
+    const c = teachFamily.generate(1, 7);
+    if (c.mode !== "SPOT") throw Error("El nivel 7 debe ser encontrar el malo");
+    // Las bandejas tapan todo su rectángulo, como en la escena: si la bandeja queda encima,
+    // el dedo cae en ella y la pieza no se puede señalar.
+    const anchors = {
+      trays: {
+        LEFT: { x: 10, y: 60, w: 170, h: 150 },
+        RIGHT: { x: 200, y: 60, w: 170, h: 150 },
+      },
+      pieces: Object.fromEntries(c.pieces.map((_, i) => {
+        const base = c.trays[i] === "LEFT" ? { x: 10, y: 60 } : { x: 200, y: 60 };
+        const k = i % 2, fila = Math.floor(i / 2);
+        return [i, { x: base.x + 20 + k * 70, y: base.y + 20 + fila * 55, w: 52, h: 52 }];
+      })),
+      button: { x: 160, y: 340, w: 70, h: 44 },
+    } as unknown as React.ComponentProps<typeof TechdomoBoard>["anchors"];
+    const mount = document.createElement("div");
+    mount.style.cssText = "width:390px;height:420px;position:relative";
+    document.body.append(mount);
+    const root = createRoot(mount);
+    const tocadas: number[] = [];
+    try {
+      root.render(<TechdomoBoard case={c} placed={[]} anchors={anchors}
+        onSelect={() => {}} onPlace={() => {}} onRemove={() => {}} onTap={(piece) => tocadas.push(piece)} />);
+      await paint();
+      for (let i = 0; i < c.pieces.length; i++) {
+        const el = mount.querySelector<HTMLElement>(`[data-case-piece="${i}"]`);
+        if (!el) throw Error(`La pieza ${i} no está en pantalla`);
+        const rect = el.getBoundingClientRect();
+        // Nueve puntos por pieza, como el muestreo de QA: los cuatro cuartos y el centro.
+        const puntos = [0.25, 0.5, 0.75].flatMap((fx) => [0.25, 0.5, 0.75].map((fy) =>
+          [rect.x + rect.width * fx, rect.y + rect.height * fy] as const));
+        for (const [cx, cy] of puntos) {
+          const encima = document.elementFromPoint(cx, cy);
+          if (!encima || !(encima as HTMLElement).matches("[data-case-piece]")) {
+            throw Error(`En la pieza ${i} el punto (${Math.round(cx)},${Math.round(cy)}) lo recibe ${(encima as HTMLElement | null)?.className ?? "nada"}, no la pieza`);
+          }
+        }
+        const [cx, cy] = puntos[4]!;
+        (document.elementFromPoint(cx, cy) as HTMLElement).dispatchEvent(new PointerEvent("click", { bubbles: true, clientX: cx, clientY: cy }));
+        await paint();
+      }
+      if (tocadas.length !== c.pieces.length) throw Error(`Se tocaron ${tocadas.length} piezas de ${c.pieces.length}`);
+    } finally {
+      root.unmount();
+      mount.remove();
+    }
+  });
+
   await test("AC-190: la pantalla se juega entera: pista que enseña, fallo, reintento y nivel siguiente", async () => {
     const mount = document.createElement("div");
     mount.style.cssText = "width:390px";
