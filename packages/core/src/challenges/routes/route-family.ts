@@ -122,10 +122,10 @@ const TABLE: readonly TableRow[] = [
   ["predict", ["E.....", "......", "..*..."], "FFRF", [2, 1]],
   ["predict", ["E....", ".....", "..*.."], "FFRFF", [2, 2]],
   ["predict", ["E.....", "....*.", "......"], "FFFFRFF", [4, 2]],
-  ["predict", ["E.....", "..##..", "....*."], "FFFFRFF", [4, 2]],
+  ["predict", ["E.....", "..##..", "....*."], "RFFFFRFF", [0, 2]],
   ["predict", ["N...", "....", "..*."], "RFFFLFF", [3, 0]],
   ["predict", ["E...#", "..##.", "...*."], "FRFFLFF", [3, 2]],
-  ["predict", ["W.....", "...#..", "...*.."], "LFFLFFF", [3, 2]],
+  ["predict", ["W.....", "...#..", "...*.."], "LFFLFFFF", [4, 2]],
 ];
 
 export const ROUTES: readonly RouteCase[] = TABLE.map(([mode, rows, program, expect], index) => parseCase({
@@ -142,6 +142,12 @@ const PREDICT_VARIANTS = new Map<number, readonly RouteCase[]>();
 export function predictVariants(base: RouteCase): readonly RouteCase[] {
   const cached = PREDICT_VARIANTS.get(base.level);
   if (cached) return cached;
+  // Dos niveles seguidos no comparten respuesta (revisión del 28/12): las paradas del nivel anterior no
+  // valen aquí. Si el caso aprobado pisa una de ellas, se cambia su fila por otra del mismo tablero.
+  const previous = ROUTES.find((c) => c.level === base.level - 1 && c.mode === "predict");
+  // La respuesta del nivel anterior no se repite aquí (revisión del 28/12). Se mira el caso aprobado del
+  // nivel anterior, que es su respuesta; los casos extra solo evitan esa casilla.
+  const forbidden = previous ? [`${previous.expect!.x},${previous.expect!.y}`] : [];
   const stops = [`${base.expect!.x},${base.expect!.y}`];
   const cases: RouteCase[] = [base];
   const start = base.initial.join("");
@@ -156,7 +162,7 @@ export function predictVariants(base: RouteCase): readonly RouteCase[] {
     const program = [...candidate] as RouteOrder[];
     const stop = traceRoute(base, program).position;
     const key = `${stop.x},${stop.y}`;
-    if (stops.includes(key)) continue;
+    if (stops.includes(key) || forbidden.includes(key)) continue;
     stops.push(key);
     cases.push({ ...base, initial: program, expect: { x: stop.x, y: stop.y } });
     if (cases.length === 3) break;

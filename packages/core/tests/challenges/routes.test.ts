@@ -272,6 +272,21 @@ describe("AC-191, AC-192 y AC-193 · Órdenes y caminos en la batería común", 
     }
   });
 
+  it("dos niveles seguidos de predecir no comparten respuesta", () => {
+    // Revisión del 28/12: la respuesta de un nivel no es la del anterior (antes coincidían 26 con 27 y 29
+    // con 30). Se compara la parada del caso aprobado, que es la respuesta del nivel.
+    for (let level = 22; level <= 30; level++) {
+      const previous = ROUTES[level - 2]!;
+      const current = ROUTES[level - 1]!;
+      expect(`${current.expect!.x},${current.expect!.y}`, `niveles ${level - 1} y ${level}`)
+        .not.toBe(`${previous.expect!.x},${previous.expect!.y}`);
+      for (const variant of predictVariants(current).slice(1)) {
+        expect(`${variant.expect!.x},${variant.expect!.y}`, `nivel ${level}`)
+          .not.toBe(`${previous.expect!.x},${previous.expect!.y}`);
+      }
+    }
+  });
+
   it("AC-193 en predecir: la pista lleva a la casilla donde se para y gana con un gesto", () => {
     for (const base of ROUTES.filter((c) => c.mode === "predict")) {
       for (const variant of predictVariants(base)) {

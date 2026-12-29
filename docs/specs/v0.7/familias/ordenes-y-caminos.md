@@ -113,11 +113,16 @@ suelta el carrito; con el intento ya cerrado, la pista es pasar a otro caso.
 | 23 | S.... / ..... / ..*.. | RF a (0,0) | LRF a (0,1) | LFRF a (1,1) |
 | 24 | E..... / ...... / ..*... | FFRF a (2,1) | FFRFF a (2,2) | FFRFRFF a (0,1) |
 | 25 | E.... / ..... / ..*.. | FFRFF a (2,2) | FFRFFRFF a (0,2) | FFRFFLFF a (4,2) |
-| 26 | E..... / ....*. / ...... | FFFFRFF a (4,2) | FFFFRFFRFF a (2,2) | FFFFRFFLFF a (5,2) |
-| 27 | E..... / ..##.. / ....*. | FFFFRFF a (4,2) | FFFFRFFRFF a (2,2) | FFFFRFFLFF a (5,2) |
-| 28 | N... / .... / ..*. | RFFFLFF a (3,0) | RRFFFLFF a (0,2) | LRFFFLFF a (0,0) |
+| 26 | E..... / ....*. / ...... | FFFFRFF a (4,2) | FFFFRFFLFF a (5,2) | RFFFFRFF a (0,2) |
+| 27 | E..... / ..##.. / ....*. | RFFFFRFF a (0,2) | RRFFFFRFF a (0,0) | FRFFFFRFF a (1,2) |
+| 28 | N... / .... / ..*. | RFFFLFF a (3,0) | LRFFFLFF a (0,0) | RFRFFFLFF a (1,2) |
 | 29 | E...# / ..##. / ...*. | FRFFLFF a (3,2) | FRFFLFFF a (4,2) | FRFFLFFFLF a (4,1) |
-| 30 | W..... / ...#.. / ...*.. | LFFLFFF a (3,2) | LFFLFFFF a (4,2) | LFFLFFFFF a (5,2) |
+| 30 | W..... / ...#.. / ...*.. | LFFLFFFF a (4,2) | LFFLFFFFF a (5,2) | LFFLFFFFLFF a (4,0) |
+
+Dos niveles seguidos no comparten respuesta (revisión del 28/12). Por eso el 27 y el 30 cambian la fila
+de su caso aprobado: antes el 27 se paraba en (4,2) como el 26 y el 30 en (3,2) como el 29. El tablero es
+el mismo; lo que cambia es la fila con la que se abre el caso, que ahora se para en otra casilla. Los casos
+extra de cada nivel tampoco repiten la parada del nivel anterior.
 
 Las casillas son columna y fila contadas desde cero, como en el motor.
 
