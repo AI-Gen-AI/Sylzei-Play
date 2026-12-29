@@ -44,11 +44,11 @@ export const traySlot = (place: Place, order: number, total = 1): THREE.Vector3 
   const c = trayCenter(place);
   const [w, d] = traySize(place);
   const n = Math.max(1, total);
-  // Si la bandeja es estrecha (la redonda), las piezas van en columna: dos no caben de lado.
-  const cols = n <= 1 ? 1 : w < 2.6 ? 1 : n <= 4 ? 2 : 3;
+  // En la bandeja ancha caben tres en fila; en la estrecha (la redonda), dos y una más detrás.
+  const cols = n <= 1 ? 1 : w >= 2.9 ? 3 : 2;
   const rows = Math.ceil(n / cols);
-  const pasoX = Math.min(1.5, (w - 0.4) / cols);
-  const pasoZ = Math.min(1.15, (d - 0.3) / rows);
+  const pasoX = Math.min(1.05, (w - 0.25) / cols);
+  const pasoZ = Math.min(0.95, (d - 0.2) / rows);
   const fila = Math.floor(order / cols), col = order % cols;
   return new THREE.Vector3(
     c.x + (col - (cols - 1) / 2) * pasoX,

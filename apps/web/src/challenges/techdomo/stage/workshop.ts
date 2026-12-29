@@ -278,6 +278,8 @@ export function createWorkshop(host: HTMLElement) {
       const pos = traySlot(item.place, counts[item.place] ?? 0, totals[item.place] ?? 1);
       counts[item.place] = (counts[item.place] ?? 0) + 1;
       const mesh = pieceMesh(state.pieces[item.piece]!);
+      // En la bandeja las piezas se dibujan algo más pequeñas: así caben sin taparse y se ven sus rasgos.
+      mesh.scale.setScalar(0.8);
       mesh.position.set(pos.x, pos.y, pos.z);
       piezas.add(mesh);
     }
@@ -306,9 +308,9 @@ export function createWorkshop(host: HTMLElement) {
     const v = p.clone().project(camera);
     return { x: (v.x * 0.5 + 0.5) * width, y: (-v.y * 0.5 + 0.5) * height };
   };
-  const rectAt = (p: THREE.Vector3, width: number, height: number): Rect => {
+  const rectAt = (p: THREE.Vector3, width: number, height: number, escala = 1): Rect => {
     const c = project(p, width, height);
-    const e = project(p.clone().add(new THREE.Vector3(0.55, 0, 0)), width, height);
+    const e = project(p.clone().add(new THREE.Vector3(0.55 * escala, 0, 0)), width, height);
     const side = Math.max(44, Math.abs(e.x - c.x) * 2);
     return { x: c.x - side / 2, y: c.y - side / 2, w: side, h: side };
   };
@@ -332,7 +334,7 @@ export function createWorkshop(host: HTMLElement) {
       pieces[i] = rectAt(boxSlot(order++), width, height);
     }
     for (const item of [...state.machine, ...state.placed]) {
-      pieces[item.piece] = rectAt(traySlot(item.place, counts[item.place] ?? 0, totals[item.place] ?? 1), width, height);
+      pieces[item.piece] = rectAt(traySlot(item.place, counts[item.place] ?? 0, totals[item.place] ?? 1), width, height, 0.8);
       counts[item.place] = (counts[item.place] ?? 0) + 1;
     }
     // El botón es el disco: su ancho en pantalla, y el texto en el centro.

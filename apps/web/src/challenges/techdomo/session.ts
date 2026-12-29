@@ -150,7 +150,10 @@ export function techdomoPhrases(s: TechdomoSession): readonly Say[] {
     if (s.level === 30) says.push(hero("t10"), pixel("t09"));
     return says;
   }
-  if (!s.speakHint || s.attempt < 2 || c.mode === "SPOT") return [];
+  if (!s.speakHint) return [];
+  // En el 7 la pista dice la regla y enciende sus bandejas: sin la regla puede haber dos respuestas.
+  if (c.mode === "SPOT") return [...RULE[c.target]];
+  if (s.attempt < 2) return [];
   if (c.mode === "PREDICT") return [s.attempt % 2 === 0 && c.shown.length ? hero("x03") : hero("x02")];
   if (c.slots === 3) return [s.attempt >= 3 ? hero("u17") : hero("u16")];
   return [s.attempt >= 3 ? WITH_THESE[c.target] : HINT[c.target]];

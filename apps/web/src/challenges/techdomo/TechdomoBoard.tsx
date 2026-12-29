@@ -153,6 +153,11 @@ export function TechdomoBoard({ case: c, pieces: todas, placed, machine = [], li
     return <section className="techdomo-board techdomo-board--stage" aria-label="La máquina del Techdomo"
       onPointerUp={soltar} onPointerCancel={() => { arrastre.current = null; }}>
       {/* Las bandejas van debajo: si una pieza cae dentro, la pieza es lo que se toca. */}
+      {c.mode === "SPOT" && rule && (["LEFT", "RIGHT"] as const).map((place) => (anchors.trays[place] ? (
+        // En el 7 no se coloca nada, pero la pista sí enciende las bandejas: se marca sin recibir el dedo.
+        <span key={`rule-${place}`} className="techdomo-hot techdomo-hot--case" style={at(anchors.trays[place]!)}
+          data-tray={place} data-rule="on" aria-hidden="true" />
+      ) : null))}
       {c.mode !== "SPOT" && (["LEFT", "RIGHT"] as const).map((place) => (anchors.trays[place] ? (
         <button key={place} type="button" className="techdomo-hot techdomo-hot--tray" style={at(anchors.trays[place]!)}
           data-tray={place} data-ready={selected !== undefined || undefined} data-rule={rule || undefined}
