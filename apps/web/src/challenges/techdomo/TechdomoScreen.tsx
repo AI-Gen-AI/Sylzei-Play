@@ -129,10 +129,14 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted: aske
     return [];
   }, [session.case, pieces]);
   const won = session.phase === "won";
+  // En predecir el botón no enseña: comprueba lo que el niño ha predicho.
+  const checkLabel = session.case.mode === "PREDICT" ? "Comprobar" : "Enseñar";
   const check = !won && session.case.mode !== "SPOT"
     ? <button type="button" className="techdomo-screen__big" data-techdomo-check
-        style={anchors ? { left: `${anchors.button.x}px`, top: `${anchors.button.y}px`, inlineSize: `${anchors.button.w}px`, blockSize: `${anchors.button.h}px` } : undefined}
-        disabled={talking || !ready} onClick={() => move(stepTechdomo(session, { kind: "check" }), "none")}>Enseñar</button>
+        // Se coloca por su centro y crece hacia los lados: en el móvil el disco es pequeño y el texto
+        // se salía. Así la palabra cabe siempre y sigue centrada en su disco.
+        style={anchors ? { left: `${anchors.button.x + anchors.button.w / 2}px`, top: `${anchors.button.y + anchors.button.h / 2}px`, minInlineSize: `${anchors.button.w}px`, minBlockSize: `${anchors.button.h}px`, transform: "translate(-50%, -50%)" } : undefined}
+        disabled={talking || !ready} onClick={() => move(stepTechdomo(session, { kind: "check" }), "none")}>{checkLabel}</button>
     : null;
   const canAdvance = talking;
 
