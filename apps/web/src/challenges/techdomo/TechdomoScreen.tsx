@@ -35,6 +35,10 @@ const NO_MARKS: Marks = { machine: [], lit: [], crossed: [], rule: false };
 
 const speaker = (hero: Hero, who: "hero" | "pixel") => (who === "hero" ? (hero === "max" ? "Max" : "Nova") : "Pixel");
 
+/** Dos piezas son la misma si coinciden en todo lo que se ve. */
+const mismaPieza = (a: TeachPiece, b: TeachPiece) =>
+  a.shape === b.shape && a.color === b.color && a.hole === b.hole && a.size === b.size && a.mark === b.mark;
+
 /** Pantalla de prueba del Techdomo: frases aprobadas, tablero y botones. No guarda nada. */
 export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted: asked }: TechdomoScreenProps) {
   // El silencio del aparato manda: si el adulto lo ha apagado, no suena nada.
@@ -104,6 +108,26 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted: aske
   );
   const ready = session.case.mode === "TEACH" ? placed.length === session.case.slots
     : session.case.mode === "PREDICT" ? placed.length === session.case.pieces.length : false;
+  // Lo que ya viene puesto en las bandejas: en el 7, las piezas del caso; en predecir, los ejemplos y lo que
+  // la máquina ha colocado delante. La escena lo dibuja para que se vea qué hay en cada bandeja.
+  const pieces = useMemo<readonly TeachPiece[]>(() => {
+    const c = session.case;
+    if (c.mode !== "PREDICT") return c.pieces;
+    const vistas = [...c.examples, ...c.shown].map((s) => s.piece);
+    const fuera = vistas.filter((p) => !c.pieces.some((q) => mismaPieza(q, p)));
+    return [...c.pieces, ...fuera];
+  }, [session.case]);
+  const fixed = useMemo<readonly { readonly piece: number; readonly place: TeachPlace }[]>(() => {
+    const c = session.case;
+    const indexOf = (p: TeachPiece) => pieces.findIndex((q) => mismaPieza(q, p));
+    if (c.mode === "SPOT") return c.pieces.map((_, i) => ({ piece: i, place: c.trays[i]! }));
+    if (c.mode === "PREDICT") {
+      return [...c.examples.map((e) => ({ piece: indexOf(e.piece), place: e.tray })),
+        ...c.shown.map((s) => ({ piece: indexOf(s.piece), place: s.tray }))]
+        .filter((x) => x.piece >= 0);
+    }
+    return [];
+  }, [session.case, pieces]);
   const won = session.phase === "won";
   const check = !won && session.case.mode !== "SPOT"
     ? <button type="button" className="techdomo-screen__big" data-techdomo-check
@@ -130,12 +154,12 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted: aske
     </section>}
     <div className="techdomo-screen__stage">
       <Suspense fallback={null}>
-        <TechdomoStage case={session.case} placed={placed}
+        <TechdomoStage case={session.case} pieces={pieces} placed={placed} fixed={fixed}
           machine={marks.machine.map((m) => ({ piece: m.piece, place: m.tray as TeachPlace }))}
           mood={won ? "happy" : session.phase === "failed" ? "wrong" : selected !== undefined ? "look" : "sleep"}
           onAnchors={setAnchors} />
       </Suspense>
-    <TechdomoBoard case={session.case} placed={placed} machine={marks.machine} lit={marks.lit} crossed={marks.crossed}
+    <TechdomoBoard case={session.case} pieces={pieces} placed={placed} machine={marks.machine} lit={marks.lit} crossed={marks.crossed}
       extra={marks.extra} rule={marks.rule} refused={marks.refused} anchors={anchors} selected={selected} busy={talking || won}
       onSelect={(piece) => { gameCue("rotate", muted); setSelected(selected === piece ? undefined : piece); }}
       onPlace={(place: TeachPlace) => {

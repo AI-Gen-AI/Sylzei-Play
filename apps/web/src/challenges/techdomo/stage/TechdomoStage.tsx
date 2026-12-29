@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import type { TeachCase, TeachPlace } from "@sylzei/content-schemas";
+import type { TeachCase, TeachPiece, TeachPlace } from "@sylzei/content-schemas";
 
 import { createWorkshop, type Anchors, type StageState } from "./workshop.js";
 import type { Mood } from "./look.js";
@@ -7,15 +7,19 @@ import "./techdomo-stage.css";
 
 export interface TechdomoStageProps {
   readonly case: TeachCase;
+  /** Todas las piezas que se dibujan, incluidas las que traen los ejemplos de predecir. */
+  readonly pieces?: readonly TeachPiece[];
   readonly placed: readonly { readonly piece: number; readonly place: TeachPlace }[];
   readonly machine: readonly { readonly piece: number; readonly place: TeachPlace }[];
+  /** Piezas que ya vienen puestas de fábrica: los ejemplos de predecir y las del 7. Se dibujan en su bandeja. */
+  readonly fixed?: readonly { readonly piece: number; readonly place: TeachPlace }[];
   readonly mood: Mood;
   /** Dónde caen en pantalla las bandejas, las piezas y el botón. Sin WebGL, `undefined`. */
   readonly onAnchors: (anchors: Anchors | undefined) => void;
 }
 
 /** La escena del taller: mesa, máquina, bandejas, estante y botón. Se toca con el tablero de encima. */
-export function TechdomoStage({ case: c, placed, machine, mood, onAnchors }: TechdomoStageProps) {
+export function TechdomoStage({ case: c, pieces, placed, machine, fixed = [], mood, onAnchors }: TechdomoStageProps) {
   const host = useRef<HTMLDivElement>(null);
   const taller = useRef<ReturnType<typeof createWorkshop> | undefined>(undefined);
   const state = useRef<StageState | undefined>(undefined);
@@ -23,12 +27,13 @@ export function TechdomoStage({ case: c, placed, machine, mood, onAnchors }: Tec
   const ultimo = useRef<string>("");
   avisar.current = onAnchors;
 
-  const shapes = c.pieces.map((p) => p.shape);
-  const colours = c.pieces.map((p) => p.color);
+  const dibujo = pieces ?? c.pieces;
+  const shapes = dibujo.map((p) => p.shape);
+  const colours = dibujo.map((p) => p.color);
   state.current = {
     shapes, colours, mood,
     placed: placed.map((p) => ({ piece: p.piece, place: p.place as "LEFT" | "RIGHT" | "UNSURE" })),
-    machine: machine.map((p) => ({ piece: p.piece, place: p.place as "LEFT" | "RIGHT" | "UNSURE" })),
+    machine: [...fixed, ...machine].map((p) => ({ piece: p.piece, place: p.place as "LEFT" | "RIGHT" | "UNSURE" })),
   };
 
   useEffect(() => {

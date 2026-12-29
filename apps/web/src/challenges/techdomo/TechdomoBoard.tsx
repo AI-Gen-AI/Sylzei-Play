@@ -18,6 +18,8 @@ export interface TechdomoMachinePlacement {
 
 export interface TechdomoBoardProps {
   readonly case: TeachCase;
+  /** Todas las piezas que se dibujan: las del caso y las que traen los ejemplos de predecir. */
+  readonly pieces?: readonly TeachPiece[];
   /** Lo que el niño ha puesto. */
   readonly placed: readonly TechdomoPlacement[];
   /** Dónde pone la máquina cada pieza tras un intento. */
@@ -48,7 +50,8 @@ const samePiece = (a: TeachPiece, b: TeachPiece) =>
   a.shape === b.shape && a.color === b.color && a.hole === b.hole && a.size === b.size && a.mark === b.mark;
 
 /** Escena provisional con formas simples: enseña el caso, mueve piezas y reacciona. Sin arte ni dependencias. */
-export function TechdomoBoard({ case: c, placed, machine = [], lit = [], crossed = [], extra, rule = false, refused, anchors, selected, busy = false, onSelect, onPlace, onRemove, onTap }: TechdomoBoardProps) {
+export function TechdomoBoard({ case: c, pieces: todas, placed, machine = [], lit = [], crossed = [], extra, rule = false, refused, anchors, selected, busy = false, onSelect, onPlace, onRemove, onTap }: TechdomoBoardProps) {
+  const piezas = todas ?? c.pieces;
   const values = trayValues(c);
   const labelOf = (place: TeachPlace) =>
     place === "UNSURE" ? "el estante de no se puede saber" : `la bandeja de lo ${values[place === "RIGHT" ? 1 : 0]}`;
@@ -58,6 +61,19 @@ export function TechdomoBoard({ case: c, placed, machine = [], lit = [], crossed
   const inBox = c.mode === "SPOT" ? [] : c.pieces.map((_, i) => i)
     .filter((i) => at(i) === undefined && !machine.some((m) => m.piece === i));
   const exampleOf = (piece: TeachPiece) => c.mode === "PREDICT" && c.examples.some((e) => samePiece(e.piece, piece));
+
+  // Las piezas que ya vienen puestas en una bandeja: las del 7 y los ejemplos de predecir. No se repiten en la caja.
+  const casePlace = (i: number): TeachPlace | undefined => {
+    if (c.mode === "SPOT") return c.trays[i];
+    if (c.mode === "PREDICT") {
+      const piece = piezas[i]!;
+      const ex = c.examples.find((e) => samePiece(e.piece, piece));
+      if (ex) return ex.tray;
+      const sh = c.shown.find((s) => samePiece(s.piece, piece));
+      if (sh) return sh.tray;
+    }
+    return undefined;
+  };
 
   const shownIn = (place: TeachPlace) => {
     const items: React.ReactNode[] = [];
@@ -123,14 +139,37 @@ export function TechdomoBoard({ case: c, placed, machine = [], lit = [], crossed
     const isMachine = (i: number) => machine.some((x) => x.piece === i);
     return <section className="techdomo-board techdomo-board--stage" aria-label="La máquina del Techdomo">
       <div className="techdomo-box">
-        {c.pieces.map((piece, i) => (anchors.pieces[i] && !isMachine(i) ? (
-          <button key={i} type="button" className="techdomo-hot" style={at(anchors.pieces[i]!)}
-            data-piece={i} data-placed={isPlaced(i) ? i : undefined} data-selected={selected === i || undefined}
-            data-lit={lit.includes(i) || undefined} data-refused={refused === i || undefined}
-            aria-pressed={selected === i} disabled={busy}
-            aria-label={`${describePiece(piece, c.features)}${isPlaced(i) ? `, en ${labelOf(placed.find((x) => x.piece === i)!.place)}` : ""}`}
-            onClick={() => (isPlaced(i) ? onRemove(i) : onSelect(i))} />
-        ) : null))}
+        {piezas.map((piece, i) => {
+          const rect = anchors.pieces[i];
+          if (!rect) return null;
+          const mine = isPlaced(i);
+          const fixedPlace = casePlace(i);
+          // Las que traen los ejemplos de predecir no están en el caso: solo se miran en su bandeja.
+          if (i >= c.pieces.length) return (
+            <span key={i} className="techdomo-hot" style={at(rect)} data-case-piece={i} data-place={fixedPlace} role="img"
+              aria-label={`${describePiece(piece, c.features)}, en ${labelOf(fixedPlace ?? "LEFT")}`} />
+          );
+          // Lo que ya está en una bandeja se toca ahí, no en la caja. En el 7 se toca para señalar la mala;
+          // en predecir solo se mira.
+          if (fixedPlace !== undefined) return c.mode === "SPOT" ? (
+            <button key={i} type="button" className="techdomo-hot" style={at(rect)}
+              data-piece={i} data-case-piece={i} data-place={fixedPlace}
+              aria-label={`${describePiece(piece, c.features)}, en ${labelOf(fixedPlace)}`}
+              disabled={busy} onClick={() => onTap?.(i)} />
+          ) : (
+            <span key={i} className="techdomo-hot" style={at(rect)} data-case-piece={i} data-place={fixedPlace} role="img"
+              aria-label={`${describePiece(piece, c.features)}, en ${labelOf(fixedPlace)}`} />
+          );
+          if (isMachine(i)) return null;
+          return (
+            <button key={i} type="button" className="techdomo-hot" style={at(rect)}
+              data-piece={i} data-placed={mine ? i : undefined} data-selected={selected === i || undefined}
+              data-lit={lit.includes(i) || undefined} data-refused={refused === i || undefined}
+              aria-pressed={selected === i} disabled={busy}
+              aria-label={`${describePiece(piece, c.features)}${mine ? `, en ${labelOf(placed.find((x) => x.piece === i)!.place)}` : ""}`}
+              onClick={() => (mine ? onRemove(i) : onSelect(i))} />
+          );
+        })}
         {machine.map((m) => (anchors.pieces[m.piece] ? (
           <span key={`m-${m.piece}`} className="techdomo-hot techdomo-hot--machine" style={at(anchors.pieces[m.piece]!)}
             data-machine-piece={m.piece} data-place={m.tray} role="img"
