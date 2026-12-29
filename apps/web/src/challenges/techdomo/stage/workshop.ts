@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import { MEDIDAS } from "../scene/medidas.js";
-import { BOTON, boxSlot, CASA, LOOK, SHELF, trayCenter, traySize, traySlot, type Mood, type Place } from "./look.js";
+import { BOTON, boxSlot, CASA, HUECO, LOOK, SHELF, trayCenter, traySize, traySlot, type Mood, type Place } from "./look.js";
 
 export interface Rect { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
 export interface Anchors {
@@ -249,6 +249,18 @@ export function createWorkshop(host: HTMLElement) {
       estante.position.set(SHELF.x, 0.1, SHELF.z);
       estante.receiveShadow = true;
       piezas.add(estante);
+    }
+    // El hueco de cada personaje, en el borde de atrás de su bandeja.
+    for (const id of ["LEFT", "RIGHT"] as const) {
+      const h = HUECO[id];
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(h.r, h.r, 0.06, 40), mat(LOOK.verde, { roughness: 0.5 }));
+      base.position.set(h.x, 0.26, h.z);
+      base.receiveShadow = true;
+      piezas.add(base);
+      const aro = new THREE.Mesh(new THREE.TorusGeometry(h.r * 0.78, 0.035, 12, 44), mat(LOOK.verdeClaro, { roughness: 0.4 }));
+      aro.rotation.x = Math.PI / 2;
+      aro.position.set(h.x, 0.3, h.z);
+      piezas.add(aro);
     }
     const inBox = state.pieces.map((_, i) => i)
       .filter((i) => !state.placed.some((p) => p.piece === i) && !state.machine.some((m) => m.piece === i));

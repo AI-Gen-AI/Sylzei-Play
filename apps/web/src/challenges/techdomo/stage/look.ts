@@ -20,6 +20,15 @@ const L = MEDIDAS.bandejas.izquierda, R = MEDIDAS.bandejas.derecha;
 export const CASA = { x: MEDIDAS.caja.x, z: MEDIDAS.caja.z };
 export const BOTON = new THREE.Vector3(0, 0.3, -2.3);
 
+/**
+ * El sitio de cada personaje: la maqueta los pone de pie sobre sus tarimas, en el borde de atrás.
+ * Aquí se dibuja el hueco, no la figura: el arte no entra sin aprobar.
+ */
+export const HUECO = {
+  LEFT: { x: -3.4, z: 4.05, r: 0.46 },
+  RIGHT: { x: 3.4, z: 4.05, r: 0.46 },
+} as const;
+
 /** El estante de «no se puede saber»: en la misma caja, a la derecha. */
 export const SHELF = { x: CASA.x - 2.75, z: CASA.z - 0.15, w: 1.4, d: 1.3 } as const;
 export const trayCenter = (place: Place): THREE.Vector3 => {
