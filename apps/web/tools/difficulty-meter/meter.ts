@@ -133,17 +133,34 @@ export function routeGestures(c: RouteCase): {gestures: number; repairs: number}
 
 const esc = (text: string) => text.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]!));
 
-/** Un tablero de Órdenes y caminos: cajas, meta y salida, con la fila de órdenes puesta. */
-export function drawRoute(c: {rows: readonly string[]; initial: readonly string[]}): string {
+/**
+ * Un tablero de Órdenes y caminos: cajas, meta, salida y carrito, con la fila de órdenes puesta.
+ * AC-194: cada rasgo que las reglas nombran se ve (la caja, la meta, hacia dónde mira la salida y hacia
+ * dónde mira el carrito), y el carrito se dibuja con su dirección, no como un punto.
+ */
+export function drawRoute(c: {
+  rows: readonly string[];
+  initial: readonly string[];
+  cart?: { x: number; y: number; heading: "N" | "E" | "S" | "W" };
+}): string {
   const cell = 26, height = c.rows.length * cell, width = Math.max(...c.rows.map(r => r.length)) * cell;
   const marks = c.rows.map((row, y) => [...row].map((value, x) => {
     const at = `x="${x * cell + 2}" y="${y * cell + 2}" width="${cell - 4}" height="${cell - 4}"`;
     if (value === "#") return `<rect ${at} fill="#6b5b4a"/>`;
-    if (value === "*") return `<rect ${at} fill="none" stroke="#f2c14e" stroke-width="3"/>`;
-    if ("NESW".includes(value)) return `<circle cx="${x * cell + cell / 2}" cy="${y * cell + cell / 2}" r="8" fill="#7fb3d5"/>`;
+    if (value === "*") return `<rect ${at} fill="none" stroke="#f2c14e" stroke-width="3"/><path d="M${x * cell + cell / 2} ${y * cell + 7} l4 7 h-8 z" fill="#f2c14e"/>`;
+    if ("NESW".includes(value)) {
+      // La salida también se ve hacia dónde mira: un círculo no lo diría.
+      const turn = { N: 0, E: 90, S: 180, W: 270 }[value as "N" | "E" | "S" | "W"];
+      return `<circle cx="${x * cell + cell / 2}" cy="${y * cell + cell / 2}" r="9" fill="#7fb3d5"/>`
+        + `<g transform="translate(${x * cell + cell / 2},${y * cell + cell / 2}) rotate(${turn})"><path d="M0 -6 L4 5 L0 3 L-4 5 Z" fill="#14243a"/></g>`;
+    }
     return `<rect ${at} fill="none" stroke="#3a4356"/>`;
   }).join("")).join("");
-  return `<svg viewBox="0 0 ${width + 4} ${height + 4}" width="${width + 4}" height="${height + 4}" role="img">${marks}</svg><p class="row">${esc(c.initial.join("") || "sin fila")}</p>`;
+  const spin = { N: 0, E: 90, S: 180, W: 270 } as const;
+  const cart = c.cart
+    ? `<g transform="translate(${c.cart.x * cell + cell / 2},${c.cart.y * cell + cell / 2}) rotate(${spin[c.cart.heading]})"><path d="M0 -8 L6 7 L0 4 L-6 7 Z" fill="#baf3ff" stroke="#14243a" stroke-width="1"/></g>`
+    : "";
+  return `<svg viewBox="0 0 ${width + 4} ${height + 4}" width="${width + 4}" height="${height + 4}" role="img">${marks}${cart}</svg><p class="row">${esc(c.initial.join("") || "sin fila")}</p>`;
 }
 
 /**

@@ -133,6 +133,50 @@ export const ROUTES: readonly RouteCase[] = TABLE.map(([mode, rows, program, exp
   ...(expect ? { expect: { x: expect[0], y: expect[1] } } : {}),
 }));
 
+/**
+ * Decisión 4 (29/12): en predecir, tres casos por nivel con respuestas distintas. El primero es el de la
+ * tabla aprobada; los otros dos son la misma fila con otro final, buscados en un orden fijo, y cada uno
+ * se para en una casilla distinta. Al fallar, la pantalla pide el siguiente caso.
+ */
+const PREDICT_VARIANTS = new Map<number, readonly RouteCase[]>();
+export function predictVariants(base: RouteCase): readonly RouteCase[] {
+  const cached = PREDICT_VARIANTS.get(base.level);
+  if (cached) return cached;
+  const stops = [`${base.expect!.x},${base.expect!.y}`];
+  const cases: RouteCase[] = [base];
+  const start = base.initial.join("");
+  const suffixes = ["F", "FF", "FFF", "RFF", "LFF", "FRF", "FLF", "FRFF", "FLFF", "FFR", "FFL", "FRFFL", "FLFFR"];
+  const prefixes = ["R", "L", "F", "RF", "LF", "FR", "FL", "FF", "RFF", "LFF"];
+  const candidates = [
+    ...suffixes.map((suffix) => `${start}${suffix}`),
+    ...prefixes.map((prefix) => `${prefix}${start}`),
+    ...prefixes.flatMap((prefix) => suffixes.slice(0, 6).map((suffix) => `${prefix}${start}${suffix}`)),
+  ];
+  for (const candidate of candidates) {
+    const program = [...candidate] as RouteOrder[];
+    const stop = traceRoute(base, program).position;
+    const key = `${stop.x},${stop.y}`;
+    if (stops.includes(key)) continue;
+    stops.push(key);
+    cases.push({ ...base, initial: program, expect: { x: stop.x, y: stop.y } });
+    if (cases.length === 3) break;
+  }
+  if (cases.length < 3) throw new Error(`routes.predict-variants:${base.level}`);
+  PREDICT_VARIANTS.set(base.level, cases);
+  return cases;
+}
+
+/**
+ * ¿Se puede seguir desde esta fila y llegar? La batería lo usa para recorrer todas las filas de hasta dos
+ * órdenes más que la solución corta sin pasarse del tope de estados (decisión 3 del 29/12).
+ */
+export function canStillArrive(c: RouteCase, program: readonly RouteOrder[], budget = Infinity): boolean {
+  const trace = traceRoute(c, program);
+  if (trace.kind === "blocked") return false;
+  const rest = shortest(c, trace.position);
+  return rest !== null && program.length + rest.length <= budget;
+}
+
 function nextHint(c: RouteCase, state: RouteState): number {
   const { program } = state, trace = traceRoute(c, program);
   // A repair can become impossible earlier than the moment when the car hits a box or an edge.
@@ -147,7 +191,13 @@ export const routeFamily: ChallengeFamily<RouteCase, RouteState, RouteAction> = 
   id: "routes",
   levels: ROUTES.length,
   parseCase,
-  generate(seed, level) { checkGenerationInput(seed, level, ROUTES.length); return ROUTES[level - 1]!; },
+  generate(seed, level) {
+    checkGenerationInput(seed, level, ROUTES.length);
+    const base = ROUTES[level - 1]!;
+    if (base.mode !== "predict") return base;
+    const variants = predictVariants(base);
+    return variants[seed % variants.length]!;
+  },
   start: c => ({ program: c.initial.slice(), flag: null, result: null, help: 0 }),
   step(c, state, action) {
     const same = { state, effects: [] };
@@ -187,8 +237,13 @@ export const routeFamily: ChallengeFamily<RouteCase, RouteState, RouteAction> = 
     // provisional del 28/12: nivel 1 al empezar y nivel 2 tras pedirla. La pantalla decide si la enseña.
     if (won(c, state)) return null;
     const level = state.help === 0 ? 1 : 2;
-    // Predecir: primero mirar la fila, después la casilla donde acaba el carrito.
-    if (c.mode === "predict") return { level, target: level === 1 ? "flag" : `flag:${c.expect!.x},${c.expect!.y}` };
+    // Predecir: primero mirar la fila, después la casilla donde acaba el carrito y, con la bandera ya
+    // puesta, soltar el carrito. Si el intento ya se cerró, el caso cambia (decisión 4).
+    if (c.mode === "predict") {
+      if (state.result !== null) return { level, target: "otro caso" };
+      if (state.flag && samePoint(state.flag, c.expect!)) return { level, target: "run" };
+      return { level, target: level === 1 ? "flag" : `flag:${c.expect!.x},${c.expect!.y}` };
+    }
     // A finished line that has not been tried yet needs a run, not a repair.
     if (traceRoute(c, state.program).kind === "arrived") return { level, target: "run" };
     const index = nextHint(c, state);

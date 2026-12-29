@@ -10,7 +10,9 @@ const symbols = { F: "↑", L: "↶", R: "↷" } as const;
 
 /** Mount with a key per case. The host owns progression; this view is independent of storage. */
 export function OrdersAndPaths({ challenge, muted = false, onSolved }: { challenge: RouteCase; muted?: boolean; onSolved?: () => void }) {
-  const current = challenge;
+  const [seed, setSeed] = useState(0);
+  // Decisión 4: en predecir hay tres casos por nivel, así que al fallar se juega otro.
+  const current = seed === 0 ? challenge : routeFamily.generate(seed, challenge.level);
   const [state, setState] = useState(() => routeFamily.start(current));
   const [selected, setSelected] = useState<number | null>(null);
   const [frame, setFrame] = useState(0);
@@ -30,8 +32,9 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved }: { challen
     if (event) primeGameAudio(event.nativeEvent, muted);
     const next = routeFamily.step(current, state, action).state;
     if (action.kind === "run") {
+      // El sonido de acierto o fallo espera a que el carrito se pare (efecto de abajo).
+      cued.current = false;
       setFrame(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? (next.result?.path.length ?? 1) - 1 : 0);
-      gameCue(won(current, next) ? "success" : "error", muted);
     }
     if (action.kind === "append" || action.kind === "replace" || action.kind === "remove") {
       setSelected(null);
@@ -41,12 +44,15 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved }: { challen
     if (action.kind === "flag") gameCue("place", muted);
     setState(next);
   }
-  // La tabla aprobada trae un tablero por nivel de predecir, así que al fallar se vuelve a empezar el
-  // mismo caso. Otro caso del mismo nivel pide una segunda tabla a Dirección.
-  function restart() {
-    setState(routeFamily.start(current));
+  // Al fallar se juega otro caso del mismo nivel: la semilla avanza y el generador da el siguiente.
+  function nextCase() {
+    const following = seed + 1;
+    setSeed(following);
+    setState(routeFamily.start(routeFamily.generate(following, challenge.level)));
     setSelected(null);
     setFrame(0);
+    told.current = false;
+    cued.current = false;
   }
   // La familia responde siempre (AC-191/192/193); la pantalla enseña la pista solo si se ha pedido,
   // y pide la del nivel anterior para que el primer toque dé la pista suave.
@@ -57,7 +63,14 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved }: { challen
   const solved = finished && won(current, state);
   // Quien monta el tablero puede enterarse de la llegada sin copiar las reglas del juego.
   const told = useRef(false);
+  const cued = useRef(false);
   useEffect(() => { if (solved && !told.current) { told.current = true; onSolved?.(); } }, [solved, onSolved]);
+  // El carrito se para y entonces suena: acierto si llegó (o si la bandera estaba en su sitio), fallo si no.
+  useEffect(() => {
+    if (!result || animating || cued.current) return;
+    cued.current = true;
+    gameCue(won(current, state) ? "success" : "error", muted);
+  }, [result, animating, current, state, muted]);
   const width = current.rows[0]!.length;
   const goalDescription = predicting
     ? `La salida mira ${headingText[current.start.heading]}. Mira la fila y pon la bandera donde crees que se parará el carrito.`
@@ -65,6 +78,7 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved }: { challen
   const hintText = !hint ? ""
     : hint.target === "run" ? "Suelta el carrito y mira qué hace."
     : hint.target === "flag" ? "Mira la fila y cuenta dónde acaba el carrito."
+    : hint.target === "otro caso" ? "Este caso ya enseñó la respuesta: toca «Probar otra vez» y mira el siguiente."
     : hint.target.startsWith("flag:") ? `La bandera va en la fila ${Number(hint.target.split(":")[1]!.split(",")[1]) + 1}, columna ${Number(hint.target.split(":")[1]!.split(",")[0]) + 1}.`
     : hintIndex === program.length ? "Fíjate en dónde acaba la fila; puedes añadir otra orden." : `Fíjate en la orden ${hintIndex + 1}.`;
   return <section className="orders-paths" aria-labelledby={title} data-route-mode={current.mode}>
@@ -128,7 +142,7 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved }: { challen
     <div className="orders-paths__actions">
       {predicting && result !== null
         // En predecir, después de soltar el carrito solo queda volver a empezar: una salida, no tres.
-        ? <button type="button" className="orders-paths__run" onClick={restart}>Probar otra vez</button>
+        ? <button type="button" className="orders-paths__run" onClick={nextCase}>Probar otra vez</button>
         : <>
           <button type="button" className="orders-paths__run" disabled={program.length === 0 || animating || (predicting && !flag)}
             onClick={(event) => apply({ kind: "run" }, event)}>{result ? "Volver a probar" : "Soltar el carrito"}</button>

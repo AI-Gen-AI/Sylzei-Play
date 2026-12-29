@@ -97,3 +97,50 @@ Además, cada nivel de la segunda mitad declara un camino señuelo que parece bu
 - Batería común sobre los treinta y un caso dibujado por nivel en el PR.
 
 Con la tabla aprobada, el siguiente trozo es el motor de 30 niveles sin pantalla.
+
+## Revisión del 29/12 (Desarrollo, para Dirección)
+
+**Predecir: tres casos por nivel, con respuestas distintas (decisión 4).** El primer caso de cada nivel
+es el de la tabla aprobada; los otros dos son la misma fila con otro final, y cada uno se para en una
+casilla distinta. Al fallar se juega otro caso del mismo nivel, así que el anterior no enseña la
+respuesta. La pista en predecir tiene tres pasos: mira la fila, la casilla donde acaba el carrito, y
+suelta el carrito; con el intento ya cerrado, la pista es pasar a otro caso.
+
+| Nivel | Tablero | Caso 1 | Caso 2 | Caso 3 |
+|---|---|---|---|---|
+| 21 | E.* | FF a (2,0) | RFF a (0,0) | FRFF a (1,0) |
+| 22 | E.#. / .... / ..*. | FF a (1,0) | RFF a (0,2) | LFF a (0,0) |
+| 23 | S.... / ..... / ..*.. | RF a (0,0) | LRF a (0,1) | LFRF a (1,1) |
+| 24 | E..... / ...... / ..*... | FFRF a (2,1) | FFRFF a (2,2) | FFRFRFF a (0,1) |
+| 25 | E.... / ..... / ..*.. | FFRFF a (2,2) | FFRFFRFF a (0,2) | FFRFFLFF a (4,2) |
+| 26 | E..... / ....*. / ...... | FFFFRFF a (4,2) | FFFFRFFRFF a (2,2) | FFFFRFFLFF a (5,2) |
+| 27 | E..... / ..##.. / ....*. | FFFFRFF a (4,2) | FFFFRFFRFF a (2,2) | FFFFRFFLFF a (5,2) |
+| 28 | N... / .... / ..*. | RFFFLFF a (3,0) | RRFFFLFF a (0,2) | LRFFFLFF a (0,0) |
+| 29 | E...# / ..##. / ...*. | FRFFLFF a (3,2) | FRFFLFFF a (4,2) | FRFFLFFFLF a (4,1) |
+| 30 | W..... / ...#.. / ...*.. | LFFLFFF a (3,2) | LFFLFFFF a (4,2) | LFFLFFFFF a (5,2) |
+
+Las casillas son columna y fila contadas desde cero, como en el motor.
+
+**Niveles 7 a 20: hasta dónde se mira (decisión 3).** Sin subir el tope de 50.000 estados de la batería,
+en esos catorce niveles se recorren todas las filas que se construyen añadiendo órdenes, que todavía
+pueden llegar y que no pasan de dos órdenes más que la solución corta. De cada fila se prueba cambiar una
+orden, quitar una y soltar el carrito. Lo mirado, por nivel:
+
+| Nivel | Filas miradas | Hasta |
+|---|---|---|
+| 7 | 283 | 11 órdenes |
+| 8 | 416 | 11 órdenes |
+| 9 | 140 | 11 órdenes |
+| 10 | 356 | 12 órdenes |
+| 11 | 102 | 8 órdenes |
+| 12 | 111 | 8 órdenes |
+| 13 | 107 | 9 órdenes |
+| 14 | 146 | 9 órdenes |
+| 15 | 128 | 9 órdenes |
+| 16 | 187 | 11 órdenes |
+| 17 | 283 | 11 órdenes |
+| 18 | 293 | 11 órdenes |
+| 19 | 155 | 12 órdenes |
+| 20 | 178 | 12 órdenes |
+
+El tope de cada nivel es la solución corta más dos órdenes. La hoja de dificultad lleva esta frase.

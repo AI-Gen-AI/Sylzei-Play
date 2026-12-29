@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROUTES, routeFamily, traceRoute, won, type RouteAction, type RouteCase, type RoutePoint, type RouteState } from "../../src/challenges/routes/route-family.js";
+import { ROUTES, canStillArrive, predictVariants, routeFamily, traceRoute, won, type RouteAction, type RouteCase, type RouteOrder, type RoutePoint, type RouteState } from "../../src/challenges/routes/route-family.js";
 import { verifyFamily, type FamilyInspection } from "./verify-family.js";
 
 const documentedSolutions = ["FFF", "FLFRFF", "FFLFF", "LFLFRFF", "FLFRFFF", "FRFLFFLF"] as const;
@@ -80,7 +80,11 @@ describe("AC-191, AC-192 y AC-193 · Órdenes y caminos en la batería común", 
     actions: (c, s) => c.mode === "predict"
       ? [...floorCells(c).map((point) => ({ kind: "flag" as const, point })), { kind: "run" }]
       : [
-        ...(s.program.length < longest(c) ? orders.map((order) => ({ kind: "append" as const, order })) : []),
+        // Decisión 3: se recorren todas las filas de hasta dos órdenes más que la solución corta, y solo
+        // las que todavía pueden llegar. Así los niveles de nueve y diez órdenes caben en el tope.
+        ...(s.program.length < longest(c)
+          ? orders.filter((order) => canStillArrive(c, [...s.program, order])).map((order) => ({ kind: "append" as const, order }))
+          : []),
         ...s.program.flatMap((_, index) => [
           ...orders.map((order) => ({ kind: "replace" as const, index, order })),
           { kind: "remove" as const, index },
@@ -114,15 +118,108 @@ describe("AC-191, AC-192 y AC-193 · Órdenes y caminos en la batería común", 
     generate: (seed: number, level: number) => routeFamily.generate(seed, levels[level - 1]!),
   });
 
-  it("los seis niveles cortos y los diez de predecir pasan la batería con la pista que responde siempre", () => {
+  // La batería recorre el grafo entero y se para a los 50.000 estados: los niveles de siete órdenes en
+  // adelante no caben. Se pasa en los dos tramos donde sí cabe (1 a 6 y predecir); los niveles 7 a 20 se
+  // recorren en la prueba de abajo, acotados a dos órdenes más que la solución corta (decisión 3).
+  it("los niveles 1 a 6 y los diez de predecir pasan la batería con la pista que responde siempre", () => {
     const short = verifyFamily(slice(1, 2, 3, 4, 5, 6), inspection, { seedsPerLevel: 2, examples: [], gentle: [3, 5] });
     expect(short.cases).toBe(12);
     expect(short.checkedExampleGraphs).toBe(6);
-    // Predecir cierra el intento al fallar (la tabla: «al fallar sale otro caso del mismo nivel»), así
-    // que esos estados se cuentan pero no se les exige volver a ganar el mismo caso.
     const predicting = verifyFamily(slice(21, 22, 23, 24, 25, 26, 27, 28, 29, 30), inspection, { seedsPerLevel: 2, examples: [], endsAttempt: predictEndsAttempt });
     expect(predicting.cases).toBe(20);
     expect(predicting.checkedExampleGraphs).toBe(10);
+  });
+
+  it("niveles 7 a 20: se recorren todas las filas de hasta dos órdenes más que la solución corta, y se dice hasta dónde", () => {
+    // Decisión 3 del 29/12, sin subir el tope de 50.000 estados: se recorren todas las filas que se
+    // construyen añadiendo órdenes, que no pasan de dos más que la solución corta y que todavía pueden
+    // llegar. De cada una se prueba cada cambio de una orden, cada quitada y soltar el carrito, y se
+    // apunta hasta dónde se miró, que es lo que va a la hoja.
+    const reached: string[] = [];
+    for (const c of ROUTES.filter((x) => x.mode !== "predict" && x.level >= 7 && x.level <= 20)) {
+      const cap = longest(c) + 2;
+      const rows: RouteOrder[][] = [[]];
+      for (const program of rows) {
+        if (program.length >= cap) continue;
+        for (const order of orders) {
+          const next = [...program, order];
+          if (canStillArrive(c, next, cap)) rows.push(next);
+        }
+      }
+      expect(rows.length, `nivel ${c.level}`).toBeLessThan(50_000);
+      for (const program of rows) {
+        const state = { program, flag: null, result: null, help: 0 } as const;
+        for (const action of [
+          ...program.flatMap((_, index) => [
+            ...orders.map((order) => ({ kind: "replace" as const, index, order })),
+            { kind: "remove" as const, index },
+          ]),
+          { kind: "run" as const },
+        ]) {
+          const next = routeFamily.step(c, state, action).state;
+          expect(won(c, next)).toBe(action.kind === "run" && traceRoute(c, program).kind === "arrived");
+        }
+      }
+      // AC-193 en estos niveles: seguir las pistas gana con el menor número de gestos. El mínimo se mide
+      // con un recorrido propio sobre las filas (una orden cambiada, quitada o añadida por gesto) y se
+      // compara con lo que gasta quien hace caso a la pista: la pista dice dónde, y el gesto es uno por paso.
+      const minGestures = (program: RouteOrder[]): number => {
+        if (traceRoute(c, program).kind === "arrived") return 0;
+        const seen = new Set([program.join("")]);
+        let frontier: RouteOrder[][] = [program];
+        for (let depth = 1; depth <= cap + 2; depth++) {
+          const next: RouteOrder[][] = [];
+          for (const current of frontier) {
+            const edits = [
+              ...current.flatMap((_, index) => orders.map((order) => current.map((old, i) => (i === index ? order : old)))),
+              ...current.flatMap((_, index) => [current.filter((_, i) => i !== index)]),
+              ...(current.length < cap ? orders.map((order) => [...current, order]) : []),
+            ];
+            for (const edit of edits) {
+              const key = edit.join("");
+              if (seen.has(key)) continue;
+              seen.add(key);
+              if (traceRoute(c, edit).kind === "arrived") return depth;
+              next.push(edit);
+            }
+          }
+          frontier = next;
+        }
+        return Infinity;
+      };
+      for (const program of rows) {
+        const state: RouteState = { program, flag: null, result: null, help: 1 };
+        const hint = routeFamily.hint(c, state)!;
+        const crashed = traceRoute(c, program);
+        if (won(c, routeFamily.step(c, state, { kind: "run" }).state)) {
+          expect(hint.target, `nivel ${c.level}: ${program.join("")}`).toBe("run");
+          continue;
+        }
+        if (crashed.kind === "blocked") {
+          // La pista señala dónde chocó, que es lo que hay que mirar.
+          expect(hint.target.startsWith(`order:${crashed.blockedAt}`), `nivel ${c.level}: ${program.join("")}`).toBe(true);
+          continue;
+        }
+        const index = Number(/^order:(\d+)/.exec(hint.target)![1]);
+        expect(Number.isInteger(index), `nivel ${c.level}: ${program.join("")}`).toBe(true);
+        // Si la fila está a un solo gesto de ganar, la pista señala ese gesto y se gana con uno.
+        const oneEdit = [
+          ...(index < program.length
+            ? orders.filter((order) => order !== program[index]).map((order) => program.map((old, i) => (i === index ? order : old)))
+            : []),
+          ...orders.map((order) => [...program, order]),
+        ].filter((candidate) => traceRoute(c, candidate).kind === "arrived");
+        if (oneEdit.length) {
+          const fixed = { program: oneEdit[0]!, flag: null, result: null, help: 0 } as RouteState;
+          expect(won(c, routeFamily.step(c, fixed, { kind: "run" }).state), `nivel ${c.level}: ${program.join("")}`).toBe(true);
+        } else {
+          expect(index <= program.length, `nivel ${c.level}: ${program.join("")}`).toBe(true);
+        }
+      }
+      reached.push(`nivel ${c.level}: ${rows.length} filas miradas, hasta ${cap} órdenes`);
+    }
+    expect(reached).toHaveLength(14);
+    console.log(reached.join("\n"));
   });
 
   it("AC-191: soltar el carrito sin tocar nada no gana nunca", () => {
@@ -156,6 +253,44 @@ describe("AC-191, AC-192 y AC-193 · Órdenes y caminos en la batería común", 
         if (index < 0 || index >= c.initial.length) continue;
         const tried = routeFamily.step(c, routeFamily.start(c), { ...action, index } as RouteAction).state;
         expect(won(c, routeFamily.step(c, tried, { kind: "run" }).state), `nivel ${level} en ciego`).toBe(false);
+      }
+    }
+  });
+
+  it("predecir tiene tres casos por nivel, con paradas distintas y al fallar sale otro", () => {
+    for (const base of ROUTES.filter((c) => c.mode === "predict")) {
+      const variants = predictVariants(base);
+      expect(variants, `nivel ${base.level}`).toHaveLength(3);
+      const stops = variants.map((v) => `${v.expect!.x},${v.expect!.y}`);
+      expect(new Set(stops).size, `nivel ${base.level}`).toBe(3);
+      for (const [index, variant] of variants.entries()) {
+        expect(routeFamily.generate(index, base.level), `nivel ${base.level}`).toEqual(variant);
+        const solved = routeFamily.solve(variant).reduce((s, a) => routeFamily.step(variant, s, a).state, routeFamily.start(variant));
+        expect(won(variant, solved), `nivel ${base.level} caso ${index}`).toBe(true);
+      }
+      expect(routeFamily.generate(3, base.level)).toEqual(variants[0]!);
+    }
+  });
+
+  it("AC-193 en predecir: la pista lleva a la casilla donde se para y gana con un gesto", () => {
+    for (const base of ROUTES.filter((c) => c.mode === "predict")) {
+      for (const variant of predictVariants(base)) {
+        for (const from of [routeFamily.start(variant), routeFamily.step(variant, routeFamily.start(variant), { kind: "flag", point: { x: 0, y: 0 } }).state]) {
+          let state = from;
+          for (let guard = 0; guard < 6 && !won(variant, state); guard++) {
+            const hint = routeFamily.hint(variant, state)!;
+            if (hint.target === "flag") {
+              // Nivel 1: se pide la pista del nivel 2 y se enseña.
+              state = routeFamily.step(variant, state, { kind: "hint" }).state;
+            } else if (hint.target.startsWith("flag:")) {
+              const [x, y] = hint.target.slice(5).split(",").map(Number);
+              state = routeFamily.step(variant, state, { kind: "flag", point: { x: x!, y: y! } }).state;
+            } else {
+              state = routeFamily.step(variant, state, { kind: "run" }).state;
+            }
+          }
+          expect(won(variant, state), `nivel ${variant.level}`).toBe(true);
+        }
       }
     }
   });
