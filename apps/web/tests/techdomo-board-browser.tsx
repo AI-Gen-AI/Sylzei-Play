@@ -6,6 +6,7 @@ import type { TeachCase, TeachPlace } from "@sylzei/content-schemas";
 import { TechdomoBoard } from "../src/challenges/techdomo/TechdomoBoard.js";
 import { TechdomoScreen } from "../src/challenges/techdomo/TechdomoScreen.js";
 import { describePiece } from "../src/challenges/techdomo/board.js";
+import { pieceMesh } from "../src/challenges/techdomo/stage/workshop.js";
 import { startTechdomo, stepTechdomo } from "../src/challenges/techdomo/session.js";
 
 type Register = (name: string, run: () => Promise<void>) => Promise<void>;
@@ -33,6 +34,34 @@ const predictWithShelf = (): TeachCase => {
 };
 
 export async function techdomoBoardCases(test: Register) {
+  await test("AC-194: dos piezas que solo cambian en un rasgo se dibujan distinto", async () => {
+    // El rasgo que nombra una frase o una regla tiene que verse sin leer. Se comparan dos piezas que solo
+    // se diferencian en ese rasgo y su dibujo (contorno, tamaño, agujero, rayas o color) tiene que cambiar.
+    type Look = { shape: number; color: number; hole: number; size: number; mark: number };
+    const base: Look = { shape: 0, color: 0, hole: 0, size: 0, mark: 0 };
+    const firma = (look: Look) => {
+      const mesh = pieceMesh(look);
+      mesh.geometry.computeBoundingBox();
+      const bb = mesh.geometry.boundingBox!;
+      const material = mesh.material as { color?: { getHexString(): string }; map?: unknown };
+      const f = {
+        vertices: mesh.geometry.attributes.position!.count,
+        ancho: +(bb.max.x - bb.min.x).toFixed(3),
+        alto: +(bb.max.z - bb.min.z).toFixed(3),
+        color: material.color?.getHexString() ?? "",
+        rayas: !!material.map,
+      };
+      return JSON.stringify(f);
+    };
+    const iguales = firma(base);
+    for (const feature of ["shape", "color", "hole", "size", "mark"] as const) {
+      const otro = firma({ ...base, [feature]: 1 });
+      if (otro === iguales) throw Error(`AC-194: el rasgo «${feature}» no cambia el dibujo de la pieza`);
+    }
+    // Y no al revés: dos piezas iguales se dibujan igual.
+    if (firma({ ...base }) !== iguales) throw Error("AC-194: dos piezas iguales se dibujan distinto");
+  });
+
   await test("TC-168 board: pieces keep 44 px at 390 and 320, nothing moves without choosing and a piece goes to its tray", async () => {
     const c = teachFamily.generate(5, 2);
     const mount = document.createElement("div");

@@ -89,7 +89,7 @@ function huecoMesh(p: PieceLook): THREE.Mesh {
 }
 
 /** La pieza con todo lo que se ve: forma, tamaño, agujero y dibujo. */
-function pieceMesh(p: PieceLook): THREE.Mesh {
+export function pieceMesh(p: PieceLook): THREE.Mesh {
   const r = (MEDIDAS.pieza / 2) * (p.size ? 0.68 : 1);
   const contorno = outline(p.shape, r);
   if (p.hole) {
@@ -283,7 +283,7 @@ export function createWorkshop(host: HTMLElement) {
       counts[item.place] = k + 1;
       const mesh = pieceMesh(state.pieces[item.piece]!);
       // En la bandeja las piezas se dibujan algo más pequeñas: así caben sin taparse y se ven sus rasgos.
-      mesh.scale.setScalar(escalaPieza(item.place));
+      mesh.scale.setScalar(escalaPieza(item.place, pos));
       mesh.position.set(pos.x, 0.24, pos.z);
       piezas.add(mesh);
     }
@@ -324,8 +324,8 @@ export function createWorkshop(host: HTMLElement) {
     }));
   };
   /** Cuánto ocupa una pieza de la bandeja en pantalla, para no salirse de su celda de 44 px. */
-  const escalaPieza = (place: Place): number => {
-    const c = trayCenter(place);
+  const escalaPieza = (place: Place, pos?: THREE.Vector3): number => {
+    const c = pos ?? trayCenter(place);
     const a = project(new THREE.Vector3(c.x - 0.5, 0.24, c.z), tam.width, tam.height);
     const b = project(new THREE.Vector3(c.x + 0.5, 0.24, c.z), tam.width, tam.height);
     const pxPorUnidad = Math.abs(b.x - a.x);
