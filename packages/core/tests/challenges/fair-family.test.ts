@@ -14,10 +14,10 @@ import { verifyFamily, type FamilyInspection } from "./verify-family.js";
 
 const roundOf = (c: FairCase, s: FairState) => c.rounds[s.round]!;
 const WHYS = ["agua", "luz", "nada", "no se sabe"];
-// Niveles declarados fáciles a propósito (decisión provisional del 28/12): su frase no pide lo que hay
-// que mirar, así que la jugada mínima los gana. 3 es el respiro de la tabla; 13 y 15 están propuestos a
-// Dirección para escribirles la frase completa. AC-191 no se relaja: aquí solo se declara el acierto ciego.
-const EASY = [3, 13, 15];
+// Niveles declarados fáciles a propósito: su frase no pide lo que hay que mirar, así que la jugada
+// mínima los gana. El 3 es el respiro de la tabla. El 13 ya lleva la frase de Dirección y el 15 vale tal
+// cual: los dos se miden por debajo del 20 %. AC-191 no se relaja: aquí solo se declara el acierto ciego.
+const EASY = [3];
 
 const moves = (c: FairCase, s: FairState): FairAction[] => {
   if (s.done) return [];
@@ -69,6 +69,33 @@ const inspection: FamilyInspection<FairCase, FairState, FairAction> = {
   },
 };
 
+/** Sigue las pistas hasta terminar, como haría un niño que solo hace caso a la ayuda. */
+function followHints(c: FairCase, from: FairState): { state: FairState; gestures: number } {
+  let state = from, gestures = 0;
+  for (let guard = 0; guard < 60 && !state.done; guard++) {
+    let asked = state;
+    for (let step = 0; step < 2; step++) {
+      const hint = fairExperimentFamily.hint(c, asked);
+      if (!hint || hint.level === 2) break;
+      asked = fairExperimentFamily.step(c, asked, { kind: "hint" }).state;
+    }
+    const hint = fairExperimentFamily.hint(c, asked)!;
+    if (hint.target === "pasa los días") { state = fairExperimentFamily.step(c, asked, { kind: "run" }).state; continue; }
+    if (c.predict) {
+      const [claim, why] = hint.target.split("|");
+      const asks = c.rounds[asked.round]!.ask.why;
+      state = fairExperimentFamily.step(c, asked, { kind: "claim", claim: claim as never, ...(asks ? { why } : {}) }).state;
+    } else {
+      const [pot, id, value] = hint.target.split(":");
+      state = fairExperimentFamily.step(c, asked, { kind: "set", pot: pot as "a" | "b", id: id!, value: value! }).state;
+    }
+    gestures += 1;
+  }
+  return { state, gestures };
+}
+
+const minimumGestures = (c: FairCase) => fairExperimentFamily.solve(c).filter((a) => a.kind === "set" || a.kind === "claim").length;
+
 describe("3.6.2.03 · motor de Experimento justo con 30 niveles", () => {
   it("cumple la batería común en los treinta niveles", () => {
     const result = verifyFamily(fairExperimentFamily, inspection, { seedsPerLevel: 20, examples: [], gentle: EASY });
@@ -100,12 +127,35 @@ describe("3.6.2.03 · motor de Experimento justo con 30 niveles", () => {
     expect(conclude(WORLD_RULE, { ...base, agua: "mucho" }, base)).toEqual({ growth: "A", attribution: "agua" });
   });
 
-  it("en predecir entran las cuatro respuestas", () => {
-    for (let level = 21; level <= 30; level++) {
-      const answers = new Set<string>();
-      for (let seed = 0; seed < 12; seed++) for (const round of fairExperimentFamily.generate(seed, level).rounds) answers.add(round.ask.requires.growth ?? "?");
-      expect(answers.size, `nivel ${level}`).toBe(4);
+  it("la escalera de predecir: cada nivel admite lo que dice su fila y crece de 21 a 30", () => {
+    // [nivel, respuestas que admite la frase, pide el por qué, lleva distracciones]
+    const ladder: readonly (readonly [number, readonly string[], boolean, boolean])[] = [
+      [21, ["A", "B"], false, false], [22, ["A", "B"], false, true],
+      [23, ["A", "B", "iguales"], false, false], [24, ["A", "B", "iguales"], false, true],
+      [25, ["A", "B", "iguales", "no se sabe"], false, false], [26, ["A", "B", "iguales", "no se sabe"], false, true],
+      [27, ["A", "B", "iguales", "no se sabe"], true, false], [28, ["A", "B", "iguales", "no se sabe"], true, true],
+      [29, ["A", "B", "iguales", "no se sabe"], true, true], [30, ["A", "B", "iguales", "no se sabe"], true, true],
+    ];
+    for (const [level, answers, why, distractors] of ladder) {
+      const seen = new Set<string>();
+      for (let seed = 0; seed < 16; seed++) {
+        const c = fairExperimentFamily.generate(seed, level);
+        expect(c.rounds.length, `nivel ${level}`).toBe(2);
+        for (const round of c.rounds) {
+          seen.add(round.ask.requires.growth!);
+          expect(round.ask.why, `nivel ${level}`).toBe(why);
+          const changes = FAIR_CONDITIONS.filter((x) => round.open.a[x.id] !== round.open.b[x.id]).map((x) => x.id);
+          if (distractors) expect(changes, `nivel ${level}`).toContain("maceta");
+        }
+      }
+      expect([...seen].sort(), `nivel ${level}`).toEqual([...answers].sort());
     }
+    // La escalera se nota: el 21 solo admite dos respuestas y el 25 las cuatro.
+    const answersOf = (level: number) => new Set(Array.from({ length: 16 }, (_, seed) => fairExperimentFamily.generate(seed, level))
+      .flatMap((c) => c.rounds.map((r) => r.ask.requires.growth!)));
+    expect(answersOf(21).size).toBe(2);
+    expect(answersOf(23).size).toBe(3);
+    expect(answersOf(25).size).toBe(4);
   });
 
   it("el generador de 1.000 casos no deja ganar a una respuesta fija (AC-179)", () => {
@@ -120,6 +170,31 @@ describe("3.6.2.03 · motor de Experimento justo con 30 niveles", () => {
         if (played.done) wins += 1;
       }
       expect(wins / 1_000, `nivel ${level}`).toBeLessThan(0.3);
+    }
+  });
+
+  it("AC-193: seguir las pistas gana con el mínimo de gestos, también con una respuesta equivocada puesta", () => {
+    for (let level = 1; level <= 30; level++) {
+      for (let seed = 0; seed < 6; seed++) {
+        const c = fairExperimentFamily.generate(seed, level);
+        const minimum = minimumGestures(c);
+        const fromStart = followHints(c, fairExperimentFamily.start(c));
+        expect(fromStart.state.done, `nivel ${level}, semilla ${seed}`).toBe(true);
+        expect(fromStart.gestures, `nivel ${level}, semilla ${seed}`).toBe(minimum);
+        if (!c.predict) {
+          // La segunda pista dice la maceta y el valor, no solo el valor.
+          const asked = fairExperimentFamily.step(c, fairExperimentFamily.start(c), { kind: "hint" }).state;
+          const second = fairExperimentFamily.hint(c, asked)!;
+          if (second.target !== "pasa los días") expect(second.target, `nivel ${level}`).toMatch(/^[ab]:[a-z]+:[a-z]+$/);
+          continue;
+        }
+        // El caso de la revisión: una respuesta equivocada puesta y la pista pedida.
+        const correct = conclude(WORLD_RULE, c.rounds[0]!.open.a, c.rounds[0]!.open.b).growth;
+        const wrong = CLAIMS.find((claim) => claim !== correct)!;
+        const placed = fairExperimentFamily.step(c, fairExperimentFamily.start(c), { kind: "claim", claim: wrong }).state;
+        expect(fairExperimentFamily.hint(c, placed)!.target, `nivel ${level}`).not.toBe("pasa los días");
+        expect(followHints(c, placed).state.done, `nivel ${level}`).toBe(true);
+      }
     }
   });
 

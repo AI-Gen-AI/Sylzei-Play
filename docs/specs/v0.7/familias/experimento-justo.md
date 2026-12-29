@@ -69,6 +69,41 @@ De la [escalera aprobada](../niveles.md), sin cambiarla:
 | 29 | Predecir | ¿Cuál crecerá más? | — | — | agua=mucho luz=sombra maceta=roja sitio=estante | agua=poco luz=sol maceta=roja sitio=estante | agua + luz | no se puede saber cuál; no se sabe por cuál |
 | 30 | Predecir | ¿Cuál crecerá más y por qué? | — | — | agua=mucho luz=sombra maceta=azul sitio=estante | agua=poco luz=sol maceta=azul sitio=estante | agua + luz | no se puede saber cuál; no se sabe por cuál |
 
+## Revisión del 29/12 (Desarrollo, para Dirección)
+
+La revisión de #80 dejó tres cosas. Esta versión las corrige en el motor y en la tabla.
+
+**La frase del 13** queda como decidió Dirección: «Que crezca más la A, se sepa que fue el agua y el
+sitio sea distinto». Su condición vive en la misma fila (`growth: A`, `attribution: agua`,
+`alsoChanged: [sitio]`). La del 15 vale tal cual. Las dos se miden con la jugada ciega de la prueba:
+el 13 acierta el 0,1 % de las veces y el 15 el 9,7 %, por debajo del 20 %.
+
+**La pista** ya no manda a pasar los días con una respuesta equivocada puesta: mientras la respuesta no
+sea la que se defiende, la pista es cambiarla (nivel 1 «mira otra vez el par», nivel 2 la respuesta
+entera, crecimiento y por qué, en un solo gesto). En construir, la segunda pista dice la maceta y el
+valor (`a:agua:mucho`), no solo el valor. Seguir las pistas gana con el mínimo de gestos desde
+cualquier posición, y eso lo comprueba una prueba nueva en cada nivel y semilla.
+
+**La escalera de 21 a 30** sale ahora de la fila: qué respuestas admite la frase, si pide el por qué y
+si el par lleva maceta y sitio distintos como distracción. El generador sortea dos pares con respuestas
+distintas entre las que la frase admite, así que repetir la primera respuesta no gana.
+
+| Nivel | Respuestas que admite | Pide el por qué | Maceta y sitio distintos |
+|---|---|---|---|
+| 21 | crece A, crece B | no | no |
+| 22 | crece A, crece B | no | sí |
+| 23 | crece A, crece B, iguales | no | no |
+| 24 | crece A, crece B, iguales | no | sí |
+| 25 | las cuatro | no | no |
+| 26 | las cuatro | no | sí |
+| 27 | las cuatro | sí | no |
+| 28 | las cuatro | sí | sí |
+| 29 | las cuatro | sí | sí, con más de un cambio |
+| 30 | las cuatro | sí | sí, con tres cosas cambiadas |
+
+Los tableros de ejemplo de la tabla de arriba siguen valiendo como un caso de cada nivel. Lo que cambia
+es que el nivel no se juega con un solo par fijo.
+
 ## Cómo se comprueba (AC-181, con la regla del 27/12)
 
 `node packages/core/scripts/draft-fair-ladder.mjs`, con el comparador aceptado. El programa genera esta misma tabla y falla si algo no se cumple.

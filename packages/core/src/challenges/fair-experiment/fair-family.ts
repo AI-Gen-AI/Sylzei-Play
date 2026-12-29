@@ -163,6 +163,10 @@ function openFor(row: FairRow, target: { a: ExperimentSettings; b: ExperimentSet
     const condition = FAIR_CONDITIONS.find((c) => c.id === id)!;
     for (const pot of ["a", "b"] as const) for (const value of condition.options) if (value !== target[pot][id]) options.push({ pot, id, value });
   }
+  // El caso no se abre con el gesto que la frase nombra ya hecho: si la frase pide cambiar también la
+  // maceta, la apertura deja la maceta igual. Si no, la jugada ciega que mueve otra palanca acertaría.
+  const named = row.requires.alsoChanged ?? [];
+  options.sort((x, y) => Number(!named.includes(x.id)) - Number(!named.includes(y.id)));
   const start = (pick(seed, level, index + 1) + index * 3) % Math.max(options.length, 1);
   for (let step = 0; step < options.length; step++) {
     const choice = options[(start + step) % options.length]!;
@@ -172,41 +176,61 @@ function openFor(row: FairRow, target: { a: ExperimentSettings; b: ExperimentSet
   throw new Error(`fair-experiment.already-solved:${row.level}`);
 }
 
-/** Un par de predecir con la conclusión pedida; la maceta y el sitio pueden ser distintos (24 a 27). */
+/**
+ * Un par de predecir con la respuesta pedida. La escalera sale de la fila (decisión 6: la frase y su
+ * condición viven juntas en los datos): qué respuestas admite, si pide el por qué, si el par lleva
+ * distracciones y cuántos cambios tiene.
+ */
 function predictPair(row: FairRow, growth: Claim, seed: number, level: number, salt: number): { a: ExperimentSettings; b: ExperimentSettings } {
-  const maceta = pick(seed, level, salt) % 2 === 0 ? "roja" : "azul";
-  const sitio = pick(seed, level, salt + 1) % 2 === 0 ? "ventana" : "estante";
-  const base: ExperimentSettings = { ...BASE, maceta, sitio };
-  const varied: ExperimentSettings = { ...BASE, maceta: maceta === "roja" ? "azul" : "roja", sitio: sitio === "ventana" ? "estante" : "ventana" };
-  if (growth === "iguales") {
-    // Crecen igual con las macetas distintas: no es lo mismo que dos macetas idénticas.
-    return pick(seed, level, salt + 2) % 2 === 0 ? { a: { ...base }, b: { ...varied } } : { a: { ...base }, b: { ...base } };
-  }
+  const a: Record<string, string> = { ...BASE };
+  const b: Record<string, string> = { ...BASE };
+  const flip = (pot: "a" | "b", id: string) => {
+    const current = (pot === "a" ? a : b)[id]!;
+    const value = other(id, current);
+    if (pot === "a") a[id] = value; else b[id] = value;
+  };
+  const influential = WORLD_RULE.influential;
   if (growth === "no se sabe") {
-    return pick(seed, level, salt + 2) % 2 === 0
-      ? { a: { ...base, agua: "mucho" }, b: { ...base, luz: "sol" } }
-      : { a: { ...varied, agua: "mucho" }, b: { ...varied, luz: "sol" } };
+    flip("a", "agua"); flip("b", "luz");
+  } else if (growth === "A" || growth === "B") {
+    const which = influential[pick(seed, level, salt) % influential.length]!;
+    const grows = WORLD_RULE.grows[which]!;
+    const [low, high] = FAIR_CONDITIONS.find((c) => c.id === which)!.options as [string, string];
+    const aWins = growth === "A";
+    a[which] = aWins ? (grows === high ? high : low) : (grows === high ? low : high);
+    b[which] = aWins ? (grows === high ? low : high) : (grows === high ? high : low);
   }
-  const influential = row.requires.changed?.find((id) => WORLD_RULE.influential.includes(id)) ?? (pick(seed, level, salt + 4) % 2 === 0 ? "agua" : "luz");
-  const condition = FAIR_CONDITIONS.find((c) => c.id === influential)!;
-  const [low, high] = condition.options as [string, string];
-  return growth === "A" ? { a: { ...base, [influential]: high }, b: { ...varied, [influential]: low } } : { a: { ...base, [influential]: low }, b: { ...varied, [influential]: high } };
+  if (row.distractors) {
+    flip("b", "maceta");
+    if (pick(seed, level, salt + 3) % 2 === 0) flip("b", "sitio");
+  }
+  if (row.requires.changedCount !== undefined) {
+    const nonInfluential = FAIR_CONDITIONS.map((c) => c.id).filter((id) => !influential.includes(id));
+    let count = FAIR_CONDITIONS.filter((c) => a[c.id] !== b[c.id]).length;
+    for (const id of nonInfluential) {
+      if (count >= row.requires.changedCount) break;
+      if (a[id] === b[id]) { flip("b", id); count += 1; }
+    }
+  }
+  const conclusion = conclude(WORLD_RULE, a, b);
+  if (conclusion.growth !== growth) throw new Error(`fair-experiment.predict-unsatisfiable:${row.level}:${growth}`);
+  return { a, b };
 }
 
 const askOf = (row: FairRow): FairAsk => ({ requires: row.requires, why: false });
 
 const roundsFor = (row: FairRow, seed: number, level: number): FairRound[] => {
   if (row.predict) {
-    // Dos casos seguidos con respuestas distintas, sorteadas: la segunda no se adivina con la primera.
-    const order: Claim[] = ["A", "B", "iguales", "no se sabe"];
-    const first = pick(seed, level, 7) % order.length;
-    const second = (first + 1 + (pick(seed, level, 9) % (order.length - 1))) % order.length;
-    const rounds: FairRound[] = [];
-    for (const [index, growth] of [order[first]!, order[second]!].entries()) {
-      const pair = predictPair(row, growth, seed, level, 40 + index * 5);
-      rounds.push({ open: pair, ask: { requires: { growth, ...(row.ask.includes("y por qué") ? { attribution: conclude(WORLD_RULE, pair.a, pair.b).attribution } : {}) }, why: row.ask.includes("y por qué") } });
-    }
-    return rounds;
+    // Dos pares con respuestas distintas, sorteadas entre las que admite la frase: la segunda no se
+    // acierta repitiendo la primera, y una respuesta fija no gana (AC-179).
+    const answers = (row.answers ?? ["A", "B", "iguales", "no se sabe"]) as readonly Claim[];
+    const why = row.why ?? false;
+    const first = pick(seed, level, 7) % answers.length;
+    const second = (first + 1 + (pick(seed, level, 9) % (answers.length - 1))) % answers.length;
+    return [answers[first]!, answers[second]!].map((growth, index) => {
+      const pair = predictPair(row, growth, seed, level, 40 + index * 7);
+      return { open: pair, ask: { requires: { growth, ...(why ? { attribution: conclude(WORLD_RULE, pair.a, pair.b).attribution } : {}) }, why } };
+    });
   }
   // Tres casos seguidos: cada uno abre con otra palanca u otra maceta mal puesta.
   const rounds: FairRound[] = [];
@@ -272,17 +296,23 @@ export const fairExperimentFamily: ChallengeFamily<FairCase, FairState, FairActi
   hint(c, s): ChallengeHint | null {
     if (s.done) return null;
     const current = roundOf(c, s);
+    const level = s.help === 0 ? 1 : 2;
     if (c.predict) {
+      // AC-193: la pista no puede mandar a pasar los días con una respuesta equivocada puesta, porque
+      // soltar los días falla. Mientras la respuesta no sea la que se defiende, la pista es cambiarla.
       const conclusion = conclude(WORLD_RULE, current.open.a, current.open.b);
-      if (s.claim === null) return { level: s.help === 0 ? 1 : 2, target: s.help === 0 ? "responde" : conclusion.growth };
-      if (current.ask.why && s.why === null) return { level: s.help === 0 ? 1 : 2, target: s.help === 0 ? "di por qué" : conclusion.attribution };
-      return { level: s.help === 0 ? 1 : 2, target: "pasa los días" };
+      // Nivel 2 da la respuesta entera de una vez (crecimiento y por qué), para que sea un solo gesto.
+      if (s.claim !== conclusion.growth) return { level, target: level === 1 ? "responde" : current.ask.why ? `${conclusion.growth}|${conclusion.attribution}` : conclusion.growth };
+      if (current.ask.why && s.why !== conclusion.attribution) return { level, target: level === 1 ? "di por qué" : `${conclusion.growth}|${conclusion.attribution}` };
+      return { level, target: "pasa los días" };
     }
     const row = ROWS[c.level - 1]!;
     const target = nearest(row, { a: s.a, b: s.b });
     const pending = (["a", "b"] as const).flatMap((pot) => c.available.filter((id) => s[pot][id] !== target[pot][id]).map((id) => ({ pot, id })));
-    if (!pending.length) return { level: s.help === 0 ? 1 : 2, target: "pasa los días" };
+    if (!pending.length) return { level, target: "pasa los días" };
     const first = pending[0]!;
-    return { level: s.help === 0 ? 1 : 2, target: s.help === 0 ? first.id : target[first.pot][first.id]! };
+    // Nivel 1: qué palanca mirar. Nivel 2: en qué maceta y con qué valor, que es lo que hace falta para
+    // mover una sola cosa (antes decía solo el valor y no se sabía de qué maceta).
+    return { level, target: level === 1 ? first.id : `${first.pot}:${first.id}:${target[first.pot][first.id]!}` };
   },
 };
