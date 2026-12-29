@@ -246,8 +246,10 @@ export function createWorkshop(host: HTMLElement) {
       piezas.add(mesh);
     });
     const counts: Record<string, number> = { LEFT: 0, RIGHT: 0, UNSURE: 0 };
+    const totals: Record<string, number> = { LEFT: 0, RIGHT: 0, UNSURE: 0 };
+    for (const item of [...state.machine, ...state.placed]) totals[item.place] = (totals[item.place] ?? 0) + 1;
     for (const item of [...state.machine, ...state.placed]) {
-      const pos = traySlot(item.place, counts[item.place] ?? 0);
+      const pos = traySlot(item.place, counts[item.place] ?? 0, totals[item.place] ?? 1);
       counts[item.place] = (counts[item.place] ?? 0) + 1;
       const mesh = pieceMesh(state.pieces[item.piece]!);
       mesh.position.set(pos.x, pos.y, pos.z);
@@ -297,12 +299,14 @@ export function createWorkshop(host: HTMLElement) {
     const pieces: Record<number, Rect> = {};
     let order = 0;
     const counts: Record<string, number> = { LEFT: 0, RIGHT: 0, UNSURE: 0 };
+    const totals: Record<string, number> = { LEFT: 0, RIGHT: 0, UNSURE: 0 };
+    for (const item of [...state.machine, ...state.placed]) totals[item.place] = (totals[item.place] ?? 0) + 1;
     for (let i = 0; i < state.pieces.length; i++) {
       if (state.placed.some((p) => p.piece === i) || state.machine.some((m) => m.piece === i)) continue;
       pieces[i] = rectAt(boxSlot(order++), width, height);
     }
     for (const item of [...state.machine, ...state.placed]) {
-      pieces[item.piece] = rectAt(traySlot(item.place, counts[item.place] ?? 0), width, height);
+      pieces[item.piece] = rectAt(traySlot(item.place, counts[item.place] ?? 0, totals[item.place] ?? 1), width, height);
       counts[item.place] = (counts[item.place] ?? 0) + 1;
     }
     // El botón es el disco: su ancho en pantalla, y el texto en el centro.

@@ -32,10 +32,26 @@ export const traySize = (place: Place): [number, number] => {
   const [x0, x1, z0, z1] = place === "LEFT" ? L : R;
   return [x1 - x0, z1 - z0];
 };
+/** La caja: tres por fila, con sitio de sobra para que no se tapen. */
 export const boxSlot = (order: number): THREE.Vector3 =>
-  new THREE.Vector3(CASA.x + ((order % 3) - 1) * 1.05, 0.22, CASA.z + (Math.floor(order / 3) - 0.5) * 0.95);
-export const traySlot = (place: Place, order: number): THREE.Vector3 => {
+  new THREE.Vector3(CASA.x + ((order % 3) - 1) * 1.45, 0.22, CASA.z + (Math.floor(order / 3) - 0.5) * 1.35);
+
+/**
+ * Las piezas de una bandeja, repartidas en su ancho: dos por fila como mucho y, si son más,
+ * una fila más atrás. `total` es cuántas van en esa bandeja, para que se repartan sin pisarse.
+ */
+export const traySlot = (place: Place, order: number, total = 1): THREE.Vector3 => {
   const c = trayCenter(place);
   const [w, d] = traySize(place);
-  return new THREE.Vector3(c.x + ((order % 2) - 0.5) * Math.min(1.1, w / 2.2), 0.22, c.z + (Math.floor(order / 2) - 0.5) * Math.min(1.1, d / 2.2));
+  const n = Math.max(1, total);
+  const cols = n <= 1 ? 1 : n <= 4 ? 2 : 3;
+  const rows = Math.ceil(n / cols);
+  const pasoX = Math.min(1.5, (w - 0.4) / cols);
+  const pasoZ = Math.min(1.15, (d - 0.3) / rows);
+  const fila = Math.floor(order / cols), col = order % cols;
+  return new THREE.Vector3(
+    c.x + (col - (cols - 1) / 2) * pasoX,
+    0.24,
+    c.z + (fila - (rows - 1) / 2) * pasoZ,
+  );
 };
