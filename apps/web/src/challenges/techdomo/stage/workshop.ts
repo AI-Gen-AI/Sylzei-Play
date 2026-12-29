@@ -24,6 +24,7 @@ export interface StageState {
   readonly mood: Mood;
   /** En predecir con «no se puede saber» hay un tercer sitio: el estante de la interrogación. */
   readonly unsure?: boolean;
+  /** En el 7 lo que se toca son las bandejas: la cámara se acerca a ellas para que cada pieza tenga su sitio. */
   /** El hueco dibujado en cada bandeja: la forma (y el agujero, el tamaño o las rayas) de lo que va dentro. */
   readonly hints?: { readonly LEFT: readonly PieceLook[]; readonly RIGHT: readonly PieceLook[] };
 }
@@ -325,17 +326,37 @@ export function createWorkshop(host: HTMLElement) {
       trays[place] = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
     }
     const pieces: Record<number, Rect> = {};
+    // Cada pieza tiene su zona y no se pisa con la de al lado: las de una bandeja se reparten su
+    // rectángulo en celdas iguales, sin solapes. Lo que se toca es la celda de esa pieza, no la de otra.
+    const porBandeja: Record<string, number[]> = { LEFT: [], RIGHT: [], UNSURE: [] };
+    for (const item of [...state.machine, ...state.placed]) porBandeja[item.place]?.push(item.piece);
+    const enBandeja = (i: number) => porBandeja.LEFT!.includes(i) || porBandeja.RIGHT!.includes(i) || porBandeja.UNSURE!.includes(i);
     let order = 0;
-    const counts: Record<string, number> = { LEFT: 0, RIGHT: 0, UNSURE: 0 };
-    const totals: Record<string, number> = { LEFT: 0, RIGHT: 0, UNSURE: 0 };
-    for (const item of [...state.machine, ...state.placed]) totals[item.place] = (totals[item.place] ?? 0) + 1;
     for (let i = 0; i < state.pieces.length; i++) {
-      if (state.placed.some((p) => p.piece === i) || state.machine.some((m) => m.piece === i)) continue;
+      if (enBandeja(i)) continue;
       pieces[i] = rectAt(boxSlot(order++), width, height);
     }
-    for (const item of [...state.machine, ...state.placed]) {
-      pieces[item.piece] = rectAt(traySlot(item.place, counts[item.place] ?? 0, totals[item.place] ?? 1), width, height, 0.8);
-      counts[item.place] = (counts[item.place] ?? 0) + 1;
+    for (const place of ["LEFT", "RIGHT", "UNSURE"] as Place[]) {
+      const ids = porBandeja[place]!;
+      if (!ids.length) continue;
+      const zona = trays[place];
+      if (!zona) {
+        ids.forEach((piece, k) => { pieces[piece] = rectAt(traySlot(place, k, ids.length), width, height, 0.8); });
+        continue;
+      }
+      const n = ids.length;
+      // Cada pieza recibe una zona de 44 px como mínimo, en rejilla y sin pisarse: si no caben dentro
+      // de la bandeja, la rejilla se sale un poco por el borde antes que dejar una pieza sin su sitio.
+      const lado = Math.max(44, Math.min(zona.w / Math.min(n, 3), zona.h));
+      const cols = Math.max(1, Math.min(n, Math.floor(zona.w / lado) || 1));
+      const rows = Math.ceil(n / cols);
+      const x0 = zona.x + zona.w / 2 - (cols * lado) / 2;
+      const y0 = zona.y + zona.h / 2 - (rows * lado) / 2;
+      ids.forEach((piece, k) => {
+        const cx = x0 + ((k % cols) + 0.5) * lado;
+        const cy = y0 + (Math.floor(k / cols) + 0.5) * lado;
+        pieces[piece] = { x: cx - lado / 2, y: cy - lado / 2, w: lado, h: lado };
+      });
     }
     // El botón es el disco: su ancho en pantalla, y el texto en el centro.
     const izq = project(BOTON.clone().add(new THREE.Vector3(-0.62, 0, 0)), width, height);
