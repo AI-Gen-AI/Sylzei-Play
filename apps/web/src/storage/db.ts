@@ -1,6 +1,7 @@
 import Dexie, { type Table } from "dexie";
 import { z } from "zod";
 import { backupAdventureArrays, readPortableAdventureRows, readPortableLegacyRows } from "./adventure-backup.js";
+import { clearPending } from "./story-run.js";
 import {
   SlotBackupPackageSchema,
   SlotBackupPayloadV2Schema,
@@ -347,6 +348,8 @@ export async function deleteSlotSafely(slotId:SlotId):Promise<void> {
     await clearSlotRows(slotId);
     await db.saveSlots.delete(slotId);
   });
+  // Lo que quedó pendiente de guardar en esa partida se va con ella.
+  clearPending(slotId);
 }
 
 export async function importSlotBackupSafely(rawUnknown:unknown,targetSlotId:SlotId):Promise<{skippedRows:number}> {
@@ -412,5 +415,7 @@ export async function importSlotBackupSafely(rawUnknown:unknown,targetSlotId:Slo
       }
     }
   );
+  // La copia sustituye lo que hubiera en el hueco: lo pendiente de la partida anterior no entra en la nueva.
+  clearPending(targetSlotId);
   return {skippedRows:portable.skipped+(adventure?.skipped??0)};
 }
