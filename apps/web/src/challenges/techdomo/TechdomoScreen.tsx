@@ -189,6 +189,7 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted: aske
         if (!result.effects.some((e) => e.kind === "refused")) setSelected(undefined);
       }}
       onRemove={(piece) => { move(stepTechdomo(session, { kind: "remove", piece }), "machine"); setSelected(undefined); }}
+      onDrop={(piece, place) => { move(stepTechdomo(session, { kind: "place", piece, place }), "machine"); setSelected(undefined); }}
       onTap={(piece) => {
         const c = session.case;
         if (c.mode !== "SPOT") return;

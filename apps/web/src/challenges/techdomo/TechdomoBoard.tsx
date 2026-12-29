@@ -43,6 +43,8 @@ export interface TechdomoBoardProps {
   readonly onRemove: (piece: number) => void;
   /** En el 7 el niño toca la pieza mal puesta; no hay bandejas que elegir. */
   readonly onTap?: (piece: number) => void;
+  /** Arrastrar con el dedo: se suelta la pieza encima de una bandeja y va allí. */
+  readonly onDrop?: (piece: number, place: TeachPlace) => void;
 }
 
 const COLOURS = ["#2f66d6", "#e89422", "#f49ac4"] as const;
@@ -50,7 +52,18 @@ const samePiece = (a: TeachPiece, b: TeachPiece) =>
   a.shape === b.shape && a.color === b.color && a.hole === b.hole && a.size === b.size && a.mark === b.mark;
 
 /** Escena provisional con formas simples: enseña el caso, mueve piezas y reacciona. Sin arte ni dependencias. */
-export function TechdomoBoard({ case: c, pieces: todas, placed, machine = [], lit = [], crossed = [], extra, rule = false, refused, anchors, selected, busy = false, onSelect, onPlace, onRemove, onTap }: TechdomoBoardProps) {
+export function TechdomoBoard({ case: c, pieces: todas, placed, machine = [], lit = [], crossed = [], extra, rule = false, refused, anchors, selected, busy = false, onSelect, onPlace, onRemove, onTap, onDrop }: TechdomoBoardProps) {
+  // Arrastre con el dedo: se apunta dónde se cogió y, al soltar, se mira qué hay debajo.
+  const arrastre = React.useRef<{ piece: number; x: number; y: number } | null>(null);
+  const soltar = (e: React.PointerEvent) => {
+    const d = arrastre.current;
+    arrastre.current = null;
+    if (!d || !onDrop) return;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 14) return; // fue un toque, no un arrastre
+    const bajo = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-tray]") as HTMLElement | null;
+    const place = bajo?.getAttribute("data-tray") as TeachPlace | null;
+    if (place) onDrop(d.piece, place);
+  };
   const piezas = todas ?? c.pieces;
   const values = trayValues(c);
   const labelOf = (place: TeachPlace) =>
@@ -137,7 +150,8 @@ export function TechdomoBoard({ case: c, pieces: todas, placed, machine = [], li
       ({ position: "absolute" as const, left: `${rect.x}px`, top: `${rect.y}px`, inlineSize: `${rect.w}px`, blockSize: `${rect.h}px` });
     const isPlaced = (i: number) => placed.some((x) => x.piece === i);
     const isMachine = (i: number) => machine.some((x) => x.piece === i);
-    return <section className="techdomo-board techdomo-board--stage" aria-label="La máquina del Techdomo">
+    return <section className="techdomo-board techdomo-board--stage" aria-label="La máquina del Techdomo"
+      onPointerUp={soltar} onPointerCancel={() => { arrastre.current = null; }}>
       {/* Las bandejas van debajo: si una pieza cae dentro, la pieza es lo que se toca. */}
       {c.mode !== "SPOT" && (["LEFT", "RIGHT"] as const).map((place) => (anchors.trays[place] ? (
         <button key={place} type="button" className="techdomo-hot techdomo-hot--tray" style={at(anchors.trays[place]!)}
@@ -180,6 +194,7 @@ export function TechdomoBoard({ case: c, pieces: todas, placed, machine = [], li
           if (isMachine(i)) return null;
           return (
             <button key={i} type="button" className="techdomo-hot" style={at(rect)}
+              onPointerDown={(e) => { arrastre.current = { piece: i, x: e.clientX, y: e.clientY }; }}
               data-piece={i} data-placed={mine ? i : undefined} data-place={mine ? placed.find((x) => x.piece === i)!.place : undefined} data-selected={selected === i || undefined}
               data-lit={lit.includes(i) || undefined} data-refused={refused === i || undefined}
               aria-pressed={selected === i} disabled={busy}
