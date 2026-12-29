@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+import { checkLevel, checkPredict, ejecutar, mundo } from "../../scripts/ayudante-check.mjs";
+import { niveles, predicciones, resumen } from "../../scripts/draft-helper-ladder.mjs";
+
+// Explicar a otro: el ayudante hace literalmente lo que se le dice, y se para donde no puede seguir.
+const inicio = mundo({
+  sitio: "patio",
+  cosas: [
+    { id: "llave", sitio: "gancho" },
+    { id: "puerta", sitio: "cobertizo", llave: "llave" },
+    { id: "fusible", sitio: "cobertizo", tras: "puerta" },
+    { id: "luz", sitio: "cobertizo", tras: "puerta", llave: "fusible" },
+  ],
+});
+
+const carta = (id: string, paso: Record<string, string>) => ({ id, texto: id, paso });
+
+describe("3.6.7.09 · el ayudante hace lo que se le dice", () => {
+  it("se para en el paso que no puede dar y dice por qué", () => {
+    const pasos = [carta("abre", { op: "abrir", que: "puerta" }), carta("coge", { op: "coger", que: "llave" })];
+    const r = ejecutar(inicio, pasos.map((c) => c.paso));
+    expect(r.para).toBe(0);
+    expect(r.falla).toContain("puerta");
+  });
+
+  it("no coge lo que está detrás de una puerta cerrada", () => {
+    const pasos = [
+      carta("ir-gancho", { op: "ir", a: "gancho" }),
+      carta("coge-llave", { op: "coger", que: "llave" }),
+      carta("ir-cobertizo", { op: "ir", a: "cobertizo" }),
+      carta("coge-fusible", { op: "coger", que: "fusible" }),
+    ];
+    const r = ejecutar(inicio, pasos.map((c) => c.paso));
+    expect(r.para).toBe(3);
+  });
+
+  it("sin el fusible la luz no se enciende", () => {
+    const pasos = [
+      carta("ir-gancho", { op: "ir", a: "gancho" }),
+      carta("coge-llave", { op: "coger", que: "llave" }),
+      carta("ir-cobertizo", { op: "ir", a: "cobertizo" }),
+      carta("abre", { op: "abrir", que: "puerta" }),
+      carta("luz", { op: "encender", que: "luz" }),
+    ];
+    const r = ejecutar(inicio, pasos.map((c) => c.paso));
+    expect(r.para).toBe(4);
+  });
+
+  it("un solo orden consigue la meta, y es el de la tabla", () => {
+    const cartas = [
+      carta("ir-gancho", { op: "ir", a: "gancho" }),
+      carta("coge-llave", { op: "coger", que: "llave" }),
+      carta("ir-cobertizo", { op: "ir", a: "cobertizo" }),
+      carta("abre", { op: "abrir", que: "puerta" }),
+      carta("coge-fusible", { op: "coger", que: "fusible" }),
+      carta("luz", { op: "encender", que: "luz" }),
+    ];
+    const level = {
+      level: 99,
+      inicio,
+      cartas,
+      meta: [{ que: "fusible", enMano: true }, { que: "luz", encendida: true }],
+      respuesta: ["ir-gancho", "coge-llave", "ir-cobertizo", "abre", "coge-fusible", "luz"],
+    };
+    expect(checkLevel(level).ok).toBe(true);
+  });
+
+  it("en predecir, de las cuatro respuestas solo una dice dónde se para", () => {
+    const tirada = [
+      carta("a", { op: "ir", a: "gancho" }),
+      carta("b", { op: "coger", que: "llave" }),
+      carta("c", { op: "abrir", que: "puerta" }),
+      carta("d", { op: "ir", a: "cobertizo" }),
+    ];
+    const opciones = tirada.map((c, i) => ({ id: `s${i + 1}`, texto: c.texto, para: i }));
+    const r = checkPredict({ level: 99, inicio, pasos: tirada, opciones, respuesta: "s3" });
+    expect(r.para).toBe(2);
+    expect(r.aciertan).toEqual(["s3"]);
+    expect(r.ok).toBe(true);
+  });
+
+  it("la tabla entera pasa: 30 filas y ninguna estrategia ciega se pasa", () => {
+    expect(resumen.niveles).toBe(30);
+    expect(resumen.filasMal).toEqual([]);
+    expect(resumen.problemas).toEqual([]);
+    expect(resumen.ok).toBe(true);
+    expect(niveles.length + predicciones.length).toBe(30);
+  });
+});
