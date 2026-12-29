@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ideaFamily, songCardsLeft, ideaSongs, songStonesToPlace } from "@sylzei/core";
 import type { IdeaState } from "@sylzei/core";
 import type { SongIdeas, Stone } from "@sylzei/content-schemas";
@@ -183,6 +183,20 @@ function SongsBoard() {
     setSlot(null);
   }
 
+  // Decisión 5: por debajo de 360 px la canción se parte en dos filas de cinco, cada tarjeta por el mismo sitio.
+  const [wide, setWide] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const measure = () => setWide(window.innerWidth);
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+  const columns = wide < 360 ? 5 : caseOf.spots.length;
+  const lines = <T,>(list: readonly T[]): T[][] => {
+    const out: T[][] = [];
+    for (let i = 0; i < list.length; i += columns) out.push(list.slice(i, i + columns));
+    return out;
+  };
+
   const open = (index: number) => {
     const note = notesOf[caseOf.truth]?.[index];
     if (note) sound([note]);
@@ -196,44 +210,51 @@ function SongsBoard() {
     </section>}
     <header className="songs-bar">
       <strong>Nivel {level}</strong>
-      <button type="button" data-hint data-pointed={pointed?.startsWith("card") ? "yes" : undefined} onClick={askHint}>Pista</button>
+      <button type="button" data-hint data-pointed={pointed === "cards" ? "yes" : undefined} onClick={askHint}>Pista</button>
+      <button type="button" className="songs-exit" data-exit onClick={() => { window.location.href = "/jugar/torre"; }}>Salir</button>
     </header>
 
     <section className="songs-scene" aria-label="La mesa del taller">
-      <div className="songs-grid" role="group" aria-label="Piedras y canciones"
-        style={{gridTemplateColumns: `repeat(${caseOf.spots.length}, minmax(0, 1fr))`}}>
-        {caseOf.spots.map((spot, index) => {
-          const heard = spot === "HEARD", covered = spot === "COVERED", missing = spot === "MISSING";
-          const opened = state.opened.includes(index), filled = state.slots[index];
-          const note = heard || opened ? notesOf[caseOf.truth]![index] : null;
-          // Señalar las piedras tapadas es lo que pide la primera pista en los niveles 21-30.
-          const pointedAt = pointed === `open:stone:${index}` || pointed === `slot:stone:${index}` || (pointed === "stones" && covered && !opened);
-          return <button key={index} type="button" data-stone={index} data-spot={spot}
-            data-open={covered && opened ? "yes" : undefined} data-note={filled ?? undefined}
-            data-pointed={pointedAt ? "yes" : undefined}
-            disabled={state.won || !(toPlace.includes(index) || (covered && !opened))}
-            className={`songs-stone ${spot.toLowerCase()}${opened ? " opened" : ""}${slot === index ? " choosing" : ""}${pointedAt ? " pointed" : ""}${state.won && lit > index ? " sung" : ""}`}
-            onClick={() => (toPlace.includes(index) ? setSlot(index) : covered && !opened ? open(index) : undefined)}>
-            {note ? <Mark note={note} /> : spot === "BROKEN" ? "×" : filled ? <Mark note={filled} /> : "?"}
-          </button>;
-        })}
+      <div className="songs-grid" role="group" aria-label="Piedras y canciones" style={{["--cols" as string]: String(columns)}}>
+        {lines(caseOf.spots.map((spot, index) => ({spot, index}))).map((line, row) => <div className="songs-line" key={`piedras-${row}`}>
+          {line.map(({spot, index}) => {
+            const heard = spot === "HEARD", covered = spot === "COVERED";
+            const opened = state.opened.includes(index), filled = state.slots[index];
+            const note = heard || opened ? notesOf[caseOf.truth]![index] : null;
+            // Señalar las piedras tapadas es lo que pide la primera pista en los niveles 21-30.
+            const pointedAt = pointed === `open:stone:${index}` || pointed === `slot:stone:${index}` || (pointed === "stones" && covered && !opened);
+            return <button key={index} type="button" data-stone={index} data-spot={spot}
+              data-open={covered && opened ? "yes" : undefined} data-note={filled ?? undefined}
+              data-pointed={pointedAt ? "yes" : undefined}
+              disabled={state.won || !(toPlace.includes(index) || (covered && !opened))}
+              className={`songs-stone ${spot.toLowerCase()}${opened ? " opened" : ""}${slot === index ? " choosing" : ""}${pointedAt ? " pointed" : ""}${state.won && lit > index ? " sung" : ""}`}
+              onClick={() => (toPlace.includes(index) ? setSlot(index) : covered && !opened ? open(index) : undefined)}>
+              {note ? <Mark note={note} /> : spot === "BROKEN" ? "×" : filled ? <Mark note={filled} /> : "?"}
+            </button>;
+          })}
+        </div>)}
         {caseOf.cards.map((_, card) => {
-          // Cada nota es una casilla de la misma rejilla que las piedras: así cae en su columna exacta.
           const struck = state.struck.includes(card);
           const on = pointed === "cards" || pointed === `strike:card:${card}` || pointed === `unstrike:card:${card}`;
           return <React.Fragment key={card}>
-            <div className="songs-card-name" style={{gridColumn: "1 / -1"}}>{`Canción ${card + 1}`}</div>
-            {notesOf[card]!.map((note, i) => <button key={i} type="button" data-card={card} data-note={note}
-              aria-pressed={struck} data-pointed={on ? "yes" : undefined}
-              className={`songs-note${struck ? " struck" : ""}${on ? " pointed" : ""}`}
-              onClick={() => play({kind: struck ? "unstrike" : "strike", card})}>
-              <Mark note={note} />
-            </button>)}
+            <div className="songs-card-name">{`Canción ${card + 1}`}</div>
+            {lines(notesOf[card]!).map((line, row) => <div className="songs-line" key={`cancion-${card}-${row}`}>
+              {line.map((note, i) => <button key={row * columns + i} type="button" data-card={card} data-note={note}
+                aria-pressed={struck} data-pointed={on ? "yes" : undefined}
+                className={`songs-note${struck ? " struck" : ""}${on ? " pointed" : ""}`}
+                onClick={() => play({kind: struck ? "unstrike" : "strike", card})}>
+                <Mark note={note} />
+              </button>)}
+            </div>)}
           </React.Fragment>;
         })}
       </div>
     </section>
 
+    <section className="songs-teach" aria-label="Max">
+      <div className="songs-hero" aria-hidden="true"><Actor who="max" pose="quieto" facing="derecha" height={72} /></div>
+      <p className="songs-said" role="status" data-said>{said || (level < 21 ? "Aparta la canción que no valga: las piedras dicen cuál sobra." : "Destapa la piedra que separa las dos canciones.")}</p>
+    </section>
     {slot !== null && <section className="songs-picker" role="group" aria-label="Piedras para poner">
       {[1, 2, 3, 4, 5, 6].map(stone => <button key={stone} type="button" data-piece={stone}
         onClick={() => { sound([stone]); play({kind: "place", index: slot, stone: stone as Stone}); setSlot(null); }}><Mark note={stone as Stone} /></button>)}
@@ -244,12 +265,7 @@ function SongsBoard() {
       <button type="button" data-submit onClick={() => play({kind: "submit"})}>Probar</button>
     </footer>
 
-    <section className="songs-teach" aria-label="Max">
-      <div className="songs-hero" aria-hidden="true"><Actor who="max" pose="quieto" facing="derecha" height={72} /></div>
-      <p className="songs-said" role="status" data-said>{said || (level < 21 ? "Aparta la canción que no valga: las piedras dicen cuál sobra." : "Destapa la piedra que separa las dos canciones.")}</p>
-    </section>
     {waiting && <button type="button" className="songs-next" data-another onClick={anotherCase}>Otro caso</button>}
     {state.won && level < LAST && <button type="button" className="songs-next" data-next onClick={nextLevel}>Nivel siguiente</button>}
-    <button type="button" className="songs-exit" data-exit onClick={() => { window.location.href = "/jugar/torre"; }}>Salir</button>
   </main>;
 }

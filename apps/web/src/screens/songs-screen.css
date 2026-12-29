@@ -1,12 +1,13 @@
 /* 3.6.7.14 · Canciones 11 a 30. Cuatro tamaños: 1180x820, 820x1180, 390x844 y 320x568. */
 .songs{--ink:#f7f4ee;--paper:#2a2119;--stone:#c9a06a;--heard:#f2c14e;--covered:#3d3a52;
- display:flex;flex-direction:column;gap:.75rem;min-height:100dvh;padding:.75rem;
+ display:flex;flex-direction:column;justify-content:center;gap:.75rem;min-height:100dvh;padding:.75rem;
  background:radial-gradient(circle at 50% 30%,#3a2f24,#1b1712);color:var(--ink);font-family:system-ui,sans-serif}
 .songs-bar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:1.1rem}
 .songs button{min-height:44px;min-width:44px;border-radius:.6rem;border:2px solid #6b5b4a;background:#241d16;color:var(--ink);font:inherit;cursor:pointer}
 .songs button:focus-visible{outline:3px solid #9df3ff;outline-offset:2px}
 /* Las piedras arriba y cada canción debajo, con cada nota en la columna de su piedra. */
-.songs-grid{display:grid;gap:.45rem;align-items:center;justify-items:stretch;padding:.5rem;background:#2a2119;border-radius:.8rem;max-width:34rem;margin:0 auto}
+.songs-grid{display:flex;flex-direction:column;gap:.3rem;padding:.5rem;background:#2a2119;border-radius:.8rem;max-width:34rem;margin:0 auto;width:100%}
+.songs-line{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:.2rem;align-items:center;justify-items:stretch}
 .songs-stone{font-weight:700;font-size:1rem;width:100%;min-width:0;max-width:52px;aspect-ratio:1;justify-self:center;border-radius:50%}
 .songs-card-name{font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:#c9a06a;padding-left:.2rem;margin-top:.2rem;text-align:left}
 .songs-note{display:flex;align-items:center;justify-content:center;min-width:0;min-height:2.2rem;padding:.1rem;background:#3a2f24;border-color:#8a7b69;border-radius:.4rem}
@@ -24,8 +25,9 @@
 .songs-stone:disabled{cursor:default}
 .songs-stone.choosing{outline:3px solid #9df3ff}
 /* Max, el mismo héroe y el mismo arte de la Torre, al lado de lo que dice. */
-.songs-teach{display:flex;align-items:flex-end;gap:.5rem}
-.songs-hero{flex:none;width:44px;height:72px;position:relative}
+.songs-teach{display:flex;align-items:flex-end;gap:.6rem;max-width:34rem;margin:0 auto;width:100%}
+/* El héroe, al tamaño que tiene en la Torre, no un icono. */
+.songs-hero{flex:none;width:66px;height:104px;position:relative}
 .songs-hero img{width:100%;height:100%;object-fit:contain;display:block}
 .songs-teach .songs-said{flex:1;text-align:left}
 .songs-picker{display:flex;gap:.4rem;justify-content:center;flex-wrap:wrap}
@@ -33,10 +35,10 @@
 .songs-said{min-height:1.5rem;text-align:center;margin:0;color:#f2c14e}
 .songs-left{margin:0;text-align:center;color:#9fb0c9}
 .songs-next{align-self:center;background:#2f9e63;border-color:#1f7a4a;padding:0 1rem}
-@media (min-width:820px){.songs{padding:1.5rem}.songs-stone{font-size:1.1rem}.songs-hero{width:60px;height:96px}}
+@media (min-width:820px){.songs{padding:1.5rem}.songs-stone{font-size:1.1rem}.songs-hero{width:92px;height:146px}.songs-grid,.songs-teach{max-width:38rem}}
 
 /* La mesa del taller: el mismo lenguaje que el tablero de piedras de la Torre. */
-.songs-scene{position:relative;display:flex;flex-direction:column;gap:.6rem;padding:.6rem;border-radius:1rem;
+.songs-scene{position:relative;display:flex;flex-direction:column;gap:.6rem;padding:.6rem;border-radius:1rem;max-width:36rem;margin:0 auto;width:100%;
  background:linear-gradient(#6d6052,#8a7b69);box-shadow:inset 0 4px 10px #0008, 0 0 0 4px #d8c9b1}
 .songs-stone .torre-mark{width:100%;height:100%}
 .songs-stone.pointed{box-shadow:0 0 0 4px #f2c14e, 0 0 18px #f2c14e}
@@ -60,3 +62,10 @@
 /* La nota es lo que se compara: sobre piedra amarilla se dibuja en tinta oscura, no en blanco. */
 .songs-stone.heard .torre-mark path,.songs-stone.opened .torre-mark path{stroke:#241d16}
 .songs-stone.heard .torre-mark circle,.songs-stone.opened .torre-mark circle{fill:#241d16;stroke:#241d16}
+
+/* «Salir» es una salida de la Torre, no una barra que ocupa todo el ancho. */
+.songs .songs-exit{min-width:0;padding:0 .8rem;font-size:.95rem;background:#241d16;border-color:#8a7b69}
+.songs-bar{justify-content:flex-start;gap:.5rem}
+.songs-bar strong{margin-right:auto}
+/* Decisión 5: por debajo de 360 px, piedras de 44 px y dos filas de cinco (las filas las pinta la pantalla). */
+@media (max-width:359px){.songs .songs-stone{width:44px;height:44px;max-width:44px;justify-self:center}.songs-grid{max-width:100%}}
