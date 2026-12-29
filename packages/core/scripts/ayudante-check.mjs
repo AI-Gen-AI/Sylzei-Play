@@ -162,3 +162,39 @@ export function checkTable(levels, predicts = []) {
   const bad = rows.filter((row) => !row.ok);
   return { ok: bad.length === 0, total: rows.length, bad, rows };
 }
+
+/** Resumen al lanzarlo a pelo: el mundo de ejemplo, los verbos que entiende y donde se para. */
+const esPrincipal = process.argv[1]?.endsWith("ayudante-check.mjs");
+
+if (esPrincipal) {
+  const ejemplo = mundo({
+    sitio: "patio",
+    cosas: [
+      { id: "llave", sitio: "gancho" },
+      { id: "puerta", sitio: "cobertizo", llave: "llave" },
+      { id: "fusible", sitio: "cobertizo", tras: "puerta" },
+      { id: "luz", sitio: "cobertizo", tras: "puerta", llave: "fusible" },
+    ],
+  });
+  const orden = [
+    { op: "ir", a: "gancho" },
+    { op: "coger", que: "llave" },
+    { op: "ir", a: "cobertizo" },
+    { op: "abrir", que: "puerta" },
+    { op: "coger", que: "fusible" },
+    { op: "encender", que: "luz" },
+  ];
+  const bien = ejecutar(ejemplo, orden);
+  const mal = ejecutar(ejemplo, [{ op: "abrir", que: "puerta" }, ...orden.slice(1)]);
+  const meta = [{ que: "fusible", enMano: true }, { que: "luz", encendida: true }];
+  const cartas = orden.map((paso, i) => ({ id: `paso-${i + 1}`, texto: `${paso.op} ${paso.que ?? paso.a}`, paso }));
+  console.log(JSON.stringify({
+    verbos: ["ir", "coger", "dejar", "abrir", "encender", "apagar"],
+    ejemplo: "el patio",
+    pasos: orden.length,
+    llega: bien.para === null && conseguido(bien.mundo, meta),
+    sePara: mal.para,
+    falla: mal.falla,
+    ordenesValidos: ordenesValidos({ cartas, inicio: ejemplo, meta }).length,
+  }, null, 2));
+}

@@ -104,3 +104,27 @@ export function checkTable(levels, predicts = [], reglas = REGLAS) {
   const bad = rows.filter((row) => !row.ok);
   return { ok: bad.length === 0, total: rows.length, bad, rows };
 }
+
+/** Resumen al lanzarlo a pelo: las reglas, un cuento de ejemplo y si se sostiene en un solo orden. */
+const esPrincipal = process.argv[1]?.endsWith("ordenar-check.mjs");
+
+if (esPrincipal) {
+  const S = (thread, branch, who) => ({ thread, branch, who });
+  const carta = (id, thread, branch, who) => ({ id, text: id, sees: S(thread, branch, who) });
+  const cuento = [
+    carta("ata", "tied", "on", "above"),
+    carta("suelta", "loose", "on", "above"),
+    carta("cuelga", "hanging", "on", "above"),
+    carta("apaga", "hanging", "off", "above"),
+  ];
+  const fila = checkLevel({ level: 0, cards: cuento, answer: cuento.map((c) => c.id), opening: "ata" });
+  console.log(JSON.stringify({
+    reglas: REGLAS,
+    rasgos: { hilo: ["tied", "loose", "hanging"], rama: ["on", "off"], quien: ["above", "below"] },
+    ejemplo: "el cuento de la rama",
+    cartas: cuento.length,
+    ordenes: fila.orders.length,
+    unicoOrden: fila.longest,
+    ok: fila.ok,
+  }, null, 2));
+}
