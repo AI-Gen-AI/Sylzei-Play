@@ -24,6 +24,8 @@ export interface StageState {
   readonly mood: Mood;
   /** En predecir con «no se puede saber» hay un tercer sitio: el estante de la interrogación. */
   readonly unsure?: boolean;
+  /** El hueco dibujado en cada bandeja: la forma (y el agujero, el tamaño o las rayas) de lo que va dentro. */
+  readonly hints?: { readonly LEFT: readonly PieceLook[]; readonly RIGHT: readonly PieceLook[] };
 }
 
 const mat = (color: string, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
@@ -67,6 +69,22 @@ function rayasTexture(hex: string): THREE.Texture {
   t.anisotropy = 4;
   rayas.set(hex, t);
   return t;
+}
+
+/** El hueco de una bandeja: el contorno de la pieza que va ahí, dibujado plano. */
+function huecoMesh(p: PieceLook): THREE.Mesh {
+  const r = (MEDIDAS.pieza / 2) * (p.size ? 0.68 : 1);
+  const banda = outline(p.shape, r);
+  banda.holes.push(new THREE.Path(outline(p.shape, r * 0.8).getPoints(40)));
+  if (p.hole) {
+    const centro = new THREE.Path();
+    centro.absarc(0, 0, r * 0.3, 0, Math.PI * 2, true);
+    banda.holes.push(centro);
+  }
+  const geometry = new THREE.ExtrudeGeometry(banda, { depth: 0.04, bevelEnabled: false, curveSegments: 26 });
+  geometry.rotateX(-Math.PI / 2);
+  const material = new THREE.MeshBasicMaterial({ color: p.mark ? "#ffe08a" : "#dff3ee", transparent: true, opacity: 0.85 });
+  return new THREE.Mesh(geometry, material);
 }
 
 /** La pieza con todo lo que se ve: forma, tamaño, agujero y dibujo. */
@@ -181,12 +199,7 @@ export function createWorkshop(host: HTMLElement) {
     if (round) { aro.rotation.x = Math.PI / 2; aro.position.set(c.x, c.y + 0.1, c.z); }
     else aro.position.set(c.x, c.y + 0.06, c.z);
     scene.add(aro);
-    const dibujo = round
-      ? new THREE.Mesh(new THREE.RingGeometry(radio * 0.42, radio * 0.52, 30), mat(LOOK.blanco))
-      : new THREE.Mesh(new THREE.RingGeometry(radio * 0.34, radio * 0.44, 4), mat(LOOK.blanco));
-    dibujo.rotation.x = -Math.PI / 2;
-    dibujo.position.set(c.x, c.y + 0.09, c.z);
-    scene.add(dibujo);
+    // El dibujo de la bandeja no es fijo: lo pone el hueco de cada regla al pintar.
   };
   addTray("LEFT", true);
   addTray("RIGHT", false);
@@ -245,6 +258,19 @@ export function createWorkshop(host: HTMLElement) {
       mesh.position.set(pos.x, pos.y, pos.z);
       piezas.add(mesh);
     });
+    // El hueco de cada bandeja, en el mismo sitio donde luego cae la pieza.
+    for (const place of ["LEFT", "RIGHT"] as const) {
+      const huecos = state.hints?.[place] ?? [];
+      const centro = trayCenter(place);
+      const [, fondo] = traySize(place);
+      huecos.forEach((look, k) => {
+        // Dentro de la bandeja dibujada, no del rectángulo: la redonda es más pequeña que su hueco.
+        const marca = huecoMesh(look);
+        marca.scale.setScalar(0.82);
+        marca.position.set(centro.x, 0.235, centro.z + (huecos.length === 1 ? 0 : (k - 0.5) * Math.min(1, fondo * 0.42)));
+        piezas.add(marca);
+      });
+    }
     const counts: Record<string, number> = { LEFT: 0, RIGHT: 0, UNSURE: 0 };
     const totals: Record<string, number> = { LEFT: 0, RIGHT: 0, UNSURE: 0 };
     for (const item of [...state.machine, ...state.placed]) totals[item.place] = (totals[item.place] ?? 0) + 1;

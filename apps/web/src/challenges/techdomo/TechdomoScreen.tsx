@@ -117,6 +117,20 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted: aske
     const fuera = vistas.filter((p) => !c.pieces.some((q) => mismaPieza(q, p)));
     return [...c.pieces, ...fuera];
   }, [session.case]);
+  // El hueco de cada bandeja. Si la regla es la forma, cada bandeja enseña solo su forma; si no,
+  // las dos formas, cuadrada y redonda, porque la forma no decide nada y puede caer cualquiera.
+  const hints = useMemo(() => {
+    const c = session.case;
+    const base = { shape: 0, color: 0, hole: 0, size: 0, mark: 0 };
+    const de = (valor: 0 | 1) => {
+      if (c.target === "shape") return [{ ...base, shape: valor }];
+      if (c.target === "hole") return [{ ...base, shape: 0, hole: valor }, { ...base, shape: 1, hole: valor }];
+      if (c.target === "size") return [{ ...base, shape: 0, size: valor }, { ...base, shape: 1, size: valor }];
+      if (c.target === "mark") return [{ ...base, shape: 0, mark: valor }, { ...base, shape: 1, mark: valor }];
+      return [{ ...base, shape: 0 }, { ...base, shape: 1 }];
+    };
+    return { LEFT: de(0), RIGHT: de(1) };
+  }, [session.case]);
   const fixed = useMemo<readonly { readonly piece: number; readonly place: TeachPlace }[]>(() => {
     const c = session.case;
     const indexOf = (p: TeachPiece) => pieces.findIndex((q) => mismaPieza(q, p));
@@ -158,7 +172,7 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted: aske
     </section>}
     <div className="techdomo-screen__stage">
       <Suspense fallback={null}>
-        <TechdomoStage case={session.case} pieces={pieces} placed={placed} fixed={fixed}
+        <TechdomoStage case={session.case} pieces={pieces} placed={placed} fixed={fixed} hints={hints}
           unsure={session.case.mode === "PREDICT" && session.case.unsure}
           machine={marks.machine.map((m) => ({ piece: m.piece, place: m.tray as TeachPlace }))}
           mood={won ? "happy" : session.phase === "failed" ? "wrong" : selected !== undefined ? "look" : "sleep"}

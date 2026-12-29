@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import type { TeachCase, TeachPiece, TeachPlace } from "@sylzei/content-schemas";
 
-import { createWorkshop, type Anchors, type StageState } from "./workshop.js";
+import { createWorkshop, type Anchors, type PieceLook, type StageState } from "./workshop.js";
 import type { Mood } from "./look.js";
 import "./techdomo-stage.css";
 
@@ -11,6 +11,8 @@ export interface TechdomoStageProps {
   readonly pieces?: readonly TeachPiece[];
   readonly placed: readonly { readonly piece: number; readonly place: TeachPlace }[];
   readonly machine: readonly { readonly piece: number; readonly place: TeachPlace }[];
+  /** El hueco dibujado en cada bandeja: dice qué va dentro sin leer nada. */
+  readonly hints?: { readonly LEFT: readonly PieceLook[]; readonly RIGHT: readonly PieceLook[] };
   /** En predecir con «no se puede saber» se dibuja el estante de la interrogación. */
   readonly unsure?: boolean;
   /** Piezas que ya vienen puestas de fábrica: los ejemplos de predecir y las del 7. Se dibujan en su bandeja. */
@@ -21,7 +23,7 @@ export interface TechdomoStageProps {
 }
 
 /** La escena del taller: mesa, máquina, bandejas, estante y botón. Se toca con el tablero de encima. */
-export function TechdomoStage({ case: c, pieces, placed, machine, fixed = [], unsure = false, mood, onAnchors }: TechdomoStageProps) {
+export function TechdomoStage({ case: c, pieces, placed, machine, fixed = [], hints, unsure = false, mood, onAnchors }: TechdomoStageProps) {
   const host = useRef<HTMLDivElement>(null);
   const taller = useRef<ReturnType<typeof createWorkshop> | undefined>(undefined);
   const state = useRef<StageState | undefined>(undefined);
@@ -32,7 +34,7 @@ export function TechdomoStage({ case: c, pieces, placed, machine, fixed = [], un
   const dibujo = pieces ?? c.pieces;
   const looks = dibujo.map((p) => ({ shape: p.shape, color: p.color, hole: p.hole, size: p.size, mark: p.mark }));
   state.current = {
-    pieces: looks, mood, unsure,
+    pieces: looks, mood, unsure, hints,
     placed: placed.map((p) => ({ piece: p.piece, place: p.place as "LEFT" | "RIGHT" | "UNSURE" })),
     machine: [...fixed, ...machine].map((p) => ({ piece: p.piece, place: p.place as "LEFT" | "RIGHT" | "UNSURE" })),
   };
