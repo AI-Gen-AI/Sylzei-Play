@@ -339,24 +339,32 @@ export function createWorkshop(host: HTMLElement) {
     for (const place of ["LEFT", "RIGHT", "UNSURE"] as Place[]) {
       const ids = porBandeja[place]!;
       if (!ids.length) continue;
-      const zona = trays[place];
-      if (!zona) {
-        ids.forEach((piece, k) => { pieces[piece] = rectAt(traySlot(place, k, ids.length), width, height, 0.8); });
-        continue;
-      }
-      const n = ids.length;
-      // Cada pieza recibe una zona de 44 px como mínimo, en rejilla y sin pisarse: si no caben dentro
-      // de la bandeja, la rejilla se sale un poco por el borde antes que dejar una pieza sin su sitio.
-      const lado = Math.max(44, Math.min(zona.w / Math.min(n, 3), zona.h));
-      const cols = Math.max(1, Math.min(n, Math.floor(zona.w / lado) || 1));
-      const rows = Math.ceil(n / cols);
-      const x0 = zona.x + zona.w / 2 - (cols * lado) / 2;
-      const y0 = zona.y + zona.h / 2 - (rows * lado) / 2;
-      ids.forEach((piece, k) => {
-        const cx = x0 + ((k % cols) + 0.5) * lado;
-        const cy = y0 + (Math.floor(k / cols) + 0.5) * lado;
-        pieces[piece] = { x: cx - lado / 2, y: cy - lado / 2, w: lado, h: lado };
+      // Un solo reparto para el dibujo y el toque: la zona de cada pieza se centra donde se dibuja la
+      // pieza, mide 44 px como mínimo y se separa lo justo de sus vecinas para no pisarse.
+      const centros = ids.map((piece, k) => {
+        const p = project(traySlot(place, k, ids.length), width, height);
+        return { piece, x: p.x, y: p.y };
       });
+      const lado = 44;
+      for (let vuelta = 0; vuelta < 6; vuelta++) {
+        for (let a = 0; a < centros.length; a++) {
+          for (let b = a + 1; b < centros.length; b++) {
+            const A = centros[a]!, B = centros[b]!;
+            const dx = B.x - A.x, dy = B.y - A.y;
+            const faltaX = lado - Math.abs(dx), faltaY = lado - Math.abs(dy);
+            if (faltaX <= 0 || faltaY <= 0) continue;
+            // Se separan por donde menos falta: así la zona sigue pegada a su pieza.
+            if (faltaX <= faltaY) {
+              const empuje = (faltaX / 2 + 0.5) * (dx === 0 ? 1 : Math.sign(dx));
+              A.x -= empuje; B.x += empuje;
+            } else {
+              const empuje = (faltaY / 2 + 0.5) * (dy === 0 ? 1 : Math.sign(dy));
+              A.y -= empuje; B.y += empuje;
+            }
+          }
+        }
+      }
+      for (const c of centros) pieces[c.piece] = { x: c.x - lado / 2, y: c.y - lado / 2, w: lado, h: lado };
     }
     // El botón es el disco: su ancho en pantalla, y el texto en el centro.
     const izq = project(BOTON.clone().add(new THREE.Vector3(-0.62, 0, 0)), width, height);
