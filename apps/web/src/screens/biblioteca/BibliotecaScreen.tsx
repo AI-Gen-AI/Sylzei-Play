@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { ROUTES } from "@sylzei/core";
+import { JOURNEY_POLICY, ROUTES, sparksTotal } from "@sylzei/core";
 import type { Hero } from "@sylzei/content-schemas";
 import type { ZonePack } from "../../../../../packages/content-schemas/src/zone.schema";
 import { OrdersAndPaths } from "../../mechanics/routes/OrdersAndPaths";
@@ -21,6 +21,8 @@ export function BibliotecaScreen({ pack, hero, muted, onFinish }: {
   const refresh = useCallback(() => setView(zone.read()), [zone]);
   // Lo que dice la historia al fallar y al pedir pista: las frases del guion, no las del tablero.
   const [said, setSaid] = useState<{ miss: boolean; hint: 0 | 1 | 2 }>({ miss: false, hint: 0 });
+  // Los puntos de la pagina, para decirlos justo al llegar al momento siguiente.
+  const [award, setAward] = useState<{ beatId: string; sparks: number } | null>(null);
   const storedSilence = useMemo(() => readDevicePreference("audioMuted"), []);
   const silent = muted ?? storedSilence;
   const beat = zone.beat();
@@ -48,6 +50,9 @@ export function BibliotecaScreen({ pack, hero, muted, onFinish }: {
       {!view.lines.length && <p className="biblioteca__line biblioteca__quiet">…</p>}
     </div>}
 
+      {award && award.beatId === view.beatId && <p className="biblioteca__award" data-biblioteca-award={award.sparks}>
+        ¡Has ganado {award.sparks} {award.sparks === 1 ? "chispa" : "chispas"}!
+      </p>}
     {view.phase === "finished" && <div className="biblioteca__done">
       <p>Fin del cuento. Las seis ramas están encendidas.</p>
       <button type="button" className="biblioteca__button" onClick={() => { say("success"); onFinish?.(); }}>Salir de la Biblioteca</button>
@@ -72,7 +77,14 @@ export function BibliotecaScreen({ pack, hero, muted, onFinish }: {
         onTell={(what) => setSaid((now) => what === "edited" ? { miss: false, hint: 0 }
           : what === "failed" ? { ...now, miss: true }
           : { ...now, miss: false, hint: what === "hint2" ? 2 : 1 })}
-        onSolved={() => { zone.dispatch({ type: "SOLVED", beatId: view.beatId }); refresh(); }} />
+        onSolved={() => {
+          // Lo que paga la pagina sale de la tabla del juego, no de la pantalla.
+          const sparks = beat.award ? sparksTotal(JOURNEY_POLICY.award[beat.award.kind] ?? { syl: 0, zei: 0, syn: 0 }) : 0;
+          zone.dispatch({ type: "SOLVED", beatId: view.beatId });
+          const next = zone.read();
+          setAward(sparks ? { beatId: next.beatId, sparks } : null);
+          refresh();
+        }} />
       {said.miss && <p className="biblioteca__said" data-biblioteca-miss>
         <strong>{speakerName(beat.miss.who, hero)}</strong> {beat.miss.text}
       </p>}

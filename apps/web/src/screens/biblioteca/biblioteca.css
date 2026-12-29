@@ -75,6 +75,8 @@
 }
 .biblioteca__said strong { color: #ffd479; margin-right: 0.3rem; }
 
+.biblioteca__award { margin: 0; color: #ffd479; font-weight: 700; }
+
 /* En una pantalla muy baja (320x568) se aprieta un paso mas: la pista y el aviso del carrito
    tienen que caber con los mandos, sin desplazar nada. */
 @media (max-height: 620px) {

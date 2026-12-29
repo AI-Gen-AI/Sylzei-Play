@@ -104,7 +104,11 @@ try {
       if (await js("!document.querySelector('.orders-paths__run')?.disabled")) await clickSelector('.orders-paths__run');
       await delay(350);
     }
-    await expect(`!document.querySelector('.biblioteca__board[data-case="${caseId}"]')`, `el tablero ${level} no se cerró`);
+    await expect(`!document.querySelector('.biblioteca__board[data-case="${caseId}"]')`, `el tablero ${level} no se cerro`);
+    // Lo que paga la tabla provisional: el ejemplo no paga y las paginas 2 a 6 si, una vez.
+    const chispas = { 1: 0, 2: 25, 3: 30, 4: 10, 5: 30, 6: 25 }[level];
+    const visto = await js("document.querySelector('[data-biblioteca-award]')?.dataset.bibliotecaAward ?? ''");
+    if (chispas === 0 ? visto !== '' : visto !== String(chispas)) throw Error(`el tablero ${level} dijo ${visto || 'nada'} de puntos y tocaban ${chispas}`);
   }
 
   /** La hoja de la Biblioteca llega aparte: medir antes de que se aplique es medir otra pantalla. */
@@ -145,6 +149,7 @@ try {
     await tap('.orders-paths__run');
     await waitIdle();
     await expect(`document.querySelector('[data-biblioteca-miss]')?.textContent.includes(${JSON.stringify(script.miss)})`, `${where}: al fallar no dice la frase del guion`);
+    await expect("/^(Max|Nova)\\s/.test(document.querySelector('[data-biblioteca-miss]')?.textContent.trim() ?? '')", `${where}: la frase de fallo no dice quien la dice`);
     await fits(`${where}, con la frase de fallo a la vista`);
     // Y las pistas: la primera y la segunda, con sus frases.
     await tapText('Pedir pista');
@@ -153,6 +158,9 @@ try {
     const segunda = script.hints[Math.min(1, script.hints.length - 1)];
     await expect(`document.querySelector('[data-biblioteca-hint="2"]')?.textContent.includes(${JSON.stringify(segunda)})`, `${where}: la segunda pista no dice la frase del guion`);
     await expect("document.querySelector('[data-route-help]')?.textContent.includes('mira')", `${where}: la segunda pista no dice hacia donde mira`);
+    // Quien la dice tiene que verse, tambien en el movil pequeno.
+    await expect("/^(Max|Nova)\\s/.test(document.querySelector('[data-biblioteca-hint=\"2\"]')?.textContent.trim() ?? '')", `${where}: la pista no dice quien la dice`);
+
     await fits(`${where}, con la pista y el aviso a la vista`);
     if (shot) await capture(shot);
     await clearLine();
