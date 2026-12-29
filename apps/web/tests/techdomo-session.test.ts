@@ -259,6 +259,37 @@ describe("sesión del Techdomo (3.6.7.04 a)", () => {
     expect(techdomoPhrases(failed).map(textOf)).toContain(HERO_SAYS[learned === "hole" ? "v04" : learned === "size" ? "v02" : learned === "shape" ? "v03" : "v01"]);
   });
 
+  it("TC-190b: un nivel abierto de cero no repite el cartel del nivel anterior", () => {
+    // El cartel de las bandejas se enseña cuando cambia el rasgo. Al empezar un nivel se compara con el
+    // nivel anterior; si no, el 8 abierto de cero volvía a decir la frase del 7 («Las redondas van aquí.»).
+    for (let level = 2; level <= TECH_DOMO_LEVELS; level++) {
+      for (let seed = 1; seed <= 3; seed++) {
+        const where = `nivel ${level}, semilla ${seed}`;
+        const fresh = startTechdomo(level, seed);
+        expect(fresh.previousTarget, where).toBe(teachFamily.generate(seed, level - 1).target);
+        const antes = teachFamily.generate(seed, level - 1);
+        const dicho = texts(fresh);
+        // En SPOT el cartel es la pista y sale siempre; en predecir no hay cartel. El fallo estaba en los
+        // niveles de enseñar, que sí comparan con el rasgo del nivel anterior.
+        if (fresh.case.mode === "TEACH" && fresh.case.target === antes.target) {
+          // Con el fallo (sin rasgo anterior) salía el cartel de más; con el arreglo esas frases no están.
+          const conFallo = texts({ ...fresh, previousTarget: undefined } as TechdomoSession);
+          const cartel = conFallo.filter((t) => !dicho.includes(t));
+          expect(cartel.length, `${where}: el fallo no añadía ningún cartel`).toBeGreaterThan(0);
+          expect(dicho.filter((t) => !conFallo.includes(t)), `${where}: el arreglo se lleva frases de más`).toHaveLength(0);
+        }
+      }
+    }
+  });
+
+  it("TC-190c: el nivel 8 abierto de cero no arrastra la frase del 7", () => {
+    // Reproduce lo que vio QA: al pasar del 7 al 8 se quedaba «Las redondas van aquí.», que es el cartel
+    // del 7. El 8 abierto de cero empieza sin cartel porque el rasgo es el mismo.
+    const ocho = texts(startTechdomo(8, 1));
+    expect(ocho).not.toContain("Las redondas van aquí.");
+    expect(texts(startTechdomo(7, 1))).toContain("Las redondas van aquí.");
+  });
+
   it("AC-190: cada nivel se juega entero, gana, falla, reintenta, pide pista y pasa al siguiente", () => {
     const teaches = (effects: readonly { kind: string }[]) => effects.some((e) => e.kind === "lit" || e.kind === "rule");
     for (let level = 1; level <= TECH_DOMO_LEVELS; level++) {

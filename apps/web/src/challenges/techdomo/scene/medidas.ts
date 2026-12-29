@@ -5,7 +5,9 @@
  */
 export const MEDIDAS = {
   mesa: { ancho: 9, fondo: 16 },
-  bandejas: { izquierda: [-5, -1.85, 1.02, 3], derecha: [2.85, 5.1, 1.02, 3], borde: 0.22 },
+  // Las bandejas se agrandan para que quepan cuatro piezas separadas 44 px (una celda de dedo cada una):
+  // 2x2 dentro de la bandeja y dentro de la mesa, sin colgar del borde.
+  bandejas: { izquierda: [-4.45, -1.25, 0.3, 3.8], derecha: [1.25, 4.45, 0.3, 3.8], borde: 0.22 },
   caja: { x: 0, z: -3.86, ancho: 3.2, fondo: 1.6 },
   maquina: { ancho: 3.4, alto: 2.2, fondo: 1.6, z: 5.4 },
   pieza: 1.1,

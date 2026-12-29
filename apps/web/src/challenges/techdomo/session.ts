@@ -99,9 +99,12 @@ const seenBy = (c: Extract<TeachCase, { mode: "PREDICT" }>) => [...c.examples, .
 
 export function startTechdomo(level: number, seed: number, previousTarget?: TeachFeature): TechdomoSession {
   const c = teachFamily.generate(seed, level);
+  // El cartel de las bandejas se enseña cuando el rasgo cambia: al empezar un nivel se compara con el
+  // rasgo del nivel anterior, no con «nada». Si no, el nivel 8 abierto de cero repetía la frase del 7.
+  const antes = previousTarget ?? (level > 1 ? teachFamily.generate(seed, level - 1).target : undefined);
   return {
     level, seed, case: c, play: teachFamily.start(c), phase: "intro", attempt: 1,
-    failed: false, seenFailure: false, speakHint: false, wrongPieces: [], previousTarget,
+    failed: false, seenFailure: false, speakHint: false, wrongPieces: [], previousTarget: antes,
   };
 }
 

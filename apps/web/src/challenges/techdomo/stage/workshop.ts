@@ -276,12 +276,15 @@ export function createWorkshop(host: HTMLElement) {
     const totals: Record<string, number> = { LEFT: 0, RIGHT: 0, UNSURE: 0 };
     for (const item of [...state.machine, ...state.placed]) totals[item.place] = (totals[item.place] ?? 0) + 1;
     for (const item of [...state.machine, ...state.placed]) {
-      const pos = traySlot(item.place, counts[item.place] ?? 0, totals[item.place] ?? 1);
-      counts[item.place] = (counts[item.place] ?? 0) + 1;
+      const k = counts[item.place] ?? 0;
+      const cajas = celdas(item.place, totals[item.place] ?? 1, tam.width, tam.height);
+      const caja = cajas[k];
+      const pos = caja ? worldAt(caja.x + caja.w / 2, caja.y + caja.h / 2) : traySlot(item.place, k, totals[item.place] ?? 1);
+      counts[item.place] = k + 1;
       const mesh = pieceMesh(state.pieces[item.piece]!);
       // En la bandeja las piezas se dibujan algo más pequeñas: así caben sin taparse y se ven sus rasgos.
-      mesh.scale.setScalar(0.8);
-      mesh.position.set(pos.x, pos.y, pos.z);
+      mesh.scale.setScalar(escalaPieza(item.place));
+      mesh.position.set(pos.x, 0.24, pos.z);
       piezas.add(mesh);
     }
     setMood(state.mood);
@@ -289,14 +292,55 @@ export function createWorkshop(host: HTMLElement) {
 
   const target = new THREE.Vector3(0, 0.5, -1.4);
   const targetAncho = new THREE.Vector3(0, 1.15, -1.4);
-  const away = new THREE.Vector3(0, 7.2, -9.4).normalize();
+  const away = new THREE.Vector3(0, 9.6, -8.0).normalize();
+  let tam = { width: 0, height: 0 };
+  const plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.24);
+  const rayo = new THREE.Raycaster();
+  /** De un punto de la pantalla al punto de la mesa que hay debajo (a la altura de las piezas). */
+  const worldAt = (sx: number, sy: number): THREE.Vector3 => {
+    if (!tam.width || !tam.height) return new THREE.Vector3();
+    rayo.setFromCamera(new THREE.Vector2((sx / tam.width) * 2 - 1, -(sy / tam.height) * 2 + 1), camera);
+    const out = new THREE.Vector3();
+    return rayo.ray.intersectPlane(plano, out) ?? new THREE.Vector3();
+  };
+  /**
+   * Un solo reparto para el dibujo y el toque: las piezas de una bandeja se colocan en una rejilla de
+   * celdas de 44 px centrada en la bandeja, y la pieza se dibuja en el centro de su celda. Así el
+   * centro de la zona siempre cae dentro de la pieza y no hay solapes.
+   */
+  const celdas = (place: Place, n: number, width: number, height: number): Rect[] => {
+    const zona = trayRects(width, height)[place];
+    if (!zona || n <= 0) return [];
+    const lado = 44;
+    const cols = Math.max(1, Math.min(n, Math.floor(zona.w / lado) || 1));
+    const rows = Math.ceil(n / cols);
+    const x0 = zona.x + zona.w / 2 - (cols * lado) / 2;
+    const y0 = zona.y + zona.h / 2 - (rows * lado) / 2;
+    return Array.from({ length: n }, (_, k) => ({
+      x: x0 + ((k % cols) + 0.5) * lado - lado / 2,
+      y: y0 + (Math.floor(k / cols) + 0.5) * lado - lado / 2,
+      w: lado,
+      h: lado,
+    }));
+  };
+  /** Cuánto ocupa una pieza de la bandeja en pantalla, para no salirse de su celda de 44 px. */
+  const escalaPieza = (place: Place): number => {
+    const c = trayCenter(place);
+    const a = project(new THREE.Vector3(c.x - 0.5, 0.24, c.z), tam.width, tam.height);
+    const b = project(new THREE.Vector3(c.x + 0.5, 0.24, c.z), tam.width, tam.height);
+    const pxPorUnidad = Math.abs(b.x - a.x);
+    if (!pxPorUnidad) return 0.8;
+    // 40 px de pieza como mucho dentro de una celda de 44: así nunca se tocan dos piezas.
+    return Math.min(0.8, 40 / (MEDIDAS.pieza * pxPorUnidad));
+  };
   const resize = (width: number, height: number) => {
+    tam = { width, height };
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     const half = Math.tan((MEDIDAS.camara.campo * Math.PI) / 360);
     // En vertical la cámara se acerca: la mesa llena la pantalla y las piezas no bajan de 44 px.
     // En vertical entra la mesa entera de ancho; en horizontal, lo alto manda.
-    const alto = camera.aspect < 1 ? 6.0 : 4.6;
+    const alto = camera.aspect < 1 ? 5.5 : 4.4;
     const ancho = camera.aspect < 1 ? 5.2 : 7.6;
     const distance = Math.max(alto / half, ancho / (half * camera.aspect));
     const mira = camera.aspect > 1.6 ? targetAncho : target;
@@ -316,15 +360,21 @@ export function createWorkshop(host: HTMLElement) {
     return { x: c.x - side / 2, y: c.y - side / 2, w: side, h: side };
   };
 
-  const anchors = (state: StageState, width: number, height: number): Anchors => {
+  const trayRects = (width: number, height: number): Partial<Record<Place, Rect>> => {
     const trays: Partial<Record<Place, Rect>> = {};
-    for (const place of (state.unsure ? ["LEFT", "RIGHT", "UNSURE"] : ["LEFT", "RIGHT"]) as Place[]) {
+    for (const place of ["LEFT", "RIGHT", "UNSURE"] as Place[]) {
       const c = trayCenter(place);
       const [w, d] = traySize(place);
       const a = project(new THREE.Vector3(c.x - w / 2, 0.16, c.z + d / 2), width, height);
       const b = project(new THREE.Vector3(c.x + w / 2, 0.16, c.z - d / 2), width, height);
       trays[place] = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
     }
+    return trays;
+  };
+
+  const anchors = (state: StageState, width: number, height: number): Anchors => {
+    const trays = trayRects(width, height);
+    if (!state.unsure) delete trays.UNSURE;
     const pieces: Record<number, Rect> = {};
     // Cada pieza tiene su zona y no se pisa con la de al lado: las de una bandeja se reparten su
     // rectángulo en celdas iguales, sin solapes. Lo que se toca es la celda de esa pieza, no la de otra.
@@ -339,32 +389,12 @@ export function createWorkshop(host: HTMLElement) {
     for (const place of ["LEFT", "RIGHT", "UNSURE"] as Place[]) {
       const ids = porBandeja[place]!;
       if (!ids.length) continue;
-      // Un solo reparto para el dibujo y el toque: la zona de cada pieza se centra donde se dibuja la
-      // pieza, mide 44 px como mínimo y se separa lo justo de sus vecinas para no pisarse.
-      const centros = ids.map((piece, k) => {
-        const p = project(traySlot(place, k, ids.length), width, height);
-        return { piece, x: p.x, y: p.y };
+      const cajas = celdas(place, ids.length, width, height);
+      ids.forEach((piece, k) => {
+        const caja = cajas[k];
+        if (caja) pieces[piece] = caja;
+        else pieces[piece] = rectAt(traySlot(place, k, ids.length), width, height, 0.8);
       });
-      const lado = 44;
-      for (let vuelta = 0; vuelta < 6; vuelta++) {
-        for (let a = 0; a < centros.length; a++) {
-          for (let b = a + 1; b < centros.length; b++) {
-            const A = centros[a]!, B = centros[b]!;
-            const dx = B.x - A.x, dy = B.y - A.y;
-            const faltaX = lado - Math.abs(dx), faltaY = lado - Math.abs(dy);
-            if (faltaX <= 0 || faltaY <= 0) continue;
-            // Se separan por donde menos falta: así la zona sigue pegada a su pieza.
-            if (faltaX <= faltaY) {
-              const empuje = (faltaX / 2 + 0.5) * (dx === 0 ? 1 : Math.sign(dx));
-              A.x -= empuje; B.x += empuje;
-            } else {
-              const empuje = (faltaY / 2 + 0.5) * (dy === 0 ? 1 : Math.sign(dy));
-              A.y -= empuje; B.y += empuje;
-            }
-          }
-        }
-      }
-      for (const c of centros) pieces[c.piece] = { x: c.x - lado / 2, y: c.y - lado / 2, w: lado, h: lado };
     }
     // El botón es el disco: su ancho en pantalla, y el texto en el centro.
     const izq = project(BOTON.clone().add(new THREE.Vector3(-0.62, 0, 0)), width, height);
