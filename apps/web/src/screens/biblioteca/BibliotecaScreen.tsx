@@ -9,6 +9,8 @@ import { gameCue, primeGameAudio } from "../../utils/gameAudio";
 import "./biblioteca.css";
 
 const NAME: Record<string, string> = { max: "Max", nova: "Nova", pixel: "Pixel", static: "Señal", nulls: "Los nulos" };
+/** Quien habla de verdad: el héroe elegido o su compañero. */
+const speakerName = (who: string, hero: Hero) => NAME[who === "hero" ? hero : who === "buddy" ? (hero === "max" ? "nova" : "max") : who] ?? "";
 
 /** La Biblioteca contada: cada momento del guion, y en los retos el tablero de Órdenes y caminos. */
 export function BibliotecaScreen({ pack, hero, muted, onFinish }: {
@@ -17,6 +19,8 @@ export function BibliotecaScreen({ pack, hero, muted, onFinish }: {
   const zone = useMemo(() => startGrayZone(pack, hero), [pack, hero]);
   const [view, setView] = useState(() => zone.read());
   const refresh = useCallback(() => setView(zone.read()), [zone]);
+  // Lo que dice la historia al fallar y al pedir pista: las frases del guion, no las del tablero.
+  const [said, setSaid] = useState<{ miss: boolean; hint: 0 | 1 | 2 }>({ miss: false, hint: 0 });
   const storedSilence = useMemo(() => readDevicePreference("audioMuted"), []);
   const silent = muted ?? storedSilence;
   const beat = zone.beat();
@@ -65,7 +69,16 @@ export function BibliotecaScreen({ pack, hero, muted, onFinish }: {
       <p className="biblioteca__goal">{beat.goal?.text ?? "Lleva el carrito hasta la estrella."}</p>
       <OrdersAndPaths key={beat.id} challenge={ROUTES[Number(beat.caseId.split(".")[1]) - 1]!}
         muted={silent}
+        onTell={(what) => setSaid((now) => what === "edited" ? { miss: false, hint: 0 }
+          : what === "failed" ? { ...now, miss: true }
+          : { ...now, miss: false, hint: what === "hint2" ? 2 : 1 })}
         onSolved={() => { zone.dispatch({ type: "SOLVED", beatId: view.beatId }); refresh(); }} />
+      {said.miss && <p className="biblioteca__said" data-biblioteca-miss>
+        <strong>{speakerName(beat.miss.who, hero)}</strong> {beat.miss.text}
+      </p>}
+      {said.hint > 0 && <p className="biblioteca__said" data-biblioteca-hint={said.hint}>
+        <strong>{speakerName(beat.hints[Math.min(said.hint, beat.hints.length) - 1]!.who, hero)}</strong> {beat.hints[Math.min(said.hint, beat.hints.length) - 1]!.text}
+      </p>}
     </div>}
 
     {view.phase === "story" && beat.kind === "CHOICE" && <div className="biblioteca__choice">

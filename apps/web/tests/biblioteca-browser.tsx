@@ -21,6 +21,8 @@ declare global {
     sylzeiSolve?: (level: number) => unknown[];
     /** La razón buena de la pregunta de la nota, para poder probar la equivocada a propósito. */
     sylzeiTeachAnswer?: () => number;
+    /** Las frases del guion de un tablero, para comparar lo que dice la pantalla con el guion. */
+    sylzeiScript?: (level: number) => { miss: string; hints: string[] } | null;
   }
 }
 window.sylzeiSolve = (level: number) => routeFamily.solve(ROUTES[level - 1]!);
@@ -41,6 +43,10 @@ function Fixture() {
     void zones.load("biblioteca").then((loaded) => {
       const teach = loaded.story.beats.find((beat) => beat.kind === "TEACH");
       window.sylzeiTeachAnswer = () => (teach?.kind === "TEACH" ? teach.answer : -1);
+      window.sylzeiScript = (level) => {
+        const beat = loaded.story.beats.find((item) => item.id === `pagina-${level}`);
+        return beat?.kind === "CHALLENGE" ? { miss: beat.miss.text, hints: beat.hints.map((line) => line.text) } : null;
+      };
       setPack(jump && loaded.story.beats.some((beat) => beat.id === jump) ? { ...loaded, story: { ...loaded.story, start: jump } } : loaded);
     });
     return <p>Cargando la Biblioteca…</p>;
