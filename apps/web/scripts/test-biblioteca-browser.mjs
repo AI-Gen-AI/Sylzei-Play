@@ -88,7 +88,7 @@ try {
    * `tap` usa pulsaciones reales de CDP (lo que hace falta para el sonido); `click` es el camino
    * de siempre para los tableros con fila de partida, donde hay que quitar órdenes.
    */
-  async function playBoard(level, mode = 'click') {
+  async function playBoard(level, mode = 'click', esperadas = null) {
     const caseId = `biblioteca.${level}`;
     await expect(`document.querySelector('.biblioteca__board[data-case="${caseId}"]')`, `no se abrió el tablero ${level}`);
     const names = { F: 'Avanzar', L: 'Girar a la izquierda', R: 'Girar a la derecha' };
@@ -116,7 +116,7 @@ try {
     }
     await expect(`!document.querySelector('.biblioteca__board[data-case="${caseId}"]')`, `el tablero ${level} no se cerro`);
     // Lo que paga la tabla provisional: el ejemplo no paga y las paginas 2 a 6 si, una vez.
-    const chispas = { 1: 0, 2: 25, 3: 30, 4: 25, 5: 30, 6: 25 }[level];
+    const chispas = esperadas ?? { 1: 0, 2: 25, 3: 30, 4: 25, 5: 30, 6: 25 }[level];
     const visto = await js("document.querySelector('[data-biblioteca-award]')?.dataset.bibliotecaAward ?? ''");
     if (chispas === 0 ? visto !== '' : visto !== String(chispas)) throw Error(`el tablero ${level} dijo ${visto || 'nada'} de puntos y tocaban ${chispas}`);
   }
@@ -129,6 +129,12 @@ try {
       await delay(50);
     }
     throw Error('la hoja de estilos de la Biblioteca no llego a aplicarse');
+  }
+
+  /** Todo lo que se toca mide 44x44 o más (respuesta 3 de la revisión del 30/12). */
+  async function touchTargets(where) {
+    const small = JSON.parse(await js(`JSON.stringify([...document.querySelectorAll('.biblioteca button')].filter(b=>{const r=b.getBoundingClientRect();return r.width<43.5||r.height<43.5;}).map(b=>{const r=b.getBoundingClientRect();return b.textContent.trim().slice(0,24)+' '+Math.round(r.width)+'x'+Math.round(r.height);}))`));
+    if (small.length) throw Error(`${where}: hay botones por debajo de 44x44: ${small.join(' | ')}`);
   }
 
   /** Los mandos, a la vista sin desplazar la pantalla. */
@@ -197,6 +203,7 @@ try {
       if (where === '390x844' && level === 1) await capture('Sylzei-3.6.1.02-tablero1-390.png');
       if (where !== '390x844') await capture(`Sylzei-3.6.1.02-tablero${level}-${where}.png`);
       await fits(`${where} tablero ${level}, recién abierto`);
+      await touchTargets(`${where} tablero ${level}`);
       await worstState(`${where} tablero ${level}`, level === 5 ? `Sylzei-3.6.1.02-tablero5-peor-${where}.png` : null, level);
       await playBoard(level, sound && level <= 2 ? 'tap' : 'click');
       if (level === 4) {
@@ -296,7 +303,10 @@ try {
   await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.2\"]')", 'no llego al tablero 2');
   // Con una pista pedida, el premio del tablero 2 tiene que guardarse como ayuda A1, no como A0.
   await tapText('Pedir pista');
-  await playBoard(2, 'tap');
+  await playBoard(2, 'tap', 15);
+  // Con una pista, la página 2 no suma 25: suma el 60 %, que son 15.
+  const dicho = await js("document.querySelector('[data-biblioteca-award]')?.dataset.bibliotecaAward ?? 'nada'");
+  if (dicho !== '15') throw Error(`con una pista la pantalla dijo ${dicho} chispas y el motor suma 15`);
   const momento = await js('window.__sylzeiLastMoment()');
   if (!momento) throw Error('no se guardo ningun premio');
   if (momento.meritKey !== 'merit.biblioteca.pagina_2') throw Error(`el premio guardado no es el de la pagina 2: ${momento.meritKey}`);
