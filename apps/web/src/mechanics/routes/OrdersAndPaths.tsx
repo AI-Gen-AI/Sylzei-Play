@@ -7,14 +7,17 @@ const headingText = { N: "arriba", E: "a la derecha", S: "abajo", W: "a la izqui
 const arrows = { N: "↑", E: "→", S: "↓", W: "←" } satisfies Record<RouteHeading, string>;
 const names = { F: "Avanzar", L: "Girar a la izquierda", R: "Girar a la derecha" } as const;
 
-/** El carrito, dibujado. Gira con la fila: lo que se ve es hacia dónde mira. */
+/** El carrito, dibujado desde arriba: la cesta, el asa detrás y el frente claro delante. */
 function Cart({ heading }: { heading: RouteHeading }) {
   const turn = { N: 0, E: 90, S: 180, W: 270 }[heading];
   return <svg className="orders-paths__cart" viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true" style={{ transform: `rotate(${turn}deg)` }}>
-    <path d="M4 4h3l2.2 8.4h8.6L20 6H8" fill="none" stroke="#2b1c0e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx="10" cy="19" r="2.2" fill="#2b1c0e" />
-    <circle cx="17" cy="19" r="2.2" fill="#2b1c0e" />
-    <path d="M12 2.4 15.6 6H8.4z" fill="#f6e7c1" stroke="#2b1c0e" strokeWidth="1.2" strokeLinejoin="round" />
+    {/* Visto desde arriba: la punta verde es el frente, el asa va detrás. */}
+    <path d="M8.6 9 12 3.2 15.4 9z" fill="#6f9a3e" stroke="#3f5a1f" strokeWidth="1" strokeLinejoin="round" />
+    <rect x="6.2" y="8" width="11.6" height="9.6" rx="1.8" fill="#f6e7c1" stroke="#2b1c0e" strokeWidth="1.5" />
+    <path d="M9.4 10.6v4.4M12 10.6v4.4M14.6 10.6v4.4" stroke="#cbb98d" strokeWidth="1" strokeLinecap="round" />
+    <rect x="5.6" y="17.8" width="12.8" height="2.4" rx="1.2" fill="#2b1c0e" />
+    <circle cx="7.6" cy="21.4" r="1.3" fill="#2b1c0e" />
+    <circle cx="16.4" cy="21.4" r="1.3" fill="#2b1c0e" />
   </svg>;
 }
 const symbols = { F: "↑", L: "↶", R: "↷" } as const;
@@ -109,7 +112,7 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved, onTell }: {
         ? "Mira la fila y pon la bandera donde crees que se parará el carrito. Después, suéltalo."
         : "Pon las órdenes en fila y lleva el carrito hasta la estrella. Girar no lo mueve de casilla."}</p>
     </header>
-    <div className="orders-paths__board" role="group" aria-label={goalDescription} style={{ gridTemplateColumns: `repeat(${width}, minmax(0, 3.25rem))` }}>
+    <div className="orders-paths__board" role="group" aria-label={goalDescription} style={{ gridTemplateColumns: `repeat(${width}, minmax(0, 1fr))` }}>
       {current.rows.flatMap((row, y) => [...row].map((cell, x) => {
         const cart = x === position.x && y === position.y;
         const start = x === current.start.x && y === current.start.y;
@@ -144,7 +147,8 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved, onTell }: {
           aria-label={`${index + 1}. ${names[command]}${blocked ? ", bloqueada" : ""}${hintIndex === index ? ", indicada por la ayuda" : ""}`}
           data-route-order={index + 1} data-route-blocked={blocked || undefined} data-route-hint={hintIndex === index || undefined}
           onClick={() => setSelected(selected === index ? null : index)}>
-          <small>{index + 1}</small> {symbols[command]}{blocked && " ×"}
+          <small>{index + 1}</small> {symbols[command]}
+          {blocked && <span className="orders-paths__blocked" aria-hidden="true">✕</span>}
         </button>;
       })}
     </div>
@@ -154,11 +158,16 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved, onTell }: {
         : "Toca una casilla para poner la bandera."}</p>
       : <p className="orders-paths__edit" role="status">{selected === null ? "Toca una orden de la fila para cambiarla." : `Elige con qué cambiar la orden ${selected + 1}, o quítala.`}</p>}
     {!predicting && <div className="orders-paths__actions" role="group" aria-label={selected === null ? "Añadir orden" : "Cambiar orden"}>
-      {ROUTE_ORDERS.map(order => <button key={order} type="button" disabled={animating}
+      {ROUTE_ORDERS.map(order => <button key={order} type="button" className="orders-paths__chip" disabled={animating}
+        aria-label={`${selected === null ? "Poner" : "Cambiar por"} ${names[order]}`} data-route-add={order}
         onClick={(event) => apply(selected === null ? { kind: "append", order } : { kind: "replace", index: selected, order }, event)}>
-        <span aria-hidden="true">{symbols[order]} </span>{names[order]}
+        <span aria-hidden="true">{symbols[order]}</span>
       </button>)}
-      {selected !== null && <button type="button" disabled={animating} onClick={(event) => apply({ kind: "remove", index: selected }, event)}>Quitar la orden {selected + 1}</button>}
+      {selected !== null && <button type="button" className="orders-paths__chip orders-paths__chip--remove" disabled={animating}
+        aria-label={`Quitar la orden ${selected + 1}`} data-route-remove={selected + 1}
+        onClick={(event) => apply({ kind: "remove", index: selected }, event)}>
+        <span aria-hidden="true">✕</span>
+      </button>}
     </div>}
     <div className="orders-paths__actions">
       {predicting && result !== null

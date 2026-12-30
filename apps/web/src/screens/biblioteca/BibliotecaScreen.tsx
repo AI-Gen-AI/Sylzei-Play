@@ -15,13 +15,15 @@ const NAME: Record<string, string> = { max: "Max", nova: "Nova", pixel: "Pixel",
 const speakerName = (who: string, hero: Hero) => NAME[who === "hero" ? hero : who === "buddy" ? (hero === "max" ? "nova" : "max") : who] ?? "";
 
 /** La Biblioteca contada: cada momento del guion, y en los retos el tablero de Órdenes y caminos. */
-export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish }: {
+export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish, gainOf }: {
   pack: ZonePack; hero: Hero; /** Si no se dice, manda el silencio del aparato. */ muted?: boolean;
   /** El punto guardado de esta partida, si lo hay. */
   saved?: StoryState | null;
   /** Cada vez que la historia avanza: quien la monta guarda. Con premio, cuando la pagina paga. */
   onAdvance?: (story: StoryState, award?: Award, assistance?: "A0" | "A1" | "A2") => void;
   onFinish?: () => void;
+  /** Lo que de verdad suma un premio, con la ayuda usada y lo ya ganado. Lo calcula el motor. */
+  gainOf?: (award: Award, assistance: "A0" | "A1" | "A2") => number;
 }) {
   const zone = useMemo(() => startGrayZone(pack, hero, saved ?? null), [pack, hero, saved]);
   const [view, setView] = useState(() => zone.read());
@@ -34,7 +36,9 @@ export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish
   const showAward = (paid?: Award, assistance: "A0" | "A1" | "A2" = "A0") => {
     if (!paid) return;
     const next = zone.read();
-    setAward({ beatId: next.beatId, help: assistance, sparks: sparksTotal(JOURNEY_POLICY.award[paid.kind] ?? { syl: 0, zei: 0, syn: 0 }) });
+    const sparks = gainOf ? gainOf(paid, assistance) : sparksTotal(JOURNEY_POLICY.award[paid.kind] ?? { syl: 0, zei: 0, syn: 0 });
+    // Un mérito ya pagado no suma nada: entonces no se dice nada.
+    setAward(sparks > 0 ? { beatId: next.beatId, help: assistance, sparks } : null);
   };
   // Lo que dice la historia al fallar y al pedir pista: las frases del guion, no las del tablero.
   const [said, setSaid] = useState<{ miss: boolean; hint: 0 | 1 | 2 }>({ miss: false, hint: 0 });
@@ -111,7 +115,8 @@ export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish
       </li>)}
     </ul>}
 
-    {view.phase === "story" && beat.kind === "CHALLENGE" && <div className="biblioteca__board" data-case={beat.caseId}>
+    {view.phase === "story" && beat.kind === "CHALLENGE" && <div className="biblioteca__board" data-case={beat.caseId}
+      data-speaking={(said.miss || said.hint > 0) ? "" : undefined}>
       <p className="biblioteca__goal">{beat.goal?.text ?? "Lleva el carrito hasta la estrella."}</p>
       <OrdersAndPaths key={beat.id} challenge={ROUTES[Number(beat.caseId.split(".")[1]) - 1]!}
         muted={silent}
@@ -128,8 +133,9 @@ export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish
           // Lo que paga la pagina sale de la tabla del juego, no de la pantalla.
           zone.dispatch({ type: "SOLVED", beatId: view.beatId });
           const next = zone.read();
-          const sparks = beat.award ? sparksTotal(JOURNEY_POLICY.award[beat.award.kind] ?? { syl: 0, zei: 0, syn: 0 }) : 0;
-          setAward(sparks ? { beatId: next.beatId, sparks, help: help(usedHelp) } : null);
+          const used = help(usedHelp);
+          const sparks = beat.award ? (gainOf ? gainOf(beat.award, used) : sparksTotal(JOURNEY_POLICY.award[beat.award.kind] ?? { syl: 0, zei: 0, syn: 0 })) : 0;
+          setAward(sparks > 0 ? { beatId: next.beatId, sparks, help: used } : null);
           refresh(beat.award, help(usedHelp));
         }} />
       {said.miss && <p className="biblioteca__said" data-biblioteca-miss>

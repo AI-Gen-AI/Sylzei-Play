@@ -70,7 +70,7 @@ const clickAt = async (expression) => {
   await press(at);
   return "pulsado: " + at.label;
 };
-const click = (text) => clickAt(`[...document.querySelectorAll('button')].find(b => b.textContent.replace(/\\s+/g,' ').trim().includes(${JSON.stringify(text)}) && !b.disabled)`);
+const click = (text) => clickAt(`[...document.querySelectorAll('button')].find(b => b.textContent.replace(/\\s+/g,' ').trim().includes(${JSON.stringify(text)}) && !b.disabled) || [...document.querySelectorAll('button:not([data-route-order])')].find(b => (b.getAttribute('aria-label') || '').includes(${JSON.stringify(text)}) && !b.disabled)`);
 const feedback = () => evaluate(`(document.querySelector('[data-route-feedback]')?.textContent ?? '') + ' || ' + (document.querySelector('[data-route-help]')?.textContent ?? '')`);
 const program = () => evaluate(`[...document.querySelectorAll('[data-route-order]')].map(b => b.getAttribute('aria-label')).join(' | ')`);
 
@@ -93,7 +93,7 @@ log.push(["pista 1", await click("Pedir pista")]);
 await sleep(200);
 log.push(["ayuda 1", await feedback()]);
 await shot("3-pista1-1180x820");
-log.push(["pista 2", await click("Ver hacia dónde mira")]);
+log.push(["pista 2", await click("Dime qué orden va")]);
 await sleep(200);
 log.push(["ayuda 2", await feedback()]);
 await shot("4-pista2-1180x820");

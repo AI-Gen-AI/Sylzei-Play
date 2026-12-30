@@ -19,11 +19,12 @@
 
 /* El tablero: losas de camino, no una rejilla de formulario. */
 .orders-paths__board {
-  display: grid; gap: .2rem; justify-content: center;
+  display: grid; gap: .2rem;
   padding: .55rem; margin: .35rem auto .1rem;
   background: #cbb98d; border-radius: .8rem;
   box-shadow: inset 0 0 0 2px #b89b63, inset 0 .15rem .4rem #a58f5d;
-  width: fit-content;
+  /* El tablero se lleva el ancho que hay, sin pasar de lo que deja ver los mandos. */
+  width: 100%; max-width: min(24rem, 58vh);
 }
 .orders-paths__cell {
   aspect-ratio: 1; display: grid; place-items: center; position: relative;
@@ -53,6 +54,7 @@ button.orders-paths__cell[data-route-flag] { color: #5b3f86; }
 .orders-paths__line { display: flex; flex-wrap: wrap; gap: .4rem; padding-block: .35rem; min-height: 3.1rem; align-items: center; }
 .orders-paths__line > p { font-size: .88rem; color: #6b6244; }
 .orders-paths__line button {
+  position: relative;
   min-width: 44px; min-height: 44px; width: 2.9rem; height: 2.9rem; padding: 0;
   border-radius: 50%; border: 2px solid #7c8b5a;
   background: radial-gradient(circle at 35% 30%, #fffdf2, #e6d9b4);
@@ -60,8 +62,17 @@ button.orders-paths__cell[data-route-flag] { color: #5b3f86; }
   box-shadow: 0 .14rem 0 #a3a274;
 }
 .orders-paths__line button small { display: block; font-size: .58rem; color: #7c8b5a; margin-top: -.15rem; }
+/* La marca de bloqueada va dentro de la ficha, no colgando por fuera. */
+.orders-paths__blocked {
+  position: absolute; top: 1px; right: 2px;
+  font-size: .58rem; line-height: 1; color: #a4482f; font-weight: 700;
+}
 
-.orders-paths__actions { display: flex; flex-wrap: wrap; gap: .45rem; padding-block: .25rem; }
+.orders-paths__actions { display: flex; flex-wrap: wrap; gap: .45rem; padding-block: .25rem; align-items: center; }
+/* Las órdenes se ponen con fichas de flecha: el nombre va en la etiqueta del lector de pantalla. */
+.orders-paths__chip { width: 44px; height: 44px; padding: 0 !important; font-size: 1.35rem !important; line-height: 1;
+  border-radius: 50% !important; display: grid; place-items: center; }
+.orders-paths__chip--remove { border-color: #c1543c !important; color: #8e3a28; background: linear-gradient(#fdf1ee, #f0d8d1) !important; }
 .orders-paths button {
   min-height: 44px; min-width: 44px; padding: .4rem .75rem;
   border-radius: .6rem; border: 2px solid #9aa877;
@@ -97,7 +108,8 @@ button.orders-paths__cell[data-route-flag] { color: #5b3f86; }
   .orders-paths > header > p:first-child { font-size: .66rem; }
   .orders-paths #goal { font-size: .76rem; }
   .orders-paths p { margin: .1rem 0; }
-  .orders-paths__board { grid-column: 1; grid-row: 2 / span 3; align-self: start; gap: .1rem; padding: .3rem; }
+  .orders-paths { grid-auto-rows: min-content; }
+  .orders-paths__board { grid-column: 1; grid-row: 2 / span 3; align-self: start; gap: .1rem; padding: .3rem; width: min(100%, 45vh); max-width: none; }
   .orders-paths__cell { font-size: .95rem; }
   .orders-paths__cell small { font-size: .5rem; }
   .orders-paths__start { grid-column: 1; text-align: left; font-size: .7rem; }

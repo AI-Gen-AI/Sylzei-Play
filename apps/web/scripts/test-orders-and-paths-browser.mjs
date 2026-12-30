@@ -8,7 +8,8 @@ import { createServer } from 'vite';
 import { devToolsPort } from './devtools-port.mjs';
 const delay = ms => new Promise(r => setTimeout(r, ms));
 const choose = n => `(()=>{const s=document.querySelector('select');s.value=${n-1};s.dispatchEvent(new Event('change',{bubbles:true}));})()`;
-const click = text => `([...document.querySelectorAll('button')].find(b=>b.textContent.includes(${JSON.stringify(text)}))).click()`;
+const pick = text => `([...document.querySelectorAll('button')].find(b=>b.textContent.includes(${JSON.stringify(text)})) || [...document.querySelectorAll('button:not([data-route-order])')].find(b=>(b.getAttribute('aria-label')||'').includes(${JSON.stringify(text)})))`;
+const click = text => `(${pick(text)}).click()`;
 const root=fileURLToPath(new URL('..',import.meta.url));
 const server=await createServer({root,server:{host:'127.0.0.1',port:0}}); await server.listen();
 const profile=await mkdtemp(join(tmpdir(),'syl-routes-'));
@@ -32,7 +33,7 @@ try {
   await writeFile(join(process.env.SYLZEI_EVIDENCE_DIR,name),Buffer.from(data,'base64'));
  }
  await expect("document.querySelector('h1')?.textContent==='Órdenes y caminos'");
- const [x,y]=await js("(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Avanzar'));const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];})()");
+ const [x,y]=await js(`(()=>{const b=${pick('Avanzar')};const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];})()`);
  await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]}); await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await expect("document.querySelectorAll('[data-route-order]').length===1");
  await js(click('Avanzar')); await js(click('Avanzar')); await js(click('Soltar el carrito')); await expect("document.querySelector('[data-route-feedback]')?.textContent.includes('terminó en el destino')");
