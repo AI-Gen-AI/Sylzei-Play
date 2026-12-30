@@ -371,58 +371,6 @@ button {
 
 /* Homepage */
 
-.hero {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  min-height: min(100svh, 920px);
-  padding: 120px 0 112px;
-  overflow: hidden;
-}
-
-.hero-content {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  justify-items: center;
-  gap: 20px;
-  text-align: center;
-}
-
-.hero-title {
-  margin: 0;
-}
-
-.hero-logo {
-  width: min(560px, 74vw);
-  height: auto;
-  filter: drop-shadow(0 16px 48px rgb(0 0 0 / 0.6));
-}
-
-.hero-lede {
-  max-width: 34rem;
-  color: var(--color-muted);
-  font-size: clamp(1.05rem, 2.2vw, 1.3rem);
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 8px;
-}
-
-.horizon {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--color-accent), transparent);
-  opacity: 0.6;
-}
-
 .nexo-band {
   position: relative;
   isolation: isolate;

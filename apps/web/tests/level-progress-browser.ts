@@ -1,5 +1,5 @@
 import { SylzeiPlayDatabase, deleteSlotSafely } from "../src/storage/db.js";
-import { readLevelProgress, recordLevelResult } from "../src/storage/level-progress.js";
+import { payClosedStretches, readLevelProgress, recordLevelResult, stretchMeritKey } from "../src/storage/level-progress.js";
 
 const when = "2026-12-28T09:00:00.000Z";
 
@@ -93,6 +93,33 @@ export async function levelProgressCases(test: (name: string, run: () => Promise
       // Pasar de nuevo con más ayuda no la empeora.
       const worse = await recordLevelResult(db, { ...base, passed: true, assistance: "A1" });
       if (worse.rows.find(entry => entry.level === 3)!.assistance !== "A0") throw Error("una pasada con más ayuda empeoró la guardada");
+    } finally { await db.delete(); }
+  });
+
+  await test("AC-171: cerrar un tramo paga una sola vez, y no paga el nivel suelto", async () => {
+    const db = fresh();
+    try {
+      const base = { slotId: "slot_1" as const, hero: "max" as const, familyId: "ordenes-caminos", nowIso: when };
+      const pay = () => payClosedStretches(db, { ...base });
+      if ((await pay()).length !== 0) throw Error("pagó sin ningún tramo cerrado");
+      // Niveles sueltos no pagan.
+      await recordLevelResult(db, { ...base, level: 11, passed: true, assistance: "A0" });
+      await recordLevelResult(db, { ...base, level: 12, passed: true, assistance: "A0" });
+      if ((await pay()).length !== 0) throw Error("pagó un tramo que no está cerrado");
+      // Cerrar el tramo paga, una sola vez.
+      await recordLevelResult(db, { ...base, level: 10, passed: true, assistance: "A1" });
+      const first = await pay();
+      if (first.length !== 1 || first[0]!.meritKey !== stretchMeritKey("ordenes-caminos", 1)) throw Error("no pagó el tramo cerrado: " + JSON.stringify(first));
+      if ((await pay()).length !== 0) throw Error("volvió a pagar el mismo tramo");
+      if ((await db.journeyEvents.where("slotId").equals("slot_1").count()) !== 1) throw Error("el mérito del tramo no quedó guardado una sola vez");
+      // El tramo siguiente se paga aparte.
+      await recordLevelResult(db, { ...base, level: 20, passed: true, assistance: "A0" });
+      const second = await pay();
+      if (second.length !== 1 || second[0]!.meritKey !== stretchMeritKey("ordenes-caminos", 2)) throw Error("no pagó el segundo tramo");
+      // Otro héroe cobra el suyo.
+      await recordLevelResult(db, { ...base, hero: "nova", level: 10, passed: true, assistance: "A0" });
+      const nova = await payClosedStretches(db, { ...base, hero: "nova" });
+      if (nova.length !== 1) throw Error("Nova no cobró su tramo");
     } finally { await db.delete(); }
   });
 }

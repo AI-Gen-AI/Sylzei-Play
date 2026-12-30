@@ -24,3 +24,4 @@ export { cardsLeft as songCardsLeft, ideaSongs, stonesToPlace as songStonesToPla
 export * from "./challenges/teach/teach-family.js";
 export { ideasLeft as teachIdeasLeft, predict as teachPredict } from "./challenges/teach/teach-machine.js";
 export * from "./challenges/routes/route-family.js";
+export * from "./challenges/fair-experiment/fair-family.js";

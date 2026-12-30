@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs";
 import { test } from "vitest";
 import { linesIn } from "@sylzei/content-schemas";
 import { ZonePackSchema } from "../../../packages/content-schemas/src/zone.schema";
-import { ROUTES } from "@sylzei/core";
+import { JOURNEY_POLICY, ROUTES, sparksTotal } from "@sylzei/core";
 import { BIBLIOTECA_CHALLENGES, BIBLIOTECA_STORY, BIBLIOTECA_VOICES } from "../src/content/biblioteca/guion.js";
+import voces from "../src/content/biblioteca/voces.json";
 
 /** Paquete mínimo para probar los topes de la zona sin inventar arte. */
 function pack(challenges: readonly { familyId: string; caseId: string }[]) {
@@ -76,13 +77,46 @@ test("AC-182: un reto que la historia cuenta y la zona no declara se rechaza en 
   assert.match(issue.message, /routes:biblioteca\.4/);
 });
 
-test("las voces de estas frases son un bloque reservado, y todavía no hay ninguna grabación", () => {
+test("los puntos son los de la tabla aprobada, una vez cada uno", () => {
+  // Tabla aprobada (biblioteca-guion.md, «Puntos»): la nota descubre; 2 y 4 construyen;
+  // 3 y 5 reparan; 6 construye; seguir las flechas descubre; la pregunta enseña.
+  const esperado: Record<string, [string, number]> = {
+    "nota": ["DISCOVER", 5],
+    "pagina-2": ["BUILD", 25], "pagina-3": ["REPAIR", 30], "pagina-4": ["BUILD", 25],
+    "pagina-5": ["REPAIR", 30], "pagina-6": ["BUILD", 25],
+    "las-seguimos": ["DISCOVER", 5], "pregunta": ["TEACH", 15],
+  };
+  const pagos = BIBLIOTECA_STORY.beats.flatMap((beat) => {
+    const propios = "award" in beat && beat.award ? [[beat.id, beat.award] as const] : [];
+    const sitios = beat.kind === "WALK" ? beat.spots.flatMap((spot) => spot.award ? [[spot.id, spot.award] as const] : []) : [];
+    const opciones = beat.kind === "CHOICE" ? beat.options.flatMap((option) => option.award ? [[beat.id, option.award] as const] : []) : [];
+    return [...propios, ...sitios, ...opciones];
+  });
+  for (const [id, award] of pagos) {
+    const clave = id === "que-hacemos" ? "las-seguimos" : id;
+    const fila = esperado[clave];
+    assert.ok(fila, `paga algo que la tabla no dice: ${clave}`);
+    assert.equal(award.kind, fila[0], `${clave}: tipo de premio`);
+    assert.equal(sparksTotal(JOURNEY_POLICY.award[award.kind]!), fila[1], `${clave}: chispas`);
+  }
+  assert.equal(pagos.length, Object.keys(esperado).length, "pagan justo los momentos de la tabla");
+  const meritos = pagos.map(([, award]) => award.meritKey);
+  assert.equal(new Set(meritos).size, meritos.length, "dos momentos pagan el mismo merito");
+  const ejemplo = BIBLIOTECA_STORY.beats.find((beat) => beat.id === "pagina-1");
+  assert.ok(ejemplo?.kind === "CHALLENGE" && !ejemplo.award, "el ejemplo no paga");
+});
+
+test("las voces de estas frases son un bloque reservado y cada una tiene su grabación, con el mismo texto", () => {
   const ids = BIBLIOTECA_STORY.beats.flatMap(linesIn).flatMap((line) =>
     typeof line.voice === "string" ? [line.voice] : [line.voice.nova, line.voice.max]);
   assert.ok(ids.length > 0);
   for (const id of ids) assert.match(id, /^(nova_n|max_m)4\d\d$/, `${id} se sale del bloque reservado`);
   assert.equal(new Set(ids).size, ids.length, "dos frases comparten voz");
-  assert.deepEqual(Object.keys(BIBLIOTECA_VOICES), [], "todavía no hay grabaciones que declarar");
+  assert.deepEqual(Object.keys(BIBLIOTECA_VOICES).sort(), [...ids].sort());
+  for (const line of BIBLIOTECA_STORY.beats.flatMap(linesIn)) for (const id of Object.values(line.voice as object) as string[]) {
+    assert.equal((voces as Record<string, { text: string }>)[id]?.text, line.text, `${id} no dice lo que pone el guion`);
+    assert.equal(BIBLIOTECA_VOICES[id], `/assets/voice/biblioteca/${id}.mp3`);
+  }
 });
 
 test("ninguna frase pasa de 16 palabras, que es lo que cabe en un globo", () => {

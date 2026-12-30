@@ -1,4 +1,5 @@
 import { StoryScriptSchema, type Line, type Speaker } from "@sylzei/content-schemas";
+import voices from "./voces.json";
 
 /**
  * Biblioteca · «El cuento de las seis páginas» (WBS 2.6.1.02).
@@ -6,8 +7,8 @@ import { StoryScriptSchema, type Line, type Speaker } from "@sylzei/content-sche
  * Los textos son los de la tabla, palabra por palabra: no se añade ni se recorta nada.
  *
  * Cada voz lleva el número de su frase en esa tabla: `nova_n401`, `max_m402`, `nova_n403`…
- * Lo comprueba `apps/web/tests/biblioteca-guion.test.ts`. Las grabaciones están hechas y
- * esperan el visto bueno de Presidencia, así que la zona todavía no declara ninguna.
+ * Lo comprueba `apps/web/tests/biblioteca-guion.test.ts`. Presidencia aprobó las grabaciones
+ * el 30/12/2026.
  */
 const n3 = (n: number) => String(n).padStart(3, "0");
 /** Frase del héroe elegido o de su compañero: Nova la graba con `n` y Max con `n + 1`. */
@@ -31,6 +32,7 @@ export const BIBLIOTECA_STORY = StoryScriptSchema.parse({
       // Las posiciones son de la zona en gris: las cambia el carril de arte, no el guion.
       { id: "nota", label: "La nota del atril", at: [30, 50], stand: [34, 62],
         goal: hero(405, "Toca la nota que hay en el atril."),
+        award: { kind: "DISCOVER", meritKey: "merit.biblioteca.nota_atril" },
         lines: [
           hero(407, "«Esta tarde hay cuento. Pero sus seis páginas están por las mesas. ¿Las traéis?»"),
         ] },
@@ -52,17 +54,17 @@ export const BIBLIOTECA_STORY = StoryScriptSchema.parse({
       goal: buddy(425, "Hay una caja en medio. Busca otro camino."),
       miss: buddy(427, "Ha hecho justo lo que le hemos dicho."),
       hints: [hero(429, "Girar no lo mueve de sitio. Después hay que avanzar.")],
-      done: [buddy(431, "¡Dos! En el dibujo empieza a verse un camino.")], next: "pagina-3" },
+      done: [buddy(431, "¡Dos! En el dibujo empieza a verse un camino.")], award: { kind: "BUILD", meritKey: "merit.biblioteca.pagina_2" }, next: "pagina-3" },
     { id: "pagina-3", place: "biblioteca", kind: "CHALLENGE", familyId: "routes", caseId: "biblioteca.3",
       goal: buddy(433, "Estas flechas las he puesto yo y no llega. ¿Me ayudas?"),
       miss: buddy(435, "Se para en una flecha, pero quizá el fallo está antes."),
       hints: [hero(437, "Ve una a una. ¿En cuál se aparta del camino?")],
-      done: [buddy(439, "¡Solo había que cambiar una! Las demás estaban bien.")], next: "pagina-4" },
+      done: [buddy(439, "¡Solo había que cambiar una! Las demás estaban bien.")], award: { kind: "REPAIR", meritKey: "merit.biblioteca.pagina_3" }, next: "pagina-4" },
     { id: "pagina-4", place: "biblioteca", kind: "CHALLENGE", familyId: "routes", caseId: "biblioteca.4",
       goal: hero(441, "Misma mesa, pero el carrito mira hacia otro lado."),
       miss: hero(443, "Antes de moverlo, mira adónde apunta."),
       hints: [buddy(445, "Ponte en su sitio. ¿Qué tienes delante?")],
-      done: [hero(447, "¡Cuatro! El mismo sitio pedía otras flechas.")], next: "flechas-de-nadie" },
+      done: [hero(447, "¡Cuatro! El mismo sitio pedía otras flechas.")], award: { kind: "BUILD", meritKey: "merit.biblioteca.pagina_4" }, next: "flechas-de-nadie" },
     { id: "flechas-de-nadie", place: "biblioteca", kind: "TALK", next: "que-hacemos", lines: [
       hero(449, "Qué raro. Aquí ya hay unas flechas puestas."),
       buddy(451, "Pone «Listo». Pero no dice quién las ha probado."),
@@ -82,12 +84,12 @@ export const BIBLIOTECA_STORY = StoryScriptSchema.parse({
       goal: buddy(459, "Casi todas sirven. Encuentra la que falla."),
       miss: buddy(461, "Mira un poco antes de donde se para."),
       hints: [hero(463, "Aquí debería mirar hacia la página. ¿Hacia dónde mira?")],
-      done: [buddy(465, "¡Cinco! Ya solo queda un hueco en el dibujo.")], next: "pagina-6" },
+      done: [buddy(465, "¡Cinco! Ya solo queda un hueco en el dibujo.")], award: { kind: "REPAIR", meritKey: "merit.biblioteca.pagina_5" }, next: "pagina-6" },
     { id: "pagina-6", place: "biblioteca", kind: "CHALLENGE", familyId: "routes", caseId: "biblioteca.6",
       goal: hero(467, "La última. Esta vez la haces tú de principio a fin."),
       miss: hero(469, "Vas bien. Deja lo que funciona y cambia solo lo demás."),
       hints: [buddy(471, "Hasta aquí está bien. ¿Y después?"), hero(473, "Fíjate en hacia dónde mira en esta casilla.")],
-      done: [hero(475, "¡Seis páginas y seis ramas! ¡Has encendido el árbol!")], next: "pregunta" },
+      done: [hero(475, "¡Seis páginas y seis ramas! ¡Has encendido el árbol!")], award: { kind: "BUILD", meritKey: "merit.biblioteca.pagina_6" }, next: "pregunta" },
     { id: "pregunta", place: "biblioteca", kind: "TEACH", next: "el-cuento",
       ask: buddy(477, "Quiero dejar una nota para el próximo. ¿Qué pongo primero?"),
       options: [
@@ -116,5 +118,5 @@ export const BIBLIOTECA_CHALLENGES = [
   { familyId: "routes", caseId: "biblioteca.6" },
 ] as const;
 
-/** Vacío hasta que Presidencia dé el visto bueno a las grabaciones. */
-export const BIBLIOTECA_VOICES: Record<string, string> = {};
+export const BIBLIOTECA_VOICES: Record<string, string> =
+  Object.fromEntries(Object.keys(voices).map((id) => [id, `/assets/voice/biblioteca/${id}.mp3`]));

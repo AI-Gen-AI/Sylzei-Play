@@ -48,4 +48,21 @@ export async function playEntryCases(test:(name:string,run:()=>Promise<void>)=>P
       if(get('[data-ux3-screen="territory"]'))throw Error("a bare /jugar jumped into a territory");
     } finally {frame.remove();await clear();}
   });
+
+  await test("AC-190: la portada entra al juego con un toque real",async()=>{
+    await clear();
+    await activateSlot("slot_1","SPIRAL",new Date().toISOString());
+    localStorage.setItem(LAST_SLOT_KEY,"slot_1");
+    const frame=document.createElement("iframe");frame.width="390";frame.height="844";
+    frame.src="/";document.body.append(frame);
+    const wait=async<T>(pick:()=>T|null|undefined,reason:string)=>{for(let i=0;i<500;i++){const value=pick();if(value)return value;await pause(20);}throw Error(reason);};
+    try {
+      const card=await wait(()=>frame.contentDocument?.querySelector<HTMLElement>('[data-start-hero="max"]'),"la portada no enseñó la tarjeta de Max");
+      // El arnés da el toque con entrada real, no con element.click().
+      card.setAttribute("data-test-user-gesture","touch");
+      const territory=await wait(()=>frame.contentDocument?.querySelector<HTMLElement>('[data-ux3-screen="territory"]'),"un toque en la portada no llevó al territorio de Max");
+      if(territory.dataset.territory!=="max")throw Error(`el territorio abierto es ${territory.dataset.territory}`);
+      if(frame.contentDocument?.querySelector('[data-ux3-screen="slots"]'))throw Error("el niño tuvo que elegir partida después del toque");
+    } finally {frame.remove();await clear();}
+  });
 }

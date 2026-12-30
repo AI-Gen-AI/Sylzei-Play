@@ -69,6 +69,41 @@ De la [escalera aprobada](../niveles.md), sin cambiarla:
 | 29 | Predecir | ¿Cuál crecerá más? | — | — | agua=mucho luz=sombra maceta=roja sitio=estante | agua=poco luz=sol maceta=roja sitio=estante | agua + luz | no se puede saber cuál; no se sabe por cuál |
 | 30 | Predecir | ¿Cuál crecerá más y por qué? | — | — | agua=mucho luz=sombra maceta=azul sitio=estante | agua=poco luz=sol maceta=azul sitio=estante | agua + luz | no se puede saber cuál; no se sabe por cuál |
 
+## Revisión del 29/12 (Desarrollo, para Dirección)
+
+La revisión de #80 dejó tres cosas. Esta versión las corrige en el motor y en la tabla.
+
+**La frase del 13** queda como decidió Dirección: «Que crezca más la A, se sepa que fue el agua y el
+sitio sea distinto». Su condición vive en la misma fila (`growth: A`, `attribution: agua`,
+`alsoChanged: [sitio]`). La del 15 vale tal cual. Las dos se miden con la jugada ciega de la prueba:
+el 13 acierta el 0,1 % de las veces y el 15 el 9,7 %, por debajo del 20 %.
+
+**La pista** ya no manda a pasar los días con una respuesta equivocada puesta: mientras la respuesta no
+sea la que se defiende, la pista es cambiarla (nivel 1 «mira otra vez el par», nivel 2 la respuesta
+entera, crecimiento y por qué, en un solo gesto). En construir, la segunda pista dice la maceta y el
+valor (`a:agua:mucho`), no solo el valor. Seguir las pistas gana con el mínimo de gestos desde
+cualquier posición, y eso lo comprueba una prueba nueva en cada nivel y semilla.
+
+**La escalera de 21 a 30** sale ahora de la fila: qué respuestas admite la frase, si pide el por qué y
+si el par lleva maceta y sitio distintos como distracción. El generador sortea dos pares con respuestas
+distintas entre las que la frase admite, así que repetir la primera respuesta no gana.
+
+| Nivel | Respuestas que admite | Pide el por qué | Maceta y sitio distintos |
+|---|---|---|---|
+| 21 | crece A, crece B | no | no |
+| 22 | crece A, crece B | no | sí |
+| 23 | crece A, crece B, iguales | no | no |
+| 24 | crece A, crece B, iguales | no | sí |
+| 25 | las cuatro | no | no |
+| 26 | las cuatro | no | sí |
+| 27 | las cuatro | sí | no |
+| 28 | las cuatro | sí | sí |
+| 29 | las cuatro | sí | sí, con más de un cambio |
+| 30 | las cuatro | sí | sí, con tres cosas cambiadas |
+
+Los tableros de ejemplo de la tabla de arriba siguen valiendo como un caso de cada nivel. Lo que cambia
+es que el nivel no se juega con un solo par fijo.
+
 ## Cómo se comprueba (AC-181, con la regla del 27/12)
 
 `node packages/core/scripts/draft-fair-ladder.mjs`, con el comparador aceptado. El programa genera esta misma tabla y falla si algo no se cumple.
@@ -96,3 +131,26 @@ De la [escalera aprobada](../niveles.md), sin cambiarla:
 - La batería común sobre los treinta y un caso dibujado por nivel en el PR.
 
 Con la tabla aprobada, el siguiente trozo es el motor, como en Órdenes y caminos.
+
+## Revisión del 30/12
+
+Dirección jugó el motor y midió los pares de los dos últimos niveles: el 29 decía «hay más de un cambio» y en
+74 de 600 pares solo había uno; el 30 decía «tres cosas cambian» y en 380 de 600 no eran tres. La pista y la
+escalera quedaban bien.
+
+**Arreglado.** La frase y su cuenta viven en la fila (AC-192): el 29 pide `changedMin: 2` y el 30 pide
+`changedCount: 3`. El generador ajusta el par con las condiciones que no influyen, así que la conclusión no
+cambia: si faltan cambios, los pone; si sobran, los quita empezando por el sitio y dejando la maceta, que es la
+distracción de siempre. Medido en 600 pares por nivel: cero pares del 29 con menos de dos cambios y cero pares
+del 30 que no tengan tres.
+
+**Queda una pregunta para Dirección.** «Que 25 a 30 admitan las cuatro respuestas» choca con «30, tres
+exactas» en una de las cuatro: «iguales» exige que no cambie ninguna condición que influya, y las que no
+influyen son solo dos (maceta y sitio), así que «iguales» no puede llegar a tres cambios. Con la regla del
+mundo tal como está, el 30 admite tres respuestas (A, B y «no se sabe»). Hay dos salidas y ninguna es mía:
+
+1. añadir una tercera condición que no influya (por ejemplo la tierra), y entonces «iguales» sí llega a tres
+   cambios, a costa de una palanca más en la pantalla y en la tabla;
+2. dejar el 30 con tres respuestas y decirlo en la ficha.
+
+Mientras Dirección no diga cuál, el 30 va con tres respuestas y su frase dice la verdad.

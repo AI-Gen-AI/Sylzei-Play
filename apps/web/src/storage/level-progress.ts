@@ -1,4 +1,4 @@
-import type { AssistanceLevel, Hero, SlotId } from "@sylzei/content-schemas";
+import { JourneyEventSchema, type AssistanceLevel, type Hero, type JourneyEvent, type SlotId } from "@sylzei/content-schemas";
 import type { LocalLevelProgress, SylzeiPlayDatabase } from "./db.js";
 
 /** Ten levels to a stretch; the tenth of each stretch is its special. */
@@ -74,4 +74,45 @@ export async function recordLevelResult(db: SylzeiPlayDatabase, result: LevelRes
     await db.levelProgress.put(row);
   });
   return readLevelProgress(db, result.slotId, result.hero, result.familyId);
+}
+
+/** Lo que paga un tramo cerrado: un mérito que se cobra una sola vez por héroe, familia y tramo. */
+const idSegment = (value: string) => value.toLowerCase().replace(/[^a-z0-9_]/g, "_");
+export const stretchMeritKey = (familyId: string, stretch: number) => `merit.tramo.${idSegment(familyId)}.${stretch}`;
+
+/** Los tramos cerrados son los que tienen su especial pasado, en orden. */
+export function closedStretches(rows: readonly LevelRow[]): number[] {
+  const passed = new Set(rows.filter(row => row.done).map(row => row.level));
+  const closed: number[] = [];
+  for (let stretch = 1; stretch <= LEVELS_PER_FAMILY / LEVELS_PER_STRETCH; stretch += 1) {
+    if (passed.has(stretch * LEVELS_PER_STRETCH)) closed.push(stretch);
+  }
+  return closed;
+}
+
+export interface StretchPayment { readonly slotId: SlotId; readonly hero: Hero; readonly familyId: string; readonly nowIso: string }
+
+/**
+ * Paga cada tramo cerrado una sola vez, como un momento de descubrimiento con su mérito propio.
+ * El importe es el que ya fija la política para un descubrimiento: no se inventan cantidades aquí.
+ */
+export async function payClosedStretches(db: SylzeiPlayDatabase, payment: StretchPayment): Promise<JourneyEvent[]> {
+  const progress = await readLevelProgress(db, payment.slotId, payment.hero, payment.familyId);
+  const closed = closedStretches(progress.rows);
+  if (!closed.length) return [];
+  const paid = new Set((await db.journeyEvents.where("slotId").equals(payment.slotId).toArray())
+    .filter(event => event.characterId === `char.${payment.hero}`)
+    .map(event => event.meritKey));
+  const fresh: JourneyEvent[] = [];
+  for (const stretch of closed) {
+    const meritKey = stretchMeritKey(payment.familyId, stretch);
+    if (paid.has(meritKey)) continue;
+    fresh.push(JourneyEventSchema.parse({
+      eventId: `tramo.${idSegment(payment.familyId)}.${stretch}`,
+      slotId: payment.slotId, characterId: `char.${payment.hero}`, kind: "DISCOVER", meritKey,
+      assistance: "A0", timestampIso: payment.nowIso, localDay: payment.nowIso.slice(0, 10),
+    }));
+  }
+  if (fresh.length) await db.journeyEvents.bulkAdd(fresh);
+  return fresh;
 }
