@@ -1,4 +1,4 @@
-import type { TeachCase, TeachFeature, TeachPlace } from "@sylzei/content-schemas";
+import type { TeachCase, TeachFeature, TeachPiece, TeachPlace } from "@sylzei/content-schemas";
 import { teachFamily, teachPredict } from "@sylzei/core";
 import { describe, expect, it } from "vitest";
 
@@ -207,6 +207,19 @@ describe("sesión del Techdomo (3.6.7.04 a)", () => {
     expect(tray(extra!.piece, learned)).not.toBe(tray(extra!.piece, c.target));
   });
 
+  it("tras cada intento la máquina enseña dónde pone cada pieza (AC-185)", () => {
+    const c = teachFamily.generate(1, 1);
+    let s = played(1, 1);
+    for (const piece of [1, 2]) s = run(s, { kind: "place", piece, place: home(c, piece) }).session;
+    const failed = run(s, { kind: "check" });
+    const classified = failed.effects.find((e) => e.kind === "classified") as { placements: readonly { piece: number; tray: TeachPlace }[] } | undefined;
+    expect(classified).toBeTruthy();
+    expect(classified!.placements.map((x) => x.piece).sort()).toEqual([0, 3]);
+    for (const x of classified!.placements) {
+      expect(x.tray).toBe(c.pieces[x.piece]![failed.session.learned!] === 0 ? "LEFT" : "RIGHT");
+    }
+  });
+
   it("todo fallo de enseñar enseña el fallo o trae la pieza que lo descubre (AC-184)", () => {
     const tray = (piece: Record<string, number>, f: TeachFeature) => (piece[f] === 0 ? "LEFT" : "RIGHT");
     let seen = 0;
@@ -244,5 +257,118 @@ describe("sesión del Techdomo (3.6.7.04 a)", () => {
     const allowed: readonly TeachFeature[] = ["shape", "color", "hole", "size", "mark"];
     expect(allowed).toContain(learned);
     expect(techdomoPhrases(failed).map(textOf)).toContain(HERO_SAYS[learned === "hole" ? "v04" : learned === "size" ? "v02" : learned === "shape" ? "v03" : "v01"]);
+  });
+
+  it("TC-190b: un nivel abierto de cero no repite el cartel del nivel anterior", () => {
+    // El cartel de las bandejas se enseña cuando cambia el rasgo. Al empezar un nivel se compara con el
+    // nivel anterior; si no, el 8 abierto de cero volvía a decir la frase del 7 («Las redondas van aquí.»).
+    for (let level = 2; level <= TECH_DOMO_LEVELS; level++) {
+      for (let seed = 1; seed <= 3; seed++) {
+        const where = `nivel ${level}, semilla ${seed}`;
+        const fresh = startTechdomo(level, seed);
+        expect(fresh.previousTarget, where).toBe(teachFamily.generate(seed, level - 1).target);
+        const antes = teachFamily.generate(seed, level - 1);
+        const dicho = texts(fresh);
+        // En SPOT el cartel es la pista y sale siempre; en predecir no hay cartel. El fallo estaba en los
+        // niveles de enseñar, que sí comparan con el rasgo del nivel anterior.
+        if (fresh.case.mode === "TEACH" && fresh.case.target === antes.target) {
+          // Con el fallo (sin rasgo anterior) salía el cartel de más; con el arreglo esas frases no están.
+          const conFallo = texts({ ...fresh, previousTarget: undefined } as TechdomoSession);
+          const cartel = conFallo.filter((t) => !dicho.includes(t));
+          expect(cartel.length, `${where}: el fallo no añadía ningún cartel`).toBeGreaterThan(0);
+          expect(dicho.filter((t) => !conFallo.includes(t)), `${where}: el arreglo se lleva frases de más`).toHaveLength(0);
+        }
+      }
+    }
+  });
+
+  it("TC-190c: el nivel 8 abierto de cero no arrastra la frase del 7", () => {
+    // Reproduce lo que vio QA: al pasar del 7 al 8 se quedaba «Las redondas van aquí.», que es el cartel
+    // del 7. El 8 abierto de cero empieza sin cartel porque el rasgo es el mismo.
+    const ocho = texts(startTechdomo(8, 1));
+    expect(ocho).not.toContain("Las redondas van aquí.");
+    expect(texts(startTechdomo(7, 1))).toContain("Las redondas van aquí.");
+  });
+
+  it("AC-190: cada nivel se juega entero, gana, falla, reintenta, pide pista y pasa al siguiente", () => {
+    const teaches = (effects: readonly { kind: string }[]) => effects.some((e) => e.kind === "lit" || e.kind === "rule");
+    for (let level = 1; level <= TECH_DOMO_LEVELS; level++) {
+      for (let seed = 1; seed <= 3; seed++) {
+        const where = `nivel ${level}, semilla ${seed}`;
+        const fresh = startTechdomo(level, seed);
+        expect(techdomoPhrases(fresh).length, `${where}: la entrada no dice nada`).toBeGreaterThan(0);
+        const start = played(level, seed);
+        expect(start.phase, where).toBe("play");
+        const hint1 = run(start, { kind: "hint" });
+        expect(teaches(hint1.effects), `${where}: la primera pista no enseña nada`).toBe(true);
+        const hint2 = run(hint1.session, { kind: "hint" });
+        expect(teaches(hint2.effects), `${where}: la segunda pista no enseña nada`).toBe(true);
+        const won = solved(played(level, seed));
+        expect(won.phase, `${where}: no se gana`).toBe("won");
+        expect(texts(won).length, `${where}: al ganar no se dice nada`).toBeGreaterThan(0);
+        const failed = failStep(played(level, seed)).session;
+        if (failed.case.mode === "SPOT") {
+          expect(failed.failed, `${where}: tocar una pieza buena no gasta el «a la primera»`).toBe(true);
+          expect(solved(failed).phase, `${where}: tras fallar en el 7 ya no se puede ganar`).toBe("won");
+        } else {
+          expect(failed.phase, `${where}: no se llega a fallar`).toBe("failed");
+          const again = run(failed, { kind: "retry" }).session;
+          expect(again.phase, `${where}: el reintento no vuelve a jugar`).toBe("play");
+          expect(again.attempt, `${where}: el reintento no cuenta`).toBe(failed.attempt + 1);
+          expect(texts(again).length, `${where}: al reintentar no se dice nada`).toBeGreaterThan(0);
+          expect(solved(again).phase, `${where}: tras reintentar no se puede ganar`).toBe("won");
+        }
+        if (level < TECH_DOMO_LEVELS) {
+          const next = startTechdomo(level + 1, seed);
+          expect(next.level, where).toBe(level + 1);
+          expect(next.phase, where).toBe("intro");
+        }
+      }
+    }
+  });
+
+  it("AC-191: comprobar sin tocar nada no gana nunca y ninguna estrategia ciega gana todos los niveles", () => {
+    const niveles = TECH_DOMO_LEVELS;
+    const semillas = [1, 2, 3];
+    for (let level = 1; level <= niveles; level++) {
+      for (const seed of semillas) {
+        const s = run(played(level, seed), { kind: "check" }).session;
+        expect(s.phase, `nivel ${level}, semilla ${seed}: gana sin tocar nada`).not.toBe("won");
+      }
+    }
+    type Ciega = { readonly nombre: string; readonly elige: (piece: TeachPiece, i: number) => TeachPlace };
+    const porRasgo = (nombre: string, rasgo: keyof TeachPiece): Ciega => ({
+      nombre, elige: (piece) => (piece[rasgo] === 0 ? "LEFT" : "RIGHT"),
+    });
+    const ciegas: readonly Ciega[] = [
+      { nombre: "todo a la izquierda", elige: () => "LEFT" },
+      { nombre: "todo a la derecha", elige: () => "RIGHT" },
+      { nombre: "alternando", elige: (_p, i) => (i % 2 === 0 ? "LEFT" : "RIGHT") },
+      porRasgo("por forma", "shape"),
+      porRasgo("por color", "color"),
+      porRasgo("por agujero", "hole"),
+      porRasgo("por tamaño", "size"),
+      porRasgo("por dibujo", "mark"),
+    ];
+    const juega = (s: TechdomoSession, ciega: Ciega): TechdomoSession => {
+      const c = s.case;
+      if (c.mode === "SPOT") {
+        const piece = ciega.nombre === "todo a la derecha" ? c.pieces.length - 1 : 0;
+        return run(s, { kind: "place", piece, place: c.pieces[piece]![c.target] === 0 ? "RIGHT" : "LEFT" }).session;
+      }
+      const cuantas = c.mode === "TEACH" ? c.slots : c.pieces.length;
+      let t = s;
+      for (let i = 0; i < cuantas; i++) {
+        t = run(t, { kind: "place", piece: i, place: ciega.elige(c.pieces[i]!, i) }).session;
+      }
+      return run(t, { kind: "check" }).session;
+    };
+    for (const ciega of ciegas) {
+      let nivelesGanados = 0;
+      for (let level = 1; level <= niveles; level++) {
+        if (semillas.every((seed) => juega(played(level, seed), ciega).phase === "won")) nivelesGanados += 1;
+      }
+      expect(nivelesGanados, `«${ciega.nombre}» gana entero ${nivelesGanados} de ${niveles} niveles`).toBeLessThan(niveles);
+    }
   });
 });
