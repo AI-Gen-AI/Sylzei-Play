@@ -1,5 +1,7 @@
 # Encargo de Desarrollo · cortes A, B y C
 
+> **Desde el 30/12/2026 el orden de trabajo es el de [Encargo grande: cuatro carriles a la vez](encargo-cuatro-carriles.md).** Aquí quedan las reglas y el detalle de cada tarea.
+
 Dirección, 26/12/2026. Todo lo que queda de Desarrollo hasta la prueba con niños, listo para hacerse seguido. El contrato común está en [README.md](README.md); aquí va lo que falta para empezar cada tarea sin preguntar.
 
 ## La base ya está unida
