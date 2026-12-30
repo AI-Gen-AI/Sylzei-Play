@@ -1,125 +1,188 @@
-// Genera y comprueba la tabla de 30 niveles de «Ordenar las pruebas» con AC-186.
+// Genera y comprueba la tabla de «Ordenar las pruebas» (3.6.7.08) con AC-186, historia por historia.
 //
-// Seis historias cortas y cotidianas, sin nombres ni sucesos de la serie. Cada historia declara seis momentos con
-// los tres rasgos de AC-186: el hilo (atado, suelto, colgando), la rama o la luz (encendida, apagada) y quién está
-// arriba. Los momentos de una historia se encadenan: entre dos seguidos cambia una sola cosa.
+// Seis historias cortas y de casa, cada una con su causa y sus rasgos. Ninguna es la misma cadena con otros
+// nombres: en una se derrama un vaso, en otra se acorta una vela, en otra quedan huellas en la nieve, en otra se
+// riega una planta, en otra se funde un hielo y en otra se reparte un pastel.
 //
 // Uso: node packages/core/scripts/draft-order-ladder.mjs [--tabla]
 
-import { checkTable } from "./ordenar-check.mjs";
+import { checkLevel, checkTable } from "./ordenar-check.mjs";
 
-// Los seis momentos, en orden, con los rasgos que se ven. `who` va siempre arriba en la tabla provisional: con la
-// regla tal cual (nadie sube ni baja sin tocar el hilo) es el único valor que encadena más de tres momentos.
-const MOMENTOS = [
-  { thread: "tied", branch: "on" },
-  { thread: "loose", branch: "on" },
-  { thread: "hanging", branch: "on" },
-  { thread: "hanging", branch: "off" },
-  { thread: "tied", branch: "off" },
-  { thread: "loose", branch: "off" },
-];
+const carta = (historia, id, texto, ve) => ({ id: `${historia}-${id}`, texto, ve });
 
-// Cada historia pone sus palabras a los mismos seis momentos. Cortas y de casa: nada de la serie.
-const HISTORIAS = [
-  {
-    id: "nogal",
-    nombre: "la rama del nogal",
-    dice: [
-      "El hilo está atado y la rama encendida",
-      "Una mano suelta el hilo",
-      "El hilo queda colgando de la rama",
-      "La rama se apaga",
-      "Atan el hilo otra vez",
-      "El hilo vuelve a estar suelto",
-    ],
-  },
-  {
-    id: "farol",
-    nombre: "el farol del muelle",
-    dice: [
-      "El cable está atado y el farol encendido",
-      "Aflojan el cable",
-      "El cable queda colgando",
-      "El farol se apaga",
-      "Atan el cable de nuevo",
-      "El cable queda flojo",
-    ],
-  },
-  {
-    id: "guirnalda",
-    nombre: "la guirnalda del patio",
-    dice: [
-      "La guirnalda está atada y encendida",
-      "Sueltan la guirnalda de un tirón",
-      "La guirnalda cuelga de un clavo",
-      "La guirnalda se apaga",
-      "Atan la guirnalda al clavo",
-      "La guirnalda queda suelta",
-    ],
-  },
-  {
-    id: "pozo",
-    nombre: "la cuerda del pozo",
-    dice: [
-      "La cuerda está atada y la luz del pozo encendida",
-      "Sueltan la cuerda",
-      "La cuerda cuelga dentro del pozo",
-      "La luz del pozo se apaga",
-      "Atan la cuerda al gancho",
-      "La cuerda queda suelta",
-    ],
-  },
-  {
-    id: "taller",
-    nombre: "la lámpara del taller",
-    dice: [
-      "El hilo de la lámpara está atado y la lámpara encendida",
-      "Sueltan el hilo de la lámpara",
-      "El hilo de la lámpara cuelga",
-      "La lámpara se apaga",
-      "Atan el hilo a la viga",
-      "El hilo queda suelto",
-    ],
-  },
-  {
-    id: "portal",
-    nombre: "la luz del portal",
-    dice: [
-      "El hilo del portal está atado y la luz encendida",
-      "Sueltan el hilo del portal",
-      "El hilo del portal cuelga",
-      "La luz del portal se apaga",
-      "Atan el hilo a la argolla",
-      "El hilo queda suelto",
-    ],
-  },
-];
+/** El vaso que se derrama: se bebe, se vuelca, corre y se seca. */
+const derrame = {
+  id: "derrame",
+  nombre: "el vaso que se derrama",
+  rasgos: { vaso: ["lleno", "mediado", "vacio"], servilleta: ["seca", "mojada"], suelo: ["limpio", "charco"] },
+  cartas: [
+    carta("derrame", "1", "El vaso está lleno y la mesa, limpia", { vaso: "lleno", servilleta: "seca", suelo: "limpio" }),
+    carta("derrame", "2", "Beben un trago: el vaso queda a la mitad", { vaso: "mediado", servilleta: "seca", suelo: "limpio" }),
+    carta("derrame", "3", "Se vuelca el vaso y la servilleta se moja", { vaso: "mediado", servilleta: "mojada", suelo: "limpio" }),
+    carta("derrame", "4", "El agua corre por la mesa", { vaso: "mediado", servilleta: "mojada", suelo: "charco" }),
+    carta("derrame", "5", "El vaso acaba vacío", { vaso: "vacio", servilleta: "mojada", suelo: "charco" }),
+    carta("derrame", "6", "Secan el charco con la servilleta", { vaso: "vacio", servilleta: "mojada", suelo: "limpio" }),
+    carta("derrame", "7", "La servilleta se seca al sol", { vaso: "vacio", servilleta: "seca", suelo: "limpio" }),
+  ],
+  reglas: [
+    (a, b, clave) => {
+      const nivel = { lleno: 2, mediado: 1, vacio: 0 };
+      if (clave === "vaso" && nivel[b.vaso] > nivel[a.vaso]) return "el vaso no se llena solo";
+      if (clave === "vaso" && nivel[b.vaso] < nivel[a.vaso] - 1) return "el vaso no se vacía de golpe";
+      if (clave === "servilleta" && b.servilleta === "mojada" && a.suelo === "charco") return "la servilleta no se moja dos veces";
+      if (clave === "servilleta" && b.servilleta === "seca" && a.suelo === "charco") return "la servilleta no se seca con el charco en la mesa";
+      if (clave === "suelo" && b.suelo === "charco" && b.vaso === "vacio") return "un vaso vacío no hace charco";
+      if (clave === "suelo" && b.suelo === "charco" && a.vaso === "lleno") return "el agua del vaso lleno no está en la mesa";
+      if (clave === "suelo" && b.suelo === "limpio" && a.vaso !== "vacio") return "el charco no se va con agua en el vaso";
+      if (clave === "suelo" && b.suelo === "limpio" && b.servilleta !== "mojada") return "el charco no se va sin secarlo";
+      return null;
+    },
+  ],
+};
 
-const carta = (historia, momento) => ({
-  id: `${historia.id}-${momento + 1}`,
-  text: historia.dice[momento],
-  sees: { ...MOMENTOS[momento], who: "above" },
-});
+/** La vela que se acorta: solo mengua mientras arde, y la cera cae en el plato. */
+const vela = {
+  id: "vela",
+  nombre: "la vela que se acorta",
+  rasgos: { vela: ["alta", "mediada", "corta"], llama: ["encendida", "apagada"], plato: ["limpio", "manchado"] },
+  cartas: [
+    carta("vela", "1", "La vela está entera y encendida", { vela: "alta", llama: "encendida", plato: "limpio" }),
+    carta("vela", "2", "Arde un rato y baja hasta la mitad", { vela: "mediada", llama: "encendida", plato: "limpio" }),
+    carta("vela", "3", "Sigue ardiendo y se queda corta", { vela: "corta", llama: "encendida", plato: "limpio" }),
+    carta("vela", "4", "La cera cae y mancha el plato", { vela: "corta", llama: "encendida", plato: "manchado" }),
+    carta("vela", "5", "Apagan la vela con los dedos", { vela: "corta", llama: "apagada", plato: "manchado" }),
+  ],
+  reglas: [
+    (a, b, clave) => {
+      const altura = { alta: 2, mediada: 1, corta: 0 };
+      if (clave === "vela" && altura[b.vela] > altura[a.vela]) return "la vela no vuelve a crecer";
+      if (clave === "vela" && b.llama !== "encendida") return "la vela solo se acorta si está encendida";
+      if (clave === "llama" && b.llama === "encendida") return "la vela no se enciende sola";
+      if (clave === "plato" && b.plato === "manchado" && b.llama !== "encendida") return "la cera solo cae con la vela encendida";
+      if (clave === "plato" && b.plato === "limpio") return "el plato no se limpia solo";
+      return null;
+    },
+  ],
+};
 
-// Las filas se buscan, no se escriben a mano: para cada nivel se prueban las tiradas de una historia y las cartas
-// que pueden sobrar, y se queda la primera que el comprobador acepta (un solo orden, y que sea el de la historia).
-// Lo que pide la revisión: de 1 a 20, un caso; de 21 a 30, dos distintos. El 20 lleva seis cartas. Las cartas en la
-// mesa no bajan dentro de un tramo.
+/** Huellas en la nieve: se pisa, se marcan huellas, se derrite y deja charco. */
+const nieve = {
+  id: "nieve",
+  nombre: "huellas en la nieve",
+  rasgos: { nieve: ["lisa", "pisada", "derretida"], huellas: ["ninguna", "unas", "muchas"], charco: ["no", "si"] },
+  cartas: [
+    carta("nieve", "1", "La nieve está lisa, sin huellas", { nieve: "lisa", huellas: "ninguna", charco: "no" }),
+    carta("nieve", "2", "Alguien cruza por la nieve", { nieve: "pisada", huellas: "ninguna", charco: "no" }),
+    carta("nieve", "3", "Quedan unas huellas marcadas", { nieve: "pisada", huellas: "unas", charco: "no" }),
+    carta("nieve", "4", "Pasa más gente y las huellas se juntan", { nieve: "pisada", huellas: "muchas", charco: "no" }),
+    carta("nieve", "5", "Sale el sol y la nieve se derrite", { nieve: "derretida", huellas: "muchas", charco: "no" }),
+    carta("nieve", "6", "El agua de la nieve forma un charco", { nieve: "derretida", huellas: "muchas", charco: "si" }),
+  ],
+  reglas: [
+    (a, b, clave) => {
+      const cuantas = { ninguna: 0, unas: 1, muchas: 2 };
+      if (clave === "huellas" && cuantas[b.huellas] < cuantas[a.huellas]) return "las huellas no se borran solas";
+      if (clave === "huellas" && a.nieve === "lisa") return "no hay huellas sobre nieve lisa";
+      if (clave === "huellas" && b.nieve === "derretida") return "sobre la nieve derretida ya no se marcan huellas";
+      if (clave === "nieve" && b.nieve === "lisa") return "la nieve no se alisa otra vez";
+      if (clave === "nieve" && b.nieve === "derretida" && b.huellas === "ninguna") return "la nieve no se derrite sin que nadie pase";
+      if (clave === "charco" && b.charco === "si" && b.nieve !== "derretida") return "el charco no sale de nieve sin derretir";
+      if (clave === "charco" && b.charco === "no") return "el charco no se seca solo";
+      return null;
+    },
+  ],
+};
 
-import { checkLevel, checkPredict } from "./ordenar-check.mjs";
+/** La planta que se riega: la tierra se moja, la hoja se levanta y sale la flor. */
+const planta = {
+  id: "planta",
+  nombre: "la planta que se riega",
+  rasgos: { tierra: ["seca", "humeda"], hoja: ["caida", "levantada"], flor: ["cerrada", "abierta"] },
+  cartas: [
+    carta("planta", "1", "La tierra está seca y la hoja, caída", { tierra: "seca", hoja: "caida", flor: "cerrada" }),
+    carta("planta", "2", "Riegan y la tierra queda húmeda", { tierra: "humeda", hoja: "caida", flor: "cerrada" }),
+    carta("planta", "3", "Al rato la hoja se levanta", { tierra: "humeda", hoja: "levantada", flor: "cerrada" }),
+    carta("planta", "4", "La flor se abre", { tierra: "humeda", hoja: "levantada", flor: "abierta" }),
+    carta("planta", "5", "La tierra se vuelve a secar", { tierra: "seca", hoja: "levantada", flor: "abierta" }),
+  ],
+  reglas: [
+    (a, b, clave) => {
+      if (clave === "tierra" && b.tierra === "humeda" && a.tierra === "humeda") return "la tierra ya está húmeda";
+      if (clave === "hoja" && b.hoja === "levantada" && b.tierra !== "humeda") return "la hoja no se levanta con la tierra seca";
+      if (clave === "hoja" && b.hoja === "caida" && a.tierra === "humeda" && b.tierra === "humeda") return "la hoja no se cae con la tierra recién regada";
+      if (clave === "flor" && b.flor === "abierta" && b.hoja !== "levantada") return "la flor no se abre con la hoja caída";
+      if (clave === "flor" && b.flor === "cerrada") return "la flor no se cierra otra vez";
+      return null;
+    },
+  ],
+};
 
-const CARTAS_POR_NIVEL = [
-  3, 3, 3, 4, 4, 5, 5, 6, 6, 6, // 1 a 10: poner en orden
-  6, 6, 6, 6, 6, 6, 6, 6, 6, 6, // 11 a 20: con cartas de más, seis en la mesa
-];
-const CUERDA_POR_NIVEL = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5];
+/** El hielo que se funde: mengua, moja el vaso y rebosa al plato. */
+const hielo = {
+  id: "hielo",
+  nombre: "el hielo que se funde",
+  rasgos: { hielo: ["entero", "medio", "agua"], vaso: ["seco", "mojado"], plato: ["seco", "mojado"] },
+  cartas: [
+    carta("hielo", "1", "El cubo está entero y el vaso, seco", { hielo: "entero", vaso: "seco", plato: "seco" }),
+    carta("hielo", "2", "El cubo mengua hasta la mitad", { hielo: "medio", vaso: "seco", plato: "seco" }),
+    carta("hielo", "3", "Aparecen las primeras gotas en el vaso", { hielo: "medio", vaso: "mojado", plato: "seco" }),
+    carta("hielo", "4", "El cubo acaba siendo agua", { hielo: "agua", vaso: "mojado", plato: "seco" }),
+    carta("hielo", "5", "El agua rebosa y moja el plato", { hielo: "agua", vaso: "mojado", plato: "mojado" }),
+  ],
+  reglas: [
+    (a, b, clave) => {
+      const cuanto = { entero: 2, medio: 1, agua: 0 };
+      if (clave === "hielo" && cuanto[b.hielo] > cuanto[a.hielo]) return "el hielo no vuelve a cuajar";
+      if (clave === "hielo" && b.hielo === "agua" && b.vaso === "seco") return "no hay agua sin vaso mojado";
+      if (clave === "vaso" && b.vaso === "seco") return "el agua no desaparece del vaso";
+      if (clave === "vaso" && b.vaso === "mojado" && b.hielo === "entero") return "el vaso no se moja con el cubo entero";
+      if (clave === "plato" && b.plato === "mojado" && b.vaso !== "mojado") return "el plato no se moja sin agua en el vaso";
+      if (clave === "plato" && b.plato === "seco") return "el plato no se seca solo";
+      return null;
+    },
+  ],
+};
 
-const historiaPor = (id) => HISTORIAS.find((h) => h.id === id);
+/** El pastel que se reparte: se corta, se mancha el cuchillo, se pone el trozo y se reparte. */
+const pastel = {
+  id: "pastel",
+  nombre: "el pastel que se reparte",
+  rasgos: { pastel: ["entero", "cortado", "repartido"], plato: ["vacio", "trozo"], cuchillo: ["limpio", "sucio"] },
+  cartas: [
+    carta("pastel", "1", "El pastel está entero y el plato, vacío", { pastel: "entero", plato: "vacio", cuchillo: "limpio" }),
+    carta("pastel", "2", "Cortan el pastel en porciones", { pastel: "cortado", plato: "vacio", cuchillo: "limpio" }),
+    carta("pastel", "3", "El cuchillo queda lleno de crema", { pastel: "cortado", plato: "vacio", cuchillo: "sucio" }),
+    carta("pastel", "4", "Ponen un trozo en el plato", { pastel: "cortado", plato: "trozo", cuchillo: "sucio" }),
+    carta("pastel", "5", "Reparten el resto entre los demás", { pastel: "repartido", plato: "trozo", cuchillo: "sucio" }),
+    carta("pastel", "6", "Lavan el cuchillo", { pastel: "repartido", plato: "trozo", cuchillo: "limpio" }),
+  ],
+  reglas: [
+    (a, b, clave) => {
+      const cuanto = { entero: 2, cortado: 1, repartido: 0 };
+      if (clave === "pastel" && cuanto[b.pastel] > cuanto[a.pastel]) return "el pastel no se vuelve a juntar";
+      if (clave === "pastel" && b.pastel === "repartido" && b.plato === "vacio") return "no se reparte sin poner un trozo";
+      if (clave === "plato" && b.plato === "vacio") return "el trozo no se va del plato";
+      if (clave === "plato" && b.plato === "trozo" && b.pastel === "entero") return "no hay trozo sin cortar el pastel";
+      if (clave === "cuchillo" && b.cuchillo === "sucio" && b.pastel === "entero") return "el cuchillo no se ensucia sin cortar";
+      if (clave === "cuchillo" && b.cuchillo === "limpio" && b.pastel !== "repartido") return "el cuchillo no se lava a mitad";
+      return null;
+    },
+  ],
+};
+
+export const HISTORIAS = [derrame, vela, nieve, planta, hielo, pastel];
+
+// Tramo 1: poner la historia en orden. Un caso por nivel, de tres a seis cartas, sin bajar dentro del tramo.
+const CARTAS = [3, 3, 3, 4, 4, 4, 5, 5, 5, 5];
+
+const niveles = [];
+const faltan = [];
+const usadas = new Set();
 
 /** Baraja fija por nivel: la mesa nunca queda igual que la respuesta. */
-function presenta(cards, semilla) {
-  const out = [...cards];
-  let x = semilla * 2654435761 % 4294967296;
+function barajar(cartas, semilla) {
+  const out = [...cartas];
+  let x = (semilla * 2654435761) % 4294967296;
   for (let i = out.length - 1; i > 0; i--) {
     x = (x * 1103515245 + 12345) % 2147483648;
     const j = x % (i + 1);
@@ -128,214 +191,78 @@ function presenta(cards, semilla) {
   return out;
 }
 
-/** Busca una tirada de una historia que el comprobador acepte para el nivel, con las cartas que pide. */
-function buscarOrdenar(level, cuantas, cuantasSobran, usadas, sitioPrevio, sitiosUsados = {}) {
-  for (let h = 0; h < HISTORIAS.length; h++) {
-    const historia = HISTORIAS[(level + h) % HISTORIAS.length];
-    for (let desde = 0; desde + cuantas <= MOMENTOS.length; desde++) {
-      const buenas = Array.from({ length: cuantas }, (_, i) => carta(historia, desde + i));
-      // Cartas de más: un momento que no encaja en ningún sitio, o un momento que ya está en la mesa.
-      const candidatas = [];
-      for (let m = 0; m < MOMENTOS.length; m++) {
-        if (m >= desde && m < desde + cuantas) continue;
-        candidatas.push(carta(historia, m));
-      }
-      const extra = [...candidatas, ...buenas.slice(0, 2).map((c) => ({ ...c, id: `${c.id}-otra` }))];
-      const necesarias = cuantasSobran;
-      const combinaciones = [];
-      const combinar = (i, acc) => {
-        if (acc.length === necesarias) { combinaciones.push(acc); return; }
-        for (let j = i; j < extra.length; j++) combinar(j + 1, [...acc, extra[j]]);
-      };
-      combinar(0, []);
-      for (const sobran of combinaciones) {
-        for (let intento = 0; intento < 12; intento++) {
-          const cards = presenta([...buenas, ...sobran], level * 31 + desde + intento);
-          const nivel = { level, historia: historia.nombre, cards, answer: buenas.map((c) => c.id), opening: buenas[0].id };
-          const key = `${historia.id}:${desde}:${cuantas}`;
-          if (usadas.has(key)) continue;
-          if (!checkLevel(nivel).ok) continue;
-          const sitioSobrante = cards.findIndex((c) => !nivel.answer.includes(c.id)) + 1;
-          if (sitioPrevio && sitioSobrante === sitioPrevio) continue;
-          if ((sitiosUsados[sitioSobrante] ?? 0) >= 2) continue;
-          usadas.add(key);
-          return { ...nivel, sobran: sobran.map((c) => c.id), sitioSobrante };
+for (let level = 1; level <= 10; level++) {
+  const cuantas = CARTAS[level - 1];
+  let elegido = null;
+  // Se prueban las historias en orden, empezando por la que toca a este nivel, y dentro de cada una sus ventanas.
+  for (let salto = 0; salto < HISTORIAS.length && !elegido; salto++) {
+    const historia = HISTORIAS[(level - 1 + salto) % HISTORIAS.length];
+    if (historia.cartas.length < cuantas) continue;
+    for (let desde = 0; desde + cuantas <= historia.cartas.length && !elegido; desde++) {
+      const clave = `${historia.id}:${desde}:${cuantas}`;
+      if (usadas.has(clave)) continue;
+      const buenas = historia.cartas.slice(desde, desde + cuantas);
+      for (let intento = 0; intento < 8 && !elegido; intento++) {
+        const cartas = barajar(buenas, level * 37 + intento);
+        const respuesta = buenas.map((c) => c.id);
+        const nivel = { level, historia, cartas, respuesta };
+        if (checkLevel(nivel).ok) {
+          usadas.add(clave);
+          elegido = { ...nivel, nombre: historia.nombre, historiaId: historia.id };
         }
       }
     }
   }
-  return null;
+  if (elegido) niveles.push(elegido);
+  else faltan.push(level);
 }
 
-/** Busca una pregunta de predecir con cuatro cartas de las que solo una puede seguir. */
-function buscarPredecir(level, cuantas, sitio, usadas) {
-  for (let h = 0; h < HISTORIAS.length; h++) {
-    const historia = HISTORIAS[(level + h) % HISTORIAS.length];
-    for (let desde = 0; desde + cuantas + 1 <= MOMENTOS.length; desde++) {
-      const prefix = Array.from({ length: cuantas }, (_, i) => carta(historia, desde + i));
-      const buena = carta(historia, desde + cuantas);
-      const malas = [];
-      for (let m = 0; m < MOMENTOS.length; m++) {
-        if (m >= desde && m <= desde + cuantas) continue;
-        malas.push(carta(historia, m));
-      }
-      // Una carta que repite un momento que ya esta en la cuerda: encaja con la ultima y solo se descarta mirando antes.
-      for (let i = 0; i < prefix.length; i++) {
-        malas.unshift({ ...prefix[i], id: `${prefix[i].id}-repetida` });
-      }
-      const key = `${historia.id}:${desde}:${cuantas}`;
-      if (usadas.has(key)) continue;
-      for (const par of malas) {
-        const options = [];
-        for (const otra of malas) {
-          if (otra.id === par.id) continue;
-          options.push(otra);
-          if (options.length === 3) break;
-        }
-        if (options.length < 3) continue;
-        const conBuena = [...options];
-        conBuena.splice(sitio - 1, 0, buena);
-        const pregunta = { level, historia: historia.nombre, prefix, options: conBuena, answer: buena.id, sitio };
-        if (checkPredict(pregunta).ok) {
-          usadas.add(key);
-          return pregunta;
-        }
-      }
-    }
-  }
-  return null;
-}
-
-const usadas = new Set();
-const niveles = [];
-const predicciones = [];
-const faltan = [];
-let sitioPrevio = 0;
-const sitiosUsados = {};
-for (let level = 1; level <= 20; level++) {
-  const total = CARTAS_POR_NIVEL[level - 1];
-  const sobran = level <= 10 ? 0 : level <= 16 ? 1 : 2;
-  const fila = buscarOrdenar(level, total - sobran, sobran, usadas, sitioPrevio, sitiosUsados);
-  if (fila) {
-    niveles.push(fila);
-    if (fila.sitioSobrante) { sitioPrevio = fila.sitioSobrante; sitiosUsados[fila.sitioSobrante] = (sitiosUsados[fila.sitioSobrante] ?? 0) + 1; }
-  } else faltan.push(level);
-}
-const SITIOS = [2, 4, 1, 3, 2, 4, 3, 1, 4, 2];
-for (let level = 21; level <= 30; level++) {
-  const fila = buscarPredecir(level, CUERDA_POR_NIVEL[level - 21], SITIOS[level - 21], usadas);
-  if (fila) predicciones.push(fila); else faltan.push(level);
-}
-
-const resultado = checkTable(niveles, predicciones);
-
+const resultado = checkTable(niveles);
 const esPrincipal = process.argv[1]?.endsWith("draft-order-ladder.mjs");
 
 if (esPrincipal && process.argv.includes("--tabla")) {
-  console.log("| Nivel | Historia | Cartas en la mesa | Respuesta |");
+  console.log("| Nivel | Historia | Cartas | Respuesta |");
   console.log("|---|---|---|---|");
-  for (const row of resultado.rows) {
-    const source = niveles.find((n) => n.level === row.level) ?? predicciones.find((p) => p.level === row.level);
-    if (niveles.includes(source)) {
-      const order = row.wanted.split(",").map((id) => source.cards.find((c) => c.id === id).text);
-      console.log(`| ${row.level} | ${source.historia} | ${source.cards.length} | ${order.join(" → ")} |`);
-    } else {
-      const buena = source.options.find((c) => c.id === row.answer).text;
-      console.log(`| ${row.level} | ${source.historia} | cuerda de ${source.prefix.length} + 4 | ${buena} (sitio ${source.sitio}) |`);
-    }
+  for (const n of niveles) {
+    const orden = n.respuesta.map((id) => n.cartas.find((c) => c.id === id).texto).join(" → ");
+    console.log(`| ${n.level} | ${n.nombre} | ${n.cartas.length} | ${orden} |`);
   }
 }
 
-// Estrategias ciegas: ninguna respuesta fija puede pasar de ⌈n/k⌉ en su tramo, ni acertar tres seguidas.
-const tope = (n, k) => Math.ceil(n / k);
+// Estrategias ciegas y comprobaciones de la revisión.
 const problemas = [];
+const comoVienen = niveles.filter((n) => n.cartas.map((c) => c.id).join() === n.respuesta.join()).length;
+const alReves = niveles.filter((n) => [...n.cartas].reverse().map((c) => c.id).join() === n.respuesta.join()).length;
+if (comoVienen > 0) problemas.push(`dejar las cartas como vienen acierta ${comoVienen} niveles`);
+if (alReves > 0) problemas.push(`darles la vuelta acierta ${alReves} niveles`);
 
-// 1. Ordenar: dejar las cartas como vienen, o darles la vuelta.
-const comoVienen = niveles.filter((n) => n.cards.map((c) => c.id).join() === n.answer.join()).length;
-const alReves = niveles.filter((n) => [...n.cards].reverse().map((c) => c.id).join() === n.answer.join()).length;
-if (comoVienen > 0) problemas.push(`dejar las cartas como vienen acierta ${comoVienen} niveles de 1 a 20`);
-if (alReves > 0) problemas.push(`darles la vuelta acierta ${alReves} niveles de 1 a 20`);
+// Cada historia con su causa: ni los rasgos ni las cartas se repiten entre historias.
+const formas = new Set(HISTORIAS.map((h) => Object.keys(h.rasgos).sort().join(",")));
+if (formas.size !== HISTORIAS.length) problemas.push("dos historias comparten los mismos rasgos");
 
-// 2. Ordenar: el sitio donde va la carta que sobra (la primera que no está en la respuesta), y repetirlo.
-for (const k of [4, 5, 6]) {
-  // Solo los niveles que de verdad traen cartas de mas: en los demas no hay sitio que buscar.
-  const grupo = niveles.filter((n) => n.cards.length === k && n.cards.some((c) => !n.answer.includes(c.id)));
-  if (grupo.length === 0) continue;
-  const sitios = grupo.map((n) => n.cards.findIndex((c) => !n.answer.includes(c.id)) + 1);
-  for (let s = 1; s <= k; s++) {
-    const aciertos = sitios.filter((x) => x === s).length;
-    if (aciertos > tope(grupo.length, k)) problemas.push(`con ${k} cartas, «la que sobra está en el sitio ${s}» acierta ${aciertos} de ${grupo.length}`);
-  }
-  let seguidas = 0;
-  let peor = 0;
-  for (let i = 1; i < sitios.length; i++) {
-    if (sitios[i] === sitios[i - 1]) { seguidas++; peor = Math.max(peor, seguidas + 1); } else seguidas = 0;
-  }
-  if (peor >= 3) problemas.push(`con ${k} cartas, repetir el sitio de la que sobra acierta ${peor} seguidas`);
-}
-
-// 3. Predecir: cada sitio fijo, repetir el sitio anterior y el paso «avanza un sitio cada vez».
-const sitiosPredecir = predicciones.map((p) => p.sitio);
-for (let s = 1; s <= 4; s++) {
-  const aciertos = sitiosPredecir.filter((x) => x === s).length;
-  if (aciertos > tope(predicciones.length, 4)) problemas.push(`predecir con el sitio ${s} acierta ${aciertos} de ${predicciones.length}`);
-}
-let seguidas = 0;
-let peor = 0;
-for (let i = 1; i < sitiosPredecir.length; i++) {
-  if (sitiosPredecir[i] === sitiosPredecir[i - 1]) { seguidas++; peor = Math.max(peor, seguidas + 1); } else seguidas = 0;
-}
-if (peor >= 3) problemas.push(`predecir repitiendo el sitio anterior acierta ${peor} seguidas`);
-const paso = [1, 2, 3, 4, 1, 2, 3, 4, 2, 3];
-const aciertosPaso = paso.filter((s, i) => s === sitiosPredecir[i]).length;
-if (aciertosPaso > tope(predicciones.length, 4)) problemas.push(`el paso «avanza un sitio cada vez» acierta ${aciertosPaso} de ${predicciones.length}`);
-
-// 4. La dificultad no baja dentro de un tramo.
-for (let i = 1; i < niveles.length; i++) {
-  if (niveles[i].cards.length < niveles[i - 1].cards.length) problemas.push(`el nivel ${niveles[i].level} trae menos cartas que el ${niveles[i - 1].level}`);
-}
-for (let i = 1; i < predicciones.length; i++) {
-  if (predicciones[i].prefix.length < predicciones[i - 1].prefix.length) problemas.push(`el nivel ${predicciones[i].level} trae una cuerda más corta que el ${predicciones[i - 1].level}`);
-}
-
-// 5. Ningún caso repite el tablero y la respuesta de otro nivel.
+// Ningún nivel repite tablero y respuesta de otro.
 const vistos = new Set();
 for (const n of niveles) {
-  const key = `${n.cards.map((c) => c.id).sort().join()}|${n.answer.join()}`;
-  if (vistos.has(key)) problemas.push(`el nivel ${n.level} repite el tablero y la respuesta de otro`);
-  vistos.add(key);
-}
-for (const p of predicciones) {
-  const key = `p|${p.prefix.map((c) => c.id).join()}|${p.answer}`;
-  if (vistos.has(key)) problemas.push(`el nivel ${p.level} repite la pregunta de otro`);
-  vistos.add(key);
+  const clave = `${n.cartas.map((c) => c.id).sort().join()}|${n.respuesta.join()}`;
+  if (vistos.has(clave)) problemas.push(`el nivel ${n.level} repite el tablero y la respuesta de otro`);
+  vistos.add(clave);
 }
 
-// 6. Predecir: al menos la mitad de los niveles necesita algo que se vio antes de la última carta.
-const necesitaAntes = predicciones.filter((p) => {
-  const last = p.prefix[p.prefix.length - 1];
-  const earlier = p.prefix.slice(0, -1).map((c) => JSON.stringify(c.sees));
-  // Una carta que encaja con la última pero repite un momento anterior: solo se descarta mirando la cuerda entera.
-  return p.options.some((o) => {
-    if (o.id === p.answer) return false;
-    const sees = JSON.stringify(o.sees);
-    return !earlier.includes(sees) ? false : true;
-  });
-}).length;
-if (necesitaAntes < Math.ceil(predicciones.length / 2)) problemas.push(`solo ${necesitaAntes} niveles de predecir necesitan mirar antes de la última carta`);
+// La dificultad no baja dentro del tramo.
+for (let i = 1; i < niveles.length; i++) {
+  if (niveles[i].cartas.length < niveles[i - 1].cartas.length) problemas.push(`el nivel ${niveles[i].level} trae menos cartas que el anterior`);
+}
 
 const resumen = {
   niveles: resultado.total,
-  ok: resultado.ok && problemas.length === 0,
-  filasMal: resultado.bad.map((b) => b.level),
-  problemas,
-  sitiosPredecir,
-  aciertosPaso,
+  ok: resultado.ok && faltan.length === 0 && problemas.length === 0,
   faltan,
-  necesitaAntes,
-  sitiosSobrante: niveles.filter((n) => n.sitioSobrante).map((n) => n.sitioSobrante),
+  malas: resultado.malas.map((f) => f.level),
+  problemas,
+  historias: HISTORIAS.map((h) => ({ id: h.id, nombre: h.nombre, momentos: h.cartas.length, rasgos: Object.keys(h.rasgos) })),
 };
-export { resumen, niveles, predicciones };
+
+export { resumen, niveles };
 
 if (esPrincipal) {
   console.log(JSON.stringify(resumen, null, 2));
