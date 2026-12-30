@@ -12,6 +12,8 @@ export interface Anchors {
 /** Lo que la escena necesita de una pieza: todo lo que se ve, no solo forma y color. */
 export interface PieceLook {
   readonly shape: number;
+  /** Solo en los huecos de bandeja: el disco va relleno del color, porque la regla es el color. */
+  readonly filled?: boolean;
   readonly color: number;
   readonly hole: number;
   readonly size: number;
@@ -75,6 +77,13 @@ function rayasTexture(hex: string): THREE.Texture {
 /** El hueco de una bandeja: el contorno de la pieza que va ahí, dibujado plano. */
 function huecoMesh(p: PieceLook): THREE.Mesh {
   const r = (MEDIDAS.pieza / 2) * (p.size ? 0.68 : 1);
+  if (p.filled) {
+    // La regla es el color: el hueco es una mancha del color que va ahí, sin forma de pieza.
+    const disco = new THREE.Mesh(new THREE.CircleGeometry(r * 0.86, 40),
+      new THREE.MeshBasicMaterial({ color: LOOK.piezas[p.color] ?? LOOK.piezas[0], transparent: true, opacity: 0.9 }));
+    disco.rotation.x = -Math.PI / 2;
+    return disco;
+  }
   const banda = outline(p.shape, r);
   banda.holes.push(new THREE.Path(outline(p.shape, r * 0.8).getPoints(40)));
   if (p.hole) {
@@ -194,11 +203,24 @@ export function createWorkshop(host: HTMLElement) {
     base.position.copy(c);
     base.receiveShadow = true;
     scene.add(base);
+    // El borde de la bandeja es un marco, no una tapa: la madera del centro tiene que dejar ver el hueco.
+    const marco = (): THREE.Mesh => {
+      const ancho = (w * 0.94) / 2, fondo = (d * 0.94) / 2, gordo = 0.22;
+      const fuera = new THREE.Shape();
+      fuera.moveTo(-ancho, -fondo); fuera.lineTo(ancho, -fondo); fuera.lineTo(ancho, fondo); fuera.lineTo(-ancho, fondo); fuera.closePath();
+      const dentro = new THREE.Path();
+      dentro.moveTo(-ancho + gordo, -fondo + gordo); dentro.lineTo(ancho - gordo, -fondo + gordo);
+      dentro.lineTo(ancho - gordo, fondo - gordo); dentro.lineTo(-ancho + gordo, fondo - gordo); dentro.closePath();
+      fuera.holes.push(dentro);
+      const g = new THREE.ExtrudeGeometry(fuera, { depth: 0.06, bevelEnabled: false });
+      g.rotateX(-Math.PI / 2);
+      return new THREE.Mesh(g, mat(LOOK.verdeClaro, { roughness: 0.5 }));
+    };
     const aro = round
       ? new THREE.Mesh(new THREE.TorusGeometry(radio, 0.09, 10, 34), mat(LOOK.verdeClaro))
-      : new THREE.Mesh(new THREE.BoxGeometry(w * 0.94, 0.2, d * 0.94), new THREE.MeshStandardMaterial({ color: LOOK.verdeClaro, transparent: true, opacity: 0.4 }));
+      : marco();
     if (round) { aro.rotation.x = Math.PI / 2; aro.position.set(c.x, c.y + 0.1, c.z); }
-    else aro.position.set(c.x, c.y + 0.06, c.z);
+    else aro.position.set(c.x, c.y + 0.09, c.z);
     scene.add(aro);
     // El dibujo de la bandeja no es fijo: lo pone el hueco de cada regla al pintar.
   };
@@ -215,10 +237,8 @@ export function createWorkshop(host: HTMLElement) {
     scene.add(sep);
   }
 
-  const boton = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.7, 0.22, 26), mat(LOOK.blanco, { roughness: 0.4 }));
-  boton.position.copy(BOTON);
-  boton.castShadow = true;
-  scene.add(boton);
+  // El botón de verdad es el de la pantalla: aquí no se dibuja un disco que parezca pulsable.
+  // `BOTON` sigue siendo el sitio donde cae.
 
   const piezas = new THREE.Group();
   scene.add(piezas);
@@ -280,7 +300,7 @@ export function createWorkshop(host: HTMLElement) {
         // Dentro de la bandeja dibujada, no del rectángulo: la redonda es más pequeña que su hueco.
         const marca = huecoMesh(look);
         marca.scale.setScalar(0.82);
-        marca.position.set(centro.x, 0.235, centro.z + (huecos.length === 1 ? 0 : (k - 0.5) * Math.min(1, fondo * 0.42)));
+        marca.position.set(centro.x, 0.27, centro.z + (huecos.length === 1 ? 0 : (k - 0.5) * Math.min(1, fondo * 0.42)));
         piezas.add(marca);
       });
     }

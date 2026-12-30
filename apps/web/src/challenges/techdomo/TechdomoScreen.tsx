@@ -117,17 +117,18 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted: aske
     const fuera = vistas.filter((p) => !c.pieces.some((q) => mismaPieza(q, p)));
     return [...c.pieces, ...fuera];
   }, [session.case]);
-  // El hueco de cada bandeja. Si la regla es la forma, cada bandeja enseña solo su forma; si no,
-  // las dos formas, cuadrada y redonda, porque la forma no decide nada y puede caer cualquiera.
+  // El hueco de cada bandeja enseña el rasgo que decide, y solo ese: si la regla es la forma, cada bandeja
+  // lleva su forma; si es el agujero, un agujero; si el tamaño, grande o pequeño; si el dibujo, rayas;
+  // si el color, una mancha de ese color. Antes, con cualquier regla, salían un cuadrado y un círculo.
   const hints = useMemo(() => {
     const c = session.case;
     const base = { shape: 0, color: 0, hole: 0, size: 0, mark: 0 };
     const de = (valor: 0 | 1) => {
       if (c.target === "shape") return [{ ...base, shape: valor }];
-      if (c.target === "hole") return [{ ...base, shape: 0, hole: valor }, { ...base, shape: 1, hole: valor }];
-      if (c.target === "size") return [{ ...base, shape: 0, size: valor }, { ...base, shape: 1, size: valor }];
-      if (c.target === "mark") return [{ ...base, shape: 0, mark: valor }, { ...base, shape: 1, mark: valor }];
-      return [{ ...base, shape: 0 }, { ...base, shape: 1 }];
+      if (c.target === "hole") return [{ ...base, shape: 0, hole: valor }];
+      if (c.target === "size") return [{ ...base, shape: 0, size: valor }];
+      if (c.target === "mark") return [{ ...base, shape: 0, mark: valor }];
+      return [{ ...base, shape: 0, color: valor, filled: true }];
     };
     return { LEFT: de(0), RIGHT: de(1) };
   }, [session.case]);
@@ -149,7 +150,13 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted: aske
     ? <button type="button" className="techdomo-screen__big" data-techdomo-check
         // Se coloca por su centro y crece hacia los lados: en el móvil el disco es pequeño y el texto
         // se salía. Así la palabra cabe siempre y sigue centrada en su disco.
-        style={anchors ? { left: `${anchors.button.x + anchors.button.w / 2}px`, top: `${anchors.button.y + anchors.button.h / 2}px`, minInlineSize: `${anchors.button.w}px`, minBlockSize: `${anchors.button.h}px`, transform: "translate(-50%, -50%)" } : undefined}
+        // Se coloca por su centro y crece hacia los lados. Y baja por debajo de la última pieza: el botón
+        // no puede tapar nada de lo que hay que mirar para decidir.
+        style={anchors ? (() => {
+          const bajo = Math.max(anchors.button.y + anchors.button.h / 2,
+            ...Object.values(anchors.pieces).map((r) => r.y + r.h + 12 + anchors.button.h / 2));
+          return { left: `${anchors.button.x + anchors.button.w / 2}px`, top: `${bajo}px`, minInlineSize: `${anchors.button.w}px`, minBlockSize: `${anchors.button.h}px`, transform: "translate(-50%, -50%)" };
+        })() : undefined}
         disabled={talking || !ready} onClick={() => move(stepTechdomo(session, { kind: "check" }), "none")}>{checkLabel}</button>
     : null;
   const canAdvance = talking;
