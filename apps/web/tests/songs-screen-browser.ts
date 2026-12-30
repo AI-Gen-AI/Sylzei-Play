@@ -221,17 +221,36 @@ export async function songsScreenCases(test: (name: string, run: () => Promise<v
       if (doc().querySelector("[data-card] [data-note] button")) throw Error("las notas siguen siendo botones dentro de la tarjeta");
       const notes = doc().querySelectorAll("[data-card] [data-note]");
       if (notes.length < 8) throw Error(`la tarjeta no lleva sus notas dentro: ${notes.length}`);
-      // Todo lo que se toca mide 44x44 o más, en los cinco tamaños (revisión del 30/12, punto 4).
-      for (const [width, height] of [[1180, 820], [820, 1180], [390, 844], [320, 568], [844, 390]]) {
-        frame.width = String(width);
-        frame.height = String(height);
-        await pause(200);
-        const small = [...doc().querySelectorAll<HTMLElement>("[data-songs] button")]
-          .filter(button => !button.disabled)
-          .map(button => ({ label: (button.textContent ?? "").trim().slice(0, 20) || button.dataset.stone || button.dataset.card || "?", rect: button.getBoundingClientRect() }))
-          .filter(({ rect }) => rect.width < 44 || rect.height < 44);
-        if (small.length) throw Error(`a ${width}x${height}, botones por debajo de 44x44: ${small.map(({ label, rect }) => `${label} ${Math.round(rect.width)}x${Math.round(rect.height)}`).join(", ")}`);
+      // Todo lo que se toca mide 44x44 o más, en los cinco tamaños y en cada estado de la pantalla.
+      const measure = async (where: string) => {
+        for (const [width, height] of [[1180, 820], [820, 1180], [390, 844], [320, 568], [844, 390]]) {
+          frame.width = String(width);
+          frame.height = String(height);
+          await pause(180);
+          const small = [...doc().querySelectorAll<HTMLElement>("[data-songs] button")]
+            .filter(button => !button.disabled)
+            .map(button => ({ label: (button.textContent ?? "").trim().slice(0, 20) || button.dataset.stone || button.dataset.piece || button.dataset.card || "?", rect: button.getBoundingClientRect() }))
+            .filter(({ rect }) => rect.width < 44 || rect.height < 44);
+          if (small.length) throw Error(`${where}, a ${width}x${height}: ${small.map(({ label, rect }) => `${label} ${Math.round(rect.width)}x${Math.round(rect.height)}`).join(", ")} por debajo de 44x44`);
+        }
+      };
+      await measure("al abrir");
+      // Con el selector de piedras abierto (una casilla vacía elegida).
+      const empty = all("[data-stone]").find(stone => !stone.disabled && stone.dataset.spot !== "COVERED" && stone.dataset.spot !== "BROKEN");
+      if (empty) { empty.click(); await pause(120); await measure("con las piedras para poner"); get("[data-stone]") && doc().querySelector<HTMLElement>("[data-submit]")!.click(); await pause(60); }
+      // Y al ganar, con «Nivel siguiente» y «Otro caso» a la vista.
+      const seed = Number(get("[data-songs]")?.dataset.seed ?? 0);
+      const c: SongIdeas = ideaFamily.parseCase(ideaFamily.generate(seed, level - 10));
+      for (const action of ideaFamily.solve(c)) {
+        if (action.kind === "open") doc().querySelector<HTMLElement>(`[data-stone="${action.index}"][data-spot="COVERED"]:not([data-open])`)?.click();
+        else if (action.kind === "strike" || action.kind === "unstrike") doc().querySelector<HTMLElement>(`[data-card="${action.card}"]`)?.click();
+        else if (action.kind === "place") { doc().querySelector<HTMLElement>(`[data-stone="${action.index}"]`)?.click(); await pause(60); doc().querySelector<HTMLElement>(`[data-piece="${action.stone}"]`)?.click(); }
+        else if (action.kind === "cannot-know") doc().querySelector<HTMLElement>("[data-cannot]")?.click();
+        else if (action.kind === "submit") doc().querySelector<HTMLElement>("[data-submit]")?.click();
+        await pause(60);
       }
+      await wait(() => get("[data-songs]")?.dataset.won === "1", "no se ganó el nivel para medir la pantalla ganada");
+      await measure("al ganar");
     } finally { frame.remove(); }
   });
 

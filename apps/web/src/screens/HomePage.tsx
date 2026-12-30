@@ -1,6 +1,5 @@
 import React from "react";
 import { StartHeroes } from "../components/StartHeroes.js";
-import { NexoBand } from "../components/NexoBand.js";
 import { CharacterGallery } from "../components/CharacterGallery.js";
 import { TopicSection } from "../components/TopicSections.js";
 import { ENVIRONMENT_ART } from "../content/media.js";
@@ -9,7 +8,6 @@ export const HomePage: React.FC = () => (
   <>
     <main>
       <StartHeroes />
-      <NexoBand />
       <TopicSection
         id="universo"
         eyebrow="Universo"
