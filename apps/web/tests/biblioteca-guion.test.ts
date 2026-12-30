@@ -5,6 +5,7 @@ import { linesIn } from "@sylzei/content-schemas";
 import { ZonePackSchema } from "../../../packages/content-schemas/src/zone.schema";
 import { JOURNEY_POLICY, ROUTES, sparksTotal } from "@sylzei/core";
 import { BIBLIOTECA_CHALLENGES, BIBLIOTECA_STORY, BIBLIOTECA_VOICES } from "../src/content/biblioteca/guion.js";
+import voces from "../src/content/biblioteca/voces.json";
 
 /** Paquete mínimo para probar los topes de la zona sin inventar arte. */
 function pack(challenges: readonly { familyId: string; caseId: string }[]) {
@@ -93,13 +94,17 @@ test("los puntos de cada pagina son los de la tabla provisional, una vez cada un
   assert.equal(new Set(claves).size, claves.length, "dos momentos pagan el mismo merito");
 });
 
-test("las voces de estas frases son un bloque reservado, y todavía no hay ninguna grabación", () => {
+test("las voces de estas frases son un bloque reservado y cada una tiene su grabación, con el mismo texto", () => {
   const ids = BIBLIOTECA_STORY.beats.flatMap(linesIn).flatMap((line) =>
     typeof line.voice === "string" ? [line.voice] : [line.voice.nova, line.voice.max]);
   assert.ok(ids.length > 0);
   for (const id of ids) assert.match(id, /^(nova_n|max_m)4\d\d$/, `${id} se sale del bloque reservado`);
   assert.equal(new Set(ids).size, ids.length, "dos frases comparten voz");
-  assert.deepEqual(Object.keys(BIBLIOTECA_VOICES), [], "todavía no hay grabaciones que declarar");
+  assert.deepEqual(Object.keys(BIBLIOTECA_VOICES).sort(), [...ids].sort());
+  for (const line of BIBLIOTECA_STORY.beats.flatMap(linesIn)) for (const id of Object.values(line.voice as object) as string[]) {
+    assert.equal((voces as Record<string, { text: string }>)[id]?.text, line.text, `${id} no dice lo que pone el guion`);
+    assert.equal(BIBLIOTECA_VOICES[id], `/assets/voice/biblioteca/${id}.mp3`);
+  }
 });
 
 test("ninguna frase pasa de 16 palabras, que es lo que cabe en un globo", () => {

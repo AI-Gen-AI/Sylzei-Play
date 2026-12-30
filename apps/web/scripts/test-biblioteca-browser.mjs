@@ -74,6 +74,9 @@ try {
   const clickText = async text => { await js(`([...document.querySelectorAll('button')].find(b=>b.textContent.trim().includes(${JSON.stringify(text)}))).click()`); await delay(30); };
   const clickSelector = async selector => { await js(`document.querySelector(${JSON.stringify(selector)})?.click()`); await delay(30); };
   const cues = () => js('window.__sylzeiCues()');
+  /** Las grabaciones que la pantalla ha pedido hasta ahora, en su orden. */
+  const heard = async () => JSON.parse(await js("JSON.stringify(performance.getEntriesByType('resource').map(r=>r.name.match(/assets\\/voice\\/biblioteca\\/(.+)\\.mp3/)?.[1]).filter(Boolean))"));
+  const speaks = async (id, what) => { for (let i = 0; i < 100; i++) { if ((await heard()).includes(id)) return; await delay(80); } throw Error(`${what}: no se pidió ${id}; se oyó ${await heard()}`); };
   const open = async (hero = 'max', sound = 'on', beat = null) => {
     await call('Page.navigate', { url: `http://127.0.0.1:${server.httpServer.address().port}/tests/biblioteca-browser.html?hero=${hero}&sound=${sound}${beat ? `&beat=${beat}` : ''}` });
     await expect("document.querySelector('.biblioteca h1')", 'no apareció la Biblioteca');
@@ -252,6 +255,24 @@ try {
     const cuantos = name === '320x568' || name === '390x844' ? 'los seis tableros' : 'los tableros 3 y 5';
     console.log(`Chrome ${name}: ${name === '390x844' ? 'recorrido entero con sonido y ' : ''}mandos a la vista en ${cuantos}: PASS (lo peor: ${peor.mandos} de ${peor.pantalla}, ${peor.where})`);
   }
+
+  // ---- Las voces: cada momento se oye, con la voz de quien habla, y en silencio no se pide ninguna ----
+  await size(390, 844, true);
+  await open('nova', 'on');
+  await speaks('nova_n401', 'la llegada'); await speaks('max_m404', 'la segunda frase de la llegada');
+  await follow();
+  await expect("document.querySelector('.biblioteca__goal')?.textContent.includes('Toca la nota')", 'el paseo no dice adónde ir');
+  await speaks('nova_n405', 'adónde ir');
+  await tap('[data-spot="nota"]'); await speaks('nova_n407', 'la nota'); await speaks('nova_n409', 'adónde ir después');
+  await tap('[data-spot="carrito"]'); await follow();
+  await speaks('nova_n417', 'lo que hay que hacer en el tablero 1');
+  await tapText('Avanzar'); await tap('.orders-paths__run'); await speaks('nova_n419', 'al fallar');
+  await waitIdle(); await tapText('Pedir pista'); await speaks('max_m422', 'la primera pista');
+  const otras = (await heard()).filter(id => id.startsWith('max_') && !['max_m404', 'max_m414', 'max_m422'].includes(id));
+  if (otras.length) throw Error(`con Nova sonaron frases de Max que no tocaban: ${otras}`);
+  await open('nova', 'off'); await follow(); await tap('[data-spot="nota"]'); await delay(300);
+  if ((await heard()).length) throw Error('en silencio se pidieron voces');
+  console.log('Chrome 390x844: voces de cada momento, del fallo y de la pista, y ninguna en silencio: PASS');
 
   // ---- Con el guardado de verdad (en memoria): jugar, salir y volver tiene que retomar ----
   await size(390, 844, true);

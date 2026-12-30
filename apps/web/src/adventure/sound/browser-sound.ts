@@ -16,10 +16,11 @@ export const voice = createVoice<AudioBuffer>(url => {
     clips.set(url, clip);
   }
   return clip;
-}, clip => {
+}, (clip, ended) => {
   const source = audio().createBufferSource();
   source.buffer = clip;
   source.connect(audio().destination);
+  source.onended = ended;
   source.start();
   return () => source.stop();
 });

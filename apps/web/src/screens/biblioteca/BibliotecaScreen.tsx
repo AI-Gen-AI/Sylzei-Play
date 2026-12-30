@@ -1,10 +1,12 @@
-import { useCallback, useMemo, useState } from "react";
-import { JOURNEY_POLICY, ROUTES, sparksTotal } from "@sylzei/core";
-import type { Award, Hero, StoryState } from "@sylzei/content-schemas";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { castLine, guideSpot, JOURNEY_POLICY, ROUTES, sparksTotal } from "@sylzei/core";
+import type { Award, Hero, Line, StoryState } from "@sylzei/content-schemas";
 import type { ZonePack } from "../../../../../packages/content-schemas/src/zone.schema";
 import { OrdersAndPaths } from "../../mechanics/routes/OrdersAndPaths";
 import { readDevicePreference } from "../../storage/device-preferences";
 import { startGrayZone } from "../../zones/gray-zone-session";
+import { asset } from "../../adventure/asset";
+import { setMuted, voice } from "../../adventure/sound/browser-sound";
 import { gameCue, primeGameAudio } from "../../utils/gameAudio";
 import "./biblioteca.css";
 
@@ -38,6 +40,22 @@ export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish
     return beat.options.map((_, i) => (i + shift) % beat.options.length);
   }, [beat]);
 
+  // Lo que se pide en este momento: adónde ir, qué hacer o qué se pregunta. Se lee y se oye.
+  const asked: Line | undefined = view.phase !== "story" ? undefined
+    : beat.kind === "WALK" ? guideSpot(beat, zone.state()).goal
+    : beat.kind === "CHALLENGE" ? beat.goal
+    : beat.kind === "CHOICE" || beat.kind === "TEACH" ? beat.ask : undefined;
+  const recording = (line: Line | undefined) => {
+    const url = line && pack.voices[castLine(line, hero)?.voice ?? ""];
+    return url && asset(url);
+  };
+  // Suena al cambiar el momento, no en cada repintado. Avanzar corta la frase anterior.
+  useEffect(() => {
+    setMuted(silent);
+    voice.sayAll([...view.lines.map((line) => line.audioSrc ? asset(line.audioSrc) : undefined), recording(asked)]);
+  }, [view, silent]);
+  useEffect(() => () => voice.stop(), []);
+
   function say(cue: "success" | "error") { gameCue(cue, silent); }
 
   // El sonido solo se abre con un gesto de verdad: el primer toque en la pantalla lo prepara.
@@ -66,6 +84,7 @@ export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish
     {view.phase === "story" && beat.kind === "TALK" && <button type="button" className="biblioteca__button"
       onClick={() => { zone.dispatch({ type: "STORY", beatId: view.beatId, input: { type: "NEXT" } }); refresh(); }}>Seguir</button>}
 
+    {beat.kind === "WALK" && asked && <p className="biblioteca__goal">{asked.text}</p>}
     {view.phase === "story" && beat.kind === "WALK" && <ul className="biblioteca__spots">
       {beat.spots.map((spot) => <li key={spot.id}>
         <button type="button" className="biblioteca__button" data-spot={spot.id}
@@ -79,9 +98,12 @@ export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish
       <p className="biblioteca__goal">{beat.goal?.text ?? "Lleva el carrito hasta la estrella."}</p>
       <OrdersAndPaths key={beat.id} challenge={ROUTES[Number(beat.caseId.split(".")[1]) - 1]!}
         muted={silent}
-        onTell={(what) => setSaid((now) => what === "edited" ? { miss: false, hint: 0 }
-          : what === "failed" ? { ...now, miss: true }
-          : { ...now, miss: false, hint: what === "hint2" ? 2 : 1 })}
+        onTell={(what) => {
+          setSaid((now) => what === "edited" ? { miss: false, hint: 0 }
+            : what === "failed" ? { ...now, miss: true }
+            : { ...now, miss: false, hint: what === "hint2" ? 2 : 1 });
+          if (what !== "edited") voice.say(recording(what === "failed" ? beat.miss : beat.hints[Math.min(what === "hint2" ? 2 : 1, beat.hints.length) - 1]));
+        }}
         onSolved={() => {
           // Lo que paga la pagina sale de la tabla del juego, no de la pantalla.
           const sparks = beat.award ? sparksTotal(JOURNEY_POLICY.award[beat.award.kind] ?? { syl: 0, zei: 0, syn: 0 }) : 0;

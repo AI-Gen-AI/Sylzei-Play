@@ -4,16 +4,13 @@ import { ROUTES } from "@sylzei/core";
 import { startGrayZone } from "../src/zones/gray-zone-session.js";
 import { zones } from "../src/zones/registry.js";
 
-test("la zona de la Biblioteca se carga y solo avisa de las voces que faltan", async () => {
+test("la zona de la Biblioteca se carga sin avisos: cada frase tiene su voz y no sobra ninguna", async () => {
   // `load` es el camino del juego: si un punto queda fuera del suelo o falta un reto, revienta aquí.
   await zones.load("biblioteca");
   const { pack, warnings } = await zones.inspect("biblioteca");
   assert.equal(pack.id, "biblioteca");
   assert.equal(pack.story.beats.length, 16);
-  // Todavía no hay grabaciones: cada frase avisa y ninguna se declara de más.
-  assert.ok(warnings.length > 0);
-  for (const warning of warnings) assert.equal(warning.code, "MISSING_VOICE", `${warning.code}: ${warning.message}`);
-  assert.equal(warnings.filter((warning) => warning.code === "UNUSED_VOICE").length, 0);
+  assert.deepEqual(warnings.map((warning) => `${warning.code}: ${warning.message}`), []);
 });
 
 test("los seis retos de la zona son los seis tableros de Órdenes y caminos", async () => {

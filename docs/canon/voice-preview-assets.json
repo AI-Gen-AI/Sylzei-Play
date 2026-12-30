@@ -1381,6 +1381,411 @@
    "seconds": 3.9
   },
   {
+   "id": "max_m402",
+   "character": "max",
+   "text": "¡La Biblioteca! Y ese es su árbol pequeño.",
+   "publicPath": "/assets/voice/biblioteca/max_m402.mp3",
+   "sha256": "e3ef545658ace2a17f043885650135e580e0b71329cfc743f6c5a98c838d5253",
+   "bytes": 44928,
+   "seconds": 3.7
+  },
+  {
+   "id": "max_m404",
+   "character": "max",
+   "text": "Tiene las seis ramas apagadas.",
+   "publicPath": "/assets/voice/biblioteca/max_m404.mp3",
+   "sha256": "4f4b0883975b59500c060d39869cfa0422554befd86624b0f75b1535fb748ce2",
+   "bytes": 31968,
+   "seconds": 2.7
+  },
+  {
+   "id": "max_m406",
+   "character": "max",
+   "text": "Toca la nota que hay en el atril.",
+   "publicPath": "/assets/voice/biblioteca/max_m406.mp3",
+   "sha256": "7cda614d61d00113d7b5dd2b5c8184baba8a71de39a8838b1f00e1e7137d19b4",
+   "bytes": 27936,
+   "seconds": 2.3
+  },
+  {
+   "id": "max_m408",
+   "character": "max",
+   "text": "«Esta tarde hay cuento. Pero sus seis páginas están por las mesas. ¿Las traéis?»",
+   "publicPath": "/assets/voice/biblioteca/max_m408.mp3",
+   "sha256": "9be7b3569340c17eee5c6cc844984547b02f8e032d8de6d597112c7bc0c73d82",
+   "bytes": 62496,
+   "seconds": 5.2
+  },
+  {
+   "id": "max_m410",
+   "character": "max",
+   "text": "Ahora, ve al carrito.",
+   "publicPath": "/assets/voice/biblioteca/max_m410.mp3",
+   "sha256": "dec16f284db96b06bfbda8e1107c517c716395556d6ee4be86781ddbcc880982",
+   "bytes": 27072,
+   "seconds": 2.3
+  },
+  {
+   "id": "max_m412",
+   "character": "max",
+   "text": "Seis ramas y seis páginas. ¡No puede ser casualidad!",
+   "publicPath": "/assets/voice/biblioteca/max_m412.mp3",
+   "sha256": "ada3db3acb964ac26dcbc9de9468603888b62bbb9fbf3e8130ca18d21a4409e2",
+   "bytes": 50688,
+   "seconds": 4.2
+  },
+  {
+   "id": "max_m414",
+   "character": "max",
+   "text": "Hola, carrito. ¿Nos ayudas?",
+   "publicPath": "/assets/voice/biblioteca/max_m414.mp3",
+   "sha256": "a3f2bef9b85f3811665513d23b707570cb22231a305b6915125bce0c0793aef5",
+   "bytes": 27072,
+   "seconds": 2.3
+  },
+  {
+   "id": "max_m416",
+   "character": "max",
+   "text": "Ha pitado, pero no se mueve. Creo que espera órdenes.",
+   "publicPath": "/assets/voice/biblioteca/max_m416.mp3",
+   "sha256": "f732d4ce175a986eafed79ae7f90d9293c821ad3ceb91b5fd25e2ec22336f0cd",
+   "bytes": 42048,
+   "seconds": 3.5
+  },
+  {
+   "id": "max_m418",
+   "character": "max",
+   "text": "Pon las flechas y suelta el carrito.",
+   "publicPath": "/assets/voice/biblioteca/max_m418.mp3",
+   "sha256": "590fed66713417abb252207ddc757befa42ae25fb6308fb9a0212b65fbe43086",
+   "bytes": 29952,
+   "seconds": 2.5
+  },
+  {
+   "id": "max_m420",
+   "character": "max",
+   "text": "Se ha quedado corto. Cada flecha es un paso.",
+   "publicPath": "/assets/voice/biblioteca/max_m420.mp3",
+   "sha256": "4e56bbc69656cfb089991b89b7dfeaa178027f3a6f2bf53d239ad28f640d8935",
+   "bytes": 34272,
+   "seconds": 2.9
+  },
+  {
+   "id": "max_m422",
+   "character": "max",
+   "text": "Cuenta las casillas con el dedo.",
+   "publicPath": "/assets/voice/biblioteca/max_m422.mp3",
+   "sha256": "421785e0234d28e05d1bbef1df1a163dc098ab7b4377083cfd85061c7ba597a9",
+   "bytes": 26208,
+   "seconds": 2.2
+  },
+  {
+   "id": "max_m424",
+   "character": "max",
+   "text": "¡La primera página! Y mira el árbol: una rama encendida.",
+   "publicPath": "/assets/voice/biblioteca/max_m424.mp3",
+   "sha256": "a6fdeb2fda85fc8790b167f1a951c7e3961de0e6e57c196456247811e27c29d1",
+   "bytes": 61632,
+   "seconds": 5.1
+  },
+  {
+   "id": "max_m426",
+   "character": "max",
+   "text": "Hay una caja en medio. Busca otro camino.",
+   "publicPath": "/assets/voice/biblioteca/max_m426.mp3",
+   "sha256": "b21fefae005b114d8d7987bba0ef3bcce5dfc0abf2f3a59acaf43a466c3f1398",
+   "bytes": 31968,
+   "seconds": 2.7
+  },
+  {
+   "id": "max_m428",
+   "character": "max",
+   "text": "Ha hecho justo lo que le hemos dicho.",
+   "publicPath": "/assets/voice/biblioteca/max_m428.mp3",
+   "sha256": "e08be40ea4f06874dac9b0b5a7ecdc57e5d2af1f67dc212474f95bd7848ad83d",
+   "bytes": 27648,
+   "seconds": 2.3
+  },
+  {
+   "id": "max_m430",
+   "character": "max",
+   "text": "Girar no lo mueve de sitio. Después hay que avanzar.",
+   "publicPath": "/assets/voice/biblioteca/max_m430.mp3",
+   "sha256": "47d7cdc94bcd70e5b1dc02e6aa05e94d90d3440e1d960544e82b188e6771cccb",
+   "bytes": 42336,
+   "seconds": 3.5
+  },
+  {
+   "id": "max_m432",
+   "character": "max",
+   "text": "¡Dos! En el dibujo empieza a verse un camino.",
+   "publicPath": "/assets/voice/biblioteca/max_m432.mp3",
+   "sha256": "6dd88c52e453e7444e056ba3ae9ed536273fc05ba97de13f3ebac50870852a54",
+   "bytes": 47808,
+   "seconds": 4
+  },
+  {
+   "id": "max_m434",
+   "character": "max",
+   "text": "Estas flechas las he puesto yo y no llega. ¿Me ayudas?",
+   "publicPath": "/assets/voice/biblioteca/max_m434.mp3",
+   "sha256": "abc21df34e052ee2eece652316defea520d85dd19e517d6bf75465841723866d",
+   "bytes": 48096,
+   "seconds": 4
+  },
+  {
+   "id": "max_m436",
+   "character": "max",
+   "text": "Se para en una flecha, pero quizá el fallo está antes.",
+   "publicPath": "/assets/voice/biblioteca/max_m436.mp3",
+   "sha256": "73cb86a4cd912c75c0d6eca50b2835080f2a5cec28346ff9d8344beaf8b42ed3",
+   "bytes": 46656,
+   "seconds": 3.9
+  },
+  {
+   "id": "max_m438",
+   "character": "max",
+   "text": "Ve una a una. ¿En cuál se aparta del camino?",
+   "publicPath": "/assets/voice/biblioteca/max_m438.mp3",
+   "sha256": "734da1e3478759816445fcec79a2162ce29fb255a3d63c834def55ae7307fbcc",
+   "bytes": 45792,
+   "seconds": 3.8
+  },
+  {
+   "id": "max_m440",
+   "character": "max",
+   "text": "¡Solo había que cambiar una! Las demás estaban bien.",
+   "publicPath": "/assets/voice/biblioteca/max_m440.mp3",
+   "sha256": "0c4fd8b1eea958607053a42e24e751d95ec9c00c13e4bc84db93f2147c75f737",
+   "bytes": 34272,
+   "seconds": 2.9
+  },
+  {
+   "id": "max_m442",
+   "character": "max",
+   "text": "Misma mesa, pero el carrito mira hacia otro lado.",
+   "publicPath": "/assets/voice/biblioteca/max_m442.mp3",
+   "sha256": "e06953e37f6958cfe1e9ea29419d2098cfb1559b120463da95e994243dd17b53",
+   "bytes": 35136,
+   "seconds": 2.9
+  },
+  {
+   "id": "max_m444",
+   "character": "max",
+   "text": "Antes de moverlo, mira adónde apunta.",
+   "publicPath": "/assets/voice/biblioteca/max_m444.mp3",
+   "sha256": "d227f74ae59dc238b1da681ba4d12820c31b3bddaec5da50d2976d479e1a6062",
+   "bytes": 37152,
+   "seconds": 3.1
+  },
+  {
+   "id": "max_m446",
+   "character": "max",
+   "text": "Ponte en su sitio. ¿Qué tienes delante?",
+   "publicPath": "/assets/voice/biblioteca/max_m446.mp3",
+   "sha256": "88d7f5c06cf05760c40ee4696ff77139d72d7a98ac0157887b2f35c63eceb4de",
+   "bytes": 31968,
+   "seconds": 2.7
+  },
+  {
+   "id": "max_m448",
+   "character": "max",
+   "text": "¡Cuatro! El mismo sitio pedía otras flechas.",
+   "publicPath": "/assets/voice/biblioteca/max_m448.mp3",
+   "sha256": "e32f2030a6670e52ed0b5466e556ae04bb208f0be7a3a5903feecb96316d72a1",
+   "bytes": 42912,
+   "seconds": 3.6
+  },
+  {
+   "id": "max_m450",
+   "character": "max",
+   "text": "Qué raro. Aquí ya hay unas flechas puestas.",
+   "publicPath": "/assets/voice/biblioteca/max_m450.mp3",
+   "sha256": "5a99a0e641bbe41d0403204142620a043346b721d1d8ff24002493772f493cb9",
+   "bytes": 38592,
+   "seconds": 3.2
+  },
+  {
+   "id": "max_m452",
+   "character": "max",
+   "text": "Pone «Listo». Pero no dice quién las ha probado.",
+   "publicPath": "/assets/voice/biblioteca/max_m452.mp3",
+   "sha256": "429c7851aa1d9703d72bb3e9c9c2aad288393057f67315e5ea5392318f5f2c20",
+   "bytes": 39456,
+   "seconds": 3.3
+  },
+  {
+   "id": "max_m454",
+   "character": "max",
+   "text": "¿Qué hacemos?",
+   "publicPath": "/assets/voice/biblioteca/max_m454.mp3",
+   "sha256": "32f1158b6fd9344ad900d1f1b5cce8524ccfdd187b5b30b785724300cc5bfa53",
+   "bytes": 15552,
+   "seconds": 1.3
+  },
+  {
+   "id": "max_m456",
+   "character": "max",
+   "text": "Se ha parado. «Listo» no quería decir que funcionara.",
+   "publicPath": "/assets/voice/biblioteca/max_m456.mp3",
+   "sha256": "15e6e812ab438ea4b2cab0c439d7a0c2c228ef8a769f98640a1cf05708349bc9",
+   "bytes": 40608,
+   "seconds": 3.4
+  },
+  {
+   "id": "max_m458",
+   "character": "max",
+   "text": "Aquí se pararía. ¡Menos mal que hemos mirado!",
+   "publicPath": "/assets/voice/biblioteca/max_m458.mp3",
+   "sha256": "cbc227611f7e06432b433052d34d8b600d026c5af7c62867f907f196c64e4c6e",
+   "bytes": 34848,
+   "seconds": 2.9
+  },
+  {
+   "id": "max_m460",
+   "character": "max",
+   "text": "Casi todas sirven. Encuentra la que falla.",
+   "publicPath": "/assets/voice/biblioteca/max_m460.mp3",
+   "sha256": "5c32cdedd26efced46fc9d885dbe23b5164cc7d248c5a84bc1942ac1dcb94839",
+   "bytes": 39456,
+   "seconds": 3.3
+  },
+  {
+   "id": "max_m462",
+   "character": "max",
+   "text": "Mira un poco antes de donde se para.",
+   "publicPath": "/assets/voice/biblioteca/max_m462.mp3",
+   "sha256": "60e4a0f7d7c2cb925ac813eeed8e60f9f3437f1877c54b4d75a3075d568142ef",
+   "bytes": 29952,
+   "seconds": 2.5
+  },
+  {
+   "id": "max_m464",
+   "character": "max",
+   "text": "Aquí debería mirar hacia la página. ¿Hacia dónde mira?",
+   "publicPath": "/assets/voice/biblioteca/max_m464.mp3",
+   "sha256": "c6a80328e8628e6335d5f02410735d816cc9d40c82f599a64ad58fa6ac79b58f",
+   "bytes": 40896,
+   "seconds": 3.4
+  },
+  {
+   "id": "max_m466",
+   "character": "max",
+   "text": "¡Cinco! Ya solo queda un hueco en el dibujo.",
+   "publicPath": "/assets/voice/biblioteca/max_m466.mp3",
+   "sha256": "ba0d04810eb331bae0bfc09bd43f810be6387d7c893c28bb16fc147042be1001",
+   "bytes": 34272,
+   "seconds": 2.9
+  },
+  {
+   "id": "max_m468",
+   "character": "max",
+   "text": "La última. Esta vez la haces tú de principio a fin.",
+   "publicPath": "/assets/voice/biblioteca/max_m468.mp3",
+   "sha256": "4f0f3e952b9b485d079bcf047320fb2cac9c9dab26c70927ce62bb14bad848dd",
+   "bytes": 43488,
+   "seconds": 3.6
+  },
+  {
+   "id": "max_m470",
+   "character": "max",
+   "text": "Vas bien. Deja lo que funciona y cambia solo lo demás.",
+   "publicPath": "/assets/voice/biblioteca/max_m470.mp3",
+   "sha256": "8272d6578cbfeeb6dbec61233a3cc9ba69cf09e60ca99099b2ac9ec1845fd4fd",
+   "bytes": 49536,
+   "seconds": 4.1
+  },
+  {
+   "id": "max_m472",
+   "character": "max",
+   "text": "Hasta aquí está bien. ¿Y después?",
+   "publicPath": "/assets/voice/biblioteca/max_m472.mp3",
+   "sha256": "5922b25b77592a7fd79de7931bf89d72b3cbdc26c6ff0c5c887b132d4bcdeaba",
+   "bytes": 27072,
+   "seconds": 2.3
+  },
+  {
+   "id": "max_m474",
+   "character": "max",
+   "text": "Fíjate en hacia dónde mira en esta casilla.",
+   "publicPath": "/assets/voice/biblioteca/max_m474.mp3",
+   "sha256": "29c5a919cb1a67c106201b1c3efc16539390a7feef39ac6f68f2f42378bedc7c",
+   "bytes": 40608,
+   "seconds": 3.4
+  },
+  {
+   "id": "max_m476",
+   "character": "max",
+   "text": "¡Seis páginas y seis ramas! ¡Has encendido el árbol!",
+   "publicPath": "/assets/voice/biblioteca/max_m476.mp3",
+   "sha256": "e1000ef95a091b6a3a4e674a85135708f4865ea43bf520a048af62d4427060e6",
+   "bytes": 55296,
+   "seconds": 4.6
+  },
+  {
+   "id": "max_m478",
+   "character": "max",
+   "text": "Quiero dejar una nota para el próximo. ¿Qué pongo primero?",
+   "publicPath": "/assets/voice/biblioteca/max_m478.mp3",
+   "sha256": "6efe3be6e82962e164b21e46630040398ec8e1c28c89d3e1dacdaebf8be2b4bc",
+   "bytes": 40032,
+   "seconds": 3.3
+  },
+  {
+   "id": "max_m480",
+   "character": "max",
+   "text": "Si va mal, solo llegará antes al sitio que no es…",
+   "publicPath": "/assets/voice/biblioteca/max_m480.mp3",
+   "sha256": "fe9f3c03c9b1b941e136a9310abe28926572b3633fe3d7544d5e659285bfcd53",
+   "bytes": 45216,
+   "seconds": 3.8
+  },
+  {
+   "id": "max_m482",
+   "character": "max",
+   "text": "Con otra salida, ese número no le servirá…",
+   "publicPath": "/assets/voice/biblioteca/max_m482.mp3",
+   "sha256": "5987caf94b8652ff6656f7a1f16806e2ee83c5b21120636f42fe77d58ecc3afd",
+   "bytes": 34272,
+   "seconds": 2.9
+  },
+  {
+   "id": "max_m484",
+   "character": "max",
+   "text": "¡Claro! Las mismas flechas, desde otro sitio, van a otro lado.",
+   "publicPath": "/assets/voice/biblioteca/max_m484.mp3",
+   "sha256": "ef4651039cbe16f1cd70061a6bc8813b407f3feda7b455c267377a83bb409e0a",
+   "bytes": 56736,
+   "seconds": 4.7
+  },
+  {
+   "id": "max_m486",
+   "character": "max",
+   "text": "Mira el dibujo entero. Es un taller, y en la puerta hay una luz encendida.",
+   "publicPath": "/assets/voice/biblioteca/max_m486.mp3",
+   "sha256": "bc0a468256cc10b60b56d4490af37eb04d23f323e9fb02e3cdb6e8083199e848",
+   "bytes": 62208,
+   "seconds": 5.2
+  },
+  {
+   "id": "max_m488",
+   "character": "max",
+   "text": "Yo conozco ese tejado. ¡Es el Techdomo!",
+   "publicPath": "/assets/voice/biblioteca/max_m488.mp3",
+   "sha256": "f9e6fe453a0205c0fdb8dcb11a6aab068a7f79a6df3020c7152a453bb6ed2215",
+   "bytes": 38016,
+   "seconds": 3.2
+  },
+  {
+   "id": "max_m490",
+   "character": "max",
+   "text": "El cuento acaba con una pregunta: ¿quién encendió esa luz?",
+   "publicPath": "/assets/voice/biblioteca/max_m490.mp3",
+   "sha256": "607e748679cfed62bc3a4b3709e2a48029997a10a45bb174156eacdc4faff422",
+   "bytes": 53568,
+   "seconds": 4.5
+  },
+  {
    "id": "nova_n000",
    "character": "nova",
    "text": "¡La Torre Logizei! Mira, las baldosas brillan… pero solo tres.",
@@ -2378,6 +2783,411 @@
    "sha256": "af8d03f0c13a6d7cd3fe662a1d58ad601f1d40e455b9cddf14dff4899a8ebcfa",
    "bytes": 43488,
    "seconds": 3.6
+  },
+  {
+   "id": "nova_n401",
+   "character": "nova",
+   "text": "¡La Biblioteca! Y ese es su árbol pequeño.",
+   "publicPath": "/assets/voice/biblioteca/nova_n401.mp3",
+   "sha256": "cb2acc148da6a2852a7f5263a7566c72afc6ec413105b22ca8d6d3eeb45fac28",
+   "bytes": 39456,
+   "seconds": 3.3
+  },
+  {
+   "id": "nova_n403",
+   "character": "nova",
+   "text": "Tiene las seis ramas apagadas.",
+   "publicPath": "/assets/voice/biblioteca/nova_n403.mp3",
+   "sha256": "b6f685744428c6cf9fd117bc41081dd82fb6d3cdae4be2d2ec79edca721eb5c5",
+   "bytes": 29088,
+   "seconds": 2.4
+  },
+  {
+   "id": "nova_n405",
+   "character": "nova",
+   "text": "Toca la nota que hay en el atril.",
+   "publicPath": "/assets/voice/biblioteca/nova_n405.mp3",
+   "sha256": "f7800f3af63c51fc7244cf2de02d77965b35a4b0e73956bde51265c77f18cdac",
+   "bytes": 27936,
+   "seconds": 2.3
+  },
+  {
+   "id": "nova_n407",
+   "character": "nova",
+   "text": "«Esta tarde hay cuento. Pero sus seis páginas están por las mesas. ¿Las traéis?»",
+   "publicPath": "/assets/voice/biblioteca/nova_n407.mp3",
+   "sha256": "a859f02c496f5506674f2c2e4448baa2828e8d3f9f4a523dcd8545a60c6d1a22",
+   "bytes": 55872,
+   "seconds": 4.7
+  },
+  {
+   "id": "nova_n409",
+   "character": "nova",
+   "text": "Ahora, ve al carrito.",
+   "publicPath": "/assets/voice/biblioteca/nova_n409.mp3",
+   "sha256": "cd6539c834aae74a07f69f213b45c032a349643d16df53bb181780367d450aa3",
+   "bytes": 20736,
+   "seconds": 1.7
+  },
+  {
+   "id": "nova_n411",
+   "character": "nova",
+   "text": "Seis ramas y seis páginas. ¡No puede ser casualidad!",
+   "publicPath": "/assets/voice/biblioteca/nova_n411.mp3",
+   "sha256": "079bca760a9b65e2241b4ae28570ff2af94acab369947f1cb3594e0954cbc694",
+   "bytes": 49248,
+   "seconds": 4.1
+  },
+  {
+   "id": "nova_n413",
+   "character": "nova",
+   "text": "Hola, carrito. ¿Nos ayudas?",
+   "publicPath": "/assets/voice/biblioteca/nova_n413.mp3",
+   "sha256": "33ae69890ea396ec0071af6897ff3525193654187c6a32fb50baed46dc0f9ae2",
+   "bytes": 29088,
+   "seconds": 2.4
+  },
+  {
+   "id": "nova_n415",
+   "character": "nova",
+   "text": "Ha pitado, pero no se mueve. Creo que espera órdenes.",
+   "publicPath": "/assets/voice/biblioteca/nova_n415.mp3",
+   "sha256": "26daa733e8bd8192c9fa0e2908ff8b0239a590b3179d38b7a62a4b6bda698687",
+   "bytes": 45216,
+   "seconds": 3.8
+  },
+  {
+   "id": "nova_n417",
+   "character": "nova",
+   "text": "Pon las flechas y suelta el carrito.",
+   "publicPath": "/assets/voice/biblioteca/nova_n417.mp3",
+   "sha256": "be009b3fa7b43c4b310c28f458acf0ba756b6774dc8c669d8bc3be80c84bf8c9",
+   "bytes": 32832,
+   "seconds": 2.7
+  },
+  {
+   "id": "nova_n419",
+   "character": "nova",
+   "text": "Se ha quedado corto. Cada flecha es un paso.",
+   "publicPath": "/assets/voice/biblioteca/nova_n419.mp3",
+   "sha256": "fedf6bcf4e241707b0c29238121ee0ce12b98b2a09acb6fecf14ce096720b0ff",
+   "bytes": 40608,
+   "seconds": 3.4
+  },
+  {
+   "id": "nova_n421",
+   "character": "nova",
+   "text": "Cuenta las casillas con el dedo.",
+   "publicPath": "/assets/voice/biblioteca/nova_n421.mp3",
+   "sha256": "ffdb67f1dcb41a9a20ee9196af35f4c0d3ba826da2c3ee39c2e845f4828ef235",
+   "bytes": 23616,
+   "seconds": 2
+  },
+  {
+   "id": "nova_n423",
+   "character": "nova",
+   "text": "¡La primera página! Y mira el árbol: una rama encendida.",
+   "publicPath": "/assets/voice/biblioteca/nova_n423.mp3",
+   "sha256": "fb6a7b084f10a891762524df0289c7b2e1583c285374f9aee996ac87b4dd8572",
+   "bytes": 52992,
+   "seconds": 4.4
+  },
+  {
+   "id": "nova_n425",
+   "character": "nova",
+   "text": "Hay una caja en medio. Busca otro camino.",
+   "publicPath": "/assets/voice/biblioteca/nova_n425.mp3",
+   "sha256": "ce788a79c7543c18063020c38214bb300ead2e15a6d1ab03b0937c0fb126da74",
+   "bytes": 32832,
+   "seconds": 2.7
+  },
+  {
+   "id": "nova_n427",
+   "character": "nova",
+   "text": "Ha hecho justo lo que le hemos dicho.",
+   "publicPath": "/assets/voice/biblioteca/nova_n427.mp3",
+   "sha256": "cec0971e3e83c6f5f0b0b9570c8c835e27ed95891ee22c63408973e9791c930d",
+   "bytes": 21312,
+   "seconds": 1.8
+  },
+  {
+   "id": "nova_n429",
+   "character": "nova",
+   "text": "Girar no lo mueve de sitio. Después hay que avanzar.",
+   "publicPath": "/assets/voice/biblioteca/nova_n429.mp3",
+   "sha256": "b0ea13b003e9574a65c87ff04808e5b6cfeba079576e1756500cc6caf7ff4922",
+   "bytes": 47232,
+   "seconds": 3.9
+  },
+  {
+   "id": "nova_n431",
+   "character": "nova",
+   "text": "¡Dos! En el dibujo empieza a verse un camino.",
+   "publicPath": "/assets/voice/biblioteca/nova_n431.mp3",
+   "sha256": "3a7bb5cb7abb70079b64c404298b4ca58308172abbf6333eff0b19996ba76270",
+   "bytes": 39168,
+   "seconds": 3.3
+  },
+  {
+   "id": "nova_n433",
+   "character": "nova",
+   "text": "Estas flechas las he puesto yo y no llega. ¿Me ayudas?",
+   "publicPath": "/assets/voice/biblioteca/nova_n433.mp3",
+   "sha256": "5d9ca222d9537d8373fe6f0dd39ed038e5815fa68634478b50a01c334087b3ef",
+   "bytes": 48672,
+   "seconds": 4.1
+  },
+  {
+   "id": "nova_n435",
+   "character": "nova",
+   "text": "Se para en una flecha, pero quizá el fallo está antes.",
+   "publicPath": "/assets/voice/biblioteca/nova_n435.mp3",
+   "sha256": "67840f52605b953682bb1581a87d7e69d1c2f57c375a9850f2b8191f0cfbde22",
+   "bytes": 47232,
+   "seconds": 3.9
+  },
+  {
+   "id": "nova_n437",
+   "character": "nova",
+   "text": "Ve una a una. ¿En cuál se aparta del camino?",
+   "publicPath": "/assets/voice/biblioteca/nova_n437.mp3",
+   "sha256": "242ec02684bc2a3b0abee7a6652c8fd5e2673fedf2c2b668b33b8d411a8103cf",
+   "bytes": 42912,
+   "seconds": 3.6
+  },
+  {
+   "id": "nova_n439",
+   "character": "nova",
+   "text": "¡Solo había que cambiar una! Las demás estaban bien.",
+   "publicPath": "/assets/voice/biblioteca/nova_n439.mp3",
+   "sha256": "8109988f403048ad3adee34ecf5e06555640d04f1483fc8584604945c61bb550",
+   "bytes": 42912,
+   "seconds": 3.6
+  },
+  {
+   "id": "nova_n441",
+   "character": "nova",
+   "text": "Misma mesa, pero el carrito mira hacia otro lado.",
+   "publicPath": "/assets/voice/biblioteca/nova_n441.mp3",
+   "sha256": "b72a5b9d61a0736ccb8d5fd2a5d709dd89343a46f489e9b10126701162f6c235",
+   "bytes": 36576,
+   "seconds": 3
+  },
+  {
+   "id": "nova_n443",
+   "character": "nova",
+   "text": "Antes de moverlo, mira adónde apunta.",
+   "publicPath": "/assets/voice/biblioteca/nova_n443.mp3",
+   "sha256": "85f8dc5fd68361bc3971448161d477a185bb787f84d9ef98b884f7515f7581d3",
+   "bytes": 35136,
+   "seconds": 2.9
+  },
+  {
+   "id": "nova_n445",
+   "character": "nova",
+   "text": "Ponte en su sitio. ¿Qué tienes delante?",
+   "publicPath": "/assets/voice/biblioteca/nova_n445.mp3",
+   "sha256": "f368ac2f806320ace19cffcf1bff74f396b5b3c5ec2f8ef47ed44c7b6ac699cb",
+   "bytes": 31968,
+   "seconds": 2.7
+  },
+  {
+   "id": "nova_n447",
+   "character": "nova",
+   "text": "¡Cuatro! El mismo sitio pedía otras flechas.",
+   "publicPath": "/assets/voice/biblioteca/nova_n447.mp3",
+   "sha256": "04ce821e4502f8bd79c3761488c45bb6f96a79a3e00cc3300a9d082e88569574",
+   "bytes": 34272,
+   "seconds": 2.9
+  },
+  {
+   "id": "nova_n449",
+   "character": "nova",
+   "text": "Qué raro. Aquí ya hay unas flechas puestas.",
+   "publicPath": "/assets/voice/biblioteca/nova_n449.mp3",
+   "sha256": "759551f6644cd033b1a4853abdd2d5b0f274d264d97204edf934abe0c3bca5d6",
+   "bytes": 41472,
+   "seconds": 3.5
+  },
+  {
+   "id": "nova_n451",
+   "character": "nova",
+   "text": "Pone «Listo». Pero no dice quién las ha probado.",
+   "publicPath": "/assets/voice/biblioteca/nova_n451.mp3",
+   "sha256": "24885d2a9747e6e5c5fa68428a425b5a46cffd77dc8e61ee3187ca1ac11c6cab",
+   "bytes": 34272,
+   "seconds": 2.9
+  },
+  {
+   "id": "nova_n453",
+   "character": "nova",
+   "text": "¿Qué hacemos?",
+   "publicPath": "/assets/voice/biblioteca/nova_n453.mp3",
+   "sha256": "1b893296029b0cb6e0c8051798cc45ba649beed5f42b0df098e8fd3fce7556ac",
+   "bytes": 14688,
+   "seconds": 1.2
+  },
+  {
+   "id": "nova_n455",
+   "character": "nova",
+   "text": "Se ha parado. «Listo» no quería decir que funcionara.",
+   "publicPath": "/assets/voice/biblioteca/nova_n455.mp3",
+   "sha256": "81ce24eee305ef15aed36ad11558d00d6afc92299136b9daadc6114145b60273",
+   "bytes": 42048,
+   "seconds": 3.5
+  },
+  {
+   "id": "nova_n457",
+   "character": "nova",
+   "text": "Aquí se pararía. ¡Menos mal que hemos mirado!",
+   "publicPath": "/assets/voice/biblioteca/nova_n457.mp3",
+   "sha256": "bb256a146738274f4e099826767a48080ecb77ca2a92c1328e982b3e9016b91b",
+   "bytes": 41472,
+   "seconds": 3.5
+  },
+  {
+   "id": "nova_n459",
+   "character": "nova",
+   "text": "Casi todas sirven. Encuentra la que falla.",
+   "publicPath": "/assets/voice/biblioteca/nova_n459.mp3",
+   "sha256": "b57433bd45dfb4594eb493d475152c0f73248efd23263741cee22d6c561c4773",
+   "bytes": 37152,
+   "seconds": 3.1
+  },
+  {
+   "id": "nova_n461",
+   "character": "nova",
+   "text": "Mira un poco antes de donde se para.",
+   "publicPath": "/assets/voice/biblioteca/nova_n461.mp3",
+   "sha256": "f54be6c8fbb1253a21c89838875671cd20afbc4e8c389454058b3cc2512c096f",
+   "bytes": 25632,
+   "seconds": 2.1
+  },
+  {
+   "id": "nova_n463",
+   "character": "nova",
+   "text": "Aquí debería mirar hacia la página. ¿Hacia dónde mira?",
+   "publicPath": "/assets/voice/biblioteca/nova_n463.mp3",
+   "sha256": "c95b70576a1bc6386eb80585d1812e0a420dca037a746055bd01acae7c777836",
+   "bytes": 49536,
+   "seconds": 4.1
+  },
+  {
+   "id": "nova_n465",
+   "character": "nova",
+   "text": "¡Cinco! Ya solo queda un hueco en el dibujo.",
+   "publicPath": "/assets/voice/biblioteca/nova_n465.mp3",
+   "sha256": "fda5480f330bb8cafa2dee4b685e022e0282a023852edeae1e57796e7aee1f6b",
+   "bytes": 36576,
+   "seconds": 3
+  },
+  {
+   "id": "nova_n467",
+   "character": "nova",
+   "text": "La última. Esta vez la haces tú de principio a fin.",
+   "publicPath": "/assets/voice/biblioteca/nova_n467.mp3",
+   "sha256": "1efc13dfd3da5cb649dae7428e050590150d1b083779169f4f27bcf7f2072ee3",
+   "bytes": 42912,
+   "seconds": 3.6
+  },
+  {
+   "id": "nova_n469",
+   "character": "nova",
+   "text": "Vas bien. Deja lo que funciona y cambia solo lo demás.",
+   "publicPath": "/assets/voice/biblioteca/nova_n469.mp3",
+   "sha256": "1a87e9a5c082829fe904201e2ed7c7080f1ea37d5e3b1babab1d3203730e1977",
+   "bytes": 42912,
+   "seconds": 3.6
+  },
+  {
+   "id": "nova_n471",
+   "character": "nova",
+   "text": "Hasta aquí está bien. ¿Y después?",
+   "publicPath": "/assets/voice/biblioteca/nova_n471.mp3",
+   "sha256": "2d4e17d7dadd957002babdb62d76c527cbb6aac9393a9a5ccabe762d7c2a86e9",
+   "bytes": 31392,
+   "seconds": 2.6
+  },
+  {
+   "id": "nova_n473",
+   "character": "nova",
+   "text": "Fíjate en hacia dónde mira en esta casilla.",
+   "publicPath": "/assets/voice/biblioteca/nova_n473.mp3",
+   "sha256": "f39bdb0d2c889235f9b13832e58ff3e2c4c738f538cff1f17e7b632cfdc6543c",
+   "bytes": 31392,
+   "seconds": 2.6
+  },
+  {
+   "id": "nova_n475",
+   "character": "nova",
+   "text": "¡Seis páginas y seis ramas! ¡Has encendido el árbol!",
+   "publicPath": "/assets/voice/biblioteca/nova_n475.mp3",
+   "sha256": "d49a3284ec21001f4674a864a6ea9dde153c7a057236b3930e819fcd86391e8a",
+   "bytes": 46368,
+   "seconds": 3.9
+  },
+  {
+   "id": "nova_n477",
+   "character": "nova",
+   "text": "Quiero dejar una nota para el próximo. ¿Qué pongo primero?",
+   "publicPath": "/assets/voice/biblioteca/nova_n477.mp3",
+   "sha256": "589c03b9103f5eb9644e20efcffb267ae2c2194d49ec862ac82a90c50545b746",
+   "bytes": 42912,
+   "seconds": 3.6
+  },
+  {
+   "id": "nova_n479",
+   "character": "nova",
+   "text": "Si va mal, solo llegará antes al sitio que no es…",
+   "publicPath": "/assets/voice/biblioteca/nova_n479.mp3",
+   "sha256": "91eb49560957217e20c90a1139e4255f2e182be67b80963df3c622cdb62295e8",
+   "bytes": 44352,
+   "seconds": 3.7
+  },
+  {
+   "id": "nova_n481",
+   "character": "nova",
+   "text": "Con otra salida, ese número no le servirá…",
+   "publicPath": "/assets/voice/biblioteca/nova_n481.mp3",
+   "sha256": "41d7be2ef31e717f9b948fa14d6aa853e38fcfc9be13148312d19b82e3e4940a",
+   "bytes": 40032,
+   "seconds": 3.3
+  },
+  {
+   "id": "nova_n483",
+   "character": "nova",
+   "text": "¡Claro! Las mismas flechas, desde otro sitio, van a otro lado.",
+   "publicPath": "/assets/voice/biblioteca/nova_n483.mp3",
+   "sha256": "3f77e8fd107f8eb38c6bb7563addaf2a8f61c3b0c53fca06de541ff6016252b6",
+   "bytes": 47232,
+   "seconds": 3.9
+  },
+  {
+   "id": "nova_n485",
+   "character": "nova",
+   "text": "Mira el dibujo entero. Es un taller, y en la puerta hay una luz encendida.",
+   "publicPath": "/assets/voice/biblioteca/nova_n485.mp3",
+   "sha256": "4d9e5339a97b633358d5307e23ba41782e37a8559743fcb04cd59bcda18a8a45",
+   "bytes": 55872,
+   "seconds": 4.7
+  },
+  {
+   "id": "nova_n487",
+   "character": "nova",
+   "text": "Yo conozco ese tejado. ¡Es el Techdomo!",
+   "publicPath": "/assets/voice/biblioteca/nova_n487.mp3",
+   "sha256": "068d2351c8484cb285c647b1f82f6892bef3ce67329f0d94d8bac1aa8f12d9bc",
+   "bytes": 41472,
+   "seconds": 3.5
+  },
+  {
+   "id": "nova_n489",
+   "character": "nova",
+   "text": "El cuento acaba con una pregunta: ¿quién encendió esa luz?",
+   "publicPath": "/assets/voice/biblioteca/nova_n489.mp3",
+   "sha256": "df41b1cdf5df9338c5b936efb133e35af1513dcf2b30ad6c03a49a4bfdbb44ab",
+   "bytes": 47232,
+   "seconds": 3.9
   },
   {
    "id": "nulls_n061",

@@ -1,4 +1,5 @@
 import { StoryScriptSchema, type Line, type Speaker } from "@sylzei/content-schemas";
+import voices from "./voces.json";
 
 /**
  * Biblioteca · «El cuento de las seis páginas» (WBS 2.6.1.02).
@@ -6,8 +7,8 @@ import { StoryScriptSchema, type Line, type Speaker } from "@sylzei/content-sche
  * Los textos son los de la tabla, palabra por palabra: no se añade ni se recorta nada.
  *
  * Cada voz lleva el número de su frase en esa tabla: `nova_n401`, `max_m402`, `nova_n403`…
- * Lo comprueba `apps/web/tests/biblioteca-guion.test.ts`. Las grabaciones están hechas y
- * esperan el visto bueno de Presidencia, así que la zona todavía no declara ninguna.
+ * Lo comprueba `apps/web/tests/biblioteca-guion.test.ts`. Presidencia aprobó las grabaciones
+ * el 30/12/2026.
  */
 const n3 = (n: number) => String(n).padStart(3, "0");
 /** Frase del héroe elegido o de su compañero: Nova la graba con `n` y Max con `n + 1`. */
@@ -116,5 +117,5 @@ export const BIBLIOTECA_CHALLENGES = [
   { familyId: "routes", caseId: "biblioteca.6" },
 ] as const;
 
-/** Vacío hasta que Presidencia dé el visto bueno a las grabaciones. */
-export const BIBLIOTECA_VOICES: Record<string, string> = {};
+export const BIBLIOTECA_VOICES: Record<string, string> =
+  Object.fromEntries(Object.keys(voices).map((id) => [id, `/assets/voice/biblioteca/${id}.mp3`]));

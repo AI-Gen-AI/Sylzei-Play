@@ -5,11 +5,13 @@ const tick = () => new Promise<void>(resolve => setTimeout(resolve));
 function rig(load: (url: string) => Promise<string> = async url => url) {
   const live = new Set<string>(), heard: string[] = [];
   let most = 0;
-  const voice = createVoice<string>(load, clip => {
+  const ends: (() => void)[] = [];
+  const voice = createVoice<string>(load, (clip, ended) => {
     live.add(clip); heard.push(clip); most = Math.max(most, live.size);
+    ends.push(() => { live.delete(clip); ended(); });
     return () => { live.delete(clip); };
   });
-  return { voice, live, heard, most: () => most };
+  return { voice, live, heard, ends, most: () => most };
 }
 
 describe("AC-136: one voice at a time", () => {
@@ -35,6 +37,24 @@ describe("AC-136: one voice at a time", () => {
     voice.say("b"); await tick();
     voice.mute(false);
     voice.say("c"); await tick();
+    expect(heard).toEqual(["a", "c"]);
+  });
+});
+
+describe("varias frases de un mismo momento", () => {
+  it("suenan una detrás de otra, sin pisarse, y se salta la que no tiene archivo", async () => {
+    const { voice, heard, ends, most } = rig(async url => { if (url === "missing") throw Error("404"); return url; });
+    voice.sayAll(["a", undefined, "missing", "b"]); await tick();
+    expect(heard).toEqual(["a"]);
+    ends[0]!(); await tick();
+    expect(heard).toEqual(["a", "b"]);
+    expect(most()).toBe(1);
+  });
+  it("avanzar corta la cola: el final de una frase vieja no trae la siguiente", async () => {
+    const { voice, heard, ends } = rig();
+    voice.sayAll(["a", "b"]); await tick();
+    voice.say("c"); await tick();
+    ends[0]!(); await tick();
     expect(heard).toEqual(["a", "c"]);
   });
 });

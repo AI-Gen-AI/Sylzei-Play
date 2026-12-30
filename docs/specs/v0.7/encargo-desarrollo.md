@@ -432,6 +432,10 @@ Dirección ha jugado Techdomo, canciones, Órdenes y Biblioteca, y ha medido los
 
 **Dentro:** #90, #91, #92, #93 y #94. **Vuelven:** #75, #80, #95 y #96. #81 espera a #80. #82 queda sustituido por #96.
 
+**Voces de la Biblioteca: puestas por Dirección.** Presidencia las aprobó el 30/12. Son 90 archivos en `apps/web/public/assets/voice/biblioteca`, y `BibliotecaScreen.tsx` ya las dice: cada momento, lo que se pide, el fallo y las pistas, una detrás de otra. El paseo dice además adónde ir, que antes no salía. Quien toque esa pantalla para los puntos y la ayuda parte de aquí.
+
+**Voces nuevas:** de momento Presidencia no las revisa. Dirección las genera y las mide.
+
 **Techdomo (#75): se reparte el trabajo.** Los cinco rasgos ya se ven, hay interrogación, ejemplos y arrastre. El aspecto no va a llegar a la maqueta con piezas hechas a mano: el modelo, el fondo y las imágenes aprobadas no están en el repositorio mientras sea público. **La escena final la monta Dirección** cuando se puedan subir. Desarrollo deja de pulir luces, mesa y cámara, y cierra lo que se juega:
 
 1. **El botón tapa piezas.** A 390 px tapa el 34 % de una pieza en los niveles 5, 8, 12 y 13, y el 73 % en 16 y 20. A 320 px llega al 78 %.
