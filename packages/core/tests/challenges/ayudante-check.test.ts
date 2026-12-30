@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { checkLevel, checkPredict, ejecutar, mundo } from "../../scripts/ayudante-check.mjs";
-import { niveles, predicciones, resumen } from "../../scripts/draft-helper-ladder.mjs";
+import * as ladder from "../../scripts/draft-helper-ladder.mjs";
+
+type Nivel = { level: number; cartas: { id: string }[]; respuesta: string[] };
+const niveles = ladder.niveles as Nivel[];
+const resumen = ladder.resumen as { niveles: number; ok: boolean; filasMal: number[]; faltan: unknown[]; problemas: string[]; casas: unknown[] };
 
 // Explicar a otro: el ayudante hace literalmente lo que se le dice, y se para donde no puede seguir.
 const inicio = mundo({
@@ -79,11 +83,19 @@ describe("3.6.7.09 · el ayudante hace lo que se le dice", () => {
     expect(r.ok).toBe(true);
   });
 
-  it("la tabla entera pasa: 30 filas y ninguna estrategia ciega se pasa", () => {
-    expect(resumen.niveles).toBe(30);
+  it("la tabla del tramo 1 pasa: diez casas distintas y ninguna estrategia ciega", () => {
+    expect(resumen.niveles).toBe(10);
     expect(resumen.filasMal).toEqual([]);
+    expect(resumen.faltan).toEqual([]);
     expect(resumen.problemas).toEqual([]);
     expect(resumen.ok).toBe(true);
-    expect(niveles.length + predicciones.length).toBe(30);
+    expect(niveles.length).toBe(10);
+    expect(resumen.casas.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("los pasos no bajan dentro del tramo", () => {
+    for (let i = 1; i < niveles.length; i++) {
+      expect(niveles[i]!.cartas.length).toBeGreaterThanOrEqual(niveles[i - 1]!.cartas.length);
+    }
   });
 });

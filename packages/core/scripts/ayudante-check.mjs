@@ -72,6 +72,15 @@ export function paso(m, orden) {
       c.encendida = true;
       return { mundo: n };
     }
+    case "cerrar": {
+      const c = cosa(n, orden.que);
+      if (!c) return { falla: `no hay ${orden.que}` };
+      if (c.sitio !== n.sitio) return { falla: `${orden.que} no está donde está el ayudante` };
+      if (!c.abierta) return { falla: `${orden.que} ya está cerrada` };
+      if (enLaMano(n, orden.que)) return { falla: `${orden.que} está en la mano` };
+      c.abierta = false;
+      return { mundo: n };
+    }
     case "apagar": {
       const c = cosa(n, orden.que);
       if (!c) return { falla: `no hay ${orden.que}` };
@@ -114,7 +123,7 @@ export function conseguido(m, meta) {
 export function ordenesValidos(level) {
   const validos = [];
   const walk = (left, path) => {
-    if (path.length > 0) {
+    if (path.length > 0 && (level.pasosMax === undefined || path.length <= level.pasosMax)) {
       const r = ejecutar(level.inicio, path.map((c) => c.paso));
       if (r.para === null && conseguido(r.mundo, level.meta)) validos.push(path.map((c) => c.id));
     }

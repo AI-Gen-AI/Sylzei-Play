@@ -1,83 +1,41 @@
 # Explicar a otro (3.6.7.09)
 
-Tabla de 30 niveles. El ayudante hace literalmente lo que se le dice: el programa ejecuta los pasos y mira dónde
-se para, que es lo que pedía el encargo. Ninguna fila se escribe a mano.
+Tabla del tramo 1 (niveles 1 a 10), rehecha con la revisión del 30/12. El ayudante hace literalmente lo que se le
+dice: el programa ejecuta los pasos y mira dónde se para.
 
-## Lo que hace el juego
+## Lo que cambió el 30/12
 
-Hay que contar los pasos para que el ayudante consiga algo. Cada carta es una orden corta: «Ve a la caseta»,
-«Coge la llave», «Abre la verja», «Enciende la luz». El ayudante no supone nada: si la orden no se puede dar
-donde está, se para ahí y se ve el paso.
+Dirección dijo que del 8 al 20 la respuesta era siempre la misma: ve, coge la llave, ve, abre, coge, enciende. Ahora
+las casas cambian de verdad y cada nivel tiene su forma:
 
-## Los tres tramos
-
-| Tramo | Niveles | Qué se pide |
+| Forma | Qué la distingue | Niveles |
 | --- | --- | --- |
-| 1 · Una regla | 1 a 10 | Decir los pasos en orden |
-| 2 · Despistes | 11 a 20 | Pasos de más: hay cartas que piden cosas que en esa casa no hay |
-| 3 · Predecir | 21 a 30 | Decir dónde se perderá el ayudante |
+| Una llave y una puerta | lo básico: ir a por la llave, abrir y coger lo que hay detrás | 1 |
+| Un tope de pasos | dos caminos; el rodeo no llega porque se acaban los pasos | 2 |
+| Un paso que deshace otro | lo que se abre para entrar se cierra al salir, y hay que cerrarlo | 3 y 5 |
+| Abrir para encender y volver a cerrar | la ventana se abre para llegar al interruptor y se cierra después | 4 |
+| Dos cerraduras en fila | la segunda llave está detrás de la primera puerta | 6 |
+| Dos puertas, una abierta al final | la puerta tiene que quedar abierta para el que venga | 7 |
+| Guardar lo que se llevó | hay que volver a dejar la llave donde estaba | 8 |
+| Cerrar lo que se abrió, al final | cerrar antes deja lo que se busca dentro | 9 y 10 |
 
-## Las seis historias
+## La tabla del tramo 1
 
-Cortas y de casa, sin nombres ni sucesos de la serie: el patio, la cocina, el taller, el jardín, el desván y la
-caseta. En cada una hay una llave en un sitio, una puerta con llave, y detrás de la puerta lo que hace falta para
-encender la luz (un fusible, una bombilla, unas pilas). Los seis pasos son siempre los mismos y siempre están
-forzados: sin la llave no se abre, sin abrir no se coge, sin lo de dentro no se enciende.
-
-## La tabla
-
-| Nivel | Historia | Cartas | Respuesta |
+| Nivel | Casa | Cartas | Respuesta |
 |---|---|---|---|
-| 1 | el patio | 3 | Ve a gancho → Coge llave → Ve a cobertizo |
-| 2 | la cocina | 3 | Ve a aparador → Coge llave → Ve a cocina |
-| 3 | el taller | 4 | Ve a cajón → Coge llave → Ve a taller → Abre armario |
-| 4 | el jardín | 4 | Ve a caseta → Coge llave → Ve a jardín → Abre verja |
-| 5 | el desván | 5 | Ve a cómoda → Coge llave → Ve a desván → Abre baúl → Coge fusible |
-| 6 | la caseta | 5 | Ve a estante → Coge llave → Ve a caseta → Abre taquilla → Coge pilas |
-| 7 | el patio | 5 | Ve a gancho → Coge llave → Ve a cobertizo → Abre puerta → Coge fusible |
-| 8 | la cocina | 6 | Ve a aparador → Coge llave → Ve a cocina → Abre despensa → Coge bombilla → Enciende luz |
-| 9 | el taller | 6 | Ve a cajón → Coge llave → Ve a taller → Abre armario → Coge bombilla → Enciende luz |
-| 10 | el jardín | 6 | Ve a caseta → Coge llave → Ve a jardín → Abre verja → Coge bombilla → Enciende luz |
-| 11 | el desván | 7 | Ve a cómoda → Coge llave → Ve a desván → Abre baúl → Coge fusible → Enciende bombilla |
-| 12 | la caseta | 7 | Ve a estante → Coge llave → Ve a caseta → Abre taquilla → Coge pilas → Enciende linterna |
-| 13 | el patio | 7 | Ve a gancho → Coge llave → Ve a cobertizo → Abre puerta → Coge fusible → Enciende luz |
-| 14 | la cocina | 7 | Ve a aparador → Coge llave → Ve a cocina → Abre despensa → Coge bombilla → Enciende luz |
-| 15 | el taller | 7 | Ve a cajón → Coge llave → Ve a taller → Abre armario → Coge bombilla → Enciende luz |
-| 16 | el jardín | 7 | Ve a caseta → Coge llave → Ve a jardín → Abre verja → Coge bombilla → Enciende luz |
-| 17 | el desván | 8 | Ve a cómoda → Coge llave → Ve a desván → Abre baúl → Coge fusible → Enciende bombilla |
-| 18 | la caseta | 8 | Ve a estante → Coge llave → Ve a caseta → Abre taquilla → Coge pilas → Enciende linterna |
-| 19 | el patio | 8 | Ve a gancho → Coge llave → Ve a cobertizo → Abre puerta → Coge fusible → Enciende luz |
-| 20 | la cocina | 8 | Ve a aparador → Coge llave → Ve a cocina → Abre despensa → Coge bombilla → Enciende luz |
-| 21 | el patio | tirada de 6 y cuatro respuestas | se para en el paso 2 |
-| 22 | la cocina | tirada de 6 y cuatro respuestas | se para en el paso 4 |
-| 23 | el taller | tirada de 6 y cuatro respuestas | se para en el paso 2 |
-| 24 | el jardín | tirada de 6 y cuatro respuestas | se para en el paso 4 |
-| 25 | el desván | tirada de 6 y cuatro respuestas | se para en el paso 2 |
-| 26 | la caseta | tirada de 6 y cuatro respuestas | se para en el paso 4 |
-| 27 | el patio | tirada de 6 y cuatro respuestas | se para en el paso 4 |
-| 28 | la cocina | tirada de 6 y cuatro respuestas | se para en el paso 2 |
-| 29 | el taller | tirada de 6 y cuatro respuestas | se para en el paso 4 |
-| 30 | el jardín | tirada de 6 y cuatro respuestas | se para en el paso 2 |
-{
-  "niveles": 30,
-  "ok": true,
-  "faltan": [],
-  "filasMal": [],
-  "problemas": [],
-  "sitios": [
-    1,
-    3,
-    2,
-    4,
-    1,
-    3,
-    4,
-    2,
-    3,
-    1
-  ],
-  "comoVienen": 0
-}
+| 1 | el patio | 5 | Ve al gancho → Coge llave → Ve al cobertizo → Abre puerta → Coge regadera |
+| 2 | el desván | 5 | Ve al portal → Coge llave → Ve al desván → Abre puerta → Enciende bombilla |
+| 3 | el patio, al salir | 6 | Ve al gancho → Coge llave → Ve al cobertizo → Abre puerta → Coge regadera → Cierra puerta |
+| 4 | el jardín | 6 | Ve a la caseta → Coge llave → Ve al jardín → Abre ventana → Enciende luz → Cierra ventana |
+| 5 | el desván, con la puerta cerrada | 6 | Ve al portal → Coge llave → Ve al desván → Abre puerta → Enciende bombilla → Cierra puerta |
+| 6 | la cocina | 7 | Ve al aparador → Coge llave → Ve a la cocina → Abre armario → Coge llave2 → Abre despensa → Coge harina |
+| 7 | el taller | 7 | Ve al cajón → Coge llave → Ve al taller → Abre puerta → Coge llave2 → Abre armario → Enciende luz |
+| 8 | el jardín, dejando la llave | 8 | Ve a la caseta → Coge llave → Ve al jardín → Abre ventana → Enciende luz → Cierra ventana → Ve a la caseta → Deja llave |
+| 9 | la cocina, con la despensa cerrada | 8 | Ve al aparador → Coge llave → Ve a la cocina → Abre armario → Coge llave2 → Abre despensa → Coge harina → Cierra despensa |
+| 10 | el taller, con el armario cerrado | 8 | Ve al cajón → Coge llave → Ve al taller → Abre puerta → Coge llave2 → Abre armario → Enciende luz → Cierra armario |
+
+Los pasos no bajan dentro del tramo (5, 5, 6, 6, 6, 7, 7, 8, 8, 8), ningún nivel repite el tablero y la respuesta
+de otro, y ninguna estrategia ciega gana: dejar las cartas como vienen acierta 0 de 10 y darlas la vuelta, 0.
 
 ## Cómo se comprueba
 
@@ -88,37 +46,17 @@ npx vitest run packages/core/tests/challenges/ayudante-check.test.ts
 ```
 
 `ayudante-check.mjs` ejecuta los pasos sobre un mundo pequeño (sitios, cosas y lo que se lleva en la mano) y
-devuelve dónde se para el ayudante. `checkLevel` acepta el nivel solo si hay un único orden que consigue la meta
-sin pararse, y es el de la tabla. `checkPredict` exige que de las cuatro respuestas ofrecidas solo una diga el
-paso donde se para de verdad.
+devuelve dónde se para el ayudante. `checkLevel` acepta el nivel solo si hay un único orden que consigue la meta sin
+pararse, y es el de la tabla. El mundo entiende ir, coger, dejar, abrir, cerrar, encender y apagar; una cosa puede
+estar detrás de otra (`tras`) o cerrada con llave (`llave`), y un nivel puede fijar un tope de pasos.
 
-Una carta de más **no puede ser un paso repetido**: sería intercambiable con el original y el nivel admitiría dos
-órdenes. Lo que sobra pide algo que en esa casa no hay («Coge la escalera», «Abre la ventana»), y el ayudante se
-para en cuanto lo intenta.
-
-## Las estrategias ciegas, medidas
-
-| Estrategia | Resultado |
-|---|---|
-| Dejar las cartas en el orden en que vienen | 0 de 20 |
-| Predecir con un sitio fijo | como mucho 3 de 10 por sitio (tope 3) |
-| Repetir el sitio de la respuesta anterior | nunca tres seguidas |
-
-Los sitios de la respuesta en predecir son 1, 3, 2, 4, 1, 3, 4, 2, 3, 1.
-
-## Lo que cumple de la revisión
-
-- El programa ejecuta los pasos y mira el resultado, como pedía el encargo del 29/12.
-- Un caso en 1 a 20 y dos distintos en 21 a 30.
-- Las cartas en la mesa no bajan dentro de un tramo: 3, 3, 4, 4, 5, 5, 5, 6, 6, 6 y después 7, 7, 7, 7, 7, 7,
-  8, 8, 8, 8.
-- Ningún nivel repite el tablero y la respuesta de otro.
+**La regla que hace falta recordar:** una carta de más no puede ser un paso repetido, porque sería intercambiable
+con el original y el nivel admitiría dos órdenes. Lo que sobra pide algo que en esa casa no hay.
 
 ## Lo que falta
 
-- **Palabras con dos sentidos.** El tramo 2 pedía también palabras que se pueden entender de dos maneras (dos
-  puertas con el mismo nombre y el ayudante abre la que tiene a mano). El motor lo admite —una cosa puede tener
-  nombre repetido— pero la tabla todavía no trae ningún nivel así: hace falta decidir qué palabras se prestan.
-- El motor de la familia y el dibujo de las cartas para AC-194.
-- El papel del ayudante en pantalla: cuánto tarda en hacer cada paso y si se puede parar. Es presentación y no
-  está decidido.
+- **Los tramos 2 y 3.** Dirección pidió subir primero los diez niveles del tramo 1 y seguir cuando estén aprobados.
+  Cuando toque: en el 2, pasos de más y palabras con dos sentidos («llave» de puerta y de grifo, «hoja» de árbol y
+  de papel, «banco» de sentarse y de carpintero, que son las que aprobó Dirección); en el 3, decir dónde se perderá
+  el ayudante, con dos casos por nivel.
+- **El motor de la familia** y el dibujo de la casa y del ayudante, que esperan a la tabla aprobada.

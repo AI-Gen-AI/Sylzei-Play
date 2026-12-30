@@ -1,277 +1,265 @@
-// Genera y comprueba la tabla de 30 niveles de «Explicar a otro» (3.6.7.09) ejecutando los pasos: el ayudante hace
+// Genera y comprueba la tabla del tramo 1 de «Explicar a otro» (3.6.7.09) ejecutando los pasos: el ayudante hace
 // literalmente lo que se le dice y se para donde no puede seguir.
 //
-// Seis historias cortas y de casa. En cada una hay que ir a por una llave, abrir una puerta y coger lo que está
-// detrás. Los pasos son órdenes cortas; una orden que no se puede dar para al ayudante en ese paso.
+// Revisión del 30/12: las casas cambian de verdad. Una casa tiene una llave y una puerta; otra, dos cerraduras en
+// fila; otra, dos puertas y una tiene que quedar abierta; otra, un paso que deshace otro (abrir la ventana para
+// encender y volver a cerrarla); otra, dos caminos con un tope de pasos, donde el largo no llega.
 //
 // Uso: node packages/core/scripts/draft-helper-ladder.mjs [--tabla]
 
-import { checkLevel, checkPredict, checkTable, mundo } from "./ayudante-check.mjs";
+import { checkLevel, checkTable, mundo } from "./ayudante-check.mjs";
 
-const HISTORIAS = [
+const SITIOS = {
+  gancho: "al gancho", cobertizo: "al cobertizo", aparador: "al aparador", cocina: "a la cocina",
+  cajón: "al cajón", taller: "al taller", caseta: "a la caseta", jardín: "al jardín",
+  portal: "al portal", desván: "al desván", huerto: "al huerto",
+};
+
+const texto = (paso) => {
+  switch (paso.op) {
+    case "ir": return `Ve ${SITIOS[paso.a] ?? `a ${paso.a}`}`;
+    case "coger": return `Coge ${paso.que}`;
+    case "dejar": return `Deja ${paso.que}`;
+    case "abrir": return `Abre ${paso.que}`;
+    case "cerrar": return `Cierra ${paso.que}`;
+    case "encender": return `Enciende ${paso.que}`;
+    case "apagar": return `Apaga ${paso.que}`;
+    default: return paso.op;
+  }
+};
+
+const carta = (casa, paso) => ({ id: `${casa.id}-${paso.op}-${paso.que ?? paso.a}`, texto: texto(paso), paso });
+
+/**
+ * Cada nivel es una casa distinta, y las casas cambian de verdad: una llave y una puerta, dos cerraduras en fila,
+ * dos puertas con una que tiene que quedar abierta, un paso que deshace otro y dos caminos con tope de pasos. De
+ * 1 a 10 los pasos no bajan.
+ */
+const CASAS = [
   {
-    id: "patio",
+    id: "patio-1",
     nombre: "el patio",
     sitio: "patio",
     cosas: [
       { id: "llave", sitio: "gancho" },
       { id: "puerta", sitio: "cobertizo", llave: "llave" },
-      { id: "fusible", sitio: "cobertizo", tras: "puerta" },
-      { id: "luz", sitio: "cobertizo", tras: "puerta", llave: "fusible" },
+      { id: "regadera", sitio: "cobertizo", tras: "puerta" },
     ],
-    meta: [{ que: "fusible", enMano: true }, { que: "luz", encendida: true }],
+    meta: [{ que: "regadera", enMano: true }],
+    pasos: [
+      { op: "ir", a: "gancho" }, { op: "coger", que: "llave" }, { op: "ir", a: "cobertizo" },
+      { op: "abrir", que: "puerta" }, { op: "coger", que: "regadera" },
+    ],
   },
   {
-    id: "cocina",
-    nombre: "la cocina",
-    sitio: "cocina",
+    id: "desvan-1",
+    nombre: "el desván",
+    sitio: "desván",
     cosas: [
-      { id: "llave", sitio: "aparador" },
-      { id: "despensa", sitio: "cocina", llave: "llave" },
-      { id: "bombilla", sitio: "cocina", tras: "despensa" },
-      { id: "luz", sitio: "cocina", tras: "despensa", llave: "bombilla" },
+      { id: "llave", sitio: "portal" },
+      { id: "puerta", sitio: "desván", llave: "llave" },
+      { id: "bombilla", sitio: "desván", tras: "puerta" },
     ],
-    meta: [{ que: "bombilla", enMano: true }, { que: "luz", encendida: true }],
+    meta: [{ que: "bombilla", encendida: true }],
+    pasos: [
+      { op: "ir", a: "portal" }, { op: "coger", que: "llave" }, { op: "ir", a: "desván" },
+      { op: "abrir", que: "puerta" }, { op: "encender", que: "bombilla" },
+    ],
+    // Dos caminos: por el portal se llega en cinco pasos; dando un rodeo, en más. El tope deja fuera el rodeo.
+    pasosMax: 5,
   },
   {
-    id: "taller",
-    nombre: "el taller",
-    sitio: "taller",
+    id: "patio-2",
+    nombre: "el patio, al salir",
+    sitio: "patio",
     cosas: [
-      { id: "llave", sitio: "cajón" },
-      { id: "armario", sitio: "taller", llave: "llave" },
-      { id: "bombilla", sitio: "taller", tras: "armario" },
-      { id: "luz", sitio: "taller", tras: "armario", llave: "bombilla" },
+      { id: "llave", sitio: "gancho" },
+      { id: "puerta", sitio: "cobertizo", llave: "llave" },
+      { id: "regadera", sitio: "cobertizo", tras: "puerta" },
     ],
-    meta: [{ que: "bombilla", enMano: true }, { que: "luz", encendida: true }],
+    // Un paso que deshace otro: lo que se abrió para entrar se cierra al salir.
+    meta: [{ que: "regadera", enMano: true }, { que: "puerta", abierta: false }],
+    pasos: [
+      { op: "ir", a: "gancho" }, { op: "coger", que: "llave" }, { op: "ir", a: "cobertizo" },
+      { op: "abrir", que: "puerta" }, { op: "coger", que: "regadera" }, { op: "cerrar", que: "puerta" },
+    ],
   },
   {
-    id: "jardin",
+    id: "jardin-1",
     nombre: "el jardín",
     sitio: "jardín",
     cosas: [
       { id: "llave", sitio: "caseta" },
-      { id: "verja", sitio: "jardín", llave: "llave" },
-      { id: "bombilla", sitio: "jardín", tras: "verja" },
-      { id: "luz", sitio: "jardín", tras: "verja", llave: "bombilla" },
+      { id: "ventana", sitio: "jardín", llave: "llave" },
+      { id: "luz", sitio: "jardín", tras: "ventana" },
     ],
-    meta: [{ que: "bombilla", enMano: true }, { que: "luz", encendida: true }],
+    meta: [{ que: "ventana", abierta: false }, { que: "luz", encendida: true }],
+    pasos: [
+      { op: "ir", a: "caseta" }, { op: "coger", que: "llave" }, { op: "ir", a: "jardín" },
+      { op: "abrir", que: "ventana" }, { op: "encender", que: "luz" }, { op: "cerrar", que: "ventana" },
+    ],
   },
   {
-    id: "desvan",
-    nombre: "el desván",
+    id: "desvan-2",
+    nombre: "el desván, con la puerta cerrada",
     sitio: "desván",
     cosas: [
-      { id: "llave", sitio: "cómoda" },
-      { id: "baúl", sitio: "desván", llave: "llave" },
-      { id: "fusible", sitio: "desván", tras: "baúl" },
-      { id: "bombilla", sitio: "desván", tras: "baúl", llave: "fusible" },
+      { id: "llave", sitio: "portal" },
+      { id: "puerta", sitio: "desván", llave: "llave" },
+      { id: "bombilla", sitio: "desván", tras: "puerta" },
     ],
-    meta: [{ que: "fusible", enMano: true }, { que: "bombilla", encendida: true }],
+    meta: [{ que: "bombilla", encendida: true }, { que: "puerta", abierta: false }],
+    pasos: [
+      { op: "ir", a: "portal" }, { op: "coger", que: "llave" }, { op: "ir", a: "desván" },
+      { op: "abrir", que: "puerta" }, { op: "encender", que: "bombilla" }, { op: "cerrar", que: "puerta" },
+    ],
   },
   {
-    id: "caseta",
-    nombre: "la caseta",
-    sitio: "caseta",
+    id: "cocina-1",
+    nombre: "la cocina",
+    sitio: "cocina",
     cosas: [
-      { id: "llave", sitio: "estante" },
-      { id: "taquilla", sitio: "caseta", llave: "llave" },
-      { id: "pilas", sitio: "caseta", tras: "taquilla" },
-      { id: "linterna", sitio: "caseta", tras: "taquilla", llave: "pilas" },
+      { id: "llave", sitio: "aparador" },
+      { id: "armario", sitio: "cocina", llave: "llave" },
+      { id: "llave2", sitio: "cocina", tras: "armario" },
+      { id: "despensa", sitio: "cocina", llave: "llave2" },
+      { id: "harina", sitio: "cocina", tras: "despensa" },
     ],
-    meta: [{ que: "pilas", enMano: true }, { que: "linterna", encendida: true }],
+    meta: [{ que: "harina", enMano: true }],
+    pasos: [
+      { op: "ir", a: "aparador" }, { op: "coger", que: "llave" }, { op: "ir", a: "cocina" },
+      { op: "abrir", que: "armario" }, { op: "coger", que: "llave2" }, { op: "abrir", que: "despensa" },
+      { op: "coger", que: "harina" },
+    ],
+  },
+  {
+    id: "taller-1",
+    nombre: "el taller",
+    sitio: "taller",
+    cosas: [
+      { id: "llave", sitio: "cajón" },
+      { id: "puerta", sitio: "taller", llave: "llave" },
+      { id: "llave2", sitio: "taller", tras: "puerta" },
+      { id: "armario", sitio: "taller", llave: "llave2" },
+      { id: "luz", sitio: "taller", tras: "armario" },
+    ],
+    // Dos puertas y una tiene que quedar abierta: cerrarla deja la casa sin luz para el que venga.
+    meta: [{ que: "puerta", abierta: true }, { que: "luz", encendida: true }],
+    pasos: [
+      { op: "ir", a: "cajón" }, { op: "coger", que: "llave" }, { op: "ir", a: "taller" },
+      { op: "abrir", que: "puerta" }, { op: "coger", que: "llave2" }, { op: "abrir", que: "armario" },
+      { op: "encender", que: "luz" },
+    ],
+  },
+  {
+    id: "jardin-2",
+    nombre: "el jardín, dejando la llave",
+    sitio: "jardín",
+    cosas: [
+      { id: "llave", sitio: "caseta" },
+      { id: "ventana", sitio: "jardín", llave: "llave" },
+      { id: "luz", sitio: "jardín", tras: "ventana" },
+    ],
+    meta: [{ que: "ventana", abierta: false }, { que: "luz", encendida: true }, { que: "llave", sitio: "caseta" }],
+    pasos: [
+      { op: "ir", a: "caseta" }, { op: "coger", que: "llave" }, { op: "ir", a: "jardín" },
+      { op: "abrir", que: "ventana" }, { op: "encender", que: "luz" }, { op: "cerrar", que: "ventana" },
+      { op: "ir", a: "caseta" }, { op: "dejar", que: "llave" },
+    ],
+  },
+  {
+    id: "cocina-2",
+    nombre: "la cocina, con la despensa cerrada",
+    sitio: "cocina",
+    cosas: [
+      { id: "llave", sitio: "aparador" },
+      { id: "armario", sitio: "cocina", llave: "llave" },
+      { id: "llave2", sitio: "cocina", tras: "armario" },
+      { id: "despensa", sitio: "cocina", llave: "llave2" },
+      { id: "harina", sitio: "cocina", tras: "despensa" },
+    ],
+    meta: [{ que: "harina", enMano: true }, { que: "despensa", abierta: false }],
+    pasos: [
+      { op: "ir", a: "aparador" }, { op: "coger", que: "llave" }, { op: "ir", a: "cocina" },
+      { op: "abrir", que: "armario" }, { op: "coger", que: "llave2" }, { op: "abrir", que: "despensa" },
+      { op: "coger", que: "harina" }, { op: "cerrar", que: "despensa" },
+    ],
+  },
+  {
+    id: "taller-2",
+    nombre: "el taller, con el armario cerrado",
+    sitio: "taller",
+    cosas: [
+      { id: "llave", sitio: "cajón" },
+      { id: "puerta", sitio: "taller", llave: "llave" },
+      { id: "llave2", sitio: "taller", tras: "puerta" },
+      { id: "armario", sitio: "taller", llave: "llave2" },
+      { id: "luz", sitio: "taller", tras: "armario" },
+    ],
+    meta: [{ que: "puerta", abierta: true }, { que: "luz", encendida: true }, { que: "armario", abierta: false }],
+    pasos: [
+      { op: "ir", a: "cajón" }, { op: "coger", que: "llave" }, { op: "ir", a: "taller" },
+      { op: "abrir", que: "puerta" }, { op: "coger", que: "llave2" }, { op: "abrir", que: "armario" },
+      { op: "encender", que: "luz" }, { op: "cerrar", que: "armario" },
+    ],
   },
 ];
 
-/** Los pasos que hay que dar, en orden, en cada historia. */
-function pasos(historia) {
-  const llave = historia.cosas.find((c) => c.id === "llave");
-  const puerta = historia.cosas.find((c) => c.llave);
-  const tras = historia.cosas.filter((c) => c.tras);
-  const coger = tras.find((c) => historia.meta.some((m) => m.que === c.id && m.enMano));
-  const encender = tras.find((c) => historia.meta.some((m) => m.que === c.id && m.encendida));
-  const out = [
-    { op: "ir", a: llave.sitio },
-    { op: "coger", que: llave.id },
-    { op: "ir", a: puerta.sitio },
-    { op: "abrir", que: puerta.id },
-    { op: "coger", que: coger.id },
-  ];
-  if (encender) out.push({ op: "encender", que: encender.id });
-  return out;
-}
-
-const texto = (paso) => {
-  switch (paso.op) {
-    case "ir": return `Ve a ${paso.a}`;
-    case "coger": return `Coge ${paso.que}`;
-    case "abrir": return `Abre ${paso.que}`;
-    case "encender": return `Enciende ${paso.que}`;
-    case "dejar": return `Deja ${paso.que}`;
-    default: return paso.op;
-  }
-};
-
-const carta = (historia, paso, sufijo = "") => ({
-  id: `${historia.id}-${paso.op}-${paso.que ?? paso.a}${sufijo}`,
-  texto: texto(paso),
-  paso,
-});
-
-/**
- * Cartas que no sirven: piden algo que en esa casa no hay, asi que el ayudante se para en cuanto las hace. Repetir
- * un paso no vale como carta de mas: seria intercambiable con el original y el nivel admitiria dos ordenes.
- */
-const SOBRANTES = [
-  { op: "coger", que: "escalera" },
-  { op: "abrir", que: "ventana" },
-  { op: "coger", que: "martillo" },
-  { op: "encender", que: "radio" },
-  { op: "abrir", que: "caja" },
-  { op: "coger", que: "cubo" },
-];
-
-function sobrantes(historia, level) {
-  return [
-    carta(historia, SOBRANTES[level % SOBRANTES.length]),
-    carta(historia, SOBRANTES[(level + 3) % SOBRANTES.length]),
-  ];
-}
-
-const inicioDe = (historia) => mundo({ sitio: historia.sitio, cosas: historia.cosas });
-
-/** Baraja fija por nivel. */
-function barajar(cartas, semilla) {
-  const out = [...cartas];
-  let x = (semilla * 2654435761) % 4294967296;
-  for (let i = out.length - 1; i > 0; i--) {
-    x = (x * 1103515245 + 12345) % 2147483648;
-    const j = x % (i + 1);
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-
-const CARTAS_POR_NIVEL = [3, 3, 4, 4, 5, 5, 5, 6, 6, 6];
-const SITIOS = [1, 3, 2, 4, 1, 3, 4, 2, 3, 1];
+const inicioDe = (casa) => mundo({ sitio: casa.sitio, cosas: casa.cosas });
 
 const niveles = [];
 const faltan = [];
-
-for (let level = 1; level <= 20; level++) {
-  const historia = HISTORIAS[(level - 1) % HISTORIAS.length];
-  const p = pasos(historia);
-  const cuantas = level <= 10 ? CARTAS_POR_NIVEL[level - 1] : p.length;
-  const buenas = p.slice(0, cuantas).map((x) => carta(historia, x));
-  const sobran = level <= 10 ? [] : sobrantes(historia, level).slice(0, level <= 16 ? 1 : 2);
+for (let level = 1; level <= 10; level++) {
+  const casa = CASAS[(level - 1) % CASAS.length];
+  const buenas = casa.pasos.map((p) => carta(casa, p));
+  // Las cartas se ponen en la mesa barajadas: dejarlas como vienen no puede ser la respuesta.
+  const cartas = [...buenas];
+  let x = (level * 2654435761) % 4294967296;
+  for (let i = cartas.length - 1; i > 0; i--) {
+    x = (x * 1103515245 + 12345) % 2147483648;
+    const j = x % (i + 1);
+    [cartas[i], cartas[j]] = [cartas[j], cartas[i]];
+  }
   const nivel = {
     level,
-    historia: historia.nombre,
-    inicio: inicioDe(historia),
-    cartas: [...buenas, ...sobran],
-    meta: historia.meta,
+    casa: casa.nombre,
+    inicio: inicioDe(casa),
+    cartas,
+    meta: casa.meta,
     respuesta: buenas.map((c) => c.id),
+    ...(casa.pasosMax ? { pasosMax: casa.pasosMax } : {}),
   };
-  // La meta de un trozo corto es lo que consigue su ultimo paso: coger algo, abrir algo o llegar a un sitio.
-  const ultimo = buenas[buenas.length - 1].paso;
-  if (ultimo.op === "coger") nivel.meta = [{ que: ultimo.que, enMano: true }];
-  else if (ultimo.op === "abrir") nivel.meta = [{ que: ultimo.que, abierta: true }];
-  else if (ultimo.op === "ir") nivel.meta = [{ helperAt: ultimo.a }];
-  else if (ultimo.op === "encender") nivel.meta = [{ que: ultimo.que, encendida: true }];
-  // Las cartas se ponen en la mesa barajadas: dejar el orden en que vienen no puede ser la respuesta.
-  nivel.cartas = barajar(nivel.cartas, level);
-  if (checkLevel(nivel).ok) niveles.push(nivel);
-  else faltan.push(level);
+  const resultado = checkLevel(nivel);
+  if (resultado.ok) niveles.push(nivel);
+  else faltan.push({ level, validos: resultado.validos.length, largos: resultado.largos.length });
 }
 
-// Tramo 3: dónde se para el ayudante. Se le da una tirada con un paso fuera de sitio y hay que decir dónde se para.
-// La tirada se estropea de varias maneras; se elige la que deja la respuesta en el sitio que toca.
-function estropeadas(p) {
-  const salidas = [];
-  const mover = (de, a) => {
-    const copia = [...p];
-    const [x] = copia.splice(de, 1);
-    copia.splice(Math.max(0, Math.min(a, copia.length)), 0, x);
-    return copia;
-  };
-  salidas.push(mover(3, 1)); // abre la puerta antes de coger la llave
-  salidas.push(mover(5, 3)); // enciende antes de coger el fusible
-  salidas.push(mover(4, 2)); // coge el fusible antes de abrir
-  salidas.push(mover(2, 0)); // llega antes de coger la llave
-  salidas.push(p.filter((_, i) => i !== 1)); // se olvida de coger la llave
-  salidas.push(mover(0, 4)); // se va a por la llave después de abrir
-  return salidas;
-}
-
-const predicciones = [];
-for (let level = 21; level <= 30; level++) {
-  const historia = HISTORIAS[(level - 21) % HISTORIAS.length];
-  const p = pasos(historia);
-  const inicio = inicioDe(historia);
-  const sitio = SITIOS[level - 21];
-  let elegida = null;
-  for (const tirada of estropeadas(p)) {
-    const cartas = tirada.map((x) => carta(historia, x));
-    const tanteo = checkPredict({ level, inicio, pasos: cartas, opciones: [], respuesta: "" });
-    if (tanteo.para === null || tanteo.para === undefined) continue;
-    let desde = tanteo.para - (sitio - 1);
-    desde = Math.max(0, Math.min(desde, cartas.length - 4));
-    if (tanteo.para - desde !== sitio - 1) continue;
-    const ventana = cartas.slice(desde, desde + 4);
-    const opciones = ventana.map((c, i) => ({ id: `${c.id}-sitio-${desde + i + 1}`, texto: `${desde + i + 1}. ${c.texto}`, para: desde + i }));
-    const correcta = opciones.find((o) => o.para === tanteo.para);
-    if (!correcta) continue;
-    const pregunta = { level, historia: historia.nombre, inicio, pasos: cartas, opciones, respuesta: correcta.id };
-    if (checkPredict(pregunta).ok) { elegida = pregunta; break; }
-  }
-  if (elegida) predicciones.push(elegida);
-  else faltan.push(level);
-}
-
-const resultado = checkTable(niveles, predicciones);
+const resultado = checkTable(niveles);
 const esPrincipal = process.argv[1]?.endsWith("draft-helper-ladder.mjs");
 
 if (esPrincipal && process.argv.includes("--tabla")) {
-  console.log("| Nivel | Historia | Cartas | Respuesta |");
+  console.log("| Nivel | Casa | Cartas | Respuesta |");
   console.log("|---|---|---|---|");
   for (const n of niveles) {
     const orden = n.respuesta.map((id) => n.cartas.find((c) => c.id === id).texto).join(" → ");
-    console.log(`| ${n.level} | ${n.historia} | ${n.cartas.length} | ${orden} |`);
-  }
-  for (const n of predicciones) {
-    const para = n.pasos.findIndex((c) => n.respuesta.startsWith(c.id)) + 1;
-    console.log(`| ${n.level} | ${n.historia} | tirada de ${n.pasos.length} y cuatro respuestas | se para en el paso ${para} |`);
+    console.log(`| ${n.level} | ${n.casa} | ${n.cartas.length} | ${orden} |`);
   }
 }
 
-// Estrategias ciegas.
-const tope = (n, k) => Math.ceil(n / k);
+// Estrategias ciegas y comprobaciones.
 const problemas = [];
 const comoVienen = niveles.filter((n) => n.cartas.map((c) => c.id).join() === n.respuesta.join()).length;
 const alReves = niveles.filter((n) => [...n.cartas].reverse().map((c) => c.id).join() === n.respuesta.join()).length;
 if (comoVienen > 0) problemas.push(`dejar las cartas como vienen acierta ${comoVienen} niveles`);
 if (alReves > 0) problemas.push(`darles la vuelta acierta ${alReves} niveles`);
-const sitios = predicciones.map((p) => p.opciones.findIndex((o) => o.id === p.respuesta) + 1);
-for (let s = 1; s <= 4; s++) {
-  const aciertos = sitios.filter((x) => x === s).length;
-  if (aciertos > tope(predicciones.length, 4)) problemas.push(`predecir con el sitio ${s} acierta ${aciertos} de ${predicciones.length}`);
-}
-let seguidas = 0;
-let peor = 0;
-for (let i = 1; i < sitios.length; i++) {
-  if (sitios[i] === sitios[i - 1]) { seguidas++; peor = Math.max(peor, seguidas + 1); } else seguidas = 0;
-}
-if (peor >= 3) problemas.push(`repetir el sitio anterior acierta ${peor} seguidas`);
-
-// Ningun nivel repite el tablero y la respuesta de otro.
+const estructuras = new Set(CASAS.map((c) => c.id));
+if (estructuras.size !== CASAS.length) problemas.push("dos casas son la misma");
 const vistos = new Set();
 for (const n of niveles) {
-  const key = `${n.cartas.map((c) => c.id).sort().join()}|${n.respuesta.join()}`;
-  if (vistos.has(key)) problemas.push(`el nivel ${n.level} repite el tablero y la respuesta de otro`);
-  vistos.add(key);
+  const clave = `${n.cartas.map((c) => c.id).sort().join()}|${n.respuesta.join()}`;
+  if (vistos.has(clave)) problemas.push(`el nivel ${n.level} repite el tablero y la respuesta de otro`);
+  vistos.add(clave);
 }
-
-// La dificultad no baja dentro de un tramo.
 for (let i = 1; i < niveles.length; i++) {
   if (niveles[i].cartas.length < niveles[i - 1].cartas.length) problemas.push(`el nivel ${niveles[i].level} trae menos cartas que el anterior`);
 }
@@ -282,11 +270,10 @@ const resumen = {
   faltan,
   filasMal: resultado.bad.map((b) => b.level),
   problemas,
-  sitios,
-  comoVienen,
+  casas: CASAS.map((c) => ({ id: c.id, nombre: c.nombre, pasos: c.pasos.length, tope: c.pasosMax ?? null })),
 };
 
-export { resumen, niveles, predicciones };
+export { resumen, niveles };
 
 if (esPrincipal) {
   console.log(JSON.stringify(resumen, null, 2));
