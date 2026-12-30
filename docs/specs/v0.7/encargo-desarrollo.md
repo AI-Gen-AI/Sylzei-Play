@@ -426,6 +426,59 @@ Dirección ha jugado las cuatro pantallas y ha leído y probado los motores.
 6. **Inicio:** fuera la portada antigua que queda debajo de los héroes.
 7. **Tablas** de Ordenar las pruebas y de Explicar a otro.
 
+## Revisión del 30/12
+
+Dirección ha jugado Techdomo, canciones, Órdenes y Biblioteca, y ha medido los motores.
+
+**Dentro:** #90, #91, #92, #93 y #94. **Vuelven:** #75, #80, #95 y #96. #81 espera a #80. #82 queda sustituido por #96.
+
+**Techdomo (#75): se reparte el trabajo.** Los cinco rasgos ya se ven, hay interrogación, ejemplos y arrastre. El aspecto no va a llegar a la maqueta con piezas hechas a mano: el modelo, el fondo y las imágenes aprobadas no están en el repositorio mientras sea público. **La escena final la monta Dirección** cuando se puedan subir. Desarrollo deja de pulir luces, mesa y cámara, y cierra lo que se juega:
+
+1. **El botón tapa piezas.** A 390 px tapa el 34 % de una pieza en los niveles 5, 8, 12 y 13, y el 73 % en 16 y 20. A 320 px llega al 78 %.
+2. **La bandeja cuadrada no enseña su dibujo.** Queda hundido en la madera: en el nivel 1 no se ve, y en 5 y 7 sale a trozos. La redonda, bien.
+3. **Cuando la regla no es la forma,** las bandejas dibujan un cuadrado y un círculo, y no se entiende. Se dibuja solo el rasgo: un agujero, unas rayas, grande o pequeño, una mancha de color.
+4. En tableta horizontal la máquina se corta por arriba y el título pasa por encima de su cara.
+5. En el 7 queda un botón redondo sin palabra que no hace nada.
+6. Los siete niveles que faltan, jugados.
+
+La sesión, las reglas y los toques no dependen de la escena: quedan detrás de una interfaz, para cambiar el dibujo sin tocarlos.
+
+**Experimento justo (#80).** La pista y la escalera están bien. Falta una cosa: 29 dice «hay más de un cambio» y solo hay uno en 74 de 600 pares; 30 dice «tres cosas cambian» y no son tres en 380 de 600. 29 lleva siempre dos o más; 30, tres exactas.
+
+**Canciones (#96).** Está en la Torre, la pista señala y el sonido va. Faltan:
+
+1. En las tarjetas solo se ven los puntos: la rama es oscura sobre oscuro. Arriba hay ramas y abajo puntos sueltos, y hay que compararlos (AC-194).
+2. Cuando toca rellenar una piedra, la pista dice «Destapa esta piedra». Tiene que decir «Pon la nota que falta» y encender la de la canción que queda.
+3. La tarjeta se ve como un solo objeto, no como ocho botones.
+
+**Tablas (#95).** Los dos comprobadores valen y la regla de la carta repetida también. Las tablas no:
+
+- **Ordenar las pruebas:** las seis historias son la misma cadena (atado, suelto, colgando, apagado, atado, suelto) con otros nombres. Quien aprende una sabe las treinta.
+- **Explicar a otro:** del 8 al 20 la respuesta es siempre la misma: ve, coge la llave, ve, abre, coge, enciende.
+
+Cada historia tiene su propia causa y sus propios rasgos: algo que se derrama y se seca, una vela que se acorta, huellas en la nieve, una planta que se riega, un hielo que se funde, un pastel que se reparte. Y cada decena cambia la forma de pensar, como en las demás familias. En Explicar, las casas cambian de verdad: dos llaves, dos puertas, un paso que deshace otro, un camino más corto. Se suben diez niveles primero, los del tramo 1, y se sigue cuando estén aprobados.
+
+**Respuestas**
+
+1. **Puntos de la Biblioteca:** la tabla ya está en [biblioteca-guion.md](biblioteca-guion.md), «Puntos». La página 4 es Construir. Pagan también la nota, seguir las flechas con el dedo y la pregunta, que hoy no se guardan. La ayuda cuenta: hoy todo se guarda como A0.
+2. **Primera familia:** Techdomo.
+3. **Portada antigua:** es `NexoBand`, «El Nexo del Saber», en `HomePage.tsx`. Fuera.
+4. **Escalera de Experimento 21 a 30:** vale, y que 25 a 30 admitan las cuatro respuestas también.
+5. **Botón en 21 a 30:** «Comprobar».
+6. **Pista de Órdenes (AC-193):** cambia. La primera dice dónde mirar; la segunda dice qué orden poner ahí, y seguirla acerca siempre a la meta. Nadie se queda atascado.
+7. **Predecir en Órdenes:** el botón tras fallar dice «Otro caso», y el texto no manda mirar otra vez una fila que ya no está.
+8. **Palabras con dos sentidos:** «llave» (de puerta y de grifo), «hoja» (de árbol y de papel) y «banco» (de sentarse y de carpintero).
+
+**Orden de trabajo**
+
+1. #96 y #80. Son cortos.
+2. #75: los seis puntos.
+3. Biblioteca: puntos y ayuda.
+4. Órdenes: segunda pista y «Otro caso». Después, su aspecto: sigue pareciendo un formulario.
+5. Inicio: fuera `NexoBand`.
+6. Tablas, diez niveles de cada una.
+7. #81, en cuanto entre #80.
+
 ---
 
 ### Horas por trozo (1.2.5.02)
