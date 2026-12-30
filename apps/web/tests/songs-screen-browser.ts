@@ -163,6 +163,30 @@ export async function songsScreenCases(test: (name: string, run: () => Promise<v
     } finally { stones.frame.remove(); }
   });
 
+  await test("3.6.7.14: cuando toca poner una nota, la pista lo dice y la enciende", async () => {
+    const level = 11;
+    const {frame, doc, get, wait} = open(level);
+    try {
+      await wait(() => get("[data-songs]"), "el nivel 11 no abrió");
+      const begin = get("[data-begin]");
+      if (begin) { begin.click(); await pause(40); }
+      const seed = Number(get("[data-songs]")?.dataset.seed ?? 0);
+      const c: SongIdeas = ideaFamily.parseCase(ideaFamily.generate(seed, level - 10));
+      const away = c.cards.findIndex((_, card) => card !== c.truth);
+      (await wait(() => get(`[data-card="${away}"]`), "no hay tarjeta que apartar")).click();
+      await pause(60);
+      get("[data-hint]")!.click();
+      await pause(40);
+      get("[data-hint]")!.click();
+      await pause(60);
+      const said = get("[data-said]")?.textContent ?? "";
+      if (!/nota/i.test(said)) throw Error(`la pista no dice que hay que poner una nota: «${said}»`);
+      const lit = doc().querySelector<HTMLElement>('[data-lit="yes"]');
+      if (!lit) throw Error("la pista no enciende la nota que falta");
+      if (lit.dataset.card !== String(c.truth)) throw Error(`la nota encendida está en la tarjeta ${lit.dataset.card} y la que queda es la ${c.truth}`);
+    } finally { frame.remove(); }
+  });
+
   await test("AC-194: lo que se dice se ve: dos canciones se distinguen en una piedra a la vista", async () => {
     // La pantalla dice «las piedras dicen cuál sobra»: en alguna piedra que se ve, las dos canciones tienen que diferir.
     for (const level of [11, 13, 15, 17, 19]) {

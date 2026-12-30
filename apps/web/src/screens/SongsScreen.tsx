@@ -82,6 +82,8 @@ function SongsBoard() {
   // Cada tramo estrena un gesto: el nivel que lo estrena lo enseña antes de empezar.
   const [showing, setShowing] = useState(() => [11, 21].includes(levelOf(params.get("nivel"))));
   const [lit, setLit] = useState(-1);
+  // La nota que la pista enciende cuando toca ponerla (no destapar la piedra).
+  const [litNote, setLitNote] = useState<number | null>(null);
   /** El audio se prepara en el primer toque de verdad; sin gesto el navegador no deja sonar. */
   const primed = useRef(false);
   const prime = () => { if (!primed.current) { primed.current = true; primeAudio(); } };
@@ -92,6 +94,7 @@ function SongsBoard() {
   const left = useMemo(() => songCardsLeft(caseOf, state.opened), [caseOf, state.opened]);
 
   function play(action: Parameters<typeof ideaFamily.step>[2]) {
+    setLitNote(null);
     const next = ideaFamily.step(caseOf, state, action);
     if (next.effects.includes("new-case")) {
       // Primero se ve y se oye lo que ha pasado; el caso nuevo llega cuando el niño lo pide.
@@ -140,8 +143,16 @@ function SongsBoard() {
       return;
     }
     setPointed(hint.target);
-    if (hint.target.startsWith("open:stone") || hint.target.startsWith("slot:stone")) {
+    if (hint.target.startsWith("open:stone")) {
       setSaid("Destapa esta piedra.");
+      const note = notesOf[caseOf.truth]?.[index];
+      if (note) sound([note]);
+      return;
+    }
+    // Poner una nota no es destapar una piedra: se dice lo que toca y se enciende la nota de la canción que queda.
+    if (hint.target.startsWith("slot:stone")) {
+      setSaid("Pon la nota que falta.");
+      setLitNote(index);
       const note = notesOf[caseOf.truth]?.[index];
       if (note) sound([note]);
       return;
@@ -239,12 +250,15 @@ function SongsBoard() {
           return <React.Fragment key={card}>
             <div className="songs-card-name">{`Canción ${card + 1}`}</div>
             {lines(notesOf[card]!).map((line, row) => <div className="songs-line" key={`cancion-${card}-${row}`}>
-              {line.map((note, i) => <button key={row * columns + i} type="button" data-card={card} data-note={note}
-                aria-pressed={struck} data-pointed={on ? "yes" : undefined}
-                className={`songs-note${struck ? " struck" : ""}${on ? " pointed" : ""}`}
+              {line.map((note, i) => {
+                // La nota que hay que poner se enciende en la canción que sigue valiendo.
+                const lit = litNote === row * columns + i && !struck;
+                return <button key={row * columns + i} type="button" data-card={card} data-note={note}
+                aria-pressed={struck} data-pointed={on ? "yes" : undefined} data-lit={lit ? "yes" : undefined}
+                className={`songs-note${struck ? " struck" : ""}${on ? " pointed" : ""}${lit ? " lit" : ""}`}
                 onClick={() => play({kind: struck ? "unstrike" : "strike", card})}>
                 <Mark note={note} />
-              </button>)}
+              </button>;})}
             </div>)}
           </React.Fragment>;
         })}

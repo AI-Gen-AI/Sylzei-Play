@@ -1,5 +1,5 @@
 /* 3.6.7.14 · Canciones 11 a 30. Cuatro tamaños: 1180x820, 820x1180, 390x844 y 320x568. */
-.songs{--ink:#f7f4ee;--paper:#2a2119;--stone:#c9a06a;--heard:#f2c14e;--covered:#3d3a52;
+.songs{--ink:#f7f4ee;--paper:#2a2119;--stone:#c9a06a;--heard:#f2c14e;--covered:#3d3a52;--light:#f7f4ee;
  display:flex;flex-direction:column;justify-content:center;gap:.75rem;min-height:100dvh;padding:.75rem;
  background:url("/assets/environments/torre/ground.webp") center/cover no-repeat,
   url("/assets/environments/torre/far.webp") center/cover no-repeat,#1b1712;
@@ -12,10 +12,12 @@
 .songs button:focus-visible{outline:3px solid #9df3ff;outline-offset:2px}
 /* Las piedras arriba y cada canción debajo, con cada nota en la columna de su piedra. */
 .songs-grid{display:flex;flex-direction:column;gap:.3rem;padding:.5rem;background:#2a2119;border-radius:.8rem;max-width:34rem;margin:0 auto;width:100%}
-.songs-line{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:.2rem;align-items:center;justify-items:stretch}
+.songs-line{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:.3rem;align-items:center;justify-items:stretch}
 .songs-stone{font-weight:700;font-size:1rem;width:100%;min-width:0;max-width:52px;aspect-ratio:1;justify-self:center;border-radius:50%}
 .songs-card-name{font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:#c9a06a;padding-left:.2rem;margin-top:.2rem;text-align:left}
-.songs-note{display:flex;align-items:center;justify-content:center;min-width:0;min-height:2.2rem;padding:.1rem;background:#3a2f24;border-color:#8a7b69;border-radius:.4rem}
+/* Cada nota es su propio botón: borde, fondo y relieve, para que la tarjeta no se lea como un solo objeto. */
+.songs-note{display:flex;align-items:center;justify-content:center;min-width:0;min-height:2.2rem;padding:.1rem;background:#2f2519;
+ border:2px solid #8a7b69;border-radius:.45rem;box-shadow:0 2px 0 #0007, inset 0 1px 0 #ffffff1f}
 .songs-note.struck{opacity:.4}
 .songs-note .torre-mark{width:2.1rem;height:2.1rem}
 .songs-note .torre-mark path{stroke-width:9}
@@ -74,3 +76,6 @@
 .songs-bar strong{margin-right:auto}
 /* Decisión 5: por debajo de 360 px, piedras de 44 px y dos filas de cinco (las filas las pinta la pantalla). */
 @media (max-width:359px){.songs .songs-stone{width:44px;height:44px;max-width:44px;justify-self:center}.songs-grid{max-width:100%}}
+
+/* La nota que la pista manda poner se enciende en la canción que queda. */
+.songs-note.lit{box-shadow:0 0 0 3px #f2c14e, 0 0 16px #f2c14e}
