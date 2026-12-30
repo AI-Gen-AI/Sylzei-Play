@@ -428,6 +428,15 @@ Dirección ha jugado las cuatro pantallas y ha leído y probado los motores.
 
 ---
 
+### Horas por trozo (1.2.5.02)
+
+Al empezar cada tarea, la cola de este carril con su mínimo y su máximo:
+
+- **AC-171, pagar por tramo y conectarlo a la primera familia:** 2-4 h. La regla y el almacenamiento, 1 h; la conexión con la pantalla de la familia, 1-2 h; las pruebas, 1 h.
+- **Inicio: fuera la portada antigua que queda debajo de los héroes:** 0,5-1,5 h.
+- **Tabla de Ordenar las pruebas (3.6.7.08):** 4-6 h.
+- **Tabla de Explicar a otro (3.6.7.09):** 4-6 h.
+
 ## Antes de empezar cada carril
 
 En 1.2.5.02, pon horas mínima y máxima a cada trozo de este documento. Hazlo al empezar cada tarea y no como un paso previo: la estimación no para el trabajo.
