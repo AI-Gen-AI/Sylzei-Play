@@ -41,6 +41,10 @@
 .techdomo-screen__stage .techdomo-board--stage{z-index:1}
 
 /* En horizontal la frase va a un lado: la mesa se queda a la vista. */
+/* En horizontal la máquina cae arriba en el centro: el título se va a la izquierda y no le pasa por la cara. */
+@media (orientation:landscape){
+  .techdomo-screen__mode{inset-block-start:34px;inset-inline-start:12px;inset-inline-end:auto;text-align:start;max-inline-size:38%}
+}
 @media (orientation:landscape) and (max-height:560px){
   .techdomo-screen__bubble{inset-inline:auto 10px;inset-block:56px auto;max-inline-size:42%;padding:8px;font-size:14px}
   .techdomo-screen__mode{inset-block-start:34px;inset-inline-start:12px;text-align:start;inset-inline-end:auto}

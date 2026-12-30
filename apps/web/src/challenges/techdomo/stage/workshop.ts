@@ -323,7 +323,8 @@ export function createWorkshop(host: HTMLElement) {
   };
 
   const target = new THREE.Vector3(0, 0.5, -1.4);
-  const targetAncho = new THREE.Vector3(0, 1.15, -1.4);
+  // En pantalla ancha se mira algo más arriba y más hacia la máquina: si no, su cara se corta por arriba.
+  const targetAncho = new THREE.Vector3(0, 1.7, -1.1);
   const away = new THREE.Vector3(0, 9.6, -8.0).normalize();
   let tam = { width: 0, height: 0 };
   const plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.24);
@@ -372,10 +373,12 @@ export function createWorkshop(host: HTMLElement) {
     const half = Math.tan((MEDIDAS.camara.campo * Math.PI) / 360);
     // En vertical la cámara se acerca: la mesa llena la pantalla y las piezas no bajan de 44 px.
     // En vertical entra la mesa entera de ancho; en horizontal, lo alto manda.
-    const alto = camera.aspect < 1 ? 5.5 : 4.4;
+    // En horizontal, la máquina va arriba y se cortaba: se abre el alto para que entre entera.
+    const alto = camera.aspect < 1 ? 5.5 : 6.8;
     const ancho = camera.aspect < 1 ? 5.2 : 7.6;
     const distance = Math.max(alto / half, ancho / (half * camera.aspect));
-    const mira = camera.aspect > 1.6 ? targetAncho : target;
+    // Cualquier pantalla más ancha que alta mira como la tableta horizontal: si no, la máquina se corta.
+    const mira = camera.aspect > 1 ? targetAncho : target;
     camera.position.copy(mira).add(away.clone().multiplyScalar(distance));
     camera.lookAt(mira);
     camera.updateProjectionMatrix();
