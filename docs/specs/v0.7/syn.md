@@ -30,7 +30,7 @@ Conocer Sylzei no es obligatorio para seguir la historia ni para que el héroe c
 
 ## El duelo contra la respuesta rápida
 
-**Aprobado por Presidencia el 30/12/2026.** El rival hace trampas y toma atajos: no lee ni plantea el problema. Tarea 3.6.5.03. Dirección prepara una muestra privada del primer duelo, en la Torre; no se encarga a Desarrollo hasta que Presidencia la apruebe.
+**Aprobado por Presidencia el 30/12/2026.** El rival hace trampas y toma atajos: no lee ni plantea el problema. Tarea 3.6.5.03. La muestra privada de la Torre está aprobada; el motor es la tarea 3.6.5.04.
 
 1. El mismo caso para los dos. El rival termina al instante; el niño va a su ritmo, sin reloj.
 2. Los dos resultados se ponen en marcha. El del rival suele funcionar la primera vez.
@@ -55,9 +55,9 @@ Se empieza por la primera, y cada duelo grande añade una. Sigue la regla de la 
 
 ### Muestra de la Torre y escalera del duelo
 
-**Primera muestra, vista por Presidencia el 30/12/2026:** se entiende, engancha y las frases valen. Hay que subir la resolución de los personajes, dar más detalle a las texturas, conseguir que el carro no se confunda con el puente y seguir con más niveles, más complejidad y más escenarios. Aún no es una aprobación para encargarlo a Desarrollo.
+**Primera muestra, vista por Presidencia el 30/12/2026:** se entiende, engancha y las frases valen. Hay que subir la resolución de los personajes, dar más detalle a las texturas, conseguir que el carro no se confunda con el puente y seguir con más niveles, más complejidad y más escenarios. **Muestra de diez duelos, el mismo día: aprobada** («ok por ahora»). El contrato para Desarrollo está en [duelo.md](duelo.md).
 
-**Escalera: propuesta de Dirección, sin aprobar.** Los treinta primeros niveles traen una manera nueva de pensar cada diez, no solo más piezas.
+**Escalera.** Presidencia pide seguir en desarrollo con más niveles; el detalle de los tramos 2 y 3 se revisa antes de su pantalla. Los treinta primeros niveles traen una manera nueva de pensar cada diez, no solo más piezas.
 
 | Niveles | Escenario | Qué se aprende | Lo que se añade |
 |---|---|---|---|
