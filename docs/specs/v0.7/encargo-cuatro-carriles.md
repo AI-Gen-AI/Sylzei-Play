@@ -21,7 +21,7 @@ Toda tarea se mide contra esta lista. Si no mejora al menos un punto, va detrás
 | **Error divertido** | Fallar enseña algo que da gusto ver, y repetir cuesta un toque |
 | **Crecer** | El héroe cambia y puede hacer cosas nuevas, no solo tener más puntos |
 | **Mundo que responde** | Lo que se resuelve cambia el sitio para siempre |
-| **Encontrar** | Hay Sylzei que descubrir observando, no por azar |
+| **Hacer Syn** | Enseñar y ayudar une al niño con nuevos Sylzei. Sin azar y sin capturar |
 | **Compartir** | El niño crea un reto y se lo pone a alguien que tiene al lado |
 
 **Nunca:** rachas, avisos para volver, cuentas atrás, premios al azar, compras, comparación con otros niños ni castigo por faltar. Un reto dura de dos a cinco minutos y siempre se puede parar sin perder nada.
@@ -35,7 +35,7 @@ Cada carril es dueño de sus archivos. Si necesita otro, lo pide en #22 y sigue 
 | **1 · Un solo juego** | Entrar, viajar, guardar, evolucionar | `App.tsx`, `screens/HomePage.tsx`, `screens/SylzeiPlayApp.tsx`, `screens/adults/`, `adventure/map/`, `zones/`, `storage/` y, en `packages/core/src`, `progression/` |
 | **2 · Retos que se tocan** | Las pantallas de los retos | `challenges/`, `mechanics/`, `screens/SongsScreen.tsx`, `screens/biblioteca/` y sus estilos |
 | **3 · Retos que hacen pensar** | Tablas, reglas y niveles, sin pantalla | `packages/core/src/challenges/`, sus pruebas y programas, `docs/specs/v0.7/familias/` |
-| **4 · Vida y calidad** | Álbum, encuentros, ambiente, taller y pruebas | `adventure/album/`, `adventure/sound/`, carpetas nuevas `encounters/` y `ambience/`, `apps/web/tools/`, `apps/web/tests/`, `apps/web/scripts/`, `.github/` |
+| **4 · Vida y calidad** | Álbum, Syn, ambiente, taller y pruebas | `adventure/album/`, `adventure/sound/`, carpetas nuevas `syn/` y `ambience/`, `apps/web/tools/`, `apps/web/tests/`, `apps/web/scripts/`, `.github/` |
 
 Las rutas sin carpeta delante son de `apps/web/src/`. Todos pueden añadir pruebas propias. `docs/project/wbs` lo actualiza solo Dirección.
 
@@ -91,13 +91,29 @@ La tabla de cada familia se sube de diez en diez. **No se espera el visto bueno 
 1. **3.6.4.05 Medidor de la mesa de juego (nueva):** el programa de AC-199, en cada PR. Lo primero, porque frena las pantallas pobres antes de que lleguen a Dirección.
 2. **3.6.4.01 Jugador automático de punta a punta:** recorre el camino del carril 1 con los dos héroes y entrega una hoja con una captura por momento.
 3. **3.4.5.04 y 3.6.5.01 Mis Sylzei:** álbum preparado para mil. Conocidos con dibujo aprobado y el resto en silueta. Datos de prueba neutros: «Prueba 001».
-4. **3.6.5.02 Encuentros (nueva), en gris:** en una zona aparece un rastro; al mirar bien se deduce dónde está el Sylzei; se le ayuda con un reto corto; se queda en el álbum y vuelve a verse en su sitio.
-   - **AC-201:** quién aparece depende de lo observado y resuelto, nunca del azar ni del día; no se captura ni se pelea; irse no lo pierde. Sin nombres, dibujos ni historia inventados.
+4. **3.6.5.02 Syn (nueva), en gris.** Se describe abajo, en «Syn: conocer a un Sylzei».
 5. **3.6.6.01 Ambiente:** luz según la hora, partículas, pasos y fondo que baja cuando alguien habla. Los sonidos fabricados o libres se proponen con su licencia: los aprueba Presidencia.
 6. **3.4.5.05** la canción de cada día.
 7. **3.4.6.01** carga: la primera pantalla, útil en menos de 3 s con red lenta, y nada de otra zona en la primera descarga. **3.4.6.02** accesibilidad del camino entero. Las dos se miden desde ya; se cierran tras 5.1.8.01.
 8. **3.6.3.01** taller de zonas para Dirección. **3.6.4.03** comparar pantallas, en todas las nuevas.
 9. **Orden en el repositorio (1.1.4.03):** cerrar #57, #58, #60, #61, #63, #64, #69, #74, #78 y #90 si su trabajo ya está dentro, cada uno con el commit que lo contiene. Si algo falta, se dice. De #10 y #24 a #44, solo la lista: decide Presidencia.
+
+### Syn: conocer a un Sylzei (3.6.5.02)
+
+Presidencia, 30/12/2026: el nombre es **Syn**, la conexión entre el humano y el Sylzei, y se llega a más Sylzei **ganando Syn**. Sustituye a «encuentros». Los pasos de abajo son la propuesta de Dirección; se construyen en gris y Presidencia los ve antes de darles aspecto.
+
+1. **Ganar Syn.** Como ahora: enseñando lo aprendido y trayéndolo a casa. No hay otra forma de conseguirlo.
+2. **Una luz responde.** Al llegar a cierta cantidad, un Sylzei de una zona abierta enciende su luz. El niño elige a cuál acercarse si hay varias.
+3. **Mirar.** En su sitio se ve qué le pasa o qué le falta. Es observar una escena, no seguir huellas.
+4. **La prueba de Syn, entre dos.** El niño ve una mitad y el Sylzei la otra: ninguno puede resolverla solo. Usa las familias de retos que ya existen.
+5. **Queda unido.** Un hilo de luz lo une al niño en «Mis Sylzei». El Sylzei sigue viviendo en su casa y se le puede visitar.
+
+- El Syn **abre y no se gasta**. No baja nunca, ni por fallar ni por faltar días.
+- Conocer Sylzei **no es obligatorio** para que el héroe crezca ni para seguir la historia.
+- Las cantidades son un dato aparte, provisional, que fija Dirección. El motor no las lleva escritas.
+- **AC-201:** con el mismo recorrido se encienden siempre las mismas luces, sin azar ni fecha; el Syn no disminuye en ninguna acción; la prueba no se puede ganar con la información de una sola mitad; irse a medias no pierde nada.
+
+**Para que sea nuestro.** Nada de capturar, lanzar objetos, combatir, entrenar para pelear, equipos ni catálogo numerado. Tampoco nombres, siluetas, sonidos o pantallas que recuerden a otra marca. Los datos de prueba se llaman «Prueba 001» y no llevan dibujo. Los dibujos y los nombres definitivos los aprueba Presidencia.
 
 ## Qué hace Dirección
 
