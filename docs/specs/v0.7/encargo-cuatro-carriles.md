@@ -129,7 +129,7 @@ Siguen los límites de siempre: 0 EUR, sin cuentas, datos de niños, telemetría
 
 **Dentro:** #75, #81, #95 y #99. **Vuelve:** #98.
 
-**#75, Techdomo.** Los cuatro puntos están resueltos. Jugados con toques de dedo dieciocho niveles a 390×844, entre ellos todos los que se atascaban, y otros cuatro a 320×568 y 844×390: todos se ganan y ninguna pieza queda tapada. Entra como base jugable. 3.6.7.04 no se acepta aún: falta el punto 4 del carril 2 y la escena final.
+**#75, Techdomo.** Los cuatro puntos están resueltos. Jugados con toques de dedo dieciocho niveles a 390×844, entre ellos todos los que se atascaban, y otros cuatro a 320×568 y 844×390: todos se ganan y ninguna pieza queda tapada. Entra como base jugable. 3.6.7.04 no se acepta aún: falta el punto 4 del carril 2 y la escena final. Un arreglo de Dirección al fusionar: el primer toque podía perderse al abrir el nivel, porque el reinicio corría también al montar. Lo cazaba TC-185, pero el PR chocaba con la rama y su CI no llegó a correr. **Un PR que choca se pone al día antes de pedir revisión.**
 
 **#81, medidor.** Entra. Que Órdenes ayude sin pedirlo es correcto con la regla actual.
 
