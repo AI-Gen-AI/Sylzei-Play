@@ -86,3 +86,13 @@ jobs:
           # Chrome ya viene en la imagen del runner; no hay instalación ni directorio de caché adicional.
           google-chrome --version
           node apps/web/scripts/test-browser-pr.mjs
+      # 3.6.4.05 · Medidor de la mesa de juego (AC-199). Informativo por ahora:
+      # mide las pantallas de los retos a los cinco tamaños y deja la hoja en el
+      # registro, pero no rompe el PR mientras las pantallas de hoy estén en rojo.
+      # Para que frene de verdad, se quita `continue-on-error`.
+      - name: Medidor de la mesa de juego (3.6.4.05)
+        if: steps.changes.outputs.docs_only != 'true'
+        continue-on-error: true
+        env:
+          SYLZEI_MESA_DIR: /tmp/mesa
+        run: node apps/web/scripts/run-game-table-meter.mjs
