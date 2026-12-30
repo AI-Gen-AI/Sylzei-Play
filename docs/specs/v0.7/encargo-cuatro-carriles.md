@@ -91,7 +91,7 @@ La tabla de cada familia se sube de diez en diez. **No se espera el visto bueno 
 1. **3.6.4.05 Medidor de la mesa de juego (nueva):** el programa de AC-199, en cada PR. Lo primero, porque frena las pantallas pobres antes de que lleguen a Dirección.
 2. **3.6.4.01 Jugador automático de punta a punta:** recorre el camino del carril 1 con los dos héroes y entrega una hoja con una captura por momento.
 3. **3.4.5.04 y 3.6.5.01 Mis Sylzei:** álbum preparado para mil. Conocidos con dibujo aprobado y el resto en silueta. Datos de prueba neutros: «Prueba 001».
-4. **3.6.5.02 Syn (nueva), en gris.** Se describe abajo, en «Syn: conocer a un Sylzei».
+4. **3.6.5.02 Syn (nueva): en pausa,** a la espera de decisión de producto. Se pasa al punto 5.
 5. **3.6.6.01 Ambiente:** luz según la hora, partículas, pasos y fondo que baja cuando alguien habla. Los sonidos fabricados o libres se proponen con su licencia: los aprueba Presidencia.
 6. **3.4.5.05** la canción de cada día.
 7. **3.4.6.01** carga: la primera pantalla, útil en menos de 3 s con red lenta, y nada de otra zona en la primera descarga. **3.4.6.02** accesibilidad del camino entero. Las dos se miden desde ya; se cierran tras 5.1.8.01.
@@ -99,6 +99,8 @@ La tabla de cada familia se sube de diez en diez. **No se espera el visto bueno 
 9. **Orden en el repositorio (1.1.4.03):** cerrar #57, #58, #60, #61, #63, #64, #69, #74, #78 y #90 si su trabajo ya está dentro, cada uno con el commit que lo contiene. Si algo falta, se dice. De #10 y #24 a #44, solo la lista: decide Presidencia.
 
 ### Syn: conocer a un Sylzei (3.6.5.02)
+
+> **En pausa desde el 30/12/2026.** Presidencia confirma el nombre y que Syn es la conexión entre humano y Sylzei. **La prueba, los pasos y AC-201 no están decididos:** es una decisión de producto. No se programa nada de esta tarea hasta que Dirección lo avise. El álbum (3.4.5.04 y 3.6.5.01) sigue.
 
 Presidencia, 30/12/2026: el nombre es **Syn**, la conexión entre el humano y el Sylzei, y se llega a más Sylzei **ganando Syn**. Sustituye a «encuentros». Los pasos de abajo son la propuesta de Dirección; se construyen en gris y Presidencia los ve antes de darles aspecto.
 
