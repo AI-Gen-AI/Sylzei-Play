@@ -193,6 +193,20 @@ function nextHint(c: RouteCase, state: RouteState): number {
   return trace.kind === "blocked" ? trace.blockedAt : program.length;
 }
 
+/**
+ * El primer sitio donde la fila se aparta del camino corto, y qué orden va ahí. Si la fila lleva órdenes de
+ * más al final, lo que sobra es una orden y hay que quitarla.
+ */
+function nextStep(c: RouteCase, state: RouteState): { index: number; order?: RouteOrder; quitar?: boolean } {
+  const solution = shortest(c)!;
+  const { program } = state;
+  for (let index = 0; index < program.length; index++) {
+    if (index >= solution.length) return { index, quitar: true };
+    if (program[index] !== solution[index]) return { index, order: solution[index]! };
+  }
+  return { index: program.length, order: solution[program.length]! };
+}
+
 export const routeFamily: ChallengeFamily<RouteCase, RouteState, RouteAction> = {
   id: "routes",
   levels: ROUTES.length,
@@ -252,8 +266,10 @@ export const routeFamily: ChallengeFamily<RouteCase, RouteState, RouteAction> = 
     }
     // A finished line that has not been tried yet needs a run, not a repair.
     if (traceRoute(c, state.program).kind === "arrived") return { level, target: "run" };
-    const index = nextHint(c, state);
-    const trace = traceRoute(c, state.program.slice(0, index));
-    return { level, target: `order:${index}${level === 2 ? `:${trace.position.heading}` : ""}` };
+    // Revisión del 30/12: la primera dice dónde mirar y la segunda, qué orden poner ahí. La segunda sale
+    // del camino corto, así que seguirla acerca siempre a la meta y nadie se queda atascado.
+    const { index, order, quitar } = nextStep(c, state);
+    if (level === 1) return { level, target: `order:${index}` };
+    return { level, target: quitar ? `remove:${index}` : `order:${index}:${order}` };
   },
 };

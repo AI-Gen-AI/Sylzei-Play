@@ -63,7 +63,7 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved, onTell }: {
   // La familia responde siempre (AC-191/192/193); la pantalla enseña la pista solo si se ha pedido,
   // y pide la del nivel anterior para que el primer toque dé la pista suave.
   const hint = state.help > 0 ? routeFamily.hint(current, { ...state, help: (state.help - 1) as 0 | 1 | 2 }) : null;
-  const [, indexText, hintHeading] = hint?.target.split(":") ?? [];
+  const [, indexText, hintOrder] = hint?.target.split(":") ?? [];
   const hintIndex = hint?.target.startsWith("flag") ? -1 : Number(indexText);
   const finished = !!result && !animating;
   const solved = finished && won(current, state);
@@ -88,6 +88,8 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved, onTell }: {
     : hint.target === "flag" ? "Mira la fila y cuenta dónde acaba el carrito."
     : hint.target === "otro caso" ? "Este caso ya enseñó la respuesta: toca «Probar otra vez» y mira el siguiente."
     : hint.target.startsWith("flag:") ? `La bandera va en la fila ${Number(hint.target.split(":")[1]!.split(",")[1]) + 1}, columna ${Number(hint.target.split(":")[1]!.split(",")[0]) + 1}.`
+    : hint.target.startsWith("remove:") ? `Sobra la orden ${hintIndex + 1}: quítala y mira la fila.`
+    : hintOrder ? `En la orden ${hintIndex + 1} va «${names[hintOrder as "F" | "L" | "R"]}».`
     : hintIndex === program.length ? "Fíjate en dónde acaba la fila; puedes añadir otra orden." : `Fíjate en la orden ${hintIndex + 1}.`;
   return <section className="orders-paths" aria-labelledby={title} data-route-mode={current.mode}>
     <header><p>Tablero {current.level}{current.level === 1 ? " · Ejemplo" : ""}{predicting ? " · Predecir" : ""}</p>
@@ -164,7 +166,6 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved, onTell }: {
       : result.kind === "arrived" ? "¡El carrito terminó en el destino!" : result.kind === "blocked"
         ? `El carrito se paró en la orden ${result.blockedAt + 1}, antes de ${result.obstacle === "box" ? "la caja" : "salirse del tablero"}. Tu fila se conserva.`
         : "El carrito no terminó en la estrella. Puedes cambiar la fila y probar de nuevo."}</p>
-    {hint && <p role="status" data-route-help>{hintText}
-      {hintHeading ? ` El carrito mira ${headingText[hintHeading as RouteHeading]} antes de esa orden.` : ""}</p>}
+    {hint && <p role="status" data-route-help>{hintText}</p>}
   </section>;
 }

@@ -149,3 +149,21 @@ orden, quitar una y soltar el carrito. Lo mirado, por nivel:
 | 20 | 178 | 12 órdenes |
 
 El tope de cada nivel es la solución corta más dos órdenes. La hoja de dificultad lleva esta frase.
+
+## Revisión del 30/12: la segunda pista dice qué orden poner
+
+Dirección cambia AC-193: la primera pista dice **dónde mirar** y la segunda dice **qué orden poner ahí**, y
+seguirla acerca siempre a la meta. Nadie se queda atascado.
+
+Lo que se hace: la segunda pista sale del camino corto del nivel. Se compara la fila que hay con ese camino y se
+señala el primer sitio donde se apartan; si a la fila le sobran órdenes al final, lo que sobra es una orden y la
+pista dice que se quite. Así, cada vez que se sigue la pista la fila se acerca un paso, sin dar vueltas.
+
+Antes la segunda pista decía hacia dónde miraba el carrito antes de esa orden, que es mirar, no arreglar. La
+pantalla lo dice con las palabras del juego: «En la orden 3 va «Girar a la izquierda».» y «Sobra la orden 4:
+quítala y mira la fila.».
+
+**La prueba.** `packages/core/tests/challenges/routes.test.ts`, «seguir la segunda pista acerca siempre a la
+meta y acaba ganando»: para cada nivel se pide la pista, se pone la orden que dice, y se comprueba que la
+distancia al camino corto baja exactamente uno. Al final el carrito llega. Si alguna vez la pista dejara la fila
+igual o más lejos, la prueba falla.

@@ -39,16 +39,54 @@ describe("TC-157-R3/R5 · ayuda y estado", () => {
     const start = routeFamily.start(c);
     const tried = routeFamily.step(c, start, { kind: "run" }).state;
     expect(tried.result).toMatchObject({ kind: "blocked", blockedAt: impact });
-    const candidates = start.program.flatMap((cmd, index) => orders("FLR").filter(a => a !== cmd).map(a => ({ index, program: start.program.map((old, i) => i === index ? a : old) })));
-    expect(candidates.filter(p => traceRoute(c, p.program).kind === "arrived").map(p => p.index)).toEqual([wrong]);
+    const candidates = start.program.flatMap((cmd, index) => orders("FLR").filter(a => a !== cmd).map(a => ({ index, order: a, program: start.program.map((old, i) => i === index ? a : old) })));
+    const fixes = candidates.filter(p => traceRoute(c, p.program).kind === "arrived");
+    expect(fixes.map(p => p.index)).toEqual([wrong]);
     expect(routeFamily.hint(c, tried)).toEqual({ level: 1, target: `order:${wrong}` });
     const h1 = routeFamily.step(c, tried, { kind: "hint" }).state;
-    expect(routeFamily.hint(c, h1)).toEqual({ level: 2, target: `order:${wrong}:${heading}` });
+    // Revisión del 30/12: la segunda pista dice qué orden poner ahí, no hacia dónde mira el carrito.
+    expect(routeFamily.hint(c, h1)).toEqual({ level: 2, target: `order:${wrong}:${fixes[0]!.order}` });
     const h2 = routeFamily.step(c, h1, { kind: "hint" }).state;
-    expect(routeFamily.hint(c, h2)).toEqual({ level: 2, target: `order:${wrong}:${heading}` });
+    expect(routeFamily.hint(c, h2)).toEqual({ level: 2, target: `order:${wrong}:${fixes[0]!.order}` });
     expect(h2.program).toEqual(tried.program);
     expect(h2.result).toBe(tried.result);
   });
+  it("seguir la segunda pista acerca siempre a la meta y acaba ganando (AC-193 del 30/12)", () => {
+    // La segunda pista dice qué orden poner en el sitio que señala. Se sigue sin mirar el tablero y se
+    // comprueba que cada paso acerca: ni se repite el mismo sitio sin avanzar ni se va hacia atrás.
+    for (const [index, solution] of documentedSolutions.entries()) {
+      const c = ROUTES[index]!;
+      const target = orders(solution);
+      const distancia = (program: readonly string[]) => {
+        let d = Math.abs(program.length - target.length);
+        for (let i = 0; i < Math.min(program.length, target.length); i++) if (program[i] !== target[i]) d += 1;
+        return d;
+      };
+      let state = routeFamily.start(c);
+      let antes = distancia(state.program);
+      for (let paso = 0; paso < 12 && antes > 0; paso++) {
+        state = routeFamily.step(c, state, { kind: "hint" }).state;
+        state = routeFamily.step(c, state, { kind: "hint" }).state;
+        const hint = routeFamily.hint(c, state)!;
+        if (hint.target === "run") break;
+        const match = /^order:(\d+):(F|L|R)$/.exec(hint.target) ?? /^remove:(\d+)$/.exec(hint.target);
+        expect(match, `nivel ${c.level}: ${hint.target}`).not.toBeNull();
+        const at = Number(match![1]);
+        const action = hint.target.startsWith("remove")
+          ? { kind: "remove" as const, index: at }
+          : at < state.program.length
+            ? { kind: "replace" as const, index: at, order: match![2] as "F" | "L" | "R" }
+            : { kind: "append" as const, order: match![2] as "F" | "L" | "R" };
+        state = routeFamily.step(c, state, action).state;
+        const despues = distancia(state.program);
+        expect(despues, `nivel ${c.level}: ${state.program.join("")}`).toBe(antes - 1);
+        antes = despues;
+      }
+      expect(antes, `nivel ${c.level}: la pista no llega`).toBe(0);
+      expect(won(c, routeFamily.step(c, state, { kind: "run" }).state), `nivel ${c.level}`).toBe(true);
+    }
+  });
+
   it("con una fila que ya llega, la pista invita a soltar el carrito y no a cambiarla", () => {
     for (const [index, solution] of documentedSolutions.entries()) {
       const c = ROUTES[index]!;
