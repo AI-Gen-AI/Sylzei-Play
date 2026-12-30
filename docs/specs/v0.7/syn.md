@@ -16,10 +16,9 @@ Conocer Sylzei no es obligatorio para seguir la historia ni para que el héroe c
 ## Sin decidir
 
 1. Dónde y cuándo aparece cada Sylzei.
-2. Si el rival de la historia tiene un duelo, y dónde va.
-3. Si hay competición, y contra quién.
+2. Cómo se presentan los fundadores de cada especialidad.
 
-### Propuesta de Dirección para los tres
+### Propuesta de Dirección, sin aprobar
 
 **Dónde aparece.** Cada Sylzei tiene una sola puerta, escrita en su ficha:
 
@@ -29,7 +28,9 @@ Conocer Sylzei no es obligatorio para seguir la historia ni para que el héroe c
 | La forma del héroe | Al evolucionar, con la habilidad nueva |
 | El duelo | Al vencer a la respuesta rápida que tenía apagada su luz |
 
-**El duelo contra la respuesta rápida.** Presidencia propone (30/12/2026) que el rival haga trampas y tome atajos, y que no lea ni plantee el problema. Dirección lo desarrolla así, contrastado con los libros; **falta aprobarlo**:
+## El duelo contra la respuesta rápida
+
+**Aprobado por Presidencia el 30/12/2026.** El rival hace trampas y toma atajos: no lee ni plantea el problema. Tarea 3.6.5.03. Dirección prepara una muestra privada del primer duelo, en la Torre; no se encarga a Desarrollo hasta que Presidencia la apruebe.
 
 1. El mismo caso para los dos. El rival termina al instante; el niño va a su ritmo, sin reloj.
 2. Los dos resultados se ponen en marcha. El del rival suele funcionar la primera vez.
@@ -48,9 +49,11 @@ Gana quien sigue en pie, no quien acaba antes. A veces el rival acierta de verda
 
 Se empieza por la primera, y cada duelo grande añade una. Sigue la regla de la Torre: ningún texto nombra al rival. Perder enseña dónde estaba el fallo y deja repetir. Vencer no cura a nadie por sí solo: abre la puerta a su momento Syn.
 
+**Orden aprobado:** primero, la respuesta rápida; después, sus cinco grandes trampas, de una en una; más adelante, retos amistosos entre Sylzei; y al final, los fundadores, que guardan la prueba más difícil de su especialidad.
+
 **Otros Sylzei, más adelante.** No son enemigos: el mismo problema resuelto de dos maneras, y se comparan. Los fundadores de cada especialidad no compiten: ponen la prueba de entrada más difícil de la suya. Sus apariciones y reglas siguen abiertas en el canon.
 
-**La competición, por orden:**
+### La competición: propuesta de Dirección, sin aprobar
 
 1. **Contra tu mejor vez.** Se repite un nivel ya ganado y se intenta con menos pasos o sin ayuda. El tiempo es una marca más, que se enciende si se quiere.
 2. **Con quien está al lado,** en el mismo aparato: el mismo caso para los dos, por turnos.
