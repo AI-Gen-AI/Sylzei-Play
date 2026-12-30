@@ -2,15 +2,15 @@ import {mkdir, writeFile} from "node:fs/promises";
 import {join} from "node:path";
 import {describe, expect, it} from "vitest";
 import {
-  ROUTES, ROUTE_ORDERS, createSongLadder, routeFamily, teachFamily,
-  type ChallengeFamily, type LadderAction, type LadderCase, type LadderState,
+  CLAIMS, FAIR_CONDITIONS, ROUTES, ROUTE_ORDERS, createSongLadder, fairExperimentFamily, routeFamily, teachFamily,
+  type ChallengeFamily, type FairAction, type FairCase, type FairState, type LadderAction, type LadderCase, type LadderState,
   type RouteAction, type RouteCase, type RouteState,
 } from "@sylzei/core";
 import {teachInspection} from "../../../packages/core/tests/challenges/teach-inspection.js";
 import {ideaInspection} from "../../../packages/core/tests/challenges/idea-inspection.js";
 import {songInspection} from "../../../packages/core/tests/challenges/song-inspection.js";
 import {TORRE_SONGS} from "../src/content/torre/canciones.js";
-import {drawIdeas, drawRoute, drawSong, drawTeach, drawTeachPiece, measure, routeGestures, seeded, type Probe} from "../tools/difficulty-meter/meter.js";
+import {drawFair, drawIdeas, drawRoute, drawSong, drawTeach, drawTeachPiece, measure, routeGestures, seeded, type Probe} from "../tools/difficulty-meter/meter.js";
 import {difficultySheet} from "../tools/difficulty-meter/sheet.mjs";
 
 /** Un jugador que no mira el caso: pone cuatro órdenes al azar y suelta el carrito. */
@@ -37,6 +37,7 @@ const routeProbe: Probe<RouteCase, RouteState, RouteAction> = {
       {kind: "run" as const},
     ],
   gestures: routeGestures,
+  hintStep: (c, s) => routeFamily.step(c, s, {kind: "hint"}).state,
 };
 
 /** Control: el nivel es la solución, y el 5 baja a propósito. */
@@ -67,6 +68,23 @@ const songProbe: Probe<LadderCase, LadderState, LadderAction> = {
 };
 
 const drawLadder = (c: unknown) => ("cards" in (c as object) ? drawIdeas(c as never) : drawSong(c as never));
+
+/** El Experimento justo: montar el par que cumple la ronda o responder lo que se defiende. */
+const fairProbe: Probe<FairCase, FairState, FairAction> = {
+  actions: (c) => c.predict
+    ? [...CLAIMS.map(claim => ({kind: "claim", claim} as const)), {kind: "run" as const}]
+    : [
+        ...c.available.flatMap(id => FAIR_CONDITIONS.find(x => x.id === id)!.options.flatMap(value => [
+          {kind: "set", pot: "a", id, value} as const,
+          {kind: "set", pot: "b", id, value} as const,
+        ])),
+        {kind: "run" as const},
+      ],
+  won: (_c, s) => s.done,
+  firstAttempt: (c, random) => c.predict
+    ? [{kind: "claim", claim: CLAIMS[Math.floor(random() * CLAIMS.length)]!} as const, {kind: "run" as const}]
+    : [{kind: "run" as const}],
+};
 
 describe("3.6.7.05 · el medidor mide y señala lo que baja", () => {
   it("cuenta gestos y alternativas, y marca el nivel que baja", () => {
@@ -108,12 +126,28 @@ describe("3.6.7.05 · el medidor mide y señala lo que baja", () => {
     expect(round).not.toContain("<polygon");
   });
 
+  it("AC-191: comprobar sin haber tocado nada nunca gana, y el medidor lo señala", () => {
+    // Control: un motor que da el nivel por resuelto al empezar se caza en el nivel 7.
+    const tragon: ChallengeFamily<number, {value: number}, number> = {...ladder(), id: "control-sin-tocar", start: () => ({value: 7})};
+    const measured = measure(tragon, ladderProbe, {cases: 5, draw: c => `<b>${c}</b>`});
+    expect(measured.withoutTouching).toEqual([7]);
+    expect(measured.levels[6]).toMatchObject({level: 7, emptyWins: 5});
+    expect(measured.levels[6]!.emptyWins).toBe(measured.levels[6]!.cases);
+    // Y el Experimento justo v2 no se gana sin tocar en ningún nivel.
+    const fair = measure(fairExperimentFamily, fairProbe, {cases: 8, draw: drawFair});
+    expect(fair.withoutTouching).toEqual([]);
+    for (const row of fair.levels) expect(row.emptyWins).toBe(0);
+  });
+
   it("mide las familias que tienen motor y escalera", () => {
     const routes = measure(routeFamily, routeProbe, {cases: 50, gentle: [3, 5], draw: drawRoute});
     const teach = measure(teachFamily, {
       actions: teachInspection.actions, won: teachInspection.won, firstAttempt: teachInspection.firstAttempt,
     }, {cases: 50, gentle: [1, 2, 7, 11, 12, 21, 22], draw: drawTeach});
     const songsMeasure = measure(songs, songProbe, {cases: 50, gentle: [1, 2, 11, 12, 14, 21, 22], draw: drawLadder});
+    const fair = measure(fairExperimentFamily, fairProbe, {cases: 8, draw: drawFair});
+    expect(fair.levels).toHaveLength(30);
+    expect(fair.withoutTouching).toEqual([]);
     expect(routes.levels).toHaveLength(ROUTES.length);
     expect(teach.levels).toHaveLength(30);
     expect(songsMeasure.levels).toHaveLength(30);
@@ -130,13 +164,86 @@ describe("3.6.7.05 · el medidor mide y señala lo que baja", () => {
     expect(routes.drops).not.toContain(3);
     expect(routes.drops).not.toContain(5);
     expect(routes.levels[2]).toMatchObject({level: 3, steps: 1, repairs: 1});
-    const sheet = difficultySheet([routes, teach, songsMeasure], undefined, [
+    const sheet = difficultySheet([routes, teach, songsMeasure, fair], undefined, [
       "Órdenes: en los niveles 7 a 20 las filas se miran hasta dos órdenes más que la solución corta, sin pasar del tope de 50.000 estados (decisión del 29/12).",
     ]);
     expect(sheet).toContain("<table>");
+    expect(sheet).toContain("Comprobar sin tocar");
+    expect(sheet).toContain("fair-experiment");
     expect(sheet).toContain("fácil a propósito");
     expect(sheet).toContain("hasta dos órdenes más que la solución corta");
     expect(sheet).toContain("de reparar");
+  });
+
+  it("AC-193: señala la pista que toca de más y la que calla con trabajo por delante", () => {
+    // Control: una pista que habla siempre, incluso con el nivel ya resuelto.
+    const charlatana: ChallengeFamily<number, {value: number}, number> = {
+      ...ladder(), id: "control-pista-de-mas", hint: () => ({level: 1, target: "lo que sea"}),
+    };
+    const habladora = measure(charlatana, ladderProbe, {cases: 5, draw: c => `<b>${c}</b>`});
+    expect(habladora.hintsOver).toEqual(Array.from({length: 12}, (_, i) => i + 1));
+    expect(habladora.levels[2]).toMatchObject({level: 3, hintGestures: 3, hintExtra: 1, hintSilent: 0});
+
+    // Control: una pista que nunca habla teniendo trabajo por delante.
+    const muda = measure(ladder(), ladderProbe, {cases: 5, draw: c => `<b>${c}</b>`});
+    expect(muda.hintsSilent).toEqual(Array.from({length: 12}, (_, i) => i + 1));
+    expect(muda.levels[2]).toMatchObject({level: 3, hintGestures: 0, hintSilent: 3});
+
+    // Las familias de verdad traen las dos listas, aunque estén vacías.
+    const routes = measure(routeFamily, routeProbe, {cases: 20, gentle: [3, 5], draw: drawRoute});
+    expect(Array.isArray(routes.hintsOver)).toBe(true);
+    expect(Array.isArray(routes.hintsSilent)).toBe(true);
+    expect(Array.isArray(routes.twins)).toBe(true);
+  });
+
+  it("Órdenes responde la pista con o sin el paso de pedirla, y el medidor no la marca muda", () => {
+    // La familia contesta ya con el nivel 1 mientras no se haya ganado (decisión provisional del 28/12),
+    // así que ni pidiéndola ni sin pedirla hay niveles mudos: el paso de pista sigue ahí para las
+    // familias que sí lo necesitan.
+    const sinPedir = measure(routeFamily, {...routeProbe, hintStep: undefined}, {cases: 20, gentle: [3, 5], draw: drawRoute});
+    expect(sinPedir.hintsSilent).toEqual([]);
+    for (const row of sinPedir.levels) expect(row.hintGestures).toBeGreaterThan(0);
+    const pidiendo = measure(routeFamily, routeProbe, {cases: 20, gentle: [3, 5], draw: drawRoute});
+    expect(pidiendo.hintsSilent).toEqual([]);
+    for (const row of pidiendo.levels) expect(row.hintGestures).toBeGreaterThan(0);
+  });
+
+  it("el umbral del azar es el que enseña la hoja", () => {
+    // Un motor de mentira donde gana quien no mira exactamente 21 de cada 100 casos.
+    const acierta = (gana: number): ChallengeFamily<number, {value: number}, number> => ({
+      ...ladder(),
+      id: `control-azar-${gana}`,
+      generate: (seed) => (seed < gana ? 1 : 0),
+      start: () => ({value: 0}),
+      solve: () => [1],
+    });
+    const sondeo = {...ladderProbe, firstAttempt: () => [1] as const};
+    const veintiuno = measure(acierta(21), sondeo, {cases: 100, draw: c => `<b>${c}</b>`});
+    const diecinueve = measure(acierta(19), sondeo, {cases: 100, draw: c => `<b>${c}</b>`});
+    expect(veintiuno.levels[2]!.randomWins).toBe(21);
+    expect(Math.round(veintiuno.levels[2]!.randomWins * 100 / veintiuno.levels[2]!.cases)).toBe(21);
+    // La hoja pinta 21 % y el nivel va marcado; con 19 % no.
+    expect(veintiuno.lucky).toContain(3);
+    expect(diecinueve.lucky).not.toContain(3);
+  });
+
+  it("señala el nivel que repite el anterior", () => {
+    // Control: del 2 en adelante todos los niveles son el mismo caso.
+    const repetido: ChallengeFamily<number, {value: number}, number> = {
+      ...ladder(), id: "control-gemelos", generate: (_seed, level) => Math.min(level, 2),
+    };
+    const measured = measure(repetido, ladderProbe, {cases: 5, draw: c => `<b>${c}</b>`});
+    expect(measured.twins).toContain(3);
+    expect(measured.twins).toContain(4);
+    // El primero de tramo no se marca: es el que estrena.
+    expect(measured.twins).not.toContain(11);
+    expect(measured.levels[2]!.twin).toBe(1);
+    expect(measured.levels[1]!.twin).toBe(0);
+
+    // Y un nivel distinto del anterior no se marca.
+    const distinto = measure(ladder(), ladderProbe, {cases: 5, draw: c => `<b>${c}</b>`});
+    expect(distinto.twins).toEqual([]);
+    expect(distinto.levels[2]!.twin).toBe(0);
   });
 
   it("escribe la hoja cuando se pide un directorio", async () => {
@@ -147,8 +254,9 @@ describe("3.6.7.05 · el medidor mide y señala lo que baja", () => {
       actions: teachInspection.actions, won: teachInspection.won, firstAttempt: teachInspection.firstAttempt,
     }, {cases: 200, gentle: [1, 2, 7, 11, 12, 21, 22], draw: drawTeach});
     const songsMeasure = measure(songs, songProbe, {cases: 200, gentle: [1, 2, 11, 12, 14, 21, 22], draw: drawLadder});
+    const fair = measure(fairExperimentFamily, fairProbe, {cases: 8, draw: drawFair});
     await mkdir(dir, {recursive: true});
-    await writeFile(join(dir, "dificultad.html"), difficultySheet([routes, teach, songsMeasure], "Medidor de dificultad · tanda del 27/12"));
-    await writeFile(join(dir, "dificultad.json"), JSON.stringify([routes, teach, songsMeasure], null, 2));
+    await writeFile(join(dir, "dificultad.html"), difficultySheet([routes, teach, songsMeasure, fair], "Medidor de dificultad · tanda del 28/12"));
+    await writeFile(join(dir, "dificultad.json"), JSON.stringify([routes, teach, songsMeasure, fair], null, 2));
   });
 });

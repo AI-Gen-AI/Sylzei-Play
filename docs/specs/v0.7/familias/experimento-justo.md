@@ -144,13 +144,30 @@ cambia: si faltan cambios, los pone; si sobran, los quita empezando por el sitio
 distracción de siempre. Medido en 600 pares por nivel: cero pares del 29 con menos de dos cambios y cero pares
 del 30 que no tengan tres.
 
-**Queda una pregunta para Dirección.** «Que 25 a 30 admitan las cuatro respuestas» choca con «30, tres
-exactas» en una de las cuatro: «iguales» exige que no cambie ninguna condición que influya, y las que no
-influyen son solo dos (maceta y sitio), así que «iguales» no puede llegar a tres cambios. Con la regla del
-mundo tal como está, el 30 admite tres respuestas (A, B y «no se sabe»). Hay dos salidas y ninguna es mía:
+**Decidido por Dirección (segunda revisión del 30/12):** el 30 se queda con tres respuestas. «Iguales» exige que
+no cambie ninguna condición que influya, y las que no influyen son solo dos (maceta y sitio), así que no puede
+llegar a tres cambios; una condición más obligaría a rehacer la tabla. Del 25 al 29 siguen las cuatro respuestas.
 
-1. añadir una tercera condición que no influya (por ejemplo la tierra), y entonces «iguales» sí llega a tres
-   cambios, a costa de una palanca más en la pantalla y en la tabla;
-2. dejar el 30 con tres respuestas y decirlo en la ficha.
+## Ficha de la pantalla (3.6.7.15)
 
-Mientras Dirección no diga cuál, el 30 va con tres respuestas y su frase dice la verdad.
+Dirección aprueba la pantalla antes de que se programe: va en Jardines de la Luz, con Nova, y lo primero es la
+ficha con los niveles 1, 11 y 21 dibujados a 390 px. La ficha está hecha y se regenera con
+`node apps/web/tools/fair-screen-sheet.mjs`, que deja la lámina entera y los recuadros de cada nivel.
+
+Lo que enseña cada nivel de la ficha:
+
+| Nivel | Qué se ve | Qué se toca |
+| --- | --- | --- |
+| 1 | Dos macetas iguales, una con poca agua y otra con mucha. Después de tres días, la de más agua está más alta. | Solo el agua; los otros tres mandos están apagados. |
+| 11 | Las dos macetas iguales salvo el color. Después de tres días crecen igual. | Agua, luz y maceta. |
+| 21 | Una maceta con mucha agua y otra con poca; después de tres días crece la A. Se pregunta cuál crecerá más y por qué. | Los cuatro mandos y las cuatro respuestas, con «Comprobar». |
+
+Lo que la ficha fija para cuando se programe:
+
+- **Las dos macetas de verdad, una al lado de la otra,** en una bandeja de madera, como el tablero de Órdenes.
+- **Los cuatro rasgos se distinguen sin leer** (AC-194): el agua se ve dentro de la maceta por su nivel, la luz por
+  el sol o la nube, la maceta por su color y el sitio por la ventana o el estante sobre pared clara.
+- **El crecimiento se ve** en la planta, no en una cifra: después de los días, la que crece está más alta.
+- **Todo lo que se toca mide 44×44 o más,** también las cuatro respuestas del 21. La ficha lo mide al generarse y
+  avisa si algo queda por debajo.
+- El botón del 21 a 30 dice «Comprobar», como decidió Dirección.
