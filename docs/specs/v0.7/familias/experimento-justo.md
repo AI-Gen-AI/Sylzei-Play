@@ -131,3 +131,26 @@ es que el nivel no se juega con un solo par fijo.
 - La batería común sobre los treinta y un caso dibujado por nivel en el PR.
 
 Con la tabla aprobada, el siguiente trozo es el motor, como en Órdenes y caminos.
+
+## Revisión del 30/12
+
+Dirección jugó el motor y midió los pares de los dos últimos niveles: el 29 decía «hay más de un cambio» y en
+74 de 600 pares solo había uno; el 30 decía «tres cosas cambian» y en 380 de 600 no eran tres. La pista y la
+escalera quedaban bien.
+
+**Arreglado.** La frase y su cuenta viven en la fila (AC-192): el 29 pide `changedMin: 2` y el 30 pide
+`changedCount: 3`. El generador ajusta el par con las condiciones que no influyen, así que la conclusión no
+cambia: si faltan cambios, los pone; si sobran, los quita empezando por el sitio y dejando la maceta, que es la
+distracción de siempre. Medido en 600 pares por nivel: cero pares del 29 con menos de dos cambios y cero pares
+del 30 que no tengan tres.
+
+**Queda una pregunta para Dirección.** «Que 25 a 30 admitan las cuatro respuestas» choca con «30, tres
+exactas» en una de las cuatro: «iguales» exige que no cambie ninguna condición que influya, y las que no
+influyen son solo dos (maceta y sitio), así que «iguales» no puede llegar a tres cambios. Con la regla del
+mundo tal como está, el 30 admite tres respuestas (A, B y «no se sabe»). Hay dos salidas y ninguna es mía:
+
+1. añadir una tercera condición que no influya (por ejemplo la tierra), y entonces «iguales» sí llega a tres
+   cambios, a costa de una palanca más en la pantalla y en la tabla;
+2. dejar el 30 con tres respuestas y decirlo en la ficha.
+
+Mientras Dirección no diga cuál, el 30 va con tres respuestas y su frase dice la verdad.

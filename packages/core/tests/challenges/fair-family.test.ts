@@ -127,6 +127,24 @@ describe("3.6.2.03 · motor de Experimento justo con 30 niveles", () => {
     expect(conclude(WORLD_RULE, { ...base, agua: "mucho" }, base)).toEqual({ growth: "A", attribution: "agua" });
   });
 
+  it("el 29 lleva siempre dos cambios o más y el 30 tres exactas (600 pares cada uno)", () => {
+    // Revisión del 30/12: el 29 decía «hay más de un cambio» y en 74 de 600 pares solo había uno; el 30 decía
+    // «tres cosas cambian» y en 380 de 600 no eran tres. Se mide igual que lo midió Dirección.
+    const cuenta = (c: { open: { a: Record<string, string>; b: Record<string, string> } }) =>
+      FAIR_CONDITIONS.filter((x) => c.open.a[x.id] !== c.open.b[x.id]).length;
+    const pares = (level: number) => {
+      const out: number[] = [];
+      for (let seed = 0; seed < 300; seed++) {
+        for (const round of fairExperimentFamily.generate(seed, level).rounds) out.push(cuenta(round as never));
+      }
+      return out;
+    };
+    const pocos29 = pares(29).filter((n) => n < 2).length;
+    const noTres30 = pares(30).filter((n) => n !== 3).length;
+    expect(pocos29, "pares del 29 con menos de dos cambios").toBe(0);
+    expect(noTres30, "pares del 30 que no tienen tres cambios").toBe(0);
+  });
+
   it("la escalera de predecir: cada nivel admite lo que dice su fila y crece de 21 a 30", () => {
     // [nivel, respuestas que admite la frase, pide el por qué, lleva distracciones]
     const ladder: readonly (readonly [number, readonly string[], boolean, boolean])[] = [
@@ -134,7 +152,12 @@ describe("3.6.2.03 · motor de Experimento justo con 30 niveles", () => {
       [23, ["A", "B", "iguales"], false, false], [24, ["A", "B", "iguales"], false, true],
       [25, ["A", "B", "iguales", "no se sabe"], false, false], [26, ["A", "B", "iguales", "no se sabe"], false, true],
       [27, ["A", "B", "iguales", "no se sabe"], true, false], [28, ["A", "B", "iguales", "no se sabe"], true, true],
-      [29, ["A", "B", "iguales", "no se sabe"], true, true], [30, ["A", "B", "iguales", "no se sabe"], true, true],
+      [29, ["A", "B", "iguales", "no se sabe"], true, true],
+      // Revisión del 30/12: el 30 dice «tres cosas cambian» y tiene que ser verdad en todos sus pares. Con solo
+      // dos condiciones que no influyen (maceta y sitio), «iguales» no llega a tres cambios, así que el 30 no la
+      // admite. Queda como pregunta a Dirección: o se añade una tercera condición que no influya, o el 30 se
+      // queda con tres respuestas.
+      [30, ["A", "B", "no se sabe"], true, true],
     ];
     for (const [level, answers, why, distractors] of ladder) {
       const seen = new Set<string>();

@@ -56,6 +56,7 @@ export function meetsRequires(req: FairRequires, a: ExperimentSettings, b: Exper
   const same = (list: readonly string[]) => [...changed].sort().join() === [...list].sort().join();
   if (req.changed && !same(req.changed)) return false;
   if (req.changedCount !== undefined && changed.length !== req.changedCount) return false;
+  if (req.changedMin !== undefined && changed.length < req.changedMin) return false;
   if (req.changedNonInfluential !== undefined) {
     if (changed.some((id) => WORLD_RULE.influential.includes(id))) return false;
     if (changed.length !== req.changedNonInfluential) return false;
@@ -212,6 +213,26 @@ function predictPair(row: FairRow, growth: Claim, seed: number, level: number, s
       if (a[id] === b[id]) { flip("b", id); count += 1; }
     }
   }
+  // La frase del 29 y la del 30 cuentan cambios: el par tiene que tener los que dice. Se ajusta con las
+  // condiciones que no influyen, que no cambian la conclusion.
+  const quiero = row.requires.changedCount;
+  const alMenos = row.requires.changedMin;
+  if (quiero !== undefined || alMenos !== undefined) {
+    const nonInfluential = FAIR_CONDITIONS.map((c) => c.id).filter((id) => !influential.includes(id));
+    const cuantos = () => FAIR_CONDITIONS.filter((c) => a[c.id] !== b[c.id]).length;
+    const objetivo = quiero ?? alMenos!;
+    for (const id of nonInfluential) {
+      if (cuantos() >= objetivo) break;
+      if (a[id] === b[id]) flip("b", id);
+    }
+    // Si sobran cambios se quitan de los ultimos: la maceta se queda, que es la distraccion de siempre.
+    for (const id of [...nonInfluential].reverse()) {
+      if (quiero === undefined || cuantos() <= quiero) break;
+      if (a[id] !== b[id]) flip("b", id);
+    }
+    if (alMenos !== undefined && cuantos() < alMenos) throw new Error(`fair-experiment.predict-few-changes:${row.level}`);
+    if (quiero !== undefined && cuantos() !== quiero) throw new Error(`fair-experiment.predict-changes:${row.level}`);
+  }
   const conclusion = conclude(WORLD_RULE, a, b);
   if (conclusion.growth !== growth) throw new Error(`fair-experiment.predict-unsatisfiable:${row.level}:${growth}`);
   return { a, b };
@@ -229,7 +250,8 @@ const roundsFor = (row: FairRow, seed: number, level: number): FairRound[] => {
     const second = (first + 1 + (pick(seed, level, 9) % (answers.length - 1))) % answers.length;
     return [answers[first]!, answers[second]!].map((growth, index) => {
       const pair = predictPair(row, growth, seed, level, 40 + index * 7);
-      return { open: pair, ask: { requires: { growth, ...(why ? { attribution: conclude(WORLD_RULE, pair.a, pair.b).attribution } : {}) }, why } };
+      const cuenta = row.requires.changedCount !== undefined ? { changedCount: row.requires.changedCount } : row.requires.changedMin !== undefined ? { changedMin: row.requires.changedMin } : {};
+      return { open: pair, ask: { requires: { growth, ...cuenta, ...(why ? { attribution: conclude(WORLD_RULE, pair.a, pair.b).attribution } : {}) }, why } };
     });
   }
   // Tres casos seguidos: cada uno abre con otra palanca u otra maceta mal puesta.

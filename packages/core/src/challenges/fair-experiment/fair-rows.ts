@@ -5,6 +5,8 @@ import type { ExperimentSettings } from "./compare-conditions.js";
 export type FairRequires = Readonly<{
   changed?: readonly string[];
   changedCount?: number;
+  /** Solo en predecir: cuantos cambios tiene que haber como minimo en el par. */
+  changedMin?: number;
   changedNonInfluential?: number;
   alsoChanged?: readonly string[];
   growth?: string;
@@ -58,6 +60,6 @@ export const ROWS: readonly FairRow[] = [
   { level: 26, available: [], predict: true, ask: "¿Cuál crecerá más?", open: { a: { agua: "mucho", luz: "sombra", maceta: "roja", sitio: "ventana" }, b: { agua: "poco", luz: "sombra", maceta: "roja", sitio: "estante" } }, requires: {}, answers: ["A", "B", "iguales", "no se sabe"], why: false, distractors: true },
   { level: 27, available: [], predict: true, ask: "¿Cuál crecerá más y por qué?", open: { a: { agua: "poco", luz: "sombra", maceta: "azul", sitio: "estante" }, b: { agua: "poco", luz: "sol", maceta: "azul", sitio: "ventana" } }, requires: {}, answers: ["A", "B", "iguales", "no se sabe"], why: true, distractors: false },
   { level: 28, available: [], predict: true, ask: "¿Cuál crecerá más y por qué?", open: { a: { agua: "mucho", luz: "sol", maceta: "azul", sitio: "ventana" }, b: { agua: "poco", luz: "sombra", maceta: "azul", sitio: "ventana" } }, requires: {}, answers: ["A", "B", "iguales", "no se sabe"], why: true, distractors: true },
-  { level: 29, available: [], predict: true, ask: "¿Cuál crecerá más y por qué? (hay más de un cambio)", open: { a: { agua: "mucho", luz: "sombra", maceta: "roja", sitio: "estante" }, b: { agua: "poco", luz: "sol", maceta: "roja", sitio: "estante" } }, requires: {}, answers: ["A", "B", "iguales", "no se sabe"], why: true, distractors: true },
-  { level: 30, available: [], predict: true, ask: "Especial: ¿cuál crecerá más y por qué? (tres cosas cambian)", open: { a: { agua: "mucho", luz: "sombra", maceta: "azul", sitio: "estante" }, b: { agua: "poco", luz: "sol", maceta: "azul", sitio: "estante" } }, requires: {}, answers: ["A", "B", "iguales", "no se sabe"], why: true, distractors: true },
+  { level: 29, available: [], predict: true, ask: "¿Cuál crecerá más y por qué? (hay más de un cambio)", open: { a: { agua: "mucho", luz: "sombra", maceta: "roja", sitio: "estante" }, b: { agua: "poco", luz: "sol", maceta: "roja", sitio: "estante" } }, requires: { changedMin: 2 }, answers: ["A", "B", "iguales", "no se sabe"], why: true, distractors: true },
+  { level: 30, available: [], predict: true, ask: "Especial: ¿cuál crecerá más y por qué? (tres cosas cambian)", open: { a: { agua: "mucho", luz: "sombra", maceta: "azul", sitio: "estante" }, b: { agua: "poco", luz: "sol", maceta: "azul", sitio: "estante" } }, requires: { changedCount: 3 }, answers: ["A", "B", "no se sabe"], why: true, distractors: true },
 ];
