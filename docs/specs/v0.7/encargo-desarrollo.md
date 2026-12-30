@@ -485,6 +485,50 @@ Cada historia tiene su propia causa y sus propios rasgos: algo que se derrama y 
 
 ---
 
+## Segunda revisión del 30/12
+
+Dirección ha jugado los treinta niveles del Techdomo con toques de dedo a 390 px, las canciones 11 a 30 siguiendo la pista, y ha leído los motores.
+
+**Dentro:** #80, #96 y #97. **Vuelve:** #75, por lo que se juega y se ve. **#81:** choca con la rama; se pone al día sobre ella y entra.
+
+**Techdomo (#75).** Los seis puntos están atendidos, y el botón ya no tapa ninguna pieza en los niveles probados a 320, 390 y 1180. Quedan cuatro:
+
+1. **No se puede poner una segunda pieza tocando el centro de la bandeja.** Con una pieza elegida, tocar otra ya puesta la devuelve a la caja, y la elegida no se coloca. Pasa en 8, 9, 10, 17 a 22 y 26 a 29. Regla (AC-195): con una pieza elegida, cualquier toque dentro de la bandeja la coloca ahí; sin ninguna elegida, tocar una puesta la recoge.
+2. **El estante «?» desaparece debajo de su primera pieza** (26, 27 y 29). Tiene que caber lo que el nivel pide, verse lo puesto y seguir pudiéndose tocar.
+3. **El dibujo de «con agujero» sale roto:** un aro con una cuña dentro (5, 7, 16, 30). Hay un hueco dentro de otro hueco al hacer la forma.
+4. **«Con rayas» y «sin rayas» son un aro amarillo y otro blanco** (13): parece que manda el color. Se dibujan rayas de verdad (AC-194).
+
+Y que el dibujo siga viéndose con piezas encima: hoy lo tapan. Va en el borde de la bandeja o en su placa.
+
+La prueba que faltaba: jugar los treinta tocando **el centro de la bandeja con el dedo**, no llamando a `click()` sobre el botón. `click()` llega aunque haya otra cosa encima, y por eso QA no lo vio.
+
+**Canciones (#96).** Siguiendo la pista se ganan los veinte niveles, y las ramas ya se ven. Queda un trozo de aspecto, y hasta entonces 3.6.7.14 no se acepta:
+
+1. La tarjeta es **un** objeto: un solo botón con su marco y las notas dentro. Ahora son ocho botones con marco propio, lo contrario de lo pedido.
+2. A 320×568 y a 844×390 «Probar» queda fuera de la pantalla. Todo a la vista, sin desplazar.
+
+**Biblioteca (#97).** Los ocho pagos y la ayuda se guardan bien. Queda uno: tras una pista se guarda menos (A1 paga el 60 % y A2 el 20 %), pero la pantalla sigue diciendo «¡Has ganado 25 chispas!». Dice lo que de verdad se suma, sacado del motor.
+
+**Respuestas**
+
+1. **Sonido del Techdomo:** no bloquea. Las grabaciones entran cuando el repositorio sea privado, y Dirección hace la pasada con altavoces al montar la escena final.
+2. **Experimento justo:** sí, se monta su pantalla, como 3.6.7.15. Va en Jardines de la Luz, con Nova: dos macetas de verdad, una al lado de la otra; se toca el agua, la luz, la maceta y el sitio, y se ve crecer. Primero la ficha con los niveles 1, 11 y 21 dibujados a 390 px. Se programa cuando Dirección la apruebe.
+3. **Botones de 38 px:** se cierra. Todo lo que se toca mide 44×44 o más, en todas las pantallas. En el Techdomo: «‹» mide 21×32, «Una pista» 93×39 y el estante 52×42. «‹» y «Siguiente» siguen además con el gris del navegador.
+4. **Experimento, nivel 30:** se queda con tres respuestas. «Iguales» no puede tener tres cambios con el mundo tal como está, y una condición más obliga a rehacer la tabla. Las cuatro respuestas siguen de 25 a 29.
+
+**Orden de trabajo**
+
+1. #75: los cuatro puntos.
+2. #81 al día.
+3. Canciones: la tarjeta y las pantallas bajas. Biblioteca: las chispas de verdad.
+4. Botones de 44 px en todas las pantallas, con una prueba que los mida.
+5. Órdenes: segunda pista, «Otro caso» y su aspecto.
+6. Inicio: fuera `NexoBand`.
+7. Ficha de la pantalla del Experimento justo.
+8. Tablas de Ordenar y Explicar, diez niveles de cada una.
+
+---
+
 ### Horas por trozo (1.2.5.02)
 
 Al empezar cada tarea, la cola de este carril con su mínimo y su máximo:
