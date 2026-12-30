@@ -9,7 +9,11 @@ const names = { F: "Avanzar", L: "Girar a la izquierda", R: "Girar a la derecha"
 const symbols = { F: "↑", L: "↶", R: "↷" } as const;
 
 /** Mount with a key per case. The host owns progression; this view is independent of storage. */
-export function OrdersAndPaths({ challenge, muted = false, onSolved }: { challenge: RouteCase; muted?: boolean; onSolved?: () => void }) {
+export function OrdersAndPaths({ challenge, muted = false, onSolved, onTell }: {
+  challenge: RouteCase; muted?: boolean; onSolved?: () => void;
+  /** Avisa de lo que ha pasado para que quien monta el tablero pueda decirlo con sus palabras. */
+  onTell?: (what: "edited" | "failed" | "hint1" | "hint2") => void;
+}) {
   const current = challenge;
   const [state, setState] = useState(() => routeFamily.start(current));
   const [selected, setSelected] = useState<number | null>(null);
@@ -31,11 +35,15 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved }: { challen
     const next = routeFamily.step(current, state, action).state;
     if (action.kind === "run") {
       setFrame(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? (next.result?.path.length ?? 1) - 1 : 0);
-      gameCue(won(current, next) ? "success" : "error", muted);
+      const arrived = won(current, next);
+      gameCue(arrived ? "success" : "error", muted);
+      if (!arrived) onTell?.("failed");
     }
+    if (action.kind === "hint") onTell?.(next.help >= 2 ? "hint2" : "hint1");
     if (action.kind === "append" || action.kind === "replace" || action.kind === "remove") {
       setSelected(null);
       setFrame(0);
+      onTell?.("edited");
       gameCue(action.kind !== "remove" && action.order !== "F" ? "rotate" : "place", muted);
     }
     if (action.kind === "flag") gameCue("place", muted);

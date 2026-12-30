@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "vitest";
 import { linesIn } from "@sylzei/content-schemas";
 import { ZonePackSchema } from "../../../packages/content-schemas/src/zone.schema";
-import { ROUTES } from "@sylzei/core";
+import { JOURNEY_POLICY, ROUTES, sparksTotal } from "@sylzei/core";
 import { BIBLIOTECA_CHALLENGES, BIBLIOTECA_STORY, BIBLIOTECA_VOICES } from "../src/content/biblioteca/guion.js";
 
 /** Paquete mínimo para probar los topes de la zona sin inventar arte. */
@@ -74,6 +74,23 @@ test("AC-182: un reto que la historia cuenta y la zona no declara se rechaza en 
   const issue = falta.error!.issues.find((item) => item.path.join(".") === "story.beats.6");
   assert.ok(issue, `se esperaba el aviso en el momento del tablero 4: ${JSON.stringify(falta.error!.issues)}`);
   assert.match(issue.message, /routes:biblioteca\.4/);
+});
+
+test("los puntos de cada pagina son los de la tabla provisional, una vez cada uno", () => {
+  // Tabla provisional (JOURNEY_POLICY): construir 5 y 20, reparar 10 y 20, reconocer 10.
+  const esperado: Record<string, [string, number]> = {
+    "pagina-2": ["BUILD", 25], "pagina-3": ["REPAIR", 30], "pagina-4": ["RECOGNIZE", 10],
+    "pagina-5": ["REPAIR", 30], "pagina-6": ["BUILD", 25],
+  };
+  const pagos = BIBLIOTECA_STORY.beats.flatMap((beat) => beat.kind === "CHALLENGE" && beat.award ? [[beat.id, beat.award] as const] : []);
+  assert.deepEqual(pagos.map(([id]) => id).sort(), Object.keys(esperado).sort(), "pagan justo las paginas 2 a 6");
+  for (const [id, award] of pagos) {
+    const [kind, sparks] = esperado[id]!;
+    assert.equal(award.kind, kind, `${id}: tipo de premio`);
+    assert.equal(sparksTotal(JOURNEY_POLICY.award[award.kind]!), sparks, `${id}: chispas`);
+  }
+  const claves = BIBLIOTECA_STORY.beats.flatMap((beat) => "award" in beat && beat.award ? [beat.award.meritKey] : []);
+  assert.equal(new Set(claves).size, claves.length, "dos momentos pagan el mismo merito");
 });
 
 test("las voces de estas frases son un bloque reservado, y todavía no hay ninguna grabación", () => {

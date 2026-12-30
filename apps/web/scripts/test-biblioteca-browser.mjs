@@ -63,7 +63,14 @@ try {
     }
     throw Error(`no aparece el botón «${text}»`);
   };
-  const tapText = async text => { await tap(await probe(text)); await js("delete document.querySelector('[data-probe]')?.dataset.probe"); };
+  // Si la pantalla se repinta entre mirar y tocar, el boton se busca otra vez.
+  const tapText = async text => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const selector = await probe(text);
+      try { await tap(selector); await js("delete document.querySelector('[data-probe]')?.dataset.probe"); return; }
+      catch { if (attempt === 2) throw Error(`no se pudo pulsar «${text}»`); }
+    }
+  };
   const clickText = async text => { await js(`([...document.querySelectorAll('button')].find(b=>b.textContent.trim().includes(${JSON.stringify(text)}))).click()`); await delay(30); };
   const clickSelector = async selector => { await js(`document.querySelector(${JSON.stringify(selector)})?.click()`); await delay(30); };
   const cues = () => js('window.__sylzeiCues()');
@@ -104,7 +111,11 @@ try {
       if (await js("!document.querySelector('.orders-paths__run')?.disabled")) await clickSelector('.orders-paths__run');
       await delay(350);
     }
-    await expect(`!document.querySelector('.biblioteca__board[data-case="${caseId}"]')`, `el tablero ${level} no se cerró`);
+    await expect(`!document.querySelector('.biblioteca__board[data-case="${caseId}"]')`, `el tablero ${level} no se cerro`);
+    // Lo que paga la tabla provisional: el ejemplo no paga y las paginas 2 a 6 si, una vez.
+    const chispas = { 1: 0, 2: 25, 3: 30, 4: 10, 5: 30, 6: 25 }[level];
+    const visto = await js("document.querySelector('[data-biblioteca-award]')?.dataset.bibliotecaAward ?? ''");
+    if (chispas === 0 ? visto !== '' : visto !== String(chispas)) throw Error(`el tablero ${level} dijo ${visto || 'nada'} de puntos y tocaban ${chispas}`);
   }
 
   /** La hoja de la Biblioteca llega aparte: medir antes de que se aplique es medir otra pantalla. */
@@ -136,28 +147,32 @@ try {
     }
   }
 
-  /** El peor estado de la pantalla: la pista pedida y el aviso del carrito, todo a la vista. */
-  async function worstState(where, shot) {
-    for (let i = 0; i < 3 && !(await js("Boolean(document.querySelector('[data-route-help]'))")); i++) {
-      await tapText(await js("document.querySelector('[data-route-help]')?'Ver hacia dónde mira':'Pedir pista'"));
-      await delay(150);
-    }
-    await expect("document.querySelector('[data-route-help]')?.textContent.trim().length>0", `${where}: la pista no dijo nada a la primera`);
-    for (let i = 0; i < 3 && !(await js("document.querySelector('[data-route-help]')?.textContent.includes('mira')")); i++) {
-      await tapText('Ver hacia dónde mira');
-      await delay(150);
-    }
-    await expect("document.querySelector('[data-route-help]')?.textContent.includes('mira')", `${where}: la segunda pista no dice hacia donde mira`);
+  /** El peor estado de la pantalla: el fallo y las dos pistas del guion, todo a la vista. */
+  async function worstState(where, shot, level) {
+    const script = await js(`window.sylzeiScript(${level})`);
+    if (!script) throw Error(`${where}: el guion no tiene frases para este tablero`);
+    // Un intento que no llega, para que la pantalla diga la frase de fallo del guion.
     if (await js("document.querySelector('.orders-paths__run').disabled")) await tapText('Avanzar');
     await tap('.orders-paths__run');
     await waitIdle();
-    await expect("document.querySelector('[data-route-feedback]')?.textContent.trim().length>0", `${where}: el aviso del carrito no apareció`);
+    await expect(`document.querySelector('[data-biblioteca-miss]')?.textContent.includes(${JSON.stringify(script.miss)})`, `${where}: al fallar no dice la frase del guion`);
+    await expect("/^(Max|Nova)\\s/.test(document.querySelector('[data-biblioteca-miss]')?.textContent.trim() ?? '')", `${where}: la frase de fallo no dice quien la dice`);
+    await fits(`${where}, con la frase de fallo a la vista`);
+    // Y las pistas: la primera y la segunda, con sus frases.
+    await tapText('Pedir pista');
+    await expect(`document.querySelector('[data-biblioteca-hint="1"]')?.textContent.includes(${JSON.stringify(script.hints[0])})`, `${where}: la primera pista no dice la frase del guion`);
+    await tapText('Ver hacia dónde mira');
+    const segunda = script.hints[Math.min(1, script.hints.length - 1)];
+    await expect(`document.querySelector('[data-biblioteca-hint="2"]')?.textContent.includes(${JSON.stringify(segunda)})`, `${where}: la segunda pista no dice la frase del guion`);
+    await expect("document.querySelector('[data-route-help]')?.textContent.includes('mira')", `${where}: la segunda pista no dice hacia donde mira`);
+    // Quien la dice tiene que verse, tambien en el movil pequeno.
+    await expect("/^(Max|Nova)\\s/.test(document.querySelector('[data-biblioteca-hint=\"2\"]')?.textContent.trim() ?? '')", `${where}: la pista no dice quien la dice`);
+
     await fits(`${where}, con la pista y el aviso a la vista`);
     if (shot) await capture(shot);
     await clearLine();
     await waitIdle();
   }
-
   /** El cuento entero, con un tablero detrás de otro, comprobando los mandos en cada uno. */
   async function playAll(where, hero, sound) {
     await open(hero, sound ? 'on' : 'off');
@@ -177,7 +192,7 @@ try {
       if (where === '390x844' && level === 1) await capture('Sylzei-3.6.1.02-tablero1-390.png');
       if (where !== '390x844') await capture(`Sylzei-3.6.1.02-tablero${level}-${where}.png`);
       await fits(`${where} tablero ${level}, recién abierto`);
-      await worstState(`${where} tablero ${level}`, level === 5 ? `Sylzei-3.6.1.02-tablero5-peor-${where}.png` : null);
+      await worstState(`${where} tablero ${level}`, level === 5 ? `Sylzei-3.6.1.02-tablero5-peor-${where}.png` : null, level);
       await playBoard(level, sound && level <= 2 ? 'tap' : 'click');
       if (level === 4) {
         await follow();
@@ -211,10 +226,10 @@ try {
     await waitStyles();
     await expect(`document.querySelector('.biblioteca__board[data-case="biblioteca.${level}"]')`, `${where}: no se abrio el tablero ${level}`);
     await fits(`${where} tablero ${level}, recien abierto`);
-    await worstState(`${where} tablero ${level}`, `Sylzei-3.6.1.02-tablero${level}-peor-${where}.png`);
+    await worstState(`${where} tablero ${level}`, `Sylzei-3.6.1.02-tablero${level}-peor-${where}.png`, level);
   }
 
-  for (const [w, h, mobile, name] of sizes) {
+  for (const [w, h, mobile, name] of process.env.SYLZEI_SKIP_SIZES ? [] : sizes) {
     await size(w, h, mobile, name !== '390x844');
     if (name === '390x844') {
       // Un solo recorrido entero, el que prueba la historia de principio a fin y el sonido.
@@ -237,6 +252,23 @@ try {
     const cuantos = name === '320x568' || name === '390x844' ? 'los seis tableros' : 'los tableros 3 y 5';
     console.log(`Chrome ${name}: ${name === '390x844' ? 'recorrido entero con sonido y ' : ''}mandos a la vista en ${cuantos}: PASS (lo peor: ${peor.mandos} de ${peor.pantalla}, ${peor.where})`);
   }
+
+  // ---- Con el guardado de verdad (en memoria): jugar, salir y volver tiene que retomar ----
+  await size(390, 844, true);
+  await call('Page.navigate', { url: `http://127.0.0.1:${server.httpServer.address().port}/tests/biblioteca-browser.html?run=1&sound=off&hero=max` });
+  await expect("document.querySelector('.biblioteca h1')", 'la Biblioteca con guardado no abrio');
+  await waitStyles();
+  await follow(); await tap('[data-spot="nota"]'); await tap('[data-spot="carrito"]'); await follow();
+  await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.1\"]')", 'no llego al tablero 1 con guardado');
+  // Salir y volver: se monta otra vez y tiene que abrir donde se dejo, no por el principio.
+  await js('window.__sylzeiRemount()');
+  await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.1\"]')", 'al volver no retomo el tablero 1');
+  if (await js("document.body.textContent.includes('La Biblioteca! Y ese es su arbol pequeno')")) throw Error('al volver empezo por el principio');
+  // Y lo ganado tambien: se resuelve el tablero 1, se vuelve a montar y sigue en el 2.
+  await playBoard(1, 'tap');
+  await js('window.__sylzeiRemount()');
+  await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.2\"]')", 'al volver no retomo el tablero 2');
+  console.log('Chrome 390x844: con guardado, jugar, salir y volver retoma donde se dejo: PASS');
 } finally {
   sock?.close(); chrome.kill(); if (chrome.exitCode === null) await once(chrome, 'exit');
   await server.close(); await rm(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 200 });

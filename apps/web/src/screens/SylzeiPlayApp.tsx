@@ -15,6 +15,7 @@ import {GameSheet} from "../components/GamePanel.js";
 import { MaxStoryScreen } from "./MaxStoryScreen.js";
 import { ExplorationScreen, type NovaExplorationReturn } from "./ExplorationScreen.js";
 import { NovaStoryScreen } from "./NovaStoryScreen.js";
+import { BibliotecaRun } from "./biblioteca/BibliotecaRun.js";
 import { ImmersiveBackdrop } from "../components/ImmersiveBackdrop.js";
 import { MisSylzeiCollection } from "../components/MisSylzeiCollection.js";
 import { ENVIRONMENT_ART } from "../content/media.js";
@@ -40,7 +41,8 @@ type ScreenId =
   | "UX_04_MIS_SYLZEI"
   | "UX_06_MAX_ADVENTURE"
   | "UX_10_NOVA_FIXTURE"
-  | "UX_EXPLORATION";
+  | "UX_EXPLORATION"
+  | "UX_BIBLIOTECA";
 
 type LeaveTarget = ScreenId | "slots" | "story";
 type RouteOrigin=Origin|"exploration";
@@ -161,6 +163,11 @@ export const SylzeiPlayApp: React.FC = () => {
   function openAdventure(hero:Hero,practice:boolean,origin:RouteOrigin,c03Replay=false,campo:CampoEntry|null=null,back:ScreenId=origin==="exploration"?"UX_EXPLORATION":ENTRY_ROUTES[origin].screen){
     setAdventureReturn(back);setStorySubroute(false);setReplay(null);setCampoEntry(hero==="Max"?campo:null);setLastHero(hero);setAdventureOrigin(origin);setMaxC03Replay(hero==="Max"&&c03Replay);setMaxPracticeRequested(hero==="Max"&&practice);setSettingsOpen(false);
     setScreen(hero==="Max"?"UX_06_MAX_ADVENTURE":"UX_10_NOVA_FIXTURE");
+  }
+  // La Biblioteca es una zona mas: entra por el mismo camino que la aventura, asi hereda el volver.
+  function openBiblioteca(hero:Hero,origin:RouteOrigin){
+    setLastHero(hero);setAdventureOrigin(origin);setAdventureReturn(origin==="exploration"?"UX_EXPLORATION":ENTRY_ROUTES[origin].screen);
+    setSettingsOpen(false);setScreen("UX_BIBLIOTECA");
   }
   function openReplay(hero:Hero,origin:Origin,destination?:number,back?:ScreenId){
     openAdventure(hero,false,origin,false,null,back);setReplay({hero,destination});
@@ -396,6 +403,10 @@ export const SylzeiPlayApp: React.FC = () => {
           onBack={()=>setScreen(ENTRY_ROUTES[territory.origin].screen)}
           onArrive={(hero,_destination,practice)=>openAdventure(hero,practice,territory.origin,false,null,territory.autoTravel?ENTRY_ROUTES[territory.origin].screen:"UX_TERRITORY")}
           onReplay={(hero,index)=>openReplay(hero,territory.origin,index,territory.autoTravel?ENTRY_ROUTES[territory.origin].screen:"UX_TERRITORY")} />
+      )}
+
+      {screen === "UX_BIBLIOTECA" && activeSave && (
+        <BibliotecaRun key={activeSave.slotId+String(lastHero)} hero={(lastHero ?? "Max") === "Max" ? "max" : "nova"} slotId={activeSave.slotId} onFinish={()=>setScreen(adventureReturn)} />
       )}
 
       {screen === "UX_04_MIS_SYLZEI" && activeSave && (

@@ -26,6 +26,18 @@ test("los seis retos de la zona son los seis tableros de Órdenes y caminos", as
   }
 });
 
+test("la sesion retoma el punto guardado y devuelve el estado para guardarlo", async () => {
+  const pack = await zones.load("biblioteca");
+  const saved = { scriptId: pack.story.id, contentVersion: pack.story.contentVersion, hero: "max" as const,
+    beatId: "pagina-3", visited: [], board: null, opened: [], finished: false };
+  const zone = startGrayZone(pack, "max", saved);
+  assert.equal(zone.read().beatId, "pagina-3");
+  assert.equal(zone.state().beatId, "pagina-3");
+  // Y un punto guardado de otra aventura no se cuela: se empieza por el principio.
+  const ajeno = startGrayZone(pack, "max", { ...saved, scriptId: "adv.torre.pattern" });
+  assert.equal(ajeno.read().beatId, "llegada");
+});
+
 test("AC-182: al tablero no se le gana con un avanzar suelto, solo cuando la familia dice que ha llegado", async () => {
   const pack = await zones.load("biblioteca");
   const zone = startGrayZone(pack, "max");
