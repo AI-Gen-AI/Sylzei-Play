@@ -9,12 +9,8 @@ export const NexoBand: React.FC = () => (
       <p className="eyebrow">Sylzei Play</p>
       <h2 id="nexo-title">El Nexo del Saber</h2>
       <p className="nexo-band__lede">
-        Tres partidas locales, sin datos personales. Elige tu emblema, acompaña a Max y Nova y activa las conexiones del
-        Nexo.
+        Tres partidas locales, sin datos personales. Acompaña a Max y Nova y activa las conexiones del Nexo.
       </p>
-      <a className="button button--primary button--large" href="/jugar">
-        Jugar ahora
-      </a>
     </div>
   </section>
 );

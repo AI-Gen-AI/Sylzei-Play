@@ -1,3 +1,4 @@
+import { reducedMotion } from "../motion.js";
 import React,{useEffect,useLayoutEffect,useRef,useState} from "react";
 import type {Hero} from "@sylzei/content-schemas";
 import {WORLD,curveTo,routeBetween,type PlaceId} from "../../content/torre/mapa.js";
@@ -34,7 +35,7 @@ export function WorldMapView({hero,start,open,travel,onTravel,onBack,art}:WorldM
   const [near,setNear]=useState(true),[hint,setHint]=useState("");
   const [current,setCurrent]=useState(start),[position,setPosition]=useState<Point>(WORLD.places[start].stand);
   const [facing,setFacing]=useState<Facing>("izquierda"),[moving,setMoving]=useState(false);
-  const reduced=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced=reducedMotion;
   const compact=!near&&viewportSize.width<620;
   const ratio=WORLD.width/WORLD.height;
   const fit=Math.min(viewportSize.width,viewportSize.height*ratio);

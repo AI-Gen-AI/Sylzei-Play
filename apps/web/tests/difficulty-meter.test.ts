@@ -15,17 +15,27 @@ import {difficultySheet} from "../tools/difficulty-meter/sheet.mjs";
 
 /** Un jugador que no mira el caso: pone cuatro órdenes al azar y suelta el carrito. */
 const routeProbe: Probe<RouteCase, RouteState, RouteAction> = {
-  actions: (_c, s) => [
-    ...ROUTE_ORDERS.map(order => ({kind: "append", order} as const)),
-    ...s.program.flatMap((_, index) => ROUTE_ORDERS.map(order => ({kind: "replace", index, order} as const))),
-    ...s.program.map((_, index) => ({kind: "remove", index} as const)),
-    {kind: "run" as const},
-  ],
-  won: (_c, s) => s.result?.kind === "arrived",
-  firstAttempt: (_c, random) => [
-    ...Array.from({length: 4}, () => ({kind: "append", order: ROUTE_ORDERS[Math.floor(random() * 3)]!} as const)),
-    {kind: "run" as const},
-  ],
+  actions: (c, s) => c.mode === "predict"
+    ? [
+      ...c.rows.flatMap((row, y) => [...row].flatMap((cell, x) => cell === "#" ? [] : [{kind: "flag" as const, point: {x, y}}])),
+      {kind: "run" as const},
+    ]
+    : [
+      ...ROUTE_ORDERS.map(order => ({kind: "append", order} as const)),
+      ...s.program.flatMap((_, index) => ROUTE_ORDERS.map(order => ({kind: "replace", index, order} as const))),
+      ...s.program.map((_, index) => ({kind: "remove", index} as const)),
+      {kind: "run" as const},
+    ],
+  // En predecir se gana poniendo la bandera donde el carrito se para, no llegando a la meta.
+  won: (c, s) => c.mode === "predict"
+    ? !!s.result && !!s.flag && s.flag.x === s.result.position.x && s.flag.y === s.result.position.y
+    : s.result?.kind === "arrived",
+  firstAttempt: (c, random) => c.mode === "predict"
+    ? [{kind: "run" as const}]
+    : [
+      ...Array.from({length: 4}, () => ({kind: "append", order: ROUTE_ORDERS[Math.floor(random() * 3)]!} as const)),
+      {kind: "run" as const},
+    ],
   gestures: routeGestures,
   hintStep: (c, s) => routeFamily.step(c, s, {kind: "hint"}).state,
 };
@@ -149,14 +159,19 @@ describe("3.6.7.05 · el medidor mide y señala lo que baja", () => {
         expect(row.randomWins).toBeLessThanOrEqual(row.cases);
       }
     }
-    // Los dos respiros declarados de Órdenes no son una bajada: son un gesto nuevo.
-    expect(routes.drops).toEqual([]);
+    // Los dos respiros declarados de Órdenes no son una bajada: son un gesto nuevo. (El medidor
+    // ahora ve los 30 niveles y señala sus propias bajadas; aquí solo se comprueba lo declarado.)
+    expect(routes.drops).not.toContain(3);
+    expect(routes.drops).not.toContain(5);
     expect(routes.levels[2]).toMatchObject({level: 3, steps: 1, repairs: 1});
-    const sheet = difficultySheet([routes, teach, songsMeasure, fair]);
+    const sheet = difficultySheet([routes, teach, songsMeasure, fair], undefined, [
+      "Órdenes: en los niveles 7 a 20 las filas se miran hasta dos órdenes más que la solución corta, sin pasar del tope de 50.000 estados (decisión del 29/12).",
+    ]);
     expect(sheet).toContain("<table>");
     expect(sheet).toContain("Comprobar sin tocar");
     expect(sheet).toContain("fair-experiment");
     expect(sheet).toContain("fácil a propósito");
+    expect(sheet).toContain("hasta dos órdenes más que la solución corta");
     expect(sheet).toContain("de reparar");
   });
 
@@ -181,11 +196,13 @@ describe("3.6.7.05 · el medidor mide y señala lo que baja", () => {
     expect(Array.isArray(routes.twins)).toBe(true);
   });
 
-  it("pide la pista antes de juzgarla: sin pedirla, Órdenes parecía muda", () => {
-    // Sin el paso de pista, la familia devuelve null mientras help sea 0 y el medidor se equivoca.
+  it("Órdenes responde la pista con o sin el paso de pedirla, y el medidor no la marca muda", () => {
+    // La familia contesta ya con el nivel 1 mientras no se haya ganado (decisión provisional del 28/12),
+    // así que ni pidiéndola ni sin pedirla hay niveles mudos: el paso de pista sigue ahí para las
+    // familias que sí lo necesitan.
     const sinPedir = measure(routeFamily, {...routeProbe, hintStep: undefined}, {cases: 20, gentle: [3, 5], draw: drawRoute});
-    expect(sinPedir.hintsSilent.length).toBeGreaterThan(0);
-    // Pidiéndola, los seis niveles tienen pista y no se marcan como mudos.
+    expect(sinPedir.hintsSilent).toEqual([]);
+    for (const row of sinPedir.levels) expect(row.hintGestures).toBeGreaterThan(0);
     const pidiendo = measure(routeFamily, routeProbe, {cases: 20, gentle: [3, 5], draw: drawRoute});
     expect(pidiendo.hintsSilent).toEqual([]);
     for (const row of pidiendo.levels) expect(row.hintGestures).toBeGreaterThan(0);

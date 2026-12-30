@@ -98,5 +98,4 @@ Son los que ya existen; no se crea ninguno.
 ## Falta
 
 - Revisión de Pedagogía (G2).
-- Grabar las frases con las voces elegidas y que Presidencia las oiga.
 - El dibujo del cuento, en seis trozos, y las capas de la sala. En gris bastan seis cajas numeradas.

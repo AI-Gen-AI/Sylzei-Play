@@ -1,6 +1,7 @@
 import Dexie, { type Table } from "dexie";
 import { z } from "zod";
 import { backupAdventureArrays, readPortableAdventureRows, readPortableLegacyRows } from "./adventure-backup.js";
+import { clearPending } from "./story-run.js";
 import {
   SlotBackupPackageSchema,
   SlotBackupPayloadV2Schema,
@@ -38,6 +39,8 @@ export type LocalReplayCheckpoint=(ReplayCheckpoint & {localRevision?:string}) |
 /** The story row holds the adventure revision even if only a trial or moment was written. */
 export interface LocalStoryRun { slotId: SlotId; hero: Hero; scriptId: string; story: StoryState | null; revision: string }
 export interface LocalTrialRun { slotId: SlotId; hero: Hero; trial: TrialState }
+/** One level of one family for one hero. Repeating a level never takes anything away. */
+export interface LocalLevelProgress { slotId: SlotId; hero: Hero; familyId: string; level: number; done: boolean; assistance: AssistanceLevel; attempts: number; doneIso?: string }
 
 export class SylzeiPlayDatabase extends Dexie {
   saveSlots!: Table<SaveSlot, SlotId>;
@@ -53,6 +56,7 @@ export class SylzeiPlayDatabase extends Dexie {
   storyRuns!: Table<{ slotId: SlotId; hero: Hero; story: StoryState | null; revision: string }, [SlotId, Hero]>;
   zoneRuns!: Table<LocalStoryRun, [SlotId, Hero, string]>;
   trialRuns!: Table<LocalTrialRun, [SlotId, Hero]>;
+  levelProgress!: Table<LocalLevelProgress, [SlotId, Hero, string, number]>;
 
   constructor(dbName: string) {
     super(dbName);
@@ -94,6 +98,11 @@ export class SylzeiPlayDatabase extends Dexie {
           await tx.table("storyRuns").delete([row.slotId, row.hero]);
         } catch { /* the row stays where it is, untouched */ }
       }
+    });
+    // Level progress by hero and family: what is done, with what help, and how many tries.
+    // Nothing on disk moves; the table starts empty and only records what is played from now on.
+    this.version(5).stores({
+      levelProgress: "[slotId+hero+familyId+level], [slotId+hero+familyId], slotId",
     });
   }
 }
@@ -269,6 +278,7 @@ export async function exportSlotBackup(
     db.saveSlots, db.narrativeProgress, db.characterProgress,
     db.competencyProgress, db.variantLedger, db.evidenceRecords,
     db.pendingPresentations, db.replayCheckpoints, db.zoneRuns, db.trialRuns, db.journeyEvents,
+    db.levelProgress,
   ], async () => {
     const slot = await db.saveSlots.get(slotId);
     if (!slot) {
@@ -290,6 +300,7 @@ export async function exportSlotBackup(
       zoneRuns:await db.zoneRuns.where("slotId").equals(slotId).toArray(),
       trialRuns:await db.trialRuns.where("slotId").equals(slotId).toArray(),
       journeyEvents:await db.journeyEvents.where("slotId").equals(slotId).toArray(),
+      levelProgress:await db.levelProgress.where("slotId").equals(slotId).toArray(),
       replayCheckpoints:(await db.replayCheckpoints.filter(row=>row.slotId===slotId).toArray()).flatMap(row=>{
         if("step" in row)return []; // Old markers did not contain a rehydratable cursor.
         return [ReplayCheckpointSchema.parse(row)];
@@ -305,13 +316,14 @@ export async function exportSlotBackup(
   SlotBackupPackageSchema.parse(packageV2);
   const {skipped,...adventure}=readPortableAdventureRows(slotId,rows);
   const skippedRows=portable.skipped+skipped;
-  if(!rows.zoneRuns.length&&!rows.trialRuns.length&&!rows.journeyEvents.length&&!skippedRows)return packageV2;
+  if(!rows.zoneRuns.length&&!rows.trialRuns.length&&!rows.journeyEvents.length&&!rows.levelProgress.length&&!skippedRows)return packageV2;
   const payload={...legacy,...adventure};
   return {format,saveSchemaVersion:3,exportedAtIso,checksumHex:computeSimpleChecksum(JSON.stringify(payload)),payload,skippedRows};
 }
 
 const slotTables = [db.saveSlots,db.narrativeProgress,db.characterProgress,db.competencyProgress,db.variantLedger,
-  db.evidenceRecords,db.pendingPresentations,db.replayCheckpoints,db.storyRuns,db.zoneRuns,db.trialRuns,db.journeyEvents];
+  db.evidenceRecords,db.pendingPresentations,db.replayCheckpoints,db.storyRuns,db.zoneRuns,db.trialRuns,db.journeyEvents,
+  db.levelProgress];
 
 /** Called only inside a write transaction spanning all slot tables. */
 async function clearSlotRows(targetSlotId: SlotId): Promise<void> {
@@ -319,6 +331,7 @@ async function clearSlotRows(targetSlotId: SlotId): Promise<void> {
   await db.characterProgress.where("slotId").equals(targetSlotId).delete();
   await db.competencyProgress.where("slotId").equals(targetSlotId).delete();
   await db.variantLedger.where("slotId").equals(targetSlotId).delete();
+  await db.levelProgress.where("slotId").equals(targetSlotId).delete();
   await db.evidenceRecords.filter((e) => e.slotId === targetSlotId).delete();
   await db.pendingPresentations.filter((p) => p.slotId === targetSlotId).delete();
   await db.replayCheckpoints.filter(row=>row.slotId===targetSlotId).delete();
@@ -335,6 +348,8 @@ export async function deleteSlotSafely(slotId:SlotId):Promise<void> {
     await clearSlotRows(slotId);
     await db.saveSlots.delete(slotId);
   });
+  // Lo que quedó pendiente de guardar en esa partida se va con ella.
+  clearPending(slotId);
 }
 
 export async function importSlotBackupSafely(rawUnknown:unknown,targetSlotId:SlotId):Promise<{skippedRows:number}> {
@@ -395,8 +410,12 @@ export async function importSlotBackupSafely(rawUnknown:unknown,targetSlotId:Slo
         await db.zoneRuns.bulkAdd(zones.map(row=>({...row,slotId:targetSlotId,revision:crypto.randomUUID()})));
         await db.trialRuns.bulkAdd(adventure.trialRuns.map(row=>({...row,slotId:targetSlotId})));
         await db.journeyEvents.bulkAdd(adventure.journeyEvents.map(row=>({...row,slotId:targetSlotId})));
+        // El avance por niveles viaja con la partida; sin esto, restaurar una copia lo borraba.
+        if(adventure.levelProgress.length)await db.levelProgress.bulkAdd(adventure.levelProgress.map(row=>({...row,slotId:targetSlotId})));
       }
     }
   );
+  // La copia sustituye lo que hubiera en el hueco: lo pendiente de la partida anterior no entra en la nueva.
+  clearPending(targetSlotId);
   return {skippedRows:portable.skipped+(adventure?.skipped??0)};
 }

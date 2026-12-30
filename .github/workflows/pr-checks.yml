@@ -13,9 +13,9 @@ concurrency:
 
 jobs:
   checks:
-    name: Tipos, unitarias, compilación y Chrome
+    name: Tipos, unitarias y compilación
     runs-on: ubuntu-24.04
-    timeout-minutes: 9
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,6 +52,34 @@ jobs:
         run: corepack pnpm -r --workspace-concurrency=1 build
       - name: Sin depuración
         run: node apps/web/scripts/verify-no-debug.mjs
+  chrome:
+    name: Chrome
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.24.0'
+          package-manager-cache: false
+      - name: Clasificar si solo cambia documentación
+        id: changes
+        run: node apps/web/scripts/pr-docs-only.mjs >> "$GITHUB_OUTPUT"
+      - name: Ruta de caché de pnpm
+        id: pnpm-store
+        run: echo "path=$(corepack pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: ${{ runner.os }}-pnpm-22-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Versiones e instalación congelada
+        run: |
+          git rev-parse HEAD
+          node --version
+          corepack pnpm install --frozen-lockfile
       - name: Chrome (cuatro bloques, dos a la vez)
         if: steps.changes.outputs.docs_only != 'true'
         run: |

@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SaveSlotSchema, type SaveSlot, type SlotId } from "@sylzei/content-schemas";
 import { HomeScreen } from "./ux3/HomeScreen.js";
 import { RetosScreen } from "./ux3/RetosScreen.js";
@@ -15,6 +15,7 @@ import {GameSheet} from "../components/GamePanel.js";
 import { MaxStoryScreen } from "./MaxStoryScreen.js";
 import { ExplorationScreen, type NovaExplorationReturn } from "./ExplorationScreen.js";
 import { NovaStoryScreen } from "./NovaStoryScreen.js";
+import { BibliotecaRun } from "./biblioteca/BibliotecaRun.js";
 import { ImmersiveBackdrop } from "../components/ImmersiveBackdrop.js";
 import { MisSylzeiCollection } from "../components/MisSylzeiCollection.js";
 import { ENVIRONMENT_ART } from "../content/media.js";
@@ -27,6 +28,7 @@ import {AdventureReplayScreen} from "./ux3/AdventureReplayScreen.js";
 import {type ReplayScope} from "../storage/adventure-replay.js";
 import {primeGameAudio,stopGameAudio} from "../utils/gameAudio.js";
 import {LAST_SLOT_KEY,rememberActiveSlot} from "../storage/active-slot.js";
+import {hasDevicePreference,readDevicePreference} from "../storage/device-preferences.js";
 import { startPlaySessionBeat } from "../storage/play-session.js";
 
 type ScreenId =
@@ -39,7 +41,8 @@ type ScreenId =
   | "UX_04_MIS_SYLZEI"
   | "UX_06_MAX_ADVENTURE"
   | "UX_10_NOVA_FIXTURE"
-  | "UX_EXPLORATION";
+  | "UX_EXPLORATION"
+  | "UX_BIBLIOTECA";
 
 type LeaveTarget = ScreenId | "slots" | "story";
 type RouteOrigin=Origin|"exploration";
@@ -50,8 +53,8 @@ const ENTRY_ROUTES:Record<Origin,{screen:ScreenId;label:string;tab:Tab}>={
 };
 type Position = Record<Hero, number>;
 const START_POSITION: Position = { Max: -1, Nova: -1 };
-const SLOT_IDS = ["slot_1", "slot_2", "slot_3"] as const;
 const SLOT_EMBLEMS = ["SPIRAL", "COMET", "CRYSTAL"] as const;
+const SLOT_IDS = ["slot_1", "slot_2", "slot_3"] as const;
 const EMBLEM_NAMES: Record<SaveSlot["emblemId"], string> = {
   SPIRAL: "Espiral", COMET: "Cometa", CRYSTAL: "Cristal",
   STAR: "Estrella", LEAF: "Hoja", FEATHER: "Pluma",
@@ -59,6 +62,13 @@ const EMBLEM_NAMES: Record<SaveSlot["emblemId"], string> = {
 
 function readLastSlot():string|null {try{return localStorage.getItem(LAST_SLOT_KEY);}catch{return null;}}
 const rememberSlot=rememberActiveSlot;
+/** El héroe que pide el enlace del Inicio (`/jugar?hero=max|nova`). */
+function entryHero():Hero|null {
+  try {
+    const value=new URLSearchParams(window.location.search).get("hero")?.toLowerCase();
+    return value==="max"?"Max":value==="nova"?"Nova":null;
+  } catch { return null; }
+}
 
 export const SylzeiPlayApp: React.FC = () => {
   const [screen, setScreen] = useState<ScreenId>("UX_02_SLOTS");
@@ -80,12 +90,21 @@ export const SylzeiPlayApp: React.FC = () => {
     const stop=()=>{if(media.matches)stopGameAudio();};
     media.addEventListener("change",stop);return()=>{media.removeEventListener("change",stop);stopGameAudio();};
   },[]);
-  useEffect(()=>{if(activeSave?.audioMuted)stopGameAudio();},[activeSave?.audioMuted]);
+  const deviceMute=hasDevicePreference("audioMuted");
+  // Con el aparato elegido manda el aparato; sin elección, la partida como hasta ahora.
+  const muted=deviceMute?readDevicePreference("audioMuted"):activeSave?.audioMuted??false;
+  const saveView=useMemo(()=>activeSave?{...activeSave,audioMuted:muted}:null,[activeSave,muted]);
+  useEffect(()=>{if(muted)stopGameAudio();},[muted]);
   const [maxDraftDirty,setMaxDraftDirty]=useState(false);
   const [maxPracticeRequested,setMaxPracticeRequested]=useState(false);
   const [adventureSaving,setAdventureSaving]=useState(false);
   const [pendingLeave,setPendingLeave]=useState<LeaveTarget|null>(null);
-  const [lastHero,setLastHero]=useState<Hero|null>(null);
+  // WBS 3.4.1.01: the home hands the chosen hero over in the address, so one tap
+  // from the start screen lands on that hero's world.
+  const [lastHero,setLastHero]=useState<Hero|null>(()=>{
+    const requested=new URLSearchParams(window.location.search).get("hero");
+    return requested==="nova"?"Nova":requested==="max"?"Max":null;
+  });
   const [territory,setTerritory]=useState<{hero:Hero;origin:Origin;autoTravel:{destination:number;practice:boolean}|null}>({hero:"Max",origin:"map",autoTravel:null});
   const [mapPos,setMapPos]=useState<Position>(START_POSITION);
   const [adventureOrigin,setAdventureOrigin]=useState<RouteOrigin>("home");
@@ -123,7 +142,7 @@ export const SylzeiPlayApp: React.FC = () => {
 
   useEffect(()=>{
     // /jugar is already an explicit entry route. Do not ask to enter twice.
-    void openSlots(true);
+    void openSlots(true, entryHero() ?? undefined);
   },[]);
 
   function leave(target:LeaveTarget){
@@ -145,6 +164,11 @@ export const SylzeiPlayApp: React.FC = () => {
     setAdventureReturn(back);setStorySubroute(false);setReplay(null);setCampoEntry(hero==="Max"?campo:null);setLastHero(hero);setAdventureOrigin(origin);setMaxC03Replay(hero==="Max"&&c03Replay);setMaxPracticeRequested(hero==="Max"&&practice);setSettingsOpen(false);
     setScreen(hero==="Max"?"UX_06_MAX_ADVENTURE":"UX_10_NOVA_FIXTURE");
   }
+  // La Biblioteca es una zona mas: entra por el mismo camino que la aventura, asi hereda el volver.
+  function openBiblioteca(hero:Hero,origin:RouteOrigin){
+    setLastHero(hero);setAdventureOrigin(origin);setAdventureReturn(origin==="exploration"?"UX_EXPLORATION":ENTRY_ROUTES[origin].screen);
+    setSettingsOpen(false);setScreen("UX_BIBLIOTECA");
+  }
   function openReplay(hero:Hero,origin:Origin,destination?:number,back?:ScreenId){
     openAdventure(hero,false,origin,false,null,back);setReplay({hero,destination});
   }
@@ -163,7 +187,7 @@ export const SylzeiPlayApp: React.FC = () => {
     else leave(target);
   }
 
-  async function openSlots(resumeLast = false) {
+  async function openSlots(resumeLast = false, enterHero?: Hero) {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
@@ -179,16 +203,28 @@ export const SylzeiPlayApp: React.FC = () => {
       const slots=(await db.saveSlots.toArray()).map(slot=>SaveSlotSchema.parse(slot));
       let available=slots;
       const last=resumeLast?slots.find(slot=>slot.slotId===readLastSlot()):undefined;
-      if(last){
-        const resumed=await db.transaction("rw",db.saveSlots,async()=>{
-          const current=await db.saveSlots.get(last.slotId);
-          if(!current)return null;
-          const saved=SaveSlotSchema.parse({...current,lastActiveAtIso:new Date().toISOString()});
-          await db.saveSlots.put(saved);
-          return saved;
-        });
-        if(resumed){setActiveSave(resumed);setScreen("UX_01_HOME");}
+      const resume=async(slot:SaveSlot)=>db.transaction("rw",db.saveSlots,async()=>{
+        const current=await db.saveSlots.get(slot.slotId);
+        if(!current)return null;
+        const saved=SaveSlotSchema.parse({...current,lastActiveAtIso:new Date().toISOString()});
+        await db.saveSlots.put(saved);
+        return saved;
+      });
+      // AC-084: el héroe del enlace entra jugando, un toque hasta su territorio.
+      // Con partida se sigue en el punto guardado; sin ninguna, la primera libre, sin preguntar.
+      const target=last??(enterHero?slots[0]:undefined);
+      if(target){
+        const resumed=await resume(target);
+        if(resumed){rememberSlot(resumed.slotId);setActiveSave(resumed);if(enterHero)openTerritory(enterHero,"map");else setScreen("UX_01_HOME");}
         else available=(await db.saveSlots.toArray()).map(slot=>SaveSlotSchema.parse(slot));
+      }else if(enterHero){
+        const free=SLOT_IDS.find(id=>!slots.some(slot=>slot.slotId===id));
+        if(free){
+          const saved=await activateSlot(free,SLOT_EMBLEMS[SLOT_IDS.indexOf(free)]??"SPIRAL",new Date().toISOString());
+          rememberSlot(saved.slotId);
+          setActiveSave(saved);
+          openTerritory(enterHero,"map");
+        }
       }
       setSavedSlots(available);
       setSlotsLoaded(true);
@@ -257,8 +293,8 @@ export const SylzeiPlayApp: React.FC = () => {
   const navBusy=busy||adventureSaving||pendingLeave!==null;
   return (
     <div className="ux3-root">
-    <main onPointerDownCapture={e=>{if(adventure)primeGameAudio(e.nativeEvent,activeSave?.audioMuted??true);}}
-      onKeyDownCapture={e=>{if(adventure&&!e.repeat)primeGameAudio(e.nativeEvent,activeSave?.audioMuted??true);}} data-game-context={context} data-ux3-screen-id={screen} className={"play-main game-shell"+(adventure?" game-shell--adventure":"")+(navigating?" ux3-has-nav":"")+(screen==="UX_10_NOVA_FIXTURE"?" play-main--nova":"")}>
+    <main onPointerDownCapture={e=>{if(adventure)primeGameAudio(e.nativeEvent,muted);}}
+      onKeyDownCapture={e=>{if(adventure&&!e.repeat)primeGameAudio(e.nativeEvent,muted);}} data-game-context={context} data-ux3-screen-id={screen} className={"play-main game-shell"+(adventure?" game-shell--adventure":"")+(navigating?" ux3-has-nav":"")+(screen==="UX_10_NOVA_FIXTURE"?" play-main--nova":"")}>
       <div className="ux3">
         <header className="top" aria-label="Controles del juego" data-game-hud="">
           <button type="button" className="brand" aria-label="Inicio" disabled={!navigating||navBusy} onClick={e=>selectTab("home",e.currentTarget)}>
@@ -266,7 +302,7 @@ export const SylzeiPlayApp: React.FC = () => {
           <span className="ux3-context" aria-label="Contexto"><strong>{context}</strong>{activeSave?<span> · {EMBLEM_NAMES[activeSave.emblemId]}</span>:null}</span>
           <div className="ux3-top-actions">
             <button type="button" ref={helpTrigger} className="iconbtn" aria-label="Ayuda" aria-haspopup="dialog" aria-expanded={helpOpen} aria-controls="game-help" onClick={()=>{setSettingsOpen(false);setHelpOpen(v=>!v);}}><Icon name="help"/></button>
-            {adventure&&activeSave&&<button type="button" className="iconbtn game-sound" title={activeSave.audioMuted?"Activar sonido":"Silenciar sonido"}
+            {adventure&&activeSave&&!deviceMute&&<button type="button" className="iconbtn game-sound" title={activeSave.audioMuted?"Activar sonido":"Silenciar sonido"}
               aria-label={activeSave.audioMuted?"Activar sonido":"Silenciar sonido"} aria-pressed={activeSave.audioMuted} disabled={busy||adventureSaving}
               onClick={e=>{if(activeSave.audioMuted)primeGameAudio(e.nativeEvent,false);void togglePreference("audioMuted");}}>{activeSave.audioMuted?"♩ ×":"♫"}</button>}
             {navigating&&<button type="button" ref={settingsTrigger} className="iconbtn" aria-label="Configuración" disabled={navBusy} aria-haspopup="dialog" aria-expanded={settingsOpen} aria-controls="world-settings" onClick={()=>{setHelpOpen(false);setSettingsOpen(v=>!v);}}><Icon name="settings"/></button>}
@@ -369,6 +405,10 @@ export const SylzeiPlayApp: React.FC = () => {
           onReplay={(hero,index)=>openReplay(hero,territory.origin,index,territory.autoTravel?ENTRY_ROUTES[territory.origin].screen:"UX_TERRITORY")} />
       )}
 
+      {screen === "UX_BIBLIOTECA" && activeSave && (
+        <BibliotecaRun key={activeSave.slotId+String(lastHero)} hero={(lastHero ?? "Max") === "Max" ? "max" : "nova"} slotId={activeSave.slotId} onFinish={()=>setScreen(adventureReturn)} />
+      )}
+
       {screen === "UX_04_MIS_SYLZEI" && activeSave && (
         <MisSylzeiCollection key={activeSave.slotId} slotId={activeSave.slotId}
           onBackToHub={() => setScreen("UX_03_NEXO_HUB")}
@@ -377,9 +417,9 @@ export const SylzeiPlayApp: React.FC = () => {
       )}
 
       {replay&&activeSave&&(screen==="UX_06_MAX_ADVENTURE"||screen==="UX_10_NOVA_FIXTURE")&&<AdventureReplayScreen key={activeSave.slotId+replay.hero+String(replay.destination)}
-        save={activeSave} scope={replay} onBack={returnFromAdventure} backLabel={returnLabel} onSavingChange={setAdventureSaving} onDraftChange={setMaxDraftDirty}/>}
+        save={saveView??activeSave} scope={replay} onBack={returnFromAdventure} backLabel={returnLabel} onSavingChange={setAdventureSaving} onDraftChange={setMaxDraftDirty}/>}
       {screen === "UX_06_MAX_ADVENTURE" && activeSave && !replay && (
-        <MaxStoryScreen key={activeSave.slotId+String(maxPracticeRequested)} save={activeSave} initialPractice={maxPracticeRequested} initialC03Replay={maxC03Replay} campoEntry={campoEntry}
+        <MaxStoryScreen key={activeSave.slotId+String(maxPracticeRequested)} save={saveView??activeSave} initialPractice={maxPracticeRequested} initialC03Replay={maxC03Replay} campoEntry={campoEntry}
           onBack={returnFromAdventure} backLabel={returnLabel} onReplay={()=>replayFromStory("Max")} onPractice={practiceFromStory} onDraftChange={setMaxDraftDirty} onSavingChange={setAdventureSaving} />
       )}
 
@@ -391,7 +431,7 @@ export const SylzeiPlayApp: React.FC = () => {
       )}
 
       {screen === "UX_10_NOVA_FIXTURE" && activeSave && !replay && (
-        <NovaStoryScreen key={activeSave.slotId} save={activeSave} onBack={returnFromAdventure} backLabel={returnLabel} onReplay={()=>replayFromStory("Nova")} onSavingChange={setAdventureSaving} />
+        <NovaStoryScreen key={activeSave.slotId} save={saveView??activeSave} onBack={returnFromAdventure} backLabel={returnLabel} onReplay={()=>replayFromStory("Nova")} onSavingChange={setAdventureSaving} />
       )}
     </main>
     {navigating&&<BottomNav active={activeTab} disabled={navBusy} onSelect={selectTab} />}

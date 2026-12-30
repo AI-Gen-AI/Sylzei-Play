@@ -374,7 +374,169 @@ Fusionadas: #73, #77 y #79. Vuelven #75, #76, #78, #80 y #81. #69 y #74 quedan c
 8. **Biblioteca en gris (3.6.1.02 y 3.6.1.05):** el momento `CHALLENGE` y, con él, [el guion entero](biblioteca-guion.md) jugable con Max y con Nova. Textos como datos.
 9. **Tablas** de Ordenar las pruebas (3.6.7.08) y Explicar a otro (3.6.7.09), con todas las respuestas válidas de cada nivel a la vista.
 
+## Revisión del 28/12, noche
+
+Dirección ha jugado las cuatro pantallas y ha leído y probado los motores.
+
+**Dentro:** #76, #84, #85, #87, #88 y #89. #86 ya va entero en #88 y #78 queda sustituido por #84.
+
+**Al fusionar, Dirección ha corregido el guion de la Biblioteca.** Sobraba una frase que nadie aprobó («Hay que traer las seis páginas.») y faltaba la última del cuento. Ahora una prueba compara los datos con [la tabla aprobada](biblioteca-guion.md), y cada voz lleva el número de su frase en esa tabla: `nova_n401` a `nova_n489` y `max_m402` a `max_m490`. Son las voces ya grabadas.
+
+**Vuelven**
+
+- **#75, Techdomo.**
+  1. La escena solo recibe forma y color. Agujero, tamaño y dibujo no se ven: en el nivel 5 se pide separar por el agujero y ninguna pieza lo enseña.
+  2. Las bandejas llevan siempre un cuadrado y un círculo, sea cual sea la regla.
+  3. En 21 a 30 no se ven los ejemplos ni lo que ha puesto la máquina, y en 26 a 30 falta el estante de la interrogación, que no se puede tocar.
+  4. En el 7, las piezas ya colocadas salen en la caja.
+  5. Las piezas caen encima de los separadores y «Enseñar» se sale del botón en el móvil. En 21 a 30 el botón no es «Enseñar».
+  6. Sigue sin arrastre con el dedo ni huecos para los personajes, y muy lejos de la maqueta aprobada.
+- **#82, canciones.**
+  1. La segunda pista dice «Aparta una tarjeta que no valga» y no señala ninguna. Pasa en los veinte niveles.
+  2. En 21 a 30 la primera pista dice «una sobra» cuando lo que toca es destapar una piedra.
+  3. Las notas blancas sobre piedra amarilla casi no se ven, y son lo que hay que comparar.
+  4. Media pantalla vacía y un «Salir» que ocupa todo el ancho. Tiene que ser la Torre: su sala, sus piedras y su héroe a su tamaño.
+- **#80 y #81, Experimento justo.**
+  1. En 21 a 30, con una respuesta equivocada puesta, la pista dice «pasa los días» y se falla: 200 de 200 casos.
+  2. Los diez niveles de 21 a 30 reparten igual cambios y respuestas. No hay escalera.
+  3. La segunda pista dice el valor («poco») pero no en qué maceta.
+- **#90, guardado.** Lo pendiente se apunta por hueco de partida y no se borra con ella. Si se borra una partida, o se restaura una copia en su hueco, los puntos de la anterior entran en la nueva. Falta también que un navegador que no deja usar `localStorage` no impida abrir la aventura.
+
+**Decisiones**
+
+1. **Experimento justo, 13 y 15.** La frase propuesta para el 13 no quita ningún caso: si se sabe que fue el agua, la luz ya es igual. Queda «Que crezca más la A, se sepa que fue el agua y el sitio sea distinto». La del 15 vale: «Que crezca más la A aunque cambies también la maceta, sin tocar la luz». Se miden las dos por debajo del 20 %.
+2. **Voces de la Biblioteca:** las de arriba.
+3. **Estados de Órdenes 7 a 20:** el tope de 50.000 no sube. Se recorren todas las filas de hasta dos órdenes más que la solución corta, y la hoja dice hasta dónde se ha mirado.
+4. **Predecir en Órdenes:** tres tableros por nivel, con respuestas distintas. Al fallar sale otro. La tabla se sube antes de la pantalla. El sonido de acierto o fallo espera a que el carrito se pare; hoy lo cuenta antes.
+5. **Canciones a 320 px:** sin desplazamiento horizontal. Por debajo de 360 px la canción se parte en dos filas de cinco, y cada tarjeta por el mismo sitio, con piedras de 44 px.
+6. **AC-192:** la frase y su condición viven juntas en los datos de la familia. Se empieza por Experimento justo y por las familias nuevas; las tres actuales se pasan cuando se toquen.
+7. **Entrada a la Biblioteca:** ruta `UX_BIBLIOTECA`, guardando como la Torre. El sitio en el mapa lo dibuja Dirección. No se enseña a nadie hasta tener sala y voces.
+8. **`localStorage` lleno:** se deja como está. Lo guardado de verdad no se pierde.
+9. **CI:** dos trabajos a la vez, Chrome por un lado y lo demás por otro, con tope de 12 minutos cada uno.
+
+**AC-194: lo que se dice, se ve.** Todo rasgo que una frase o una regla nombra se distingue en la pantalla sin leer ni usar el lector. La prueba compara dos piezas que solo se diferencian en ese rasgo y exige dibujos distintos.
+
+**Orden de trabajo**
+
+1. **Techdomo (#75).** Es lo principal y no se pide otra revisión hasta haber jugado los treinta niveles, con una captura de cada uno.
+2. **Canciones (#82)**, dentro de la Torre.
+3. **#90, y #80 con #81.**
+4. **Biblioteca:** al fallar y al pedir pista, el tablero dice las frases del guion; los puntos de la tabla; entrada y guardado.
+5. **Órdenes 7 a 30:** tableros de predecir y pantalla.
+6. **Inicio:** fuera la portada antigua que queda debajo de los héroes.
+7. **Tablas** de Ordenar las pruebas y de Explicar a otro.
+
+## Revisión del 30/12
+
+Dirección ha jugado Techdomo, canciones, Órdenes y Biblioteca, y ha medido los motores.
+
+**Dentro:** #90, #91, #92, #93 y #94. **Vuelven:** #75, #80, #95 y #96. #81 espera a #80. #82 queda sustituido por #96.
+
+**Voces de la Biblioteca: puestas por Dirección.** Presidencia las aprobó el 30/12. Son 90 archivos en `apps/web/public/assets/voice/biblioteca`, y `BibliotecaScreen.tsx` ya las dice: cada momento, lo que se pide, el fallo y las pistas, una detrás de otra. El paseo dice además adónde ir, que antes no salía. Quien toque esa pantalla para los puntos y la ayuda parte de aquí.
+
+**Voces nuevas:** de momento Presidencia no las revisa. Dirección las genera y las mide.
+
+**Techdomo (#75): se reparte el trabajo.** Los cinco rasgos ya se ven, hay interrogación, ejemplos y arrastre. El aspecto no va a llegar a la maqueta con piezas hechas a mano: el modelo, el fondo y las imágenes aprobadas no están en el repositorio mientras sea público. **La escena final la monta Dirección** cuando se puedan subir. Desarrollo deja de pulir luces, mesa y cámara, y cierra lo que se juega:
+
+1. **El botón tapa piezas.** A 390 px tapa el 34 % de una pieza en los niveles 5, 8, 12 y 13, y el 73 % en 16 y 20. A 320 px llega al 78 %.
+2. **La bandeja cuadrada no enseña su dibujo.** Queda hundido en la madera: en el nivel 1 no se ve, y en 5 y 7 sale a trozos. La redonda, bien.
+3. **Cuando la regla no es la forma,** las bandejas dibujan un cuadrado y un círculo, y no se entiende. Se dibuja solo el rasgo: un agujero, unas rayas, grande o pequeño, una mancha de color.
+4. En tableta horizontal la máquina se corta por arriba y el título pasa por encima de su cara.
+5. En el 7 queda un botón redondo sin palabra que no hace nada.
+6. Los siete niveles que faltan, jugados.
+
+La sesión, las reglas y los toques no dependen de la escena: quedan detrás de una interfaz, para cambiar el dibujo sin tocarlos.
+
+**Experimento justo (#80).** La pista y la escalera están bien. Falta una cosa: 29 dice «hay más de un cambio» y solo hay uno en 74 de 600 pares; 30 dice «tres cosas cambian» y no son tres en 380 de 600. 29 lleva siempre dos o más; 30, tres exactas.
+
+**Canciones (#96).** Está en la Torre, la pista señala y el sonido va. Faltan:
+
+1. En las tarjetas solo se ven los puntos: la rama es oscura sobre oscuro. Arriba hay ramas y abajo puntos sueltos, y hay que compararlos (AC-194).
+2. Cuando toca rellenar una piedra, la pista dice «Destapa esta piedra». Tiene que decir «Pon la nota que falta» y encender la de la canción que queda.
+3. La tarjeta se ve como un solo objeto, no como ocho botones.
+
+**Tablas (#95).** Los dos comprobadores valen y la regla de la carta repetida también. Las tablas no:
+
+- **Ordenar las pruebas:** las seis historias son la misma cadena (atado, suelto, colgando, apagado, atado, suelto) con otros nombres. Quien aprende una sabe las treinta.
+- **Explicar a otro:** del 8 al 20 la respuesta es siempre la misma: ve, coge la llave, ve, abre, coge, enciende.
+
+Cada historia tiene su propia causa y sus propios rasgos: algo que se derrama y se seca, una vela que se acorta, huellas en la nieve, una planta que se riega, un hielo que se funde, un pastel que se reparte. Y cada decena cambia la forma de pensar, como en las demás familias. En Explicar, las casas cambian de verdad: dos llaves, dos puertas, un paso que deshace otro, un camino más corto. Se suben diez niveles primero, los del tramo 1, y se sigue cuando estén aprobados.
+
+**Respuestas**
+
+1. **Puntos de la Biblioteca:** la tabla ya está en [biblioteca-guion.md](biblioteca-guion.md), «Puntos». La página 4 es Construir. Pagan también la nota, seguir las flechas con el dedo y la pregunta, que hoy no se guardan. La ayuda cuenta: hoy todo se guarda como A0.
+2. **Primera familia:** Techdomo.
+3. **Portada antigua:** es `NexoBand`, «El Nexo del Saber», en `HomePage.tsx`. Fuera.
+4. **Escalera de Experimento 21 a 30:** vale, y que 25 a 30 admitan las cuatro respuestas también.
+5. **Botón en 21 a 30:** «Comprobar».
+6. **Pista de Órdenes (AC-193):** cambia. La primera dice dónde mirar; la segunda dice qué orden poner ahí, y seguirla acerca siempre a la meta. Nadie se queda atascado.
+7. **Predecir en Órdenes:** el botón tras fallar dice «Otro caso», y el texto no manda mirar otra vez una fila que ya no está.
+8. **Palabras con dos sentidos:** «llave» (de puerta y de grifo), «hoja» (de árbol y de papel) y «banco» (de sentarse y de carpintero).
+
+**Orden de trabajo**
+
+1. #96 y #80. Son cortos.
+2. #75: los seis puntos.
+3. Biblioteca: puntos y ayuda.
+4. Órdenes: segunda pista y «Otro caso». Después, su aspecto: sigue pareciendo un formulario.
+5. Inicio: fuera `NexoBand`.
+6. Tablas, diez niveles de cada una.
+7. #81, en cuanto entre #80.
+
 ---
+
+## Segunda revisión del 30/12
+
+Dirección ha jugado los treinta niveles del Techdomo con toques de dedo a 390 px, las canciones 11 a 30 siguiendo la pista, y ha leído los motores.
+
+**Dentro:** #80, #96 y #97. **Vuelve:** #75, por lo que se juega y se ve. **#81:** choca con la rama; se pone al día sobre ella y entra.
+
+**Techdomo (#75).** Los seis puntos están atendidos, y el botón ya no tapa ninguna pieza en los niveles probados a 320, 390 y 1180. Quedan cuatro:
+
+1. **No se puede poner una segunda pieza tocando el centro de la bandeja.** Con una pieza elegida, tocar otra ya puesta la devuelve a la caja, y la elegida no se coloca. Pasa en 8, 9, 10, 17 a 22 y 26 a 29. Regla (AC-195): con una pieza elegida, cualquier toque dentro de la bandeja la coloca ahí; sin ninguna elegida, tocar una puesta la recoge.
+2. **El estante «?» desaparece debajo de su primera pieza** (26, 27 y 29). Tiene que caber lo que el nivel pide, verse lo puesto y seguir pudiéndose tocar.
+3. **El dibujo de «con agujero» sale roto:** un aro con una cuña dentro (5, 7, 16, 30). Hay un hueco dentro de otro hueco al hacer la forma.
+4. **«Con rayas» y «sin rayas» son un aro amarillo y otro blanco** (13): parece que manda el color. Se dibujan rayas de verdad (AC-194).
+
+Y que el dibujo siga viéndose con piezas encima: hoy lo tapan. Va en el borde de la bandeja o en su placa.
+
+La prueba que faltaba: jugar los treinta tocando **el centro de la bandeja con el dedo**, no llamando a `click()` sobre el botón. `click()` llega aunque haya otra cosa encima, y por eso QA no lo vio.
+
+**Canciones (#96).** Siguiendo la pista se ganan los veinte niveles, y las ramas ya se ven. Queda un trozo de aspecto, y hasta entonces 3.6.7.14 no se acepta:
+
+1. La tarjeta es **un** objeto: un solo botón con su marco y las notas dentro. Ahora son ocho botones con marco propio, lo contrario de lo pedido.
+2. A 320×568 y a 844×390 «Probar» queda fuera de la pantalla. Todo a la vista, sin desplazar.
+
+**Biblioteca (#97).** Los ocho pagos y la ayuda se guardan bien. Queda uno: tras una pista se guarda menos (A1 paga el 60 % y A2 el 20 %), pero la pantalla sigue diciendo «¡Has ganado 25 chispas!». Dice lo que de verdad se suma, sacado del motor.
+
+**Respuestas**
+
+1. **Sonido del Techdomo:** no bloquea. Las grabaciones entran cuando el repositorio sea privado, y Dirección hace la pasada con altavoces al montar la escena final.
+2. **Experimento justo:** sí, se monta su pantalla, como 3.6.7.15. Va en Jardines de la Luz, con Nova: dos macetas de verdad, una al lado de la otra; se toca el agua, la luz, la maceta y el sitio, y se ve crecer. Primero la ficha con los niveles 1, 11 y 21 dibujados a 390 px. Se programa cuando Dirección la apruebe.
+3. **Botones de 38 px:** se cierra. Todo lo que se toca mide 44×44 o más, en todas las pantallas. En el Techdomo: «‹» mide 21×32, «Una pista» 93×39 y el estante 52×42. «‹» y «Siguiente» siguen además con el gris del navegador.
+4. **Experimento, nivel 30:** se queda con tres respuestas. «Iguales» no puede tener tres cambios con el mundo tal como está, y una condición más obliga a rehacer la tabla. Las cuatro respuestas siguen de 25 a 29.
+
+**Orden de trabajo**
+
+1. #75: los cuatro puntos.
+2. #81 al día.
+3. Canciones: la tarjeta y las pantallas bajas. Biblioteca: las chispas de verdad.
+4. Botones de 44 px en todas las pantallas, con una prueba que los mida.
+5. Órdenes: segunda pista, «Otro caso» y su aspecto.
+6. Inicio: fuera `NexoBand`.
+7. Ficha de la pantalla del Experimento justo.
+8. Tablas de Ordenar y Explicar, diez niveles de cada una.
+
+---
+
+### Horas por trozo (1.2.5.02)
+
+Al empezar cada tarea, la cola de este carril con su mínimo y su máximo:
+
+- **AC-171, pagar por tramo y conectarlo a la primera familia:** 2-4 h. La regla y el almacenamiento, 1 h; la conexión con la pantalla de la familia, 1-2 h; las pruebas, 1 h.
+- **Inicio: fuera la portada antigua que queda debajo de los héroes:** 0,5-1,5 h.
+- **Tabla de Ordenar las pruebas (3.6.7.08):** 4-6 h.
+- **Tabla de Explicar a otro (3.6.7.09):** 4-6 h.
 
 ## Antes de empezar cada carril
 

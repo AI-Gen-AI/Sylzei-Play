@@ -229,6 +229,7 @@ describe("AC-173: una sola escalera de treinta", () => {
     const joined: FamilyInspection<LadderCase, LadderState, LadderAction> = {
       actions: (c, s) => pick(c).actions(c, s), key: (c, s) => pick(c).key(c, s), positionKey: (c, s) => pick(c).positionKey(c, s), won: (c, s) => pick(c).won(c, s),
       validCompletion: (c, s, a) => pick(c).validCompletion(c, s, a), firstAttempt: (c, r) => pick(c).firstAttempt(c, r), hintAction: { kind: "hint" }, hintTarget: (c, s, l) => pick(c).hintTarget(c, s, l),
+      follow: (c, s, target) => pick(c).follow!(c, s, target),
     };
     expect(verifyFamily(ladder, joined, { seedsPerLevel: 200, examples: [], gentle: [21, 22] }).cases).toBe(6_000);
   }, 600_000);

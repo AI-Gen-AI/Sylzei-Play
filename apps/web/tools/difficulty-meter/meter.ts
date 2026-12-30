@@ -165,6 +165,8 @@ export function measure<C, S, A>(family: ChallengeFamily<C, S, A>, probe: Probe<
  * `solve` vacía la fila y la vuelve a poner, y eso no es lo que hace un niño.
  */
 export function routeGestures(c: RouteCase): {gestures: number; repairs: number} {
+  // Predecir no se resuelve tocando la fila: el gesto es poner la bandera.
+  if (c.mode === "predict") return {gestures: 1, repairs: 0};
   const key = (program: readonly RouteOrder[]) => program.join("");
   const seen = new Set([key(c.initial)]);
   let frontier: {program: RouteOrder[]; repairs: number}[] = [{program: [...c.initial], repairs: 0}];
@@ -192,17 +194,34 @@ export function routeGestures(c: RouteCase): {gestures: number; repairs: number}
 
 const esc = (text: string) => text.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]!));
 
-/** Un tablero de Órdenes y caminos: cajas, meta y salida, con la fila de órdenes puesta. */
-export function drawRoute(c: {rows: readonly string[]; initial: readonly string[]}): string {
+/**
+ * Un tablero de Órdenes y caminos: cajas, meta, salida y carrito, con la fila de órdenes puesta.
+ * AC-194: cada rasgo que las reglas nombran se ve (la caja, la meta, hacia dónde mira la salida y hacia
+ * dónde mira el carrito), y el carrito se dibuja con su dirección, no como un punto.
+ */
+export function drawRoute(c: {
+  rows: readonly string[];
+  initial: readonly string[];
+  cart?: { x: number; y: number; heading: "N" | "E" | "S" | "W" };
+}): string {
   const cell = 26, height = c.rows.length * cell, width = Math.max(...c.rows.map(r => r.length)) * cell;
   const marks = c.rows.map((row, y) => [...row].map((value, x) => {
     const at = `x="${x * cell + 2}" y="${y * cell + 2}" width="${cell - 4}" height="${cell - 4}"`;
     if (value === "#") return `<rect ${at} fill="#6b5b4a"/>`;
-    if (value === "*") return `<rect ${at} fill="none" stroke="#f2c14e" stroke-width="3"/>`;
-    if ("NESW".includes(value)) return `<circle cx="${x * cell + cell / 2}" cy="${y * cell + cell / 2}" r="8" fill="#7fb3d5"/>`;
+    if (value === "*") return `<rect ${at} fill="none" stroke="#f2c14e" stroke-width="3"/><path d="M${x * cell + cell / 2} ${y * cell + 7} l4 7 h-8 z" fill="#f2c14e"/>`;
+    if ("NESW".includes(value)) {
+      // La salida también se ve hacia dónde mira: un círculo no lo diría.
+      const turn = { N: 0, E: 90, S: 180, W: 270 }[value as "N" | "E" | "S" | "W"];
+      return `<circle cx="${x * cell + cell / 2}" cy="${y * cell + cell / 2}" r="9" fill="#7fb3d5"/>`
+        + `<g transform="translate(${x * cell + cell / 2},${y * cell + cell / 2}) rotate(${turn})"><path d="M0 -6 L4 5 L0 3 L-4 5 Z" fill="#14243a"/></g>`;
+    }
     return `<rect ${at} fill="none" stroke="#3a4356"/>`;
   }).join("")).join("");
-  return `<svg viewBox="0 0 ${width + 4} ${height + 4}" width="${width + 4}" height="${height + 4}" role="img">${marks}</svg><p class="row">${esc(c.initial.join("") || "sin fila")}</p>`;
+  const spin = { N: 0, E: 90, S: 180, W: 270 } as const;
+  const cart = c.cart
+    ? `<g transform="translate(${c.cart.x * cell + cell / 2},${c.cart.y * cell + cell / 2}) rotate(${spin[c.cart.heading]})"><path d="M0 -8 L6 7 L0 4 L-6 7 Z" fill="#baf3ff" stroke="#14243a" stroke-width="1"/></g>`
+    : "";
+  return `<svg viewBox="0 0 ${width + 4} ${height + 4}" width="${width + 4}" height="${height + 4}" role="img">${marks}${cart}</svg><p class="row">${esc(c.initial.join("") || "sin fila")}</p>`;
 }
 
 /**
@@ -242,9 +261,47 @@ export function drawSong(c: {level: number; length: number; visible: number; rul
 }
 
 /**
- * Un caso del Experimento justo: las dos macetas de la primera ronda con sus condiciones y lo que se pregunta.
- * Lo que ve el niño son las dos macetas abiertas, no la pantalla.
+ * Una maceta del Experimento justo, dibujada: lo que la frase nombra se ve sin leer (AC-194).
+ * Color de la maceta, agua (gotas), luz (sol o sombra) y sitio (ventana o estante). El dibujo no
+ * escribe ningún valor: si lo escribiera, se podría acertar leyendo en vez de mirando.
  */
+export function drawFairPot(name: string, settings: Readonly<Record<string, string>>): string {
+  const pot = settings.maceta === "azul" ? "#274f9e" : "#a3342a";
+  const drops = settings.agua === "mucho" ? 3 : 1;
+  const sun = settings.luz === "sol";
+  const shelf = settings.sitio === "estante";
+  // El estante va sobre pared clara, como la ventana: si el fondo se oscureciera, cambiar solo el sitio
+  // parecería un cambio de luz (aviso de QA del 29/12).
+  const place = shelf
+    ? `<rect x="6" y="8" width="108" height="98" fill="#f4ecdf"/><rect x="6" y="112" width="108" height="8" rx="2" fill="#c9a97a"/><rect x="6" y="120" width="108" height="12" fill="#e0cba6"/>`
+    : `<rect x="8" y="10" width="104" height="86" fill="#cfe4f5"/><rect x="58" y="10" width="5" height="86" fill="#9db8cd"/><rect x="8" y="52" width="104" height="5" fill="#9db8cd"/>`;
+  const light = sun
+    ? `<circle cx="102" cy="20" r="10" fill="#f2c14e"/>` +
+      [0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+        const rad = (deg * Math.PI) / 180;
+        return `<line x1="${102 + Math.cos(rad) * 13}" y1="${20 + Math.sin(rad) * 13}" x2="${102 + Math.cos(rad) * 19}" y2="${20 + Math.sin(rad) * 19}" stroke="#f2c14e" stroke-width="2"/>`;
+      }).join("")
+    : `<path d="M70 8 q16 14 32 0 q-6 20 -32 20 q-8 -10 0 -20" fill="#7d8fa3"/>`;
+  // El agua se ve dentro de la maceta: un nivel azul que sube con «mucho».
+  const waterTop = settings.agua === "mucho" ? 106 : 120;
+  return `<svg viewBox="0 0 120 140" width="120" height="140" role="img" aria-label="maceta ${name}">` +
+    `${place}${light}` +
+    `<rect x="40" y="84" width="6" height="22" fill="#3f7d3f"/>` +
+    `<ellipse cx="43" cy="82" rx="13" ry="7" fill="#4f9b4f"/>` +
+    `<path d="M26 104 h68 l-8 34 h-52 z" fill="${pot}"/>` +
+    `<rect x="24" y="98" width="72" height="8" rx="2" fill="${pot}"/>` +
+    `<path d="M${(26 + 8 * ((waterTop - 104) / 34)).toFixed(1)} ${waterTop} H ${(94 - 8 * ((waterTop - 104) / 34)).toFixed(1)} L 86 138 H 34 Z" fill="#29b6f6"/>` +
+    `<line x1="${(26 + 8 * ((waterTop - 104) / 34)).toFixed(1)}" y1="${waterTop}" x2="${(94 - 8 * ((waterTop - 104) / 34)).toFixed(1)}" y2="${waterTop}" stroke="#8ee6ff" stroke-width="3"/>` +
+    `${Array.from({ length: drops }, (_, i) => `<circle cx="${42 + i * 16}" cy="${waterTop - 4}" r="2.5" fill="#29b6f6"/>`).join("")}` +
+    `</svg>`;
+}
+
+/** Las dos macetas del primer caso, una al lado de la otra. */
+export function drawFairPair(a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>): string {
+  return `<div class="pieces">${drawFairPot("A", a)}${drawFairPot("B", b)}</div>`;
+}
+
+/** Un caso del Experimento justo: las dos macetas de la primera ronda y lo que se pregunta. */
 export function drawFair(c: {
   predict: boolean;
   rounds: readonly {open: {a: Readonly<Record<string, string>>; b: Readonly<Record<string, string>>}; ask: {
@@ -260,8 +317,6 @@ export function drawFair(c: {
   }}[];
 }): string {
   const round = c.rounds[0]!;
-  const pot = (name: string, settings: Readonly<Record<string, string>>) =>
-    `<span class="chip">${esc(name)}: ${esc(Object.entries(settings).map(([id, value]) => `${id} ${value}`).join(", "))}</span>`;
   const requires = round.ask.requires ?? {};
   const parts: string[] = [];
   if (requires.changed?.length) parts.push(`cambia ${requires.changed.join(", ")}`);
@@ -271,7 +326,7 @@ export function drawFair(c: {
   if (requires.growth) parts.push(`responde ${requires.growth}`);
   if (requires.attribution) parts.push(`fue ${requires.attribution}`);
   const ask = `${parts.length ? parts.join("; ") : "sin condición"}${round.ask.why ? " y di por qué" : ""}`;
-  return `<div class="pieces">${pot("A", round.open.a)}${pot("B", round.open.b)}</div><p class="row">${esc(ask)}</p>`;
+  return `${drawFairPair(round.open.a, round.open.b)}<p class="row">${esc(ask)}</p>`;
 }
 
 /** Un caso de tarjetas: las tarjetas y las piedras que se oyen, se tapan o faltan. */

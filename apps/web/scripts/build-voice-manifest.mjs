@@ -3,15 +3,17 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const root = new URL("../../../", import.meta.url);
-const texts = JSON.parse(readFileSync(new URL("apps/web/src/content/torre/voces.json", root), "utf8"));
+const ZONES = ["torre", "biblioteca"];
+const spoken = ZONES.flatMap((zone) => Object.entries(JSON.parse(readFileSync(new URL(`apps/web/src/content/${zone}/voces.json`, root), "utf8")))
+  .map(([id, { text }]) => ({ zone, id, text })));
 const BITRATE = 96_000; // Fijo: la duración sale del peso.
 const chosen = (choice) => ({ choice, status: "CHOSEN_BY_PRESIDENCIA", rights: "PENDING_4.1.5.03" });
 
-const assets = Object.keys(texts).sort().map((id) => {
-  const publicPath = `/assets/voice/torre/${id}.mp3`;
+const assets = spoken.sort((a, b) => (a.id < b.id ? -1 : 1)).map(({ zone, id, text }) => {
+  const publicPath = `/assets/voice/${zone}/${id}.mp3`;
   const file = readFileSync(new URL(`apps/web/public${publicPath}`, root));
   return {
-    id, character: id.split("_")[0], text: texts[id].text, publicPath,
+    id, character: id.split("_")[0], text, publicPath,
     sha256: createHash("sha256").update(file).digest("hex"), bytes: file.length, seconds: Math.round((file.length * 80) / BITRATE) / 10,
   };
 });

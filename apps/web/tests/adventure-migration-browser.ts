@@ -42,7 +42,7 @@ export async function adventureMigrationCases(test: (name: string, run: () => Pr
       if (first.grantedFormTier !== 2 || first.events.map(event => event.eventId).join() !== legacyEvidence.eventId) throw Error("Legacy form or merit lost");
       const status = journeyStatus({ events: first.events, slotId: "slot_1", characterId: "char.max", policy: JOURNEY_POLICY, grantedFormTier: first.grantedFormTier });
       if (status.formTier !== 2 || status.sparks.syl <= 0) throw Error("Legacy form or awarded points did not carry forward");
-      if (modern.verno !== 4 || !["zoneRuns", "trialRuns", "journeyEvents"].every(table => modern.tables.some(t => t.name === table))) throw Error("New IndexedDB stores missing");
+      if (modern.verno !== 5 || !["zoneRuns", "trialRuns", "journeyEvents", "levelProgress"].every(table => modern.tables.some(t => t.name === table))) throw Error("New IndexedDB stores missing");
       if (await modern.journeyEvents.count() !== 0 || await modern.zoneRuns.count() !== 0 || await modern.trialRuns.count() !== 0) throw Error("Read rewrote historical evidence");
       const nova = await readAdventureSnapshot(modern, "slot_1", "nova", TORRE.id);
       if (nova.grantedFormTier !== 1 || nova.events.length !== 0) throw Error("Merit or form crossed between heroes");
@@ -132,7 +132,7 @@ export async function adventureMigrationCases(test: (name: string, run: () => Pr
         await modern.open();
         if (oldVersion === 2 && !notified) throw Error("An open old connection did not receive versionchange");
         const snapshot = await readAdventureSnapshot(modern, "slot_1", "max", TORRE.id);
-        if (modern.verno !== 4 || snapshot.grantedFormTier !== 2 || snapshot.events[0]?.eventId !== legacyEvidence.eventId) throw Error("Upgrade lost old progress");
+        if (modern.verno !== 5 || snapshot.grantedFormTier !== 2 || snapshot.events[0]?.eventId !== legacyEvidence.eventId) throw Error("Upgrade lost old progress");
         // A tab still running the previous app can reopen the database and read its old tables.
         if (oldVersion === 2 && !(await old.table("saveSlots").get("slot_1"))) throw Error("Old connection could not read its slot after upgrading");
       } finally {old.close(); await modern.delete();}

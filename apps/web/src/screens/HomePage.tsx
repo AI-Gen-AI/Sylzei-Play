@@ -1,5 +1,5 @@
 import React from "react";
-import { HeroSection } from "../components/HeroSection.js";
+import { StartHeroes } from "../components/StartHeroes.js";
 import { NexoBand } from "../components/NexoBand.js";
 import { CharacterGallery } from "../components/CharacterGallery.js";
 import { TopicSection } from "../components/TopicSections.js";
@@ -8,7 +8,7 @@ import { ENVIRONMENT_ART } from "../content/media.js";
 export const HomePage: React.FC = () => (
   <>
     <main>
-      <HeroSection />
+      <StartHeroes />
       <NexoBand />
       <TopicSection
         id="universo"

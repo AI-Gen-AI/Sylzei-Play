@@ -3,7 +3,7 @@ import { JourneyEventSchema, type JourneyEvent } from "@sylzei/content-schemas";
 import { currentBeat, startStory, stepStory } from "@sylzei/core";
 import { TORRE } from "../src/content/torre/guion.js";
 import { createMemoryAdventureStore } from "../src/storage/adventure-store.js";
-import { createStoryRun } from "../src/storage/story-run.js";
+import { createStoryRun, pendingAfterSave } from "../src/storage/story-run.js";
 
 const moment = (id: string, slotId: "slot_1" | "slot_2" = "slot_1", hero: "max" | "nova" = "max"): JourneyEvent => JourneyEventSchema.parse({
   eventId: id, slotId, characterId: `char.${hero}`, kind: "DISCOVER", meritKey: "merit.test.torre",
@@ -114,5 +114,19 @@ describe("3.2.5.01(c) · la aventura se guarda y se reanuda", () => {
   it("no deja guardar antes de abrir la aventura", async () => {
     const run = createStoryRun(createMemoryAdventureStore(), "slot_1", "max", TORRE);
     await expect(run.save(twoSteps().afterTalk)).rejects.toThrow(/abierto/);
+  });
+
+  it("solo se borra lo enviado y guardado: lo ganado mientras tanto sigue pendiente", () => {
+    const first = moment("test.first"), meanwhile = moment("test.meantime"), later = moment("test.later");
+    // Se envió `first`; mientras viajaba se ganó `meanwhile`.
+    expect(pendingAfterSave([first, meanwhile], [first], "SAVED")).toEqual([meanwhile]);
+    // Y con eso pendiente, el siguiente guardado manda lo suyo y lo que quedaba.
+    expect(pendingAfterSave([meanwhile, later], [meanwhile, later], "SAVED")).toEqual([]);
+  });
+
+  it("si otra pestaña escribió antes no se pierde nada de lo pendiente", () => {
+    const first = moment("test.first"), later = moment("test.later");
+    expect(pendingAfterSave([first, later], [first], "STALE")).toEqual([first, later]);
+    expect(pendingAfterSave([first], [first], "FAILED")).toEqual([first]);
   });
 });

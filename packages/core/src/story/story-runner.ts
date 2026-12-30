@@ -110,6 +110,9 @@ export function stepStory(script: StoryScript, state: StoryState, input: StoryIn
       return input.type === "NEXT" ? go(beat.next, pay(beat.award)) : same(state);
     case "EXAMPLE":
       return input.type === "NEXT" ? go(beat.next, []) : same(state);
+    case "CHALLENGE":
+      // El reto lo juega la familia; la pantalla solo manda NEXT cuando la familia dice que ha llegado.
+      return input.type === "NEXT" ? go(beat.next, [...pay(beat.award), ...say(beat.done)]) : same(state);
     case "WALK": {
       if (input.type !== "ARRIVE") return same(state);
       const spot = beat.spots.find((p) => p.id === input.spotId);

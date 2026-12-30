@@ -1,3 +1,4 @@
+import { reducedMotion } from "./motion.js";
 import React, { useEffect, useRef } from "react";
 import type { Facing } from "./walk-frame.js";
 import { asset } from "./asset.js";
@@ -27,7 +28,7 @@ function Sprite({ clips, pose, facing, height }: { clips: NonNullable<CastArt[Ca
     const clip = clips[pose]!, node = box.current!.querySelector<HTMLElement>(`[data-pose="${pose}"]`)!;
     const cycle = clip.bounce ? 2 * clip.frames - 2 : clip.frames, rows = Math.ceil(clip.frames / clip.columns);
     const from = performance.now() - (pose === "quieto" ? Math.random() * 3000 : 0);
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const calm = reducedMotion();
     let raf = 0, last = -1;
     const draw = (now: number) => {
       const at = calm ? 0 : Math.floor(Math.max(0, now - from) / 1000 * clip.fps) % cycle, frame = at < clip.frames ? at : cycle - at;
