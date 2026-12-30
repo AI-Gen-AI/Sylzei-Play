@@ -1,0 +1,92 @@
+# Syn: la unión entre el niño y un Sylzei
+
+Dirección, 30/12/2026. Tarea 3.6.5.02. Decisión de producto; no es un encargo de programación todavía.
+
+## Aprobado por Presidencia el 30/12/2026
+
+- **Syn es la conexión entre un humano y un Sylzei.** El humano es el niño que juega.
+- **En los retos se aprende; en Syn se da.** Un Sylzei necesita ayuda, y el niño le ayuda con algo que ya ha aprendido o vivido. No es un reto más: no tiene niveles, nota ni derrota.
+- **Syn crece durante todo el juego.** No se gasta ni se pierde.
+- **Cuando el héroe evoluciona, alcanza a Sylzei que antes no podía.**
+- **Cada Sylzei tiene su momento Syn,** con los mismos tres pasos: *te necesita*, *le das algo tuyo*, *lo hace a su manera*.
+- **A gran escala:** unos doce con escena propia; unos cien con los tres pasos adaptados a su carácter; el resto, por familias, y un momento abre la puerta a varios.
+
+Conocer Sylzei no es obligatorio para seguir la historia ni para que el héroe crezca.
+
+## Sin decidir
+
+1. Dónde y cuándo aparece cada Sylzei.
+2. Si el rival de la historia tiene un duelo, y dónde va.
+3. Si hay competición, y contra quién.
+
+### Propuesta de Dirección para los tres
+
+**Dónde aparece.** Cada Sylzei tiene una sola puerta, escrita en su ficha:
+
+| Puerta | Cuándo se abre |
+|---|---|
+| Su zona | Al resolver lo que pasa allí |
+| La forma del héroe | Al evolucionar, con la habilidad nueva |
+| El duelo | Al vencer a la respuesta rápida que tenía apagada su luz |
+
+**El duelo contra la respuesta rápida.** Ya existe en la Torre una voz sin nombre que da respuestas listas. En el duelo contesta al instante y muy segura. A veces acierta y a veces no. El niño gana encontrando **dónde falla**, no corriendo más. Vale uno al final de cada zona grande. Perder solo enseña el fallo y deja repetir. Falta contrastarlo con los libros antes de escribir ninguno. Sigue la regla de la Torre: ningún texto la nombra.
+
+**La competición, por orden:**
+
+1. **Contra tu mejor vez.** Se repite un nivel ya ganado y se intenta con menos pasos o sin ayuda. El tiempo es una marca más, que se enciende si se quiere.
+2. **Con quien está al lado,** en el mismo aparato: el mismo caso para los dos, por turnos.
+3. **Por internet, no por ahora.** Necesita cuentas y datos de niños, y hoy está fuera por decisión del proyecto.
+
+El tiempo no aparece la primera vez que se juega un nivel ni en un momento Syn, y nunca da ni quita Syl, Zei o Syn.
+
+## Para que sea nuestro
+
+Nada de capturar, lanzar objetos, combatir, entrenar para pelear, equipos ni catálogo numerado. Tampoco nombres, siluetas, sonidos o pantallas que recuerden a otra marca. Antes de publicar, un especialista en marcas revisa nombres y diseños.
+
+---
+
+# Primer momento Syn: Pixel
+
+**Borrador para Presidencia. Ninguna frase está aprobada ni grabada.**
+
+**Cuándo:** después de cerrar el primer tramo del Techdomo, al volver a su taller. **Dura:** unos dos minutos. **Quién:** Pixel y el niño. El héroe está en la escena y mira, pero no habla: aquí la unión es con el niño, y Pixel le habla de frente.
+
+### 1 · Te necesita
+
+El taller está casi a oscuras. Pixel ha hecho una máquina pequeña para guardar sus piezas azules en la caja azul. Mete una pieza azul y redonda. Luego mete una roja y redonda, y la máquina también la guarda. Pixel vacía la caja y lo intenta otra vez, con la misma pieza. Vuelve a pasar. Se sienta y mira al niño.
+
+> **Pixel:** Le enseño siempre la misma. ¿Por qué no me entiende?
+
+### 2 · Le das algo tuyo
+
+Se encienden tres recuerdos del propio niño, dibujados como luces. Son cosas que hizo en el Techdomo. Se arrastra uno hasta Pixel, y ninguno lleva texto.
+
+| Recuerdo | Lo que hace Pixel | Qué pasa |
+|---|---|---|
+| Dos piezas azules, una redonda y otra cuadrada | Las enseña una detrás de otra | La máquina guarda las azules y deja fuera la roja. **Le sirve** |
+| Muchas piezas a la vez | Vacía el cajón entero en la máquina | La máquina se hincha, tose y las lanza todas por el taller |
+| La misma pieza, muchas veces | La enseña diez veces, cada vez más cerca | La máquina se enamora de esa pieza y no la suelta |
+
+En los dos últimos, Pixel se ríe, recoge y mira otra vez al niño. Ese recuerdo sigue ahí, por si quiere repetirlo.
+
+> **Pixel** (tras los dos últimos): Uy. Eso no era. ¿Qué más hiciste tú?
+
+### 3 · Lo hace a su manera
+
+Con el recuerdo que sirve, Pixel no se limita a copiarlo. Prueba la azul redonda y la azul cuadrada, se para, piensa y añade una azul con rayas que nadie le ha dado. La máquina también la guarda. Las luces del taller se encienden una a una.
+
+> **Pixel:** ¡Era el color! Lo demás podía cambiar.
+
+Pixel pone la mano en el cristal, del lado del niño. Aparece una huella de luz. El niño pone el dedo encima y la mantiene. De la huella sale un hilo hasta Pixel.
+
+> **Pixel:** Esto me lo has enseñado tú. Cuando lo use, me acordaré.
+
+El hilo queda en «Mis Sylzei». La máquina se queda en el taller y sigue guardando piezas azules cada vez que el niño vuelve.
+
+### Lo que cuida este momento
+
+- El niño ayuda con algo que hizo de verdad: si no ha cerrado el tramo, el momento no aparece.
+- La respuesta se ve en lo que hace la máquina, no en un «correcto».
+- Pixel pone una parte suya. Si solo copiara, no habría aprendido.
+- Con lector de pantalla, cada recuerdo dice lo que se ve. La huella también se activa con teclado y no exige mantener pulsado.
+- Salir a medias lo deja como estaba.

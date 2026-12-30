@@ -100,22 +100,7 @@ La tabla de cada familia se sube de diez en diez. **No se espera el visto bueno 
 
 ### Syn: conocer a un Sylzei (3.6.5.02)
 
-> **En pausa desde el 30/12/2026.** Presidencia confirma el nombre y que Syn es la conexión entre humano y Sylzei. **La prueba, los pasos y AC-201 no están decididos:** es una decisión de producto. No se programa nada de esta tarea hasta que Dirección lo avise. El álbum (3.4.5.04 y 3.6.5.01) sigue.
-
-Presidencia, 30/12/2026: el nombre es **Syn**, la conexión entre el humano y el Sylzei, y se llega a más Sylzei **ganando Syn**. Sustituye a «encuentros». Los pasos de abajo son la propuesta de Dirección; se construyen en gris y Presidencia los ve antes de darles aspecto.
-
-1. **Ganar Syn.** Como ahora: enseñando lo aprendido y trayéndolo a casa. No hay otra forma de conseguirlo.
-2. **Una luz responde.** Al llegar a cierta cantidad, un Sylzei de una zona abierta enciende su luz. El niño elige a cuál acercarse si hay varias.
-3. **Mirar.** En su sitio se ve qué le pasa o qué le falta. Es observar una escena, no seguir huellas.
-4. **La prueba de Syn, entre dos.** El niño ve una mitad y el Sylzei la otra: ninguno puede resolverla solo. Usa las familias de retos que ya existen.
-5. **Queda unido.** Un hilo de luz lo une al niño en «Mis Sylzei». El Sylzei sigue viviendo en su casa y se le puede visitar.
-
-- El Syn **abre y no se gasta**. No baja nunca, ni por fallar ni por faltar días.
-- Conocer Sylzei **no es obligatorio** para que el héroe crezca ni para seguir la historia.
-- Las cantidades son un dato aparte, provisional, que fija Dirección. El motor no las lleva escritas.
-- **AC-201:** con el mismo recorrido se encienden siempre las mismas luces, sin azar ni fecha; el Syn no disminuye en ninguna acción; la prueba no se puede ganar con la información de una sola mitad; irse a medias no pierde nada.
-
-**Para que sea nuestro.** Nada de capturar, lanzar objetos, combatir, entrenar para pelear, equipos ni catálogo numerado. Tampoco nombres, siluetas, sonidos o pantallas que recuerden a otra marca. Los datos de prueba se llaman «Prueba 001» y no llevan dibujo. Los dibujos y los nombres definitivos los aprueba Presidencia.
+**En pausa para Desarrollo.** Presidencia aprobó la base el 30/12/2026: está en [syn.md](syn.md), junto con lo que falta por decidir y el primer momento, el de Pixel. No se programa nada hasta que Dirección lo avise. El álbum (3.4.5.04 y 3.6.5.01) sigue.
 
 ## Qué hace Dirección
 
