@@ -29,12 +29,12 @@ try {
     await call("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 });
     await call("Page.navigate", { url }); await pause(1300);
     const out = await run(`(()=>{const c=s=>[...document.querySelectorAll(s)].map(n=>{const r=n.getBoundingClientRect();return +(r.left+r.width/2).toFixed(2)});
-      return JSON.stringify({piedras:c('[data-stone]'),c1:c('[data-card="0"]'),c2:c('[data-card="1"]')});})()`);
+      return JSON.stringify({piedras:c('[data-stone]'),c1:c('[data-card="0"] [data-note]'),c2:c('[data-card="1"] [data-note]')});})()`);
     const { piedras, c1, c2 } = JSON.parse(out);
     const diff = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - (b[i] ?? v))));
     const widths = await run(`(()=>{const ws=s=>[...document.querySelectorAll(s)].map(n=>+n.getBoundingClientRect().width.toFixed(1));
       const font=s=>{const n=document.querySelector(s);return n?+parseFloat(getComputedStyle(n).fontSize).toFixed(1):null};
-      const w=ws('[data-stone]'), n=ws('[data-card="0"]');
+      const w=ws('[data-stone]'), n=ws('[data-card="0"] [data-note]');
       return JSON.stringify({piedra:Math.min(...w),piedraMax:Math.max(...w),nota:Math.min(...n),notaMax:Math.max(...n),rotulo:font('.songs-card-name')});})()`);
     console.log(`${w}x${h} columnas=${piedras.length} desfase=${diff(piedras, c1)}/${diff(piedras, c2)} ${widths}`);
   }

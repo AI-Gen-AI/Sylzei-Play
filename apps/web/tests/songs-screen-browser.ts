@@ -183,7 +183,8 @@ export async function songsScreenCases(test: (name: string, run: () => Promise<v
       if (!/nota/i.test(said)) throw Error(`la pista no dice que hay que poner una nota: «${said}»`);
       const lit = doc().querySelector<HTMLElement>('[data-lit="yes"]');
       if (!lit) throw Error("la pista no enciende la nota que falta");
-      if (lit.dataset.card !== String(c.truth)) throw Error(`la nota encendida está en la tarjeta ${lit.dataset.card} y la que queda es la ${c.truth}`);
+      const owner = lit.closest<HTMLElement>("[data-card]")?.dataset.card;
+      if (owner !== String(c.truth)) throw Error(`la nota encendida está en la tarjeta ${owner} y la que queda es la ${c.truth}`);
     } finally { frame.remove(); }
   });
 
@@ -195,7 +196,7 @@ export async function songsScreenCases(test: (name: string, run: () => Promise<v
         await wait(() => get("[data-songs]"), `el nivel ${level} no abrió`);
         const begin = get("[data-begin]");
         if (begin) { begin.click(); await pause(40); }
-        const notesOf = (card: number) => [...doc().querySelectorAll(`[data-card="${card}"]`)].map(cell => Number(cell.dataset.note));
+        const notesOf = (card: number) => [...doc().querySelectorAll(`[data-card="${card}"] [data-note]`)].map(cell => Number(cell.dataset.note));
         const heard = [...doc().querySelectorAll('[data-stone][data-spot="HEARD"]')].map(stone => Number(stone.dataset.stone));
         const first = notesOf(0), second = notesOf(1);
         if (!first.length || !second.length) throw Error(`el nivel ${level} no pinta las dos canciones`);
@@ -204,6 +205,34 @@ export async function songsScreenCases(test: (name: string, run: () => Promise<v
         }
       } finally { frame.remove(); }
     }
+  });
+
+  await test("3.6.7.14: la tarjeta es una sola pieza y todo lo que se toca mide 44x44", async () => {
+    const level = 11;
+    const {frame, doc, get, wait, all} = open(level);
+    try {
+      await wait(() => get("[data-songs]"), "el nivel 11 no abrió");
+      const begin = get("[data-begin]");
+      if (begin) { begin.click(); await pause(40); }
+      // La tarjeta es UN botón con las notas dentro; las notas no son botones.
+      const cards = all("[data-card]");
+      if (cards.length < 2) throw Error(`se esperaban dos tarjetas y hay ${cards.length}`);
+      if (cards.some(card => card.tagName !== "BUTTON")) throw Error("la tarjeta no es un solo botón");
+      if (doc().querySelector("[data-card] [data-note] button")) throw Error("las notas siguen siendo botones dentro de la tarjeta");
+      const notes = doc().querySelectorAll("[data-card] [data-note]");
+      if (notes.length < 8) throw Error(`la tarjeta no lleva sus notas dentro: ${notes.length}`);
+      // Todo lo que se toca mide 44x44 o más, en los cinco tamaños (revisión del 30/12, punto 4).
+      for (const [width, height] of [[1180, 820], [820, 1180], [390, 844], [320, 568], [844, 390]]) {
+        frame.width = String(width);
+        frame.height = String(height);
+        await pause(200);
+        const small = [...doc().querySelectorAll<HTMLElement>("[data-songs] button")]
+          .filter(button => !button.disabled)
+          .map(button => ({ label: (button.textContent ?? "").trim().slice(0, 20) || button.dataset.stone || button.dataset.card || "?", rect: button.getBoundingClientRect() }))
+          .filter(({ rect }) => rect.width < 44 || rect.height < 44);
+        if (small.length) throw Error(`a ${width}x${height}, botones por debajo de 44x44: ${small.map(({ label, rect }) => `${label} ${Math.round(rect.width)}x${Math.round(rect.height)}`).join(", ")}`);
+      }
+    } finally { frame.remove(); }
   });
 
   await test("AC-190: la pista dice algo, senala y suena, y no gana sola", async () => {
