@@ -130,9 +130,12 @@ describe("3.6.7.05 · el medidor mide y señala lo que baja", () => {
     expect(routes.drops).not.toContain(3);
     expect(routes.drops).not.toContain(5);
     expect(routes.levels[2]).toMatchObject({level: 3, steps: 1, repairs: 1});
-    const sheet = difficultySheet([routes, teach, songsMeasure]);
+    const sheet = difficultySheet([routes, teach, songsMeasure], undefined, [
+      "Órdenes: en los niveles 7 a 20 las filas se miran hasta dos órdenes más que la solución corta, sin pasar del tope de 50.000 estados (decisión del 29/12).",
+    ]);
     expect(sheet).toContain("<table>");
     expect(sheet).toContain("fácil a propósito");
+    expect(sheet).toContain("hasta dos órdenes más que la solución corta");
     expect(sheet).toContain("de reparar");
   });
 

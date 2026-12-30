@@ -129,6 +129,40 @@ await evaluate(`(() => { const s = document.querySelector('select'); s.value = '
 await sleep(800);
 const cells = () => evaluate(`[...document.querySelectorAll('.orders-paths__cell')].map(c => c.tagName + ':' + (c.getAttribute('aria-label') ?? '')).join(' | ')`);
 const flagOf = () => evaluate(`document.querySelector('[data-route-flag]')?.getAttribute('aria-label') ?? 'sin bandera'`);
+
+// Dónde se para el carrito con la fila que hay puesta, leído del tablero que se ve: la partida no da
+// por sabida la respuesta, la calcula como la calcularía el niño.
+const stopCell = () => evaluate(`(() => {
+  const cells = [...document.querySelectorAll('.orders-paths__cell')];
+  const text = (el) => el.getAttribute('aria-label') || '';
+  const at = (l) => { const m = l.match(/Fila (\\d+), columna (\\d+)/); return m ? { y: +m[1] - 1, x: +m[2] - 1 } : null; };
+  const box = new Set(), index = new Map();
+  let start = null;
+  cells.forEach((el, i) => {
+    const l = text(el), p = at(l);
+    if (!p) return;
+    index.set(p.y + ',' + p.x, i);
+    if (l.includes('caja')) box.add(p.y + ',' + p.x);
+    if (l.includes('salida hacia')) start = p;
+  });
+  const found = cells.map(text).find((l) => l.includes('salida hacia')) || '';
+  const headings = { 'a la derecha': 'E', 'abajo': 'S', 'a la izquierda': 'W', 'arriba': 'N' };
+  const names = ['N', 'E', 'S', 'W'];
+  let h = names.indexOf(headings[found.split('salida hacia ')[1]] || 'E');
+  const vectors = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
+  let x = start.x, y = start.y;
+  for (const order of [...document.querySelectorAll('[data-route-order]')].map((b) => b.getAttribute('aria-label') || '')) {
+    if (order.includes('Avanzar')) {
+      const [dx, dy] = vectors[names[h]];
+      const nx = x + dx, ny = y + dy;
+      if (!index.has(ny + ',' + nx) || box.has(ny + ',' + nx)) break;
+      x = nx; y = ny;
+    } else if (order.includes('izquierda')) h = (h + 3) % 4;
+    else if (order.includes('derecha')) h = (h + 1) % 4;
+  }
+  return { x, y, index: index.get(y + ',' + x) };
+})()`);
+
 log.push(["predecir inicio", await program(), await feedback()]);
 log.push(["predecir casillas", await cells()]);
 await shot("8-predecir-1180x820");
@@ -137,13 +171,19 @@ await sleep(300);
 log.push(["bandera", await flagOf(), await feedback()]);
 await shot("9-bandera-1180x820");
 log.push(["soltar predecir", await click("Soltar el carrito")]);
+log.push(["voces justo al soltar", await evaluate("window.__voices")]);
 await sleep(1400);
+log.push(["voces con el carrito parado", await evaluate("window.__voices")]);
 log.push(["fallo predecir", await feedback()]);
 await shot("10-predecir-fallo-1180x820");
+log.push(["voces antes de soltar", await evaluate("window.__voices")]);
 log.push(["probar otra vez", await click("Probar otra vez")]);
 await sleep(400);
 log.push(["bandera tras probar otra vez", await flagOf()]);
-log.push(["poner bandera bien", await clickAt(`(() => { const l = document.querySelectorAll('button.orders-paths__cell'); return l[l.length - 1]; })()`)]);
+log.push(["fila del caso nuevo", await program()]);
+const stop = await stopCell();
+log.push(["parada calculada", stop]);
+log.push(["poner bandera bien", await clickAt(`document.querySelectorAll('button.orders-paths__cell')[${stop.index}]`)]);
 await sleep(300);
 log.push(["soltar bien", await click("Soltar el carrito")]);
 await sleep(1400);
