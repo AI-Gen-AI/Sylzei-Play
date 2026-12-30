@@ -53,6 +53,20 @@ Se empieza por la primera, y cada duelo grande añade una. Sigue la regla de la 
 
 **Otros Sylzei, más adelante.** No son enemigos: el mismo problema resuelto de dos maneras, y se comparan. Los fundadores de cada especialidad no compiten: ponen la prueba de entrada más difícil de la suya. Sus apariciones y reglas siguen abiertas en el canon.
 
+### Muestra de la Torre y escalera del duelo
+
+**Primera muestra, vista por Presidencia el 30/12/2026:** se entiende, engancha y las frases valen. Hay que subir la resolución de los personajes, dar más detalle a las texturas, conseguir que el carro no se confunda con el puente y seguir con más niveles, más complejidad y más escenarios. Aún no es una aprobación para encargarlo a Desarrollo.
+
+**Escalera: propuesta de Dirección, sin aprobar.** Los treinta primeros niveles traen una manera nueva de pensar cada diez, no solo más piezas.
+
+| Niveles | Escenario | Qué se aprende | Lo que se añade |
+|---|---|---|---|
+| 1 a 10 | El río de la Torre | Leer lo que se pide y probar solo eso | Carro, barca, lluvia y un pilar antiguo que no se mueve |
+| 11 a 20 | Un barranco con viento | Cambiar una condición y prever qué se cae antes de tocar la campana | Viento, peso que va por un lado y puentes de dos alturas |
+| 21 a 30 | El Techdomo | Encontrar la prueba que separa dos soluciones que parecen iguales | Cintas que se mueven y dos pruebas a la vez |
+
+Reglas fijas de todos los niveles: tienen al menos dos soluciones; el puente del rival aguanta siempre el primer paso, sin carga; lo que falla depende de las mismas reglas para los dos; y en cada tramo hay al menos un nivel en el que el rival acierta.
+
 ### La competición: propuesta de Dirección, sin aprobar
 
 1. **Contra tu mejor vez.** Se repite un nivel ya ganado y se intenta con menos pasos o sin ayuda. El tiempo es una marca más, que se enciende si se quiere.
