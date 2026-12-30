@@ -9,11 +9,11 @@ import { zones } from "../../zones/registry";
 import { BibliotecaScreen } from "./BibliotecaScreen";
 
 /** Un premio viaja al guardado como momento, con su día y su identificación, como en la Torre. */
-const momentOf = (award: Award, hero: Hero, slotId: SlotId): JourneyEvent => {
+const momentOf = (award: Award, hero: Hero, slotId: SlotId, assistance: "A0" | "A1" | "A2"): JourneyEvent => {
   const now = new Date();
   return {
     eventId: crypto.randomUUID(), slotId, characterId: `char.${hero}`, kind: award.kind, meritKey: award.meritKey,
-    assistance: "A0", timestampIso: now.toISOString(),
+    assistance, timestampIso: now.toISOString(),
     localDay: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
   };
 };
@@ -23,8 +23,9 @@ function Run({ pack, hero, slotId, save, onFinish }: {
   pack: ZonePack; hero: Hero; slotId: SlotId; save: AdventureStore; onFinish?: () => void;
 }) {
   const run = useStoryRun(save, slotId, hero, pack.story);
-  const advance = useCallback((story: Parameters<typeof run.save>[0], award?: Award) => {
-    void run.save(story, award ? [momentOf(award, hero, slotId)] : []);
+  // La ayuda que se usó viaja con el premio: una pista no vale lo mismo que ninguna.
+  const advance = useCallback((story: Parameters<typeof run.save>[0], award?: Award, assistance: "A0" | "A1" | "A2" = "A0") => {
+    void run.save(story, award ? [momentOf(award, hero, slotId, assistance)] : []);
   }, [run, hero, slotId]);
   if (run.status === "loading") return <p className="biblioteca__said">Cargando la Biblioteca…</p>;
   if (run.status === "error") return <p className="biblioteca__said">No se ha podido abrir la Biblioteca. Vuelve a intentarlo.</p>;

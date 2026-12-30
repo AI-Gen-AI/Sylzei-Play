@@ -20,16 +20,30 @@ export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish
   /** El punto guardado de esta partida, si lo hay. */
   saved?: StoryState | null;
   /** Cada vez que la historia avanza: quien la monta guarda. Con premio, cuando la pagina paga. */
-  onAdvance?: (story: StoryState, award?: Award) => void;
+  onAdvance?: (story: StoryState, award?: Award, assistance?: "A0" | "A1" | "A2") => void;
   onFinish?: () => void;
 }) {
   const zone = useMemo(() => startGrayZone(pack, hero, saved ?? null), [pack, hero, saved]);
   const [view, setView] = useState(() => zone.read());
-  const refresh = useCallback((award?: Award) => { setView(zone.read()); onAdvance?.(zone.state(), award); }, [zone, onAdvance]);
+  const refresh = useCallback((award?: Award, assistance: "A0" | "A1" | "A2" = "A0") => {
+    setView(zone.read()); onAdvance?.(zone.state(), award, assistance);
+  }, [zone, onAdvance]);
+  /** La ayuda que se ha usado en este momento: la pista pedida cuenta. */
+  const help = (level: number): "A0" | "A1" | "A2" => level >= 2 ? "A2" : level === 1 ? "A1" : "A0";
+
+  const showAward = (paid?: Award, assistance: "A0" | "A1" | "A2" = "A0") => {
+    if (!paid) return;
+    const next = zone.read();
+    setAward({ beatId: next.beatId, help: assistance, sparks: sparksTotal(JOURNEY_POLICY.award[paid.kind] ?? { syl: 0, zei: 0, syn: 0 }) });
+  };
   // Lo que dice la historia al fallar y al pedir pista: las frases del guion, no las del tablero.
   const [said, setSaid] = useState<{ miss: boolean; hint: 0 | 1 | 2 }>({ miss: false, hint: 0 });
+  // La ayuda usada en este momento no se borra al cambiar una orden: el momento ya la gastó.
+  const [usedHelp, setUsedHelp] = useState<0 | 1 | 2>(0);
   // Los puntos de la pagina, para decirlos justo al llegar al momento siguiente.
-  const [award, setAward] = useState<{ beatId: string; sparks: number } | null>(null);
+  const [award, setAward] = useState<{ beatId: string; sparks: number; help: "A0" | "A1" | "A2" } | null>(null);
+  // Al cambiar de momento se empieza de cero.
+  useEffect(() => { setSaid({ miss: false, hint: 0 }); setUsedHelp(0); }, [view.beatId]);
   const storedSilence = useMemo(() => readDevicePreference("audioMuted"), []);
   const silent = muted ?? storedSilence;
   const beat = zone.beat();
@@ -59,7 +73,7 @@ export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish
   function say(cue: "success" | "error") { gameCue(cue, silent); }
 
   // El sonido solo se abre con un gesto de verdad: el primer toque en la pantalla lo prepara.
-  return <section className="biblioteca" data-biblioteca-phase={view.phase}
+  return <section className="biblioteca" data-biblioteca-phase={view.phase} data-biblioteca-help={usedHelp}
     onPointerDown={(event) => primeGameAudio(event.nativeEvent, silent)}>
     <header className="biblioteca__head">
       <p className="biblioteca__where">Biblioteca</p>
@@ -73,7 +87,7 @@ export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish
       {!view.lines.length && <p className="biblioteca__line biblioteca__quiet">…</p>}
     </div>}
 
-      {award && award.beatId === view.beatId && <p className="biblioteca__award" data-biblioteca-award={award.sparks}>
+      {award && award.beatId === view.beatId && <p className="biblioteca__award" data-biblioteca-award={award.sparks} data-biblioteca-award-help={award.help}>
         ¡Has ganado {award.sparks} {award.sparks === 1 ? "chispa" : "chispas"}!
       </p>}
     {view.phase === "finished" && <div className="biblioteca__done">
@@ -88,7 +102,10 @@ export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish
     {view.phase === "story" && beat.kind === "WALK" && <ul className="biblioteca__spots">
       {beat.spots.map((spot) => <li key={spot.id}>
         <button type="button" className="biblioteca__button" data-spot={spot.id}
-          onClick={() => { zone.dispatch({ type: "STORY", beatId: view.beatId, input: { type: "ARRIVE", spotId: spot.id } }); refresh(); }}>
+          onClick={() => {
+            zone.dispatch({ type: "STORY", beatId: view.beatId, input: { type: "ARRIVE", spotId: spot.id } });
+            refresh(spot.award); showAward(spot.award);
+          }}>
           {spot.label}
         </button>
       </li>)}
@@ -99,6 +116,9 @@ export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish
       <OrdersAndPaths key={beat.id} challenge={ROUTES[Number(beat.caseId.split(".")[1]) - 1]!}
         muted={silent}
         onTell={(what) => {
+          // La ayuda gastada se apunta para el premio; la voz sigue diciendo lo mismo que antes.
+          if (what === "hint1") setUsedHelp((now) => (now >= 1 ? now : 1));
+          if (what === "hint2") setUsedHelp(2);
           setSaid((now) => what === "edited" ? { miss: false, hint: 0 }
             : what === "failed" ? { ...now, miss: true }
             : { ...now, miss: false, hint: what === "hint2" ? 2 : 1 });
@@ -106,11 +126,11 @@ export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish
         }}
         onSolved={() => {
           // Lo que paga la pagina sale de la tabla del juego, no de la pantalla.
-          const sparks = beat.award ? sparksTotal(JOURNEY_POLICY.award[beat.award.kind] ?? { syl: 0, zei: 0, syn: 0 }) : 0;
           zone.dispatch({ type: "SOLVED", beatId: view.beatId });
           const next = zone.read();
-          setAward(sparks ? { beatId: next.beatId, sparks } : null);
-          refresh(beat.award);
+          const sparks = beat.award ? sparksTotal(JOURNEY_POLICY.award[beat.award.kind] ?? { syl: 0, zei: 0, syn: 0 }) : 0;
+          setAward(sparks ? { beatId: next.beatId, sparks, help: help(usedHelp) } : null);
+          refresh(beat.award, help(usedHelp));
         }} />
       {said.miss && <p className="biblioteca__said" data-biblioteca-miss>
         <strong>{speakerName(beat.miss.who, hero)}</strong> {beat.miss.text}
@@ -123,7 +143,10 @@ export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish
     {view.phase === "story" && beat.kind === "CHOICE" && <div className="biblioteca__choice">
       <p className="biblioteca__goal">{beat.ask.text}</p>
       {beat.options.map((option, i) => <button key={i} type="button" className="biblioteca__button" data-choice={i}
-        onClick={() => { zone.dispatch({ type: "STORY", beatId: view.beatId, input: { type: "PICK", option: i } }); refresh(); }}>
+        onClick={() => {
+          zone.dispatch({ type: "STORY", beatId: view.beatId, input: { type: "PICK", option: i } });
+          refresh(option.award); showAward(option.award);
+        }}>
         {option.text}
       </button>)}
     </div>}
@@ -131,7 +154,12 @@ export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish
     {view.phase === "story" && beat.kind === "TEACH" && <div className="biblioteca__choice">
       <p className="biblioteca__goal">{beat.ask.text}</p>
       {teachOrder.map((i) => <button key={i} type="button" className="biblioteca__button" data-teach={i}
-        onClick={() => { say(i === beat.answer ? "success" : "error"); zone.dispatch({ type: "STORY", beatId: view.beatId, input: { type: "PICK", option: i } }); refresh(); }}>
+        onClick={() => {
+          say(i === beat.answer ? "success" : "error");
+          zone.dispatch({ type: "STORY", beatId: view.beatId, input: { type: "PICK", option: i } });
+          const paid = i === beat.answer ? beat.award : undefined;
+          refresh(paid); showAward(paid);
+        }}>
         {beat.options[i]!.text}
       </button>)}
     </div>}

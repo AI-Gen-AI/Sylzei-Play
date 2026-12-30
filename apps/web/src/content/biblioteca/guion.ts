@@ -32,6 +32,7 @@ export const BIBLIOTECA_STORY = StoryScriptSchema.parse({
       // Las posiciones son de la zona en gris: las cambia el carril de arte, no el guion.
       { id: "nota", label: "La nota del atril", at: [30, 50], stand: [34, 62],
         goal: hero(405, "Toca la nota que hay en el atril."),
+        award: { kind: "DISCOVER", meritKey: "merit.biblioteca.nota_atril" },
         lines: [
           hero(407, "«Esta tarde hay cuento. Pero sus seis páginas están por las mesas. ¿Las traéis?»"),
         ] },
@@ -63,7 +64,7 @@ export const BIBLIOTECA_STORY = StoryScriptSchema.parse({
       goal: hero(441, "Misma mesa, pero el carrito mira hacia otro lado."),
       miss: hero(443, "Antes de moverlo, mira adónde apunta."),
       hints: [buddy(445, "Ponte en su sitio. ¿Qué tienes delante?")],
-      done: [hero(447, "¡Cuatro! El mismo sitio pedía otras flechas.")], award: { kind: "RECOGNIZE", meritKey: "merit.biblioteca.pagina_4" }, next: "flechas-de-nadie" },
+      done: [hero(447, "¡Cuatro! El mismo sitio pedía otras flechas.")], award: { kind: "BUILD", meritKey: "merit.biblioteca.pagina_4" }, next: "flechas-de-nadie" },
     { id: "flechas-de-nadie", place: "biblioteca", kind: "TALK", next: "que-hacemos", lines: [
       hero(449, "Qué raro. Aquí ya hay unas flechas puestas."),
       buddy(451, "Pone «Listo». Pero no dice quién las ha probado."),
