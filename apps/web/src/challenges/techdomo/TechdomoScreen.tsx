@@ -59,13 +59,16 @@ export function TechdomoScreen({ level, hero, seed, onExit, onLevel, muted: aske
   const talking = said < phrases.length;
   const line = talking ? phrases[said]! : null;
 
-  // Cambiar de nivel es empezar de cero: ni frases dichas, ni marcas, ni pieza elegida.
-  useEffect(() => {
+  // Cambiar de nivel es empezar de cero: ni frases dichas, ni marcas, ni pieza elegida. Se hace al pintar y no
+  // en un efecto: un efecto corre también al abrir, llega tarde y se traga el primer toque.
+  const [shown, setShown] = useState({ level, seed });
+  if (shown.level !== level || shown.seed !== seed) {
+    setShown({ level, seed });
     setSession(startTechdomo(level, seed ?? (Date.now() >>> 0)));
     setSaid(0);
     setMarks(NO_MARKS);
     setSelected(undefined);
-  }, [level, seed]);
+  }
 
   useLayoutEffect(() => {
     bubble.current?.focus({ preventScroll: true });
