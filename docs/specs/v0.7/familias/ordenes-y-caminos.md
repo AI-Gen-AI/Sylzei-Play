@@ -167,3 +167,12 @@ quítala y mira la fila.».
 meta y acaba ganando»: para cada nivel se pide la pista, se pone la orden que dice, y se comprueba que la
 distancia al camino corto baja exactamente uno. Al final el carrito llega. Si alguna vez la pista dejara la fila
 igual o más lejos, la prueba falla.
+
+## Revisión del 30/12: «Otro caso» y el texto tras fallar
+
+En predecir, después de soltar el carrito el botón se llamaba «Probar otra vez» y el texto mandaba «mira otra vez
+la fila y pon la bandera». La fila que se acaba de mirar ya no vuelve: al tocar, entra otro caso del mismo nivel.
+Queda así: el botón dice «Otro caso», el texto dice dónde se paró el carrito y que ese caso ya está visto, y la
+pista, cuando el intento está cerrado, también manda a «Otro caso». El botón de la pista pasa a decir «Dime qué
+orden va» cuando ya se pidió la primera, porque lo que da es la orden que falta, no hacia dónde mira el carrito.
+

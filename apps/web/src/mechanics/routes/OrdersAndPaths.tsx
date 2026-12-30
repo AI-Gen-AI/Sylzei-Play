@@ -86,7 +86,7 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved, onTell }: {
   const hintText = !hint ? ""
     : hint.target === "run" ? "Suelta el carrito y mira qué hace."
     : hint.target === "flag" ? "Mira la fila y cuenta dónde acaba el carrito."
-    : hint.target === "otro caso" ? "Este caso ya enseñó la respuesta: toca «Probar otra vez» y mira el siguiente."
+    : hint.target === "otro caso" ? "Este caso ya enseñó la respuesta: toca «Otro caso» y mira la fila que viene."
     : hint.target.startsWith("flag:") ? `La bandera va en la fila ${Number(hint.target.split(":")[1]!.split(",")[1]) + 1}, columna ${Number(hint.target.split(":")[1]!.split(",")[0]) + 1}.`
     : hint.target.startsWith("remove:") ? `Sobra la orden ${hintIndex + 1}: quítala y mira la fila.`
     : hintOrder ? `En la orden ${hintIndex + 1} va «${names[hintOrder as "F" | "L" | "R"]}».`
@@ -152,17 +152,17 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved, onTell }: {
     <div className="orders-paths__actions">
       {predicting && result !== null
         // En predecir, después de soltar el carrito solo queda volver a empezar: una salida, no tres.
-        ? <button type="button" className="orders-paths__run" onClick={nextCase}>Probar otra vez</button>
+        ? <button type="button" className="orders-paths__run" onClick={nextCase}>Otro caso</button>
         : <>
           <button type="button" className="orders-paths__run" disabled={program.length === 0 || animating || (predicting && !flag)}
             onClick={(event) => apply({ kind: "run" }, event)}>{result ? "Volver a probar" : "Soltar el carrito"}</button>
           <button type="button" disabled={animating || state.help === 2 || solved} onClick={(event) => apply({ kind: "hint" }, event)}>
-            {state.help === 0 ? "Pedir pista" : "Ver hacia dónde mira"}</button>
+            {state.help === 0 ? "Pedir pista" : "Dime qué orden va"}</button>
         </>}
     </div>
     <p role="status" data-route-feedback>{animating ? "El carrito sigue tus órdenes." : !result ? "" : predicting
       ? (solved ? "¡La bandera estaba donde el carrito se para!"
-        : `El carrito se paró en la fila ${result.position.y + 1}, columna ${result.position.x + 1}${result.kind === "blocked" ? `, antes de ${result.obstacle === "box" ? "la caja" : "salirse del tablero"}` : ""}. Mira otra vez la fila y pon la bandera.`)
+        : `El carrito se paró en la fila ${result.position.y + 1}, columna ${result.position.x + 1}${result.kind === "blocked" ? `, antes de ${result.obstacle === "box" ? "la caja" : "salirse del tablero"}` : ""}. Este caso ya está visto: toca «Otro caso» y mira la fila que viene.`)
       : result.kind === "arrived" ? "¡El carrito terminó en el destino!" : result.kind === "blocked"
         ? `El carrito se paró en la orden ${result.blockedAt + 1}, antes de ${result.obstacle === "box" ? "la caja" : "salirse del tablero"}. Tu fila se conserva.`
         : "El carrito no terminó en la estrella. Puedes cambiar la fila y probar de nuevo."}</p>

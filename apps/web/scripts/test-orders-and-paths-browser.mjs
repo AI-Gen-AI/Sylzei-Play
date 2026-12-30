@@ -39,7 +39,7 @@ try {
  await js(choose(3)); await expect("document.querySelector('[data-route-order=\"5\"]')");
  await js(click('Soltar el carrito')); await expect("document.querySelector('[data-route-blocked]')?.dataset.routeOrder==='4'");
  await js(click('Pedir pista')); await expect("document.querySelector('[data-route-hint]')?.dataset.routeOrder==='3'");
- await js(click('Ver hacia dónde mira')); await expect("document.querySelector('[data-route-help]')?.textContent.includes('a la derecha')");
+ await js(click('Dime qué orden va')); await expect("document.querySelector('[data-route-help]')?.textContent.includes('va «')");
  await expect('document.documentElement.scrollWidth<=innerWidth');
  await capture('Sylzei-3.6.2.02-tablero3-390.png');
  await js("document.querySelector('[data-route-order=\"3\"]').focus()");
@@ -47,5 +47,5 @@ try {
  await expect("document.querySelector('[data-route-order=\"3\"]').getAttribute('aria-pressed')==='true'");
  await js(click('Girar a la izquierda')); await js(click('Soltar el carrito')); await expect("document.querySelector('[data-route-feedback]')?.textContent.includes('terminó en el destino')");
  await capture('Sylzei-3.6.2.02-tablero3-resuelto-390.png');
- console.log('Chrome 390x844: toque CDP, solución, choque 4, pistas 3 y orientación, teclado Espacio, sustituir y resolver, sin desborde horizontal: PASS');
+ console.log('Chrome 390x844: toque CDP, solución, choque 4, pista que señala la orden 3 y dice cuál va, teclado Espacio, sustituir y resolver, sin desborde horizontal: PASS');
 } finally {sock?.close(); chrome.kill(); if(chrome.exitCode===null)await once(chrome,'exit'); await server.close(); await rm(profile,{recursive:true,force:true,maxRetries:8,retryDelay:200});}

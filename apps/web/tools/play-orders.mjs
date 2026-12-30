@@ -177,7 +177,7 @@ log.push(["voces con el carrito parado", await evaluate("window.__voices")]);
 log.push(["fallo predecir", await feedback()]);
 await shot("10-predecir-fallo-1180x820");
 log.push(["voces antes de soltar", await evaluate("window.__voices")]);
-log.push(["probar otra vez", await click("Probar otra vez")]);
+log.push(["probar otra vez", await click("Otro caso")]);
 await sleep(400);
 log.push(["bandera tras probar otra vez", await flagOf()]);
 log.push(["fila del caso nuevo", await program()]);
