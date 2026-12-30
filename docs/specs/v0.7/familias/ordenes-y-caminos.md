@@ -176,3 +176,14 @@ Queda así: el botón dice «Otro caso», el texto dice dónde se paró el carri
 pista, cuando el intento está cerrado, también manda a «Otro caso». El botón de la pista pasa a decir «Dime qué
 orden va» cuando ya se pidió la primera, porque lo que da es la orden que falta, no hacia dónde mira el carrito.
 
+## Revisión del 30/12: el aspecto del tablero
+
+El tablero parecía un formulario: celdas con borde, botones de texto y un fondo azul de panel. Ahora es una
+bandeja de madera con losas de camino: la caja es un cajón de tablones, la meta una losa con estrella, la salida
+una flecha y el carrito un dibujo que gira con la fila, así que se ve hacia dónde mira sin leer nada. Las órdenes
+son fichas redondas con su número, los mandos son botones de madera y lo que dice el juego va en un bocadillo.
+
+Todo lo que se toca mide 44×44 o más, también en la pantalla baja (antes bajaba a 36 px). La prueba de Chrome lo
+mide en las dos pantallas y falla si algo queda por debajo: `apps/web/scripts/test-orders-and-paths-browser.mjs`,
+que además juega el nivel 3 con toques de verdad, comprueba la pista, el teclado y el modo predecir.
+

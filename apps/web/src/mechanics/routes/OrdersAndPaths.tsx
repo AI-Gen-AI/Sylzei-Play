@@ -6,6 +6,17 @@ import "./orders-and-paths.css";
 const headingText = { N: "arriba", E: "a la derecha", S: "abajo", W: "a la izquierda" } satisfies Record<RouteHeading, string>;
 const arrows = { N: "↑", E: "→", S: "↓", W: "←" } satisfies Record<RouteHeading, string>;
 const names = { F: "Avanzar", L: "Girar a la izquierda", R: "Girar a la derecha" } as const;
+
+/** El carrito, dibujado. Gira con la fila: lo que se ve es hacia dónde mira. */
+function Cart({ heading }: { heading: RouteHeading }) {
+  const turn = { N: 0, E: 90, S: 180, W: 270 }[heading];
+  return <svg className="orders-paths__cart" viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true" style={{ transform: `rotate(${turn}deg)` }}>
+    <path d="M4 4h3l2.2 8.4h8.6L20 6H8" fill="none" stroke="#2b1c0e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="10" cy="19" r="2.2" fill="#2b1c0e" />
+    <circle cx="17" cy="19" r="2.2" fill="#2b1c0e" />
+    <path d="M12 2.4 15.6 6H8.4z" fill="#f6e7c1" stroke="#2b1c0e" strokeWidth="1.2" strokeLinejoin="round" />
+  </svg>;
+}
 const symbols = { F: "↑", L: "↶", R: "↷" } as const;
 
 /** Mount with a key per case. The host owns progression; this view is independent of storage. */
@@ -106,7 +117,7 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved, onTell }: {
         const target = cell === "*" && !predicting;
         const flagged = !!flag && flag.x === x && flag.y === y;
         const canFlag = predicting && cell !== "#" && result === null;
-        const face = cart ? arrows[position.heading] : flagged ? "⚑" : target ? "★" : cell === "#" ? "■" : start ? arrows[current.start.heading] : "";
+        const face = cart ? <Cart heading={position.heading} /> : flagged ? "⚑" : target ? "★" : cell === "#" ? "■" : start ? arrows[current.start.heading] : "";
         const label = `Fila ${y + 1}, columna ${x + 1}: ${[cell === "#" ? "caja" : "suelo", start && `salida hacia ${headingText[current.start.heading]}`, target && "destino", flagged && "bandera", cart && `carrito hacia ${headingText[position.heading]}`].filter(Boolean).join(", ")}`;
         return canFlag
           ? <button key={`${x},${y}`} type="button" className="orders-paths__cell" data-route-cart={cart || undefined} data-route-target={target || undefined}

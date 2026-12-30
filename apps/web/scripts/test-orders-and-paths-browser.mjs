@@ -41,11 +41,26 @@ try {
  await js(click('Pedir pista')); await expect("document.querySelector('[data-route-hint]')?.dataset.routeOrder==='3'");
  await js(click('Dime qué orden va')); await expect("document.querySelector('[data-route-help]')?.textContent.includes('va «')");
  await expect('document.documentElement.scrollWidth<=innerWidth');
+ // Revisión del 30/12, punto 4: todo lo que se toca mide 44x44 o más.
+ const small = `[...document.querySelectorAll('button')].filter(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.height>0&&(r.width<44||r.height<44);}).map(b=>b.textContent.trim()+' '+Math.round(b.getBoundingClientRect().width)+'x'+Math.round(b.getBoundingClientRect().height))`;
+ await expect(`${small}.length===0`);
  await capture('Sylzei-3.6.2.02-tablero3-390.png');
  await js("document.querySelector('[data-route-order=\"3\"]').focus()");
  await call('Input.dispatchKeyEvent',{type:'rawKeyDown',key:' ',code:'Space',windowsVirtualKeyCode:32}); await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
  await expect("document.querySelector('[data-route-order=\"3\"]').getAttribute('aria-pressed')==='true'");
  await js(click('Girar a la izquierda')); await js(click('Soltar el carrito')); await expect("document.querySelector('[data-route-feedback]')?.textContent.includes('terminó en el destino')");
  await capture('Sylzei-3.6.2.02-tablero3-resuelto-390.png');
- console.log('Chrome 390x844: toque CDP, solución, choque 4, pista que señala la orden 3 y dice cuál va, teclado Espacio, sustituir y resolver, sin desborde horizontal: PASS');
+ // Pantalla baja: 844x390, todo a la vista, sin desborde y sin bajar de 44 px.
+ await call('Emulation.setDeviceMetricsOverride',{width:844,height:390,deviceScaleFactor:1,mobile:true});
+ await expect('document.documentElement.scrollWidth<=innerWidth');
+ await expect('document.documentElement.scrollHeight<=innerHeight+1');
+ await expect(`${small}.length===0`);
+ await capture('Sylzei-3.6.2.02-tablero3-844x390.png');
+ // Predecir: la bandera se pone tocando una casilla, y todo sigue a 44 px.
+ await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await js(choose(22));
+ await expect("document.querySelector('[data-route-mode=\"predict\"]')");
+ await expect(`${small}.length===0`);
+ await capture('Sylzei-3.6.7.06-predecir-390.png');
+ console.log('Chrome 390x844 y 844x390: toque CDP, solución, choque 4, pista que señala la orden 3 y dice cuál va, teclado Espacio, sustituir y resolver, sin desborde y con todo lo que se toca a 44 px o más: PASS');
 } finally {sock?.close(); chrome.kill(); if(chrome.exitCode===null)await once(chrome,'exit'); await server.close(); await rm(profile,{recursive:true,force:true,maxRetries:8,retryDelay:200});}
