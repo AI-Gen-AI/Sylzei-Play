@@ -29,7 +29,26 @@ Conocer Sylzei no es obligatorio para seguir la historia ni para que el héroe c
 | La forma del héroe | Al evolucionar, con la habilidad nueva |
 | El duelo | Al vencer a la respuesta rápida que tenía apagada su luz |
 
-**El duelo contra la respuesta rápida.** Ya existe en la Torre una voz sin nombre que da respuestas listas. En el duelo contesta al instante y muy segura. A veces acierta y a veces no. El niño gana encontrando **dónde falla**, no corriendo más. Vale uno al final de cada zona grande. Perder solo enseña el fallo y deja repetir. Falta contrastarlo con los libros antes de escribir ninguno. Sigue la regla de la Torre: ningún texto la nombra.
+**El duelo contra la respuesta rápida.** Presidencia propone (30/12/2026) que el rival haga trampas y tome atajos, y que no lea ni plantee el problema. Dirección lo desarrolla así, contrastado con los libros; **falta aprobarlo**:
+
+1. El mismo caso para los dos. El rival termina al instante; el niño va a su ritmo, sin reloj.
+2. Los dos resultados se ponen en marcha. El del rival suele funcionar la primera vez.
+3. El niño elige qué cambiar en el caso para ponerlo a prueba. Lo entendido aguanta; la trampa se cae a la vista.
+
+Gana quien sigue en pie, no quien acaba antes. A veces el rival acierta de verdad, y darle la razón también cuenta. Cada trampa es una forma de fallar distinta, y se aprende a reconocerla:
+
+| Trampa | Cómo se destapa |
+|---|---|
+| Contesta sin leer | Comparar lo que se pedía con lo que ha hecho |
+| Se salta un paso | Cambiar una condición |
+| Copia el resultado de otro caso | Encontrar lo que no es de aquí |
+| No cambia de idea | Enseñarle la pista nueva |
+| Trae cosas de sobra | Quitar hasta que quede lo que hace falta |
+| Esconde una pista | Darse cuenta de que falta y pedirla |
+
+Se empieza por la primera, y cada duelo grande añade una. Sigue la regla de la Torre: ningún texto nombra al rival. Perder enseña dónde estaba el fallo y deja repetir. Vencer no cura a nadie por sí solo: abre la puerta a su momento Syn.
+
+**Otros Sylzei, más adelante.** No son enemigos: el mismo problema resuelto de dos maneras, y se comparan. Los fundadores de cada especialidad no compiten: ponen la prueba de entrada más difícil de la suya. Sus apariciones y reglas siguen abiertas en el canon.
 
 **La competición, por orden:**
 
