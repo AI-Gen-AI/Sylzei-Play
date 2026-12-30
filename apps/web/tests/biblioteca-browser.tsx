@@ -40,6 +40,11 @@ const muted = sound === "on" ? false : sound === "off" ? true : undefined;
 const memoryStore = createMemoryAdventureStore();
 let remounts = 0;
 (window as unknown as { __sylzeiRemount?: () => void }).__sylzeiRemount = () => { remounts += 1; render(); };
+/** Lo último que se guardó en la partida, para comprobar qué se apunta de verdad. */
+(window as unknown as { __sylzeiLastMoment?: () => Promise<unknown> }).__sylzeiLastMoment = async () => {
+  const saved = await memoryStore.load("slot_1" as never, hero, "adv.biblioteca.cuento");
+  return saved.events.at(-1) ?? null;
+};
 
 function Fixture() {
   const [pack, setPack] = useState<ZonePack | null>(null);

@@ -77,21 +77,33 @@ test("AC-182: un reto que la historia cuenta y la zona no declara se rechaza en 
   assert.match(issue.message, /routes:biblioteca\.4/);
 });
 
-test("los puntos de cada pagina son los de la tabla provisional, una vez cada uno", () => {
-  // Tabla provisional (JOURNEY_POLICY): construir 5 y 20, reparar 10 y 20, reconocer 10.
+test("los puntos son los de la tabla aprobada, una vez cada uno", () => {
+  // Tabla aprobada (biblioteca-guion.md, «Puntos»): la nota descubre; 2 y 4 construyen;
+  // 3 y 5 reparan; 6 construye; seguir las flechas descubre; la pregunta enseña.
   const esperado: Record<string, [string, number]> = {
-    "pagina-2": ["BUILD", 25], "pagina-3": ["REPAIR", 30], "pagina-4": ["RECOGNIZE", 10],
+    "nota": ["DISCOVER", 5],
+    "pagina-2": ["BUILD", 25], "pagina-3": ["REPAIR", 30], "pagina-4": ["BUILD", 25],
     "pagina-5": ["REPAIR", 30], "pagina-6": ["BUILD", 25],
+    "las-seguimos": ["DISCOVER", 5], "pregunta": ["TEACH", 15],
   };
-  const pagos = BIBLIOTECA_STORY.beats.flatMap((beat) => beat.kind === "CHALLENGE" && beat.award ? [[beat.id, beat.award] as const] : []);
-  assert.deepEqual(pagos.map(([id]) => id).sort(), Object.keys(esperado).sort(), "pagan justo las paginas 2 a 6");
+  const pagos = BIBLIOTECA_STORY.beats.flatMap((beat) => {
+    const propios = "award" in beat && beat.award ? [[beat.id, beat.award] as const] : [];
+    const sitios = beat.kind === "WALK" ? beat.spots.flatMap((spot) => spot.award ? [[spot.id, spot.award] as const] : []) : [];
+    const opciones = beat.kind === "CHOICE" ? beat.options.flatMap((option) => option.award ? [[beat.id, option.award] as const] : []) : [];
+    return [...propios, ...sitios, ...opciones];
+  });
   for (const [id, award] of pagos) {
-    const [kind, sparks] = esperado[id]!;
-    assert.equal(award.kind, kind, `${id}: tipo de premio`);
-    assert.equal(sparksTotal(JOURNEY_POLICY.award[award.kind]!), sparks, `${id}: chispas`);
+    const clave = id === "que-hacemos" ? "las-seguimos" : id;
+    const fila = esperado[clave];
+    assert.ok(fila, `paga algo que la tabla no dice: ${clave}`);
+    assert.equal(award.kind, fila[0], `${clave}: tipo de premio`);
+    assert.equal(sparksTotal(JOURNEY_POLICY.award[award.kind]!), fila[1], `${clave}: chispas`);
   }
-  const claves = BIBLIOTECA_STORY.beats.flatMap((beat) => "award" in beat && beat.award ? [beat.award.meritKey] : []);
-  assert.equal(new Set(claves).size, claves.length, "dos momentos pagan el mismo merito");
+  assert.equal(pagos.length, Object.keys(esperado).length, "pagan justo los momentos de la tabla");
+  const meritos = pagos.map(([, award]) => award.meritKey);
+  assert.equal(new Set(meritos).size, meritos.length, "dos momentos pagan el mismo merito");
+  const ejemplo = BIBLIOTECA_STORY.beats.find((beat) => beat.id === "pagina-1");
+  assert.ok(ejemplo?.kind === "CHALLENGE" && !ejemplo.award, "el ejemplo no paga");
 });
 
 test("las voces de estas frases son un bloque reservado y cada una tiene su grabación, con el mismo texto", () => {

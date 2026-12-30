@@ -116,7 +116,7 @@ try {
     }
     await expect(`!document.querySelector('.biblioteca__board[data-case="${caseId}"]')`, `el tablero ${level} no se cerro`);
     // Lo que paga la tabla provisional: el ejemplo no paga y las paginas 2 a 6 si, una vez.
-    const chispas = { 1: 0, 2: 25, 3: 30, 4: 10, 5: 30, 6: 25 }[level];
+    const chispas = { 1: 0, 2: 25, 3: 30, 4: 25, 5: 30, 6: 25 }[level];
     const visto = await js("document.querySelector('[data-biblioteca-award]')?.dataset.bibliotecaAward ?? ''");
     if (chispas === 0 ? visto !== '' : visto !== String(chispas)) throw Error(`el tablero ${level} dijo ${visto || 'nada'} de puntos y tocaban ${chispas}`);
   }
@@ -187,6 +187,8 @@ try {
     await tap('[data-spot="arbol"]');
     await tap('[data-spot="nota"]');
     await expect("document.body.textContent.includes('Esta tarde hay cuento')", `${where}: la nota no se leyó`);
+    // La nota del atril paga descubrir: 5.
+    if (await js("document.querySelector('[data-biblioteca-award]')?.dataset.bibliotecaAward ?? ''") !== '5') throw Error(`${where}: la nota no dijo sus 5 chispas`);
     if (where === '390x844') await capture('Sylzei-3.6.1.02-nota-390.png');
     await tap('[data-spot="carrito"]');
     await follow();
@@ -202,6 +204,8 @@ try {
         await expect("document.querySelector('[data-choice=\"1\"]')", `${where}: la elección de las flechas de nadie`);
         if (where === '390x844') await capture('Sylzei-3.6.1.02-eleccion-390.png');
         await tap('[data-choice="1"]');
+        // Seguir las flechas con el dedo paga descubrir: 5.
+        if (await js("document.querySelector('[data-biblioteca-award]')?.dataset.bibliotecaAward ?? ''") !== '5') throw Error(`${where}: la elección no dijo sus 5 chispas`);
         await follow();
       }
     }
@@ -211,6 +215,8 @@ try {
     await tap(`[data-teach="${[0, 1, 2].find(i => i !== answer)}"]`);
     await expect("document.body.textContent.includes('solo llegará antes') || document.body.textContent.includes('no le servirá')", `${where}: la razón equivocada no tuvo respuesta`);
     await tap(`[data-teach="${answer}"]`);
+    // La pregunta paga enseñar: 5 y 10, o sea 15.
+    if (await js("document.querySelector('[data-biblioteca-award]')?.dataset.bibliotecaAward ?? ''") !== '15') throw Error(`${where}: la pregunta no dijo sus 15 chispas`);
     await follow();
     await expect("document.querySelector('[data-biblioteca-phase=\"finished\"]')", `${where}: el cuento no terminó`);
     if (where === '390x844') await capture('Sylzei-3.6.1.02-fin-390.png');
@@ -285,10 +291,19 @@ try {
   await js('window.__sylzeiRemount()');
   await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.1\"]')", 'al volver no retomo el tablero 1');
   if (await js("document.body.textContent.includes('La Biblioteca! Y ese es su arbol pequeno')")) throw Error('al volver empezo por el principio');
-  // Y lo ganado tambien: se resuelve el tablero 1, se vuelve a montar y sigue en el 2.
+  // El tablero 1 es el ejemplo y no paga; se resuelve y se llega al 2, que sí paga.
   await playBoard(1, 'tap');
+  await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.2\"]')", 'no llego al tablero 2');
+  // Con una pista pedida, el premio del tablero 2 tiene que guardarse como ayuda A1, no como A0.
+  await tapText('Pedir pista');
+  await playBoard(2, 'tap');
+  const momento = await js('window.__sylzeiLastMoment()');
+  if (!momento) throw Error('no se guardo ningun premio');
+  if (momento.meritKey !== 'merit.biblioteca.pagina_2') throw Error(`el premio guardado no es el de la pagina 2: ${momento.meritKey}`);
+  if (momento.assistance !== 'A1') throw Error(`el premio se guardo como ${momento.assistance} y tocaba A1`);
+  // Y al volver, sigue donde se dejo.
   await js('window.__sylzeiRemount()');
-  await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.2\"]')", 'al volver no retomo el tablero 2');
+  await expect("document.querySelector('.biblioteca__board[data-case=\"biblioteca.3\"]')", 'al volver no retomo el tablero 3');
   console.log('Chrome 390x844: con guardado, jugar, salir y volver retoma donde se dejo: PASS');
 } finally {
   sock?.close(); chrome.kill(); if (chrome.exitCode === null) await once(chrome, 'exit');
