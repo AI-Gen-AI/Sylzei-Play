@@ -75,7 +75,7 @@ function rayasTexture(hex: string): THREE.Texture {
 }
 
 /** El hueco de una bandeja: el contorno de la pieza que va ahí, dibujado plano. */
-function huecoMesh(p: PieceLook): THREE.Mesh {
+function huecoMesh(p: PieceLook): THREE.Object3D {
   const r = (MEDIDAS.pieza / 2) * (p.size ? 0.68 : 1);
   if (p.filled) {
     // La regla es el color: el hueco es una mancha del color que va ahí, sin forma de pieza.
@@ -84,17 +84,40 @@ function huecoMesh(p: PieceLook): THREE.Mesh {
     disco.rotation.x = -Math.PI / 2;
     return disco;
   }
+  if (p.mark) {
+    // «Con rayas» se dibuja con rayas de verdad, no con otro color: un disco con rayas blancas encima.
+    const grupo = new THREE.Group();
+    const disco = new THREE.Mesh(new THREE.CircleGeometry(r * 0.92, 40),
+      new THREE.MeshBasicMaterial({ color: "#dff3ee", transparent: true, opacity: 0.9 }));
+    disco.rotation.x = -Math.PI / 2;
+    grupo.add(disco);
+    for (let i = -2; i <= 2; i++) {
+      const raya = new THREE.Mesh(new THREE.PlaneGeometry(r * 1.7, 0.075),
+        new THREE.MeshBasicMaterial({ color: "#1f5f63", transparent: true, opacity: 0.95 }));
+      raya.rotation.x = -Math.PI / 2;
+      raya.rotation.z = Math.PI / 4;
+      raya.position.set(0, 0.045, i * 0.19);
+      grupo.add(raya);
+    }
+    return grupo;
+  }
   const banda = outline(p.shape, r);
   banda.holes.push(new THREE.Path(outline(p.shape, r * 0.8).getPoints(40)));
-  if (p.hole) {
-    const centro = new THREE.Path();
-    centro.absarc(0, 0, r * 0.3, 0, Math.PI * 2, true);
-    banda.holes.push(centro);
-  }
   const geometry = new THREE.ExtrudeGeometry(banda, { depth: 0.04, bevelEnabled: false, curveSegments: 26 });
   geometry.rotateX(-Math.PI / 2);
-  const material = new THREE.MeshBasicMaterial({ color: p.mark ? "#ffe08a" : "#dff3ee", transparent: true, opacity: 0.85 });
-  return new THREE.Mesh(geometry, material);
+  const material = new THREE.MeshBasicMaterial({ color: "#dff3ee", transparent: true, opacity: 0.85 });
+  const aro = new THREE.Mesh(geometry, material);
+  if (!p.hole) return aro;
+  // El agujero se dibuja como un disco oscuro aparte: metido como tercer hueco de la misma forma
+  // salía un aro con una cuña dentro.
+  const grupo = new THREE.Group();
+  grupo.add(aro);
+  const hueco = new THREE.Mesh(new THREE.CircleGeometry(r * 0.34, 32),
+    new THREE.MeshBasicMaterial({ color: "#0e2a2c", transparent: true, opacity: 0.9 }));
+  hueco.rotation.x = -Math.PI / 2;
+  hueco.position.y = 0.045;
+  grupo.add(hueco);
+  return grupo;
 }
 
 /** La pieza con todo lo que se ve: forma, tamaño, agujero y dibujo. */
@@ -295,12 +318,13 @@ export function createWorkshop(host: HTMLElement) {
     for (const place of ["LEFT", "RIGHT"] as const) {
       const huecos = state.hints?.[place] ?? [];
       const centro = trayCenter(place);
-      const [, fondo] = traySize(place);
+      const [w, fondo] = traySize(place);
       huecos.forEach((look, k) => {
-        // Dentro de la bandeja dibujada, no del rectángulo: la redonda es más pequeña que su hueco.
+        // En el borde de delante de la bandeja: ahí no llegan las piezas y el dibujo se sigue viendo.
         const marca = huecoMesh(look);
-        marca.scale.setScalar(0.82);
-        marca.position.set(centro.x, 0.27, centro.z + (huecos.length === 1 ? 0 : (k - 0.5) * Math.min(1, fondo * 0.42)));
+        marca.scale.setScalar(0.62);
+        marca.position.set(centro.x + (huecos.length === 1 ? 0 : (k - 0.5) * Math.min(1.6, w * 0.4)),
+          0.27, centro.z - fondo / 2 + 0.52);
         piezas.add(marca);
       });
     }

@@ -34,6 +34,66 @@ const predictWithShelf = (): TeachCase => {
 };
 
 export async function techdomoBoardCases(test: Register) {
+  await test("AC-195: con una pieza elegida, el toque en el centro de la bandeja la coloca", async () => {
+    const c = teachFamily.generate(2, 8);
+    const mount = document.createElement("div");
+    mount.style.cssText = "width:390px;height:844px;position:relative";
+    document.body.append(mount);
+    const root = createRoot(mount);
+    const toca = (x: number, y: number) => {
+      const el = document.elementFromPoint(x, y) as HTMLElement | null;
+      if (!el) throw Error("AC-195: no hay nada en ese punto");
+      el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: x, clientY: y }));
+      el.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: x, clientY: y }));
+      el.click();
+    };
+    try {
+      root.render(<Harness value={c} />);
+      await paint();
+      const piezas = [...mount.querySelectorAll<HTMLElement>(".techdomo-box [data-piece]")];
+      const bandeja = mount.querySelector<HTMLElement>('[data-tray="LEFT"]')!;
+      const r = bandeja.getBoundingClientRect();
+      const centro = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      // La primera, en el centro de la bandeja.
+      piezas[0]!.click();
+      await paint();
+      toca(centro.x, centro.y);
+      await paint();
+      // La segunda: se elige y se vuelve a tocar el mismo centro, donde ya hay una puesta.
+      const otra = [...mount.querySelectorAll<HTMLElement>(".techdomo-box [data-piece]")][0]!;
+      otra.click();
+      await paint();
+      toca(centro.x, centro.y);
+      await paint();
+      const puestas = mount.querySelectorAll("[data-placed]").length;
+      if (puestas !== 2) throw Error(`AC-195: con una elegida, el centro de la bandeja no coloca la segunda (puestas ${puestas})`);
+    } finally {
+      root.unmount();
+      mount.remove();
+    }
+  });
+
+  await test("los botones que se tocan miden 44x44 o más", async () => {
+    const c = teachFamily.generate(2, 8);
+    const mount = document.createElement("div");
+    mount.style.cssText = "width:320px;height:568px;position:relative";
+    document.body.append(mount);
+    const root = createRoot(mount);
+    try {
+      root.render(<Harness value={c} />);
+      await paint();
+      for (const el of mount.querySelectorAll<HTMLElement>("button")) {
+        const r = el.getBoundingClientRect();
+        if (r.width && (r.width < 44 || r.height < 44)) {
+          throw Error(`botón pequeño: «${el.textContent?.trim() || el.getAttribute("aria-label")}» ${Math.round(r.width)}x${Math.round(r.height)}`);
+        }
+      }
+    } finally {
+      root.unmount();
+      mount.remove();
+    }
+  });
+
   await test("AC-194: dos piezas que solo cambian en un rasgo se dibujan distinto", async () => {
     // El rasgo que nombra una frase o una regla tiene que verse sin leer. Se comparan dos piezas que solo
     // se diferencian en ese rasgo y su dibujo (contorno, tamaño, agujero, rayas o color) tiene que cambiar.

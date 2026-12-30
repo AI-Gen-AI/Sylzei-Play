@@ -46,6 +46,8 @@
 .techdomo-board--stage{position:absolute;inset:0;max-width:none;margin:0;padding:0}
 .techdomo-board--stage .techdomo-box{position:absolute;inset:0;border:0;background:none;padding:0;display:block;pointer-events:none}
 .techdomo-hot{pointer-events:auto}
+/* El estante de «no se puede saber» se toca: 44x44 como mínimo. */
+.techdomo-hot--shelf{min-inline-size:44px;min-block-size:44px}
 .techdomo-hot{position:absolute;appearance:none;border:0;background:transparent;padding:0;margin:0;border-radius:50%;cursor:pointer;touch-action:none}
 .techdomo-hot:focus-visible{outline:3px solid #fff2ab;outline-offset:2px}
 .techdomo-hot[data-selected]{outline:3px solid #fff2ab;outline-offset:2px;background:#fff2ab22}

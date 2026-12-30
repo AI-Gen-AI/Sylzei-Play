@@ -31,10 +31,12 @@
 @media (max-height:520px){.techdomo-screen__bubble{inset-block-end:64px;padding:6px}.techdomo-screen__actions{inset-block-end:4px}}
 
 /* El botón grande de la escena y la pista, sin grises. */
+/* «Volver» también mide 44x44 y lleva su superficie, no el gris del navegador. */
+.techdomo-screen__back{min-inline-size:44px;min-block-size:44px;display:inline-grid;place-items:center;border:2px solid #6d7fa5;border-radius:12px;background:#131e36;color:#f9fbff;font:700 20px/1 system-ui;cursor:pointer}
 .techdomo-screen__big{border:2px solid #1f5f63;border-radius:999px;background:#f4efe3;color:#22303a;font:700 15px/1 system-ui;cursor:pointer;display:grid;place-items:center;padding:0 .7em;box-sizing:border-box;white-space:nowrap;box-shadow:0 2px 0 #1f5f63,0 4px 10px #00000055}
 /* Deshabilitado se nota, pero se lee: 4,8:1 sobre el disco blanco roto, sin bajar del mínimo. */
 .techdomo-screen__big:disabled{opacity:1;color:#5b6b78;border-color:#8a9aa0;box-shadow:0 2px 0 #8a9aa0}
-.techdomo-screen__hint{border:3px solid #2d7d80;border-radius:999px;background:#1f5f63cc;color:#f4efe3;font:600 13px/1 system-ui;padding:10px 14px;cursor:pointer}
+.techdomo-screen__hint{border:3px solid #2d7d80;border-radius:999px;background:#1f5f63cc;color:#f4efe3;font:600 13px/1 system-ui;padding:10px 16px;cursor:pointer;min-inline-size:44px;min-block-size:44px;display:inline-grid;place-items:center}
 .techdomo-screen__hint:disabled{opacity:.5}
 .techdomo-screen__actions{gap:8px}
 .techdomo-screen__stage [data-techdomo-check]{position:absolute;z-index:4}

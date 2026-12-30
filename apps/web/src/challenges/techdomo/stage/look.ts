@@ -30,7 +30,8 @@ export const HUECO = {
 } as const;
 
 /** El estante de «no se puede saber»: en la misma caja, a la derecha. */
-export const SHELF = { x: CASA.x - 2.75, z: CASA.z - 0.15, w: 1.4, d: 1.3 } as const;
+// El estante tiene que caber lo que el nivel pide (hasta tres piezas) y seguir viéndose y tocándose.
+export const SHELF = { x: CASA.x - 2.95, z: CASA.z - 0.1, w: 2.0, d: 1.8 } as const;
 export const trayCenter = (place: Place): THREE.Vector3 => {
   if (place === "UNSURE") return new THREE.Vector3(SHELF.x, 0.16, SHELF.z);
   const [x0, x1, z0, z1] = place === "LEFT" ? L : R;

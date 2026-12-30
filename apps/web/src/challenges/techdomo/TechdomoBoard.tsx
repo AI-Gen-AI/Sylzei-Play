@@ -180,7 +180,7 @@ export function TechdomoBoard({ case: c, pieces: todas, placed, machine = [], li
           const fixedPlace = casePlace(i);
           // Las que traen los ejemplos de predecir no están en el caso: solo se miran en su bandeja.
           if (i >= c.pieces.length) return (
-            <span key={i} className="techdomo-hot techdomo-hot--case" style={at(rect)} data-case-piece={i} data-place={fixedPlace} role="img"
+            <span key={i} className="techdomo-hot techdomo-hot--case" style={{ ...at(rect), pointerEvents: "none" }} data-case-piece={i} data-place={fixedPlace} role="img"
               aria-label={`${describePiece(piece, c.features)}, en ${labelOf(fixedPlace ?? "LEFT")}`} />
           );
           // Lo que ya está en una bandeja se toca ahí, no en la caja. En el 7 se toca para señalar la mala;
@@ -193,12 +193,15 @@ export function TechdomoBoard({ case: c, pieces: todas, placed, machine = [], li
               aria-label={`${describePiece(piece, c.features)}, en ${labelOf(fixedPlace)}`}
               aria-disabled={busy || undefined} onClick={() => { if (!busy) onTap?.(i); }} />
           ) : (
-            <span key={i} className="techdomo-hot techdomo-hot--case" style={at(rect)} data-case-piece={i} data-place={fixedPlace} role="img"
+            <span key={i} className="techdomo-hot techdomo-hot--case" style={{ ...at(rect), pointerEvents: "none" }} data-case-piece={i} data-place={fixedPlace} role="img"
               aria-label={`${describePiece(piece, c.features)}, en ${labelOf(fixedPlace)}`} />
           );
           if (isMachine(i)) return null;
           return (
-            <button key={i} type="button" className="techdomo-hot" style={at(rect)}
+            <button key={i} type="button" className="techdomo-hot"
+              // AC-195: con una pieza elegida, el toque dentro de la bandeja la coloca aunque haya otra
+              // puesta debajo; por eso la puesta deja pasar el toque mientras hay algo elegido.
+              style={{ ...at(rect), pointerEvents: selected !== undefined && mine ? "none" : undefined }}
               onPointerDown={(e) => { arrastre.current = { piece: i, x: e.clientX, y: e.clientY }; }}
               data-piece={i} data-placed={mine ? i : undefined} data-place={mine ? placed.find((x) => x.piece === i)!.place : undefined} data-selected={selected === i || undefined}
               data-lit={lit.includes(i) || undefined} data-refused={refused === i || undefined}
@@ -208,7 +211,7 @@ export function TechdomoBoard({ case: c, pieces: todas, placed, machine = [], li
           );
         })}
         {machine.map((m) => (anchors.pieces[m.piece] ? (
-          <span key={`m-${m.piece}`} className="techdomo-hot techdomo-hot--machine" style={at(anchors.pieces[m.piece]!)}
+          <span key={`m-${m.piece}`} className="techdomo-hot techdomo-hot--machine" style={{ ...at(anchors.pieces[m.piece]!), pointerEvents: "none" }}
             data-machine-piece={m.piece} data-place={m.tray} role="img"
             aria-label={`${describePiece(c.pieces[m.piece]!, c.features)}, puesta por la máquina`} />
         ) : null))}
