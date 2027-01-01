@@ -71,3 +71,8 @@ El ayudante hace lo que se le dice y no adivina: coge la que tiene a mano. Si la
 para al abrirla y se ve dónde. Lo comprueban dos pruebas de `ayudante-check.test.ts`; los niveles del tramo 2 se
 escribirán cuando Dirección apruebe el tramo 1.
 
+**La regla, dicha entera.** El ayudante no distingue dos cosas por su nombre: si ya lleva una «llave» en la mano y
+le pides «coge llave», se para y dice que ya la lleva, aunque la otra esté en el suelo a sus pies. Es a propósito:
+hace lo que se le dice y no elige por su cuenta. Los niveles del tramo 2 no pueden depender de ese detalle sin
+decirlo en la frase del nivel; lo apuntó QA al aprobar el motor.
+

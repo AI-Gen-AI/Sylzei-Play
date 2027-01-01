@@ -105,6 +105,22 @@ describe("3.6.7.09 · el ayudante hace lo que se le dice", () => {
     expect(abre.falla).toContain("llave");
   });
 
+  it("con una «llave» en la mano no coge otra que se llame igual (regla declarada)", () => {
+    // Lo que avisó QA: el ayudante no distingue dos cosas por su nombre. Si ya lleva una «llave», pedir «coge
+    // llave» se para, aunque la otra esté en el suelo a sus pies. Es a propósito: el ayudante hace lo que se le
+    // dice y no elige por su cuenta. Los niveles del tramo 2 no pueden depender de esto sin decirlo.
+    const dos = mundo({
+      sitio: "cocina",
+      cosas: [
+        { id: "llave-puerta", nombre: "llave", sitio: "gancho" },
+        { id: "llave-grifo", nombre: "llave", sitio: "cocina" },
+      ],
+    });
+    const r = ejecutar(dos, [{ op: "coger", que: "llave" }, { op: "coger", que: "llave" }]);
+    expect(r.para).toBe(1);
+    expect(r.falla).toContain("ya lleva llave en la mano");
+  });
+
   it("si la llave buena no está a mano, la puerta no se abre", () => {
     const dos = mundo({
       sitio: "cocina",
