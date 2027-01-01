@@ -122,3 +122,20 @@ button.orders-paths__cell[data-route-flag] { color: #5b3f86; }
   .orders-paths [data-route-help] { grid-column: 2; grid-row: 7; font-size: .76rem; padding: .3rem .45rem; margin: .1rem 0 0; }
   .orders-paths button { padding: .25rem .5rem; font-size: .8rem; }
 }
+
+/* Pantalla ancha: el tablero a la izquierda y los mandos a la derecha, para no dejar medio panel vacío. */
+@media (min-width: 760px) and (min-height: 501px) {
+  .orders-paths {
+    max-width: 52rem; display: grid; grid-template-columns: minmax(0, 23rem) minmax(0, 1fr);
+    column-gap: 1.2rem; row-gap: .2rem; align-content: start;
+  }
+  .orders-paths > header { grid-column: 1 / -1; }
+  .orders-paths__board { grid-column: 1; grid-row: 2 / span 3; margin-inline: 0; }
+  .orders-paths__start { grid-column: 1; text-align: left; }
+  .orders-paths__line { grid-column: 2; grid-row: 2; align-self: start; }
+  .orders-paths__edit { grid-column: 2; grid-row: 3; }
+  .orders-paths__actions { grid-column: 2; grid-row: 4; }
+  .orders-paths__actions + .orders-paths__actions { grid-row: 5; }
+  .orders-paths [data-route-feedback] { grid-column: 2; grid-row: 6; }
+  .orders-paths [data-route-help] { grid-column: 2; grid-row: 7; }
+}
