@@ -60,3 +60,24 @@ con el original y el nivel admitiría dos órdenes. Lo que sobra pide algo que e
   de papel, «banco» de sentarse y de carpintero, que son las que aprobó Dirección); en el 3, decir dónde se perderá
   el ayudante, con dos casos por nivel.
 - **El motor de la familia** y el dibujo de la casa y del ayudante, que esperan a la tabla aprobada.
+
+## Diseño del tramo 2, sin filas todavía
+
+Dirección pidió «pasos de más y palabras con dos sentidos» para el tramo 2, y aprobó tres palabras: «llave» (de
+puerta y de grifo), «hoja» (de árbol y de papel) y «banco» (de sentarse y de carpintero). Esto es lo que hará falta
+cuando apruebe el tramo 1; no hay ninguna fila escrita.
+
+**Formas de casa para el tramo 2**, cada una con su trampa:
+
+| Forma | La trampa | Qué aprende |
+| --- | --- | --- |
+| La casa de las dos llaves | dos cosas se llaman «llave»; el ayudante coge la que tiene a mano y la puerta no abre | que una palabra sola no basta si hay dos iguales |
+| El banco del jardín | «banco» es el de sentarse y el de carpintero, y están en sitios distintos | que hay que decir cuál |
+| La hoja de papel y la hoja del árbol | «hoja» se coge o se señala, y solo una sirve para escribir | que el nombre no dice para qué sirve |
+| Los pasos de más | una carta pide algo que en esa casa no hay, y el ayudante se para si la usa | que las órdenes que sobran estorban |
+| El paso que ya está hecho | una carta repite algo que ya se hizo, y repetirlo para al ayudante | que el orden importa, no solo la lista |
+
+**Cómo se comprobará**, igual que el tramo 1: un solo orden llega a la meta sin pararse, y es el de la tabla. Con
+palabras de dos sentidos, el nivel tiene que dejar claro cuál se coge: si las dos están al alcance, el nivel no vale
+porque admitiría dos respuestas.
+
