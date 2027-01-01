@@ -60,3 +60,14 @@ con el original y el nivel admitiría dos órdenes. Lo que sobra pide algo que e
   de papel, «banco» de sentarse y de carpintero, que son las que aprobó Dirección); en el 3, decir dónde se perderá
   el ayudante, con dos casos por nivel.
 - **El motor de la familia** y el dibujo de la casa y del ayudante, que esperan a la tabla aprobada.
+
+## Preparado para el tramo 2: palabras con dos sentidos
+
+Dirección aprobó tres palabras que se pueden entender de dos maneras: «llave» (de puerta y de grifo), «hoja» (de
+árbol y de papel) y «banco» (de sentarse y de carpintero). El simulador ya las admite: una cosa puede llevar un
+`nombre` distinto de su identificador, así que puede haber dos «llave» en la casa.
+
+El ayudante hace lo que se le dice y no adivina: coge la que tiene a mano. Si la que coge no es la de la puerta, se
+para al abrirla y se ve dónde. Lo comprueban dos pruebas de `ayudante-check.test.ts`; los niveles del tramo 2 se
+escribirán cuando Dirección apruebe el tramo 1.
+
