@@ -76,3 +76,23 @@ le pides «coge llave», se para y dice que ya la lleva, aunque la otra esté en
 hace lo que se le dice y no elige por su cuenta. Los niveles del tramo 2 no pueden depender de ese detalle sin
 decirlo en la frase del nivel; lo apuntó QA al aprobar el motor.
 
+## Diseño del tramo 2, sin filas todavía
+
+Dirección pidió «pasos de más y palabras con dos sentidos» para el tramo 2, y aprobó tres palabras: «llave» (de
+puerta y de grifo), «hoja» (de árbol y de papel) y «banco» (de sentarse y de carpintero). Esto es lo que hará falta
+cuando apruebe el tramo 1; no hay ninguna fila escrita.
+
+**Formas de casa para el tramo 2**, cada una con su trampa:
+
+| Forma | La trampa | Qué aprende |
+| --- | --- | --- |
+| La casa de las dos llaves | dos cosas se llaman «llave»; el ayudante coge la que tiene a mano y la puerta no abre | que una palabra sola no basta si hay dos iguales |
+| El banco del jardín | «banco» es el de sentarse y el de carpintero, y están en sitios distintos | que hay que decir cuál |
+| La hoja de papel y la hoja del árbol | «hoja» se coge o se señala, y solo una sirve para escribir | que el nombre no dice para qué sirve |
+| Los pasos de más | una carta pide algo que en esa casa no hay, y el ayudante se para si la usa | que las órdenes que sobran estorban |
+| El paso que ya está hecho | una carta repite algo que ya se hizo, y repetirlo para al ayudante | que el orden importa, no solo la lista |
+
+**Cómo se comprobará**, igual que el tramo 1: un solo orden llega a la meta sin pararse, y es el de la tabla. Con
+palabras de dos sentidos, el nivel tiene que dejar claro cuál se coge: si las dos están al alcance, el nivel no vale
+porque admitiría dos respuestas.
+
