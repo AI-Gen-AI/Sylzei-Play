@@ -75,3 +75,37 @@ seco» se parece a «el cubo acaba siendo agua», pero no puede pasar, porque no
 
 Los niveles del tramo 2 se escribirán cuando Dirección apruebe el tramo 1.
 
+## Diseño del tramo 2, sin filas todavía
+
+Dirección pidió para el tramo 2 «cartas que sobran y cartas que se parecen». Lo que sigue es el diseño de esos diez
+niveles; no hay ninguna fila escrita y no se escribirá hasta que apruebe el tramo 1.
+
+Lo que el comprobador ya sabe hacer, que es de donde sale el diseño:
+
+- Una carta de más ya se descarta sola: el nivel vale si el orden más largo que no se contradice es único, y la
+  carta que no cabe en ninguno se queda fuera sin que haya que nombrarla. Por eso el tramo 1 ya la usa.
+- La carta que se parece también, como cuenta la sección de arriba: el hielo que se funde con el vaso seco.
+- Lo que todavía no está probado es lo que hace distinto al tramo 2: dos cartas de más a la vez, la carta que
+  repite un momento con otras palabras y la ventana de seis cartas.
+
+**Formas para el tramo 2**, dos niveles cada una:
+
+| Forma | La trampa | Qué aprende |
+| --- | --- | --- |
+| Dos cartas que sobran | seis cartas en la mesa para una cadena de cuatro; dos no caben en ningún orden | que sobrar puede ser más de una, y que el orden bueno sigue siendo uno solo |
+| La carta que se parece | un momento que cambia un solo rasgo y por eso parece el siguiente, pero la causa lo prohíbe | que parecerse no es encajar; hay que mirar la causa, no el dibujo |
+| La carta que repite un momento | el mismo momento contado con otras palabras; si se pudiera usar, el nivel admitiría dos órdenes | que una historia no pasa dos veces por el mismo sitio |
+| La carta que va antes de tiempo | un momento que sí existe en la historia, pero más tarde; al principio parece que encaja | que el orden importa, no solo la lista |
+| La ventana de seis | una cadena de seis cartas, que hoy no cabe: cada historia tiene seis o siete momentos | que una historia larga se ordena igual, de dos en dos |
+
+**Cómo se comprobará**, con lo que ya hay: `checkLevel` sigue aceptando el nivel solo si el orden más largo que no se
+contradice es único y es el de la tabla, y `checkTable` comprueba además que ningún nivel repite el tablero ni la
+respuesta de otro y que ninguna estrategia ciega gana. Para el dibujo, AC-194: dos cartas que solo se diferencian en
+un rasgo tienen que verse distintas, y la prueba compara las dos piezas.
+
+**Lo que hay que decidir con Dirección antes de escribir filas:**
+
+- Si la ventana crece a seis. Hoy las seis historias tienen seis o siete momentos y la ventana de cinco cabe entera;
+  para seis cartas hace falta un momento más en cada historia, y eso se escribe en el cuento antes que en la tabla.
+- Si el tramo 2 sigue con las seis historias del tramo 1 o entra alguna nueva. Con seis historias y diez niveles,
+  cuatro de ellas se repiten y dos no, y eso se nota.
