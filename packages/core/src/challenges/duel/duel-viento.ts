@@ -28,6 +28,10 @@ export function viento(p: Puente): Tramo[] {
 /** La prueba, con el viento delante: si el viento se lleva algo, el puente ya no aguanta. */
 export function checkConViento(p: Puente, prueba: Prueba): Resultado {
   const volado = viento(p);
-  if (volado.length) return { aguanta: false, caen: volado };
+  if (volado.length) {
+    // El viento se lleva las tablas del tramo: caen los apoyos de sus dos extremos que no son orilla.
+    const apoyos = [...new Set(volado.flatMap((t) => [t.desde, t.hasta]))].filter((s) => s >= 1 && s <= 5).sort((a, b) => a - b);
+    return { aguanta: false, caen: volado, apoyos };
+  }
   return check(p, prueba);
 }
