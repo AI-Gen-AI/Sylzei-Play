@@ -26,7 +26,10 @@ export interface Tramo {
 
 export interface Resultado {
   readonly aguanta: boolean;
+  /** Los tramos que caen. */
   readonly caen: readonly Tramo[];
+  /** Los sitios cuyos apoyos caen. Las orillas nunca caen: sostienen siempre. */
+  readonly apoyos: readonly number[];
 }
 
 /** Lo que pide cada prueba: el carro con cristales, la barca o la lluvia. */
@@ -54,6 +57,9 @@ export function huecos(p: Puente): number[] {
   return s.slice(1).map((sitio, i) => sitio - s[i]!);
 }
 
+/** Los apoyos que se van con un tramo: los de sus dos extremos, sin contar las orillas. */
+const apoyosDe = (t: Tramo): number[] => [t.desde, t.hasta].filter((sitio) => sitio >= 1 && sitio <= 5);
+
 /** Los huecos con su tramo, para saber qué cae. */
 function tramos(p: Puente): Tramo[] {
   const s = sostenes(p);
@@ -70,30 +76,31 @@ function estorba(p: Puente): boolean {
  * las mismas reglas para el del niño y el del rival.
  */
 export function check(p: Puente, prueba: Prueba): Resultado {
-  if (estorba(p)) return { aguanta: false, caen: tramos(p) };
+  // El pilar estorbado no es un fallo de una prueba: el puente no vale. No se cae nada por la prueba.
+  if (estorba(p)) return { aguanta: false, caen: tramos(p), apoyos: [] };
   const hs = huecos(p);
 
   if (prueba in AGUANTA_CARRO) {
     const tope = AGUANTA_CARRO[prueba]!;
     const i = hs.findIndex((h) => h > tope);
-    return i < 0 ? { aguanta: true, caen: [] } : { aguanta: false, caen: [tramos(p)[i]!] };
+    return i < 0 ? { aguanta: true, caen: [], apoyos: [] } : { aguanta: false, caen: [tramos(p)[i]!], apoyos: apoyosDe(tramos(p)[i]!) };
   }
 
   if (prueba in ANCHO_BARCA) {
     const ancho = ANCHO_BARCA[prueba]!;
     const mayor = Math.max(...hs);
-    if (mayor >= ancho) return { aguanta: true, caen: [] };
+    if (mayor >= ancho) return { aguanta: true, caen: [], apoyos: [] };
     const i = hs.indexOf(mayor);
-    return { aguanta: false, caen: [tramos(p)[i]!] };
+    return { aguanta: false, caen: [tramos(p)[i]!], apoyos: apoyosDe(tramos(p)[i]!) };
   }
 
   // Lluvia: se lleva la madera de los sitios 2, 3 y 4, y lo que sostenía.
   const mojadas = p.apoyos.filter((a) => a.que === "m" && (LLUVIA as readonly number[]).includes(a.sitio));
-  if (!mojadas.length) return { aguanta: true, caen: [] };
+  if (!mojadas.length) return { aguanta: true, caen: [], apoyos: [] };
   const s = sostenes(p);
   const caen = mojadas.map((a) => {
     const i = s.indexOf(a.sitio);
     return { desde: s[i - 1] ?? 0, hasta: s[i + 1] ?? 6 };
   });
-  return { aguanta: false, caen };
+  return { aguanta: false, caen, apoyos: mojadas.map((a) => a.sitio) };
 }

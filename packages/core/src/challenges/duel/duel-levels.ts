@@ -31,7 +31,7 @@ export const NIVELES_DUELO: readonly NivelDuelo[] = [
   { nivel: 4, pide: ["C3", "B2"], sobran: ["L"], piezas: { m: 3, p: 0 }, rival: [m(2), m(4)], rivalFalla: null },
   { nivel: 5, pide: ["C2", "B3"], sobran: ["L"], piezas: { m: 3, p: 0 }, rival: [m(2), m(4)], rivalFalla: "B3" },
   { nivel: 6, pide: ["C2", "B3", "L"], sobran: [], piezas: { m: 2, p: 1 }, rival: [m(2), m(5)], rivalFalla: "L" },
-  { nivel: 7, pide: ["C2", "B3", "L"], sobran: [], piezas: { m: 2, p: 0 }, fijo: 4, rival: [m(2)], rivalFalla: "B3" },
+  { nivel: 7, pide: ["C2", "B3", "L"], sobran: [], piezas: { m: 2, p: 0 }, fijo: 4, rival: [p(2)], rivalFalla: "B3" },
   { nivel: 8, pide: ["C3", "B2", "L"], sobran: ["B3"], piezas: { m: 2, p: 1 }, fijo: 2, rival: [m(4)], rivalFalla: "L" },
   { nivel: 9, pide: ["C2", "B3", "L"], sobran: ["C3"], piezas: { m: 1, p: 1 }, fijo: 5, rival: [p(2)], rivalFalla: null },
   { nivel: 10, pide: ["C2", "B3", "L"], sobran: ["C3"], piezas: { m: 3, p: 0 }, fijo: 3, rival: [m(1), m(5)], rivalFalla: "B3" },

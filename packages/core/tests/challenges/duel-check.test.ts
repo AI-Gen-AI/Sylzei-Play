@@ -59,12 +59,37 @@ describe("check: las reglas valen para cualquier puente", () => {
     expect(check(puente({ 3: "m" }, 3), "C0").aguanta).toBe(false);
   });
 
-  it("check no sabe de quién es el puente: los dos se miden igual", () => {
-    const uno = puente({ 2: "m", 4: "m" });
-    const otro = puente({ 1: "p", 5: "p" });
+  it("el resultado dice qué apoyos caen, no solo el tramo", () => {
+    // Carro: se va el tramo y con él sus dos apoyos. La orilla no cae.
+    const carro = check(puente({ 1: "m" }), "C1"); // huecos 1 y 5: el que pasa de 4 acaba en la orilla
+    expect(carro.caen).toEqual([{ desde: 1, hasta: 6 }]);
+    expect(carro.apoyos).toEqual([1]);
+    // Barca: los apoyos del hueco mayor.
+    const barca = check(puente({ 1: "m", 3: "m", 5: "m" }), "B3");
+    expect(barca.caen).toEqual([{ desde: 1, hasta: 3 }]);
+    expect(barca.apoyos).toEqual([1, 3]);
+    // Lluvia: las maderas mojadas, y solo esas. La piedra no se va.
+    const lluvia = check(puente({ 2: "m", 3: "p", 4: "m" }), "L");
+    expect(lluvia.caen).toEqual([{ desde: 0, hasta: 3 }, { desde: 3, hasta: 6 }]);
+    expect(lluvia.apoyos).toEqual([2, 4]);
+    // El pilar antiguo no cae nunca.
+    expect(check(puente({ 1: "m" }, 3), "L").apoyos).toEqual([]);
+    // Y cuando aguanta no cae ningún apoyo.
+    expect(check(puente({ 2: "m", 4: "m" }), "C2").apoyos).toEqual([]);
+  });
+
+  it("check no sabe de quién es el puente: el orden de los apoyos no cambia el resultado", () => {
+    // El mismo puente puesto en otro orden es el mismo puente: si la medida dependiera de
+    // quién lo pone, o del orden, esta comparación se rompe.
+    const nino = puente({ 2: "m", 4: "m" });
+    const rival = puente({ 4: "m", 2: "m" });
     for (const prueba of ["C0", "C1", "C2", "C3", "B2", "B3", "L"] as const) {
-      expect(check(uno, prueba).aguanta).toBe(check(uno, prueba).aguanta);
-      expect(check(otro, prueba).aguanta).toBe(check(otro, prueba).aguanta);
+      expect(check(rival, prueba), prueba).toEqual(check(nino, prueba));
     }
+    // Y un puente distinto no da lo mismo en todas las pruebas: la comparación muerde.
+    const otro = puente({ 1: "p" });
+    const distintas = (["C0", "C1", "C2", "C3", "B2", "B3", "L"] as const)
+      .filter((prueba) => check(otro, prueba).aguanta !== check(nino, prueba).aguanta);
+    expect(distintas.length).toBeGreaterThan(0);
   });
 });

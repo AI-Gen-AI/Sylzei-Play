@@ -37,8 +37,9 @@ describe("los diez primeros duelos", () => {
     for (const n of NIVELES_DUELO) {
       const puente: Puente = { apoyos: n.rival, ...(n.fijo ? { fijo: n.fijo } : {}) };
       const falla = n.pide.filter((prueba) => !check(puente, prueba).aguanta);
+      // Igualdad, no contención: si el rival falla además otra prueba, la tabla miente.
       if (n.rivalFalla === null) expect(falla, `nivel ${n.nivel}`).toEqual([]);
-      else expect(falla, `nivel ${n.nivel}`).toContain(n.rivalFalla);
+      else expect(falla, `nivel ${n.nivel}`).toEqual([n.rivalFalla]);
     }
   });
 
