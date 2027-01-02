@@ -20,6 +20,24 @@ const copia = (m) => ({ sitio: m.sitio, mano: [...m.mano], cosas: m.cosas.map((c
 const cosa = (m, id) => m.cosas.find((c) => c.id === id);
 const enLaMano = (m, id) => m.mano.includes(id);
 
+/**
+ * Busca lo que dice la orden. Una cosa puede tener `nombre` distinto de su `id`: así se prueban las palabras con
+ * dos sentidos (la llave de la puerta y la llave del grifo son dos cosas que se llaman «llave»). El ayudante hace
+ * lo que se le dice: coge la que tiene a mano, y si no tiene ninguna, se para.
+ */
+function buscar(m, palabra, donde) {
+  const iguales = m.cosas.filter((c) => (c.nombre ?? c.id) === palabra);
+  if (iguales.length === 0) return { falla: `no hay ${palabra}` };
+  if (donde === "mano") {
+    const enMano = iguales.find((c) => enLaMano(m, c.id));
+    return enMano ? { cosa: enMano } : { falla: `no lleva ${palabra} en la mano` };
+  }
+  const aqui = iguales.filter((c) => c.sitio === m.sitio && !enLaMano(m, c.id));
+  if (aqui.length === 0) return { falla: `${palabra} no está donde está el ayudante` };
+  // Si hay dos con el mismo nombre a mano, coge la primera: eso es lo que hace un ayudante literal.
+  return { cosa: aqui[0] };
+}
+
 /** Da un paso. Devuelve { mundo } si se puede, o { falla } con lo que el ayudante no puede hacer. */
 export function paso(m, orden) {
   const n = copia(m);
@@ -30,38 +48,39 @@ export function paso(m, orden) {
       return { mundo: n };
     }
     case "coger": {
-      const c = cosa(n, orden.que);
-      if (!c) return { falla: `no hay ${orden.que}` };
-      if (enLaMano(n, orden.que)) return { falla: `ya lleva ${orden.que} en la mano` };
-      if (c.sitio !== n.sitio) return { falla: `${orden.que} no está donde está el ayudante` };
+      if (n.cosas.some((x) => (x.nombre ?? x.id) === orden.que && enLaMano(n, x.id))) return { falla: `ya lleva ${orden.que} en la mano` };
+      const busca = buscar(n, orden.que, "sitio");
+      if (busca.falla) return { falla: busca.falla };
+      const c = busca.cosa;
       if (c.tras) {
         const puerta = cosa(n, c.tras);
         if (!puerta || !puerta.abierta) return { falla: `${orden.que} está detras de ${c.tras} y no esta abierta` };
       }
-      n.mano.push(orden.que);
+      n.mano.push(c.id);
       c.sitio = "mano";
       return { mundo: n };
     }
     case "dejar": {
-      const c = cosa(n, orden.que);
-      if (!c || !enLaMano(n, orden.que)) return { falla: `no lleva ${orden.que} en la mano` };
-      n.mano = n.mano.filter((x) => x !== orden.que);
+      const busca = buscar(n, orden.que, "mano");
+      if (busca.falla) return { falla: busca.falla };
+      const c = busca.cosa;
+      n.mano = n.mano.filter((x) => x !== c.id);
       c.sitio = n.sitio;
       return { mundo: n };
     }
     case "abrir": {
-      const c = cosa(n, orden.que);
-      if (!c) return { falla: `no hay ${orden.que}` };
-      if (c.sitio !== n.sitio) return { falla: `${orden.que} no está donde está el ayudante` };
+      const busca = buscar(n, orden.que, "sitio");
+      if (busca.falla) return { falla: busca.falla };
+      const c = busca.cosa;
       if (c.abierta) return { falla: `${orden.que} ya está abierta` };
       if (c.llave && !enLaMano(n, c.llave)) return { falla: `${orden.que} está cerrada con llave y no la lleva` };
       c.abierta = true;
       return { mundo: n };
     }
     case "encender": {
-      const c = cosa(n, orden.que);
-      if (!c) return { falla: `no hay ${orden.que}` };
-      if (c.sitio !== n.sitio) return { falla: `${orden.que} no está donde está el ayudante` };
+      const busca = buscar(n, orden.que, "sitio");
+      if (busca.falla) return { falla: busca.falla };
+      const c = busca.cosa;
       if (c.necesitaAbierta && !c.abierta) return { falla: `${orden.que} está cerrada` };
       if (c.tras) {
         const puerta = cosa(n, c.tras);
@@ -73,18 +92,18 @@ export function paso(m, orden) {
       return { mundo: n };
     }
     case "cerrar": {
-      const c = cosa(n, orden.que);
-      if (!c) return { falla: `no hay ${orden.que}` };
-      if (c.sitio !== n.sitio) return { falla: `${orden.que} no está donde está el ayudante` };
+      const busca = buscar(n, orden.que, "sitio");
+      if (busca.falla) return { falla: busca.falla };
+      const c = busca.cosa;
       if (!c.abierta) return { falla: `${orden.que} ya está cerrada` };
       if (enLaMano(n, orden.que)) return { falla: `${orden.que} está en la mano` };
       c.abierta = false;
       return { mundo: n };
     }
     case "apagar": {
-      const c = cosa(n, orden.que);
-      if (!c) return { falla: `no hay ${orden.que}` };
-      if (c.sitio !== n.sitio) return { falla: `${orden.que} no está donde está el ayudante` };
+      const busca = buscar(n, orden.que, "sitio");
+      if (busca.falla) return { falla: busca.falla };
+      const c = busca.cosa;
       if (!c.encendida) return { falla: `${orden.que} ya está apagada` };
       c.encendida = false;
       return { mundo: n };

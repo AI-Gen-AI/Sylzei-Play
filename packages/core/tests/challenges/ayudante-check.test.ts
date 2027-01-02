@@ -83,6 +83,63 @@ describe("3.6.7.09 · el ayudante hace lo que se le dice", () => {
     expect(r.ok).toBe(true);
   });
 
+  it("una palabra con dos sentidos: el ayudante coge la que tiene a mano", () => {
+    // Tramo 2: dos cosas se llaman «llave» y el ayudante no adivina; coge la que está donde él está.
+    const dos = mundo({
+      sitio: "cocina",
+      cosas: [
+        { id: "llave-puerta", nombre: "llave", sitio: "gancho" },
+        { id: "llave-grifo", nombre: "llave", sitio: "cocina" },
+        { id: "puerta", sitio: "cobertizo", llave: "llave-puerta" },
+      ],
+    });
+    const coge = ejecutar(dos, [{ op: "coger", que: "llave" }]);
+    expect(coge.falla).toBeUndefined();
+    expect(coge.mundo.mano).toEqual(["llave-grifo"]);
+    const abre = ejecutar(dos, [
+      { op: "coger", que: "llave" },
+      { op: "ir", a: "cobertizo" },
+      { op: "abrir", que: "puerta" },
+    ]);
+    expect(abre.para).toBe(2);
+    expect(abre.falla).toContain("llave");
+  });
+
+  it("con una «llave» en la mano no coge otra que se llame igual (regla declarada)", () => {
+    // Lo que avisó QA: el ayudante no distingue dos cosas por su nombre. Si ya lleva una «llave», pedir «coge
+    // llave» se para, aunque la otra esté en el suelo a sus pies. Es a propósito: el ayudante hace lo que se le
+    // dice y no elige por su cuenta. Los niveles del tramo 2 no pueden depender de esto sin decirlo.
+    const dos = mundo({
+      sitio: "cocina",
+      cosas: [
+        { id: "llave-puerta", nombre: "llave", sitio: "gancho" },
+        { id: "llave-grifo", nombre: "llave", sitio: "cocina" },
+      ],
+    });
+    const r = ejecutar(dos, [{ op: "coger", que: "llave" }, { op: "coger", que: "llave" }]);
+    expect(r.para).toBe(1);
+    expect(r.falla).toContain("ya lleva llave en la mano");
+  });
+
+  it("si la llave buena no está a mano, la puerta no se abre", () => {
+    const dos = mundo({
+      sitio: "cocina",
+      cosas: [
+        { id: "llave-puerta", nombre: "llave", sitio: "gancho" },
+        { id: "llave-grifo", nombre: "llave", sitio: "cocina" },
+        { id: "puerta", sitio: "cobertizo", llave: "llave-puerta" },
+      ],
+    });
+    const bien = ejecutar(dos, [
+      { op: "ir", a: "gancho" },
+      { op: "coger", que: "llave" },
+      { op: "ir", a: "cobertizo" },
+      { op: "abrir", que: "puerta" },
+    ]);
+    expect(bien.para).toBeNull();
+    expect(bien.mundo.cosas.find((c: { id: string }) => c.id === "puerta")!.abierta).toBe(true);
+  });
+
   it("la tabla del tramo 1 pasa: diez casas distintas y ninguna estrategia ciega", () => {
     expect(resumen.niveles).toBe(10);
     expect(resumen.filasMal).toEqual([]);
