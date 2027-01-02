@@ -1,4 +1,3 @@
-import {usePieceTools} from "./use-piece-tools.js";
 import React,{useEffect,useRef,useState} from 'react';
 import type {GridPiece,MaxC03Step,SlotId} from '@sylzei/content-schemas';
 import {ENVIRONMENT_ART} from '../content/media.js';
@@ -55,7 +54,6 @@ export function MaxC03Board({slotId,step,busy,guided,onSubmit,onGuide,onDraftCha
  const moved=!at(point,puzzle.movable);
  const canvas=useRef<HTMLDivElement>(null),tools=useRef<HTMLDivElement>(null);
  const menuId=React.useId();
- const placement=usePieceTools(picked?`[data-c03-cell="${point.x}:${point.y}"]`:null,canvas,tools);
  const pieceCell=()=>canvas.current?.querySelector<HTMLButtonElement>('[data-c03-movable]');
  function deselect(restore=false){setPicked(false);setNotice('Selección cancelada.');if(restore)requestAnimationFrame(()=>focusGameControl(pieceCell()));}
  useEffect(()=>()=>{if(touchStart.current)window.clearTimeout(touchStart.current.timer);},[]);
@@ -124,7 +122,7 @@ export function MaxC03Board({slotId,step,busy,guided,onSubmit,onGuide,onDraftCha
      return <span key={i} className={cell.x===2?'c03-axis':undefined} aria-label={fixed?`${label(fixed)} fija, ${coordinates(cell)}`:undefined}>{fixed?<Glyph piece={fixed}/>:null}</span>;
     })}
    </div>
-   {step==='C'&&picked&&<div className="core-context-tools gx4-piece-tools" id={menuId} ref={tools} role="group" aria-label="Acciones del cristal" data-shown={placement.shown} data-docked={placement.docked} style={placement.style} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();deselect(true);}}}>
+   {step==='C'&&picked&&<div className="core-context-tools gx4-piece-tools" id={menuId} ref={tools} role="group" aria-label="Acciones del cristal" data-shown="true" data-docked="true" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();deselect(true);}}}>
     <button type="button" className="button button--ghost" aria-label="Elegir casilla para mover el cristal" disabled={busy} onClick={()=>{setNotice('Elige una casilla libre del lado de trabajo.');focusGameControl(canvas.current?.querySelector<HTMLElement>('[data-c03-cell]:not([data-c03-movable]):not(:disabled)'));}}><span aria-hidden="true">↔</span>Mover</button>
     <button type="button" className="button button--ghost" aria-label="Deshacer movimiento del cristal" disabled={busy||!history.length} onClick={()=>undo(true)}><span aria-hidden="true">↶</span>Deshacer</button>
     <button type="button" className="button button--ghost" aria-label="Cancelar selección" onClick={()=>deselect(true)}><span aria-hidden="true">×</span>Cerrar</button>
@@ -132,8 +130,7 @@ export function MaxC03Board({slotId,step,busy,guided,onSubmit,onGuide,onDraftCha
    </div>
    {step==='C'&&<><p className="c03-move-status" role="status">{notice||'Arrastra el cristal, o selecciónalo y elige una casilla. Con teclado, usa Tab y Enter.'}</p><div className="c03-tools">
     <button type="button" className="button button--primary" disabled={busy||!moved} onClick={()=>onSubmit({step:'C',point})}>Comprobar reflejo</button>
-    {(!picked||!placement.shown)&&<button type="button" className="button button--ghost" disabled={busy||!history.length} onClick={()=>undo()}>Deshacer</button>}
-    {picked&&!placement.shown&&<button type="button" className="button button--ghost" disabled={busy} aria-label="Cancelar selección" onClick={()=>deselect(true)}>Cancelar</button>}
+    {!picked&&<button type="button" className="button button--ghost" disabled={busy||!history.length} onClick={()=>undo()}>Deshacer</button>}
    </div></>}
   </div>}
   <div className="c03-world"><SceneCompanion name="Max" art={maxSceneBody(tier)} state={busy?'working':picked?'interacting':'idle'}/><span>{inCampo?"Max examina las piedras junto a la pasarela":"Max examina el puente"}</span></div>
