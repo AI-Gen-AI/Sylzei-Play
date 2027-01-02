@@ -157,3 +157,45 @@ Siguen los límites de siempre: 0 EUR, sin cuentas, datos de niños, telemetría
 3. **El carrito es de supermercado y se ve tumbado al girar.** Se dibuja desde arriba, con el frente claro.
 4. **Los botones miden de 36 a 38 px en la Biblioteca,** aunque el PR dice 44. La captura se hace dentro de la zona, no en el tablero suelto.
 5. **Sigue habiendo cinco botones con texto y tres mensajes apilados.** Se aplica la mesa de juego: fichas de flecha, una frase.
+
+## Revisión del 02/01/2027
+
+**Dentro:** #98, #114 y #116. **Vuelven:** #100 y #101. **No entra:** #115.
+
+**#98, Órdenes.** Los cinco puntos están hechos. Además arregla un fallo que nadie había apuntado: en la Biblioteca, los tableros de 3×3 se dibujaban en filas de cuatro.
+
+**#114, Biblioteca en el mapa.** Se entra y se vuelve en cuatro tamaños. La tarjeta es provisional: el sitio de la Biblioteca en el mapa y su escenario son de Dirección.
+
+**#116, cristal.** Antes tapaba cuatro casillas; ahora, ninguna. El reto se resuelve con el dedo en tres tamaños.
+
+**#115, botones de 44.** La #98 ya los trae y choca con ella. Además dejaba el tablero en 27 px por casilla con el móvil tumbado. Se cierra.
+
+**Lo primero ahora (3.6.1.02): «Soltar el carrito» se esconde detrás del menú.** Dentro del juego hay cabecera y menú, y la prueba mide la zona suelta. Medido desde el mapa:
+
+| Pantalla | Página 1 | Página 2 | Página 3 | El menú empieza en |
+|---|---|---|---|---|
+| 320×568 | 357 | 492 | **601** | 493 |
+| 844×390 | 277 | **371** | **453** | 315 |
+| 390×844 | 419 | 574 | 713 | 769 |
+
+1. El tablero se encoge según el alto libre de verdad, sin bajar los botones de 44.
+2. La prueba entra por el mapa y juega las seis páginas con cabecera y menú puestos, en los cinco tamaños.
+3. La cabecera dice «Partidas» dentro de la Biblioteca: tiene que decir «Biblioteca».
+4. Al entrar, lo primero que se ve es un bocadillo con «…». Un momento sin texto no enseña bocadillo.
+
+**#100, motor del duelo.** Las reglas coinciden con el contrato. Se acepta pedir lluvia en el 7 y el 10. Para entrar:
+
+1. **Nivel 7:** el rival falla en la barca y también en la lluvia. Su apoyo pasa a piedra (`2p`) y entonces solo falla la barca.
+2. **La prueba dice «exactamente» y comprueba `toContain`.** Se exige igualdad.
+3. **Falta qué apoyos caen.** El contrato lo pide en la barca y en la lluvia, y `Resultado` solo trae tramos. Sin eso la pantalla no puede enseñar cómo cae cada pilar.
+4. La prueba «no sabe de quién es el puente» compara cada resultado consigo mismo: no puede fallar. Se quita o se cambia por una que pueda.
+
+El nivel 10 original sí se podía ganar: basta el pilar antiguo, sin poner nada. Se corrige en la descripción del PR.
+
+**#101, niveles 11 a 30.** La regla del viento está bien. La tabla se rehace:
+
+1. **21 a 30:** el puente A es el bueno en nueve de diez. Cinco niveles (21, 22, 23, 26 y 27) usan la misma pareja, y el 24 y el 28 otra.
+2. **11 a 20:** en el 11, 12, 13, 16, 17 y 19, todo puente que cumple el cartel aguanta la prueba enseñada; la respuesta es siempre «no cae nada». En el 18 siempre cae algo.
+3. **El viento no actúa nunca** en el 15, 16, 18, 19 y 20.
+
+Las reglas nuevas de la tabla están en [duelo.md](duelo.md).

@@ -34,10 +34,10 @@ Sitios 1 a 5; las orillas son 0 y 6 y siempre sostienen. Apoyo `m` (madera) o `p
 | 4 | C3, B2 | L | 3m | — | 2m 4m | nada |
 | 5 | C2, B3 | L | 3m | — | 2m 4m | B3 |
 | 6 | C2, B3, L | — | 2m 1p | — | 2m 5m | L |
-| 7 | C2, B3 | L | 2m | 4p | 2m | B3 |
+| 7 | C2, B3, L | — | 2m | 4p | 2p | B3 |
 | 8 | C3, B2, L | B3 | 2m 1p | 2p | 4m | L |
 | 9 | C2, B3, L | C3 | 1m 1p | 5p | 2p | nada |
-| 10 | C2, B3 | C3, L | 3m | 3p | 1m 5m | B3 |
+| 10 | C2, B3, L | C3 | 3m | 3p | 1m 5m | B3 |
 
 ## Los veinte siguientes
 
@@ -45,14 +45,16 @@ Desarrollo propone la tabla; Dirección la revisa antes de programar la pantalla
 
 **11 a 20 · Prever.** Antes de la campana, el niño señala qué tramo caerá con la prueba que se le enseña, o dice que no cae ninguno. Fallar la previsión no hace perder: se ve qué pasa y se sigue. Entra el **viento**: se lleva las tablas de un hueco de 3 o más si ninguno de sus dos lados es piedra u orilla.
 
-**21 a 30 · Distinguir.** Dos puentes que aguantan casi lo mismo y una sola prueba para saber cuál cumple el cartel. Se elige la que los separa. Una prueba que pasan los dos, o en la que caen los dos, no dice nada, y el juego lo enseña sin regañar.
+Lo que se prevé es **un puente ya puesto**, no el del niño: si fuera el suyo y cumpliera el cartel, la respuesta sería casi siempre «no cae nada». La respuesta cambia de un nivel a otro: «no cae ninguno» acierta en tres de diez como mucho, y el viento decide al menos cuatro.
+
+**21 a 30 · Distinguir.** Dos puentes que aguantan casi lo mismo y una sola prueba para saber cuál cumple el cartel. Se elige la que los separa. Una prueba que pasan los dos, o en la que caen los dos, no dice nada, y el juego lo enseña sin regañar. Diez parejas distintas; el puente bueno está en cada lado cinco veces y nunca más de dos seguidas.
 
 ## Lo que se comprueba (AC-203)
 
 - `check(puente, prueba)` devuelve si aguanta y dónde falla. No conoce de quién es el puente: las reglas son las mismas para los dos.
 - Los diez niveles de arriba dan exactamente ese fallo del rival. Todos tienen dos soluciones o más con las piezas que se dan, y el puente del rival aguanta siempre el carro vacío.
 - El rival acierta en dos niveles de cada diez, nunca en el mismo sitio de cada tramo. Quien le da siempre la razón, o nunca, pierde.
-- Se mide qué parte de las colocaciones al azar gana en cada nivel. Hoy, del 1 al 10: 50, 39, 11, 27, 42, 10, 36, 15, 19 y 47 %. Los niveles 1, 2, 4 y 5 son fáciles a propósito. Desde el 7 no debe pasar de una de cada cinco: el 7 y el 10 se cambian, y la propuesta la hace Desarrollo.
+- Se mide qué parte de las colocaciones al azar gana en cada nivel. Del 1 al 10: 50, 39, 11, 27, 42, 10, 18, 15, 19 y 20 %. Los niveles 1, 2, 4 y 5 son fáciles a propósito. Desde el 7 no pasa de una de cada cinco. El 02/01/2027 Dirección aceptó la propuesta de Desarrollo de pedir también lluvia en el 7 y el 10; en el 7 el pilar del rival pasa a ser de piedra para que falle solo en la barca.
 - El tiempo no existe en el motor. Fallar no quita nada: el niño recupera su puente como estaba.
 - **La partida se prueba seguida,** del primer nivel al último y con un fallo por nivel, no solo nivel a nivel. En cada paso, los apoyos que hay son los puestos más el fijo, ni uno más. En la muestra se escapó un fallo así: el pilar antiguo se quedaba en el nivel siguiente.
 
