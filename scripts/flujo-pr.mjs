@@ -4,10 +4,12 @@
 //   node scripts/flujo-pr.mjs --rama feat/mi-rama --titulo "feat(x): lo que sea" --cuerpo cuerpo.md
 //
 // Pasos, en este orden y sin saltarse ninguno:
-//   1. Comprueba que la rama existe, que el árbol está limpio y que la rama está en el remoto.
-//   2. Ejecuta las pruebas del proyecto (por defecto: typecheck y test de todo el monorepo).
-//   3. Abre la PR en borrador contra la rama base (si ya hay una abierta para esa rama, la reutiliza).
-//   4. Espera a que la CI termine y devuelve el resultado con el enlace de cada trabajo.
+//   1. Comprueba que la rama existe en local y que el árbol está limpio.
+//   2. Ejecuta las pruebas del proyecto (por defecto: typecheck y test de todo el monorepo). Si salen
+//      en rojo, aquí se acaba: no hay push y no hay PR.
+//   3. Empuja la rama (nunca a la fuerza).
+//   4. Abre la PR en borrador contra la rama base (si ya hay una abierta para esa rama, la reutiliza).
+//   5. Espera a que la CI termine y devuelve el resultado con el enlace de cada trabajo.
 //
 // Nunca fusiona y nunca reescribe una rama: si el push falla porque el remoto va por delante, para
 // y lo dice, en vez de forzar. El token se lee del entorno (GITHUB_TOKEN o GH_TOKEN) y no se escribe
@@ -25,6 +27,8 @@
 //   --espera <minutos>     Tiempo máximo de espera de la CI. Por defecto, 30.
 //   --cada <segundos>      Cada cuánto se pregunta por la CI. Por defecto, 20.
 //   --sin-push             No empuja: da por hecho que la rama ya está en el remoto.
+//   --simulacro            No toca nada: enseña el repositorio, la base y el comando de pruebas que
+//                          usaría, comprueba que la base existe en el remoto y sale con 0.
 //   --ayuda                Esto mismo.
 
 import { spawn } from 'node:child_process';
@@ -55,23 +59,36 @@ console.log(`Repositorio: ${repo.dueno}/${repo.nombre} · rama ${opciones.rama} 
 await exigir(arbolLimpio(), 'el árbol tiene cambios sin confirmar; confírmalos antes de lanzar el flujo.');
 await exigir(ramaExiste(opciones.rama), `la rama ${opciones.rama} no existe en local.`);
 
+const cabeza = (await capturar('git', ['rev-parse', 'HEAD'])).trim();
+console.log(`Cabeza: ${cabeza.slice(0, 10)}`);
+
+if (opciones.simulacro) {
+  console.log('\n== Simulacro: no se empuja, no se abre PR y no se toca nada.');
+  console.log(`Base que se usaría: ${opciones.base}`);
+  console.log(`Pruebas que se lanzarían: ${opciones.sinPruebas ? '(omitidas)' : opciones.pruebas}`);
+  const existe = await api('GET', `/repos/${repo.dueno}/${repo.nombre}/branches/${encodeURIComponent(opciones.base)}`);
+  console.log(`La base existe en el remoto: ${existe.name} en ${existe.commit.sha.slice(0, 10)}`);
+  console.log('Simulacro correcto: el flujo sabe dónde está y contra qué abriría.');
+  process.exit(0);
+}
+
+// 1. Pruebas del proyecto, ANTES de empujar nada.
+if (!opciones.sinPruebas) {
+  console.log(`\n== Pruebas: ${opciones.pruebas}`);
+  const codigo = await correr('sh', ['-c', opciones.pruebas]);
+  if (codigo !== 0) salir(2, `las pruebas fallaron (código ${codigo}). No se empuja y no se abre PR.`);
+  console.log('Pruebas en verde.');
+} else {
+  console.log('\n== Pruebas: omitidas a propósito (--sin-pruebas).');
+}
+
+// 2. Push, solo con las pruebas en verde.
 if (!opciones.sinPush) {
   console.log(`\n== Push de ${opciones.rama}`);
   const push = await correr('git', ['push', '--set-upstream', 'origin', opciones.rama]);
   if (push !== 0) salir(3, 'el push falló. No se fuerza nunca: mira si el remoto va por delante y tráelo con merge.');
-}
-
-const cabeza = (await capturar('git', ['rev-parse', 'HEAD'])).trim();
-console.log(`Cabeza: ${cabeza.slice(0, 10)}`);
-
-// 2. Pruebas del proyecto.
-if (!opciones.sinPruebas) {
-  console.log(`\n== Pruebas: ${opciones.pruebas}`);
-  const codigo = await correr('sh', ['-c', opciones.pruebas]);
-  if (codigo !== 0) salir(2, `las pruebas fallaron (código ${codigo}). No se abre PR con pruebas en rojo.`);
-  console.log('Pruebas en verde.');
 } else {
-  console.log('\n== Pruebas: omitidas a propósito (--sin-pruebas).');
+  console.log('\n== Push: omitido a propósito (--sin-push).');
 }
 
 // 3. PR en borrador.
@@ -132,6 +149,7 @@ function leerArgumentos(args) {
     cada: 20,
     sinPruebas: false,
     sinPush: false,
+    simulacro: false,
     ayuda: false,
   };
   for (let i = 0; i < args.length; i++) {
@@ -150,6 +168,7 @@ function leerArgumentos(args) {
     else if (a === '--cada') salida.cada = Number(siguiente());
     else if (a === '--sin-pruebas') salida.sinPruebas = true;
     else if (a === '--sin-push') salida.sinPush = true;
+    else if (a === '--simulacro') salida.simulacro = true;
     else if (a === '--ayuda' || a === '-h' || a === '--help') salida.ayuda = true;
     else salir(1, `opción desconocida: ${a}. Usa --ayuda.`);
   }
