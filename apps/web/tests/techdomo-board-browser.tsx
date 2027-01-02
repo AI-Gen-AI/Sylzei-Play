@@ -430,4 +430,22 @@ export async function techdomoBoardCases(test: Register) {
       mount.remove();
     }
   });
+
+  await test("el «Siguiente» de la intro mide 44x44 o más a 320 y a 844x390", async () => {
+    for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
+      const mount = document.createElement("div");
+      mount.style.cssText = `width:${width}px;height:${height}px;position:relative`;
+      document.body.append(mount);
+      const root = createRoot(mount);
+      try {
+        root.render(<TechdomoScreen level={1} seed={1} />);
+        await paint();
+        let next: HTMLElement | null = null;
+        for (let i = 0; i < 60 && !next; i++) { await paint(); next = mount.querySelector<HTMLElement>("[data-techdomo-next]"); }
+        if (!next) throw Error(`a ${width}x${height} no apareció el «Siguiente» de la intro`);
+        const r = next.getBoundingClientRect();
+        if (r.width < 44 || r.height < 44) throw Error(`el «Siguiente» de la intro mide ${Math.round(r.width)}x${Math.round(r.height)} a ${width}x${height}`);
+      } finally { root.unmount(); mount.remove(); }
+    }
+  });
 }
