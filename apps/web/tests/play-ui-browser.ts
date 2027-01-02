@@ -1575,6 +1575,11 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   const from=get('[data-c03-movable]')!;
   await trustedKey(from,"Shift+F10");
   const c03Tools=await waitFor(()=>doc().querySelector('[aria-label="Acciones del cristal"][data-shown="true"]'),"C03 contextual actions missing");
+  {const menu=c03Tools.getBoundingClientRect();
+   for(const cell of doc().querySelectorAll<HTMLElement>('[data-c03-cell]')){
+    const r=cell.getBoundingClientRect();
+    if(r.right>menu.left+0.5&&r.left<menu.right-0.5&&r.bottom>menu.top+0.5&&r.top<menu.bottom-0.5)throw Error("El menú del cristal tapa una casilla del tablero");
+   }}
   await waitFor(()=>c03Tools.contains(doc().activeElement),"C03 keyboard did not enter actions");
   await trustedKey(doc().activeElement as HTMLElement,"Escape");
   await waitFor(()=>!c03Tools.isConnected&&doc().activeElement===from,"C03 keyboard did not return to the crystal");
