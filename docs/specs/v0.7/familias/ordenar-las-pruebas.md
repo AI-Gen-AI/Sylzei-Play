@@ -65,3 +65,13 @@ ofrecidas solo una puede seguir, y se mira la cuerda entera: una carta que repit
   Sin tabla aprobada no se codifica.
 - Si Dirección quiere más de cinco cartas en los últimos niveles, cada historia necesita uno o dos momentos más;
   hoy llegan a cinco porque cada cuento tiene seis o siete momentos y la ventana de cinco es la que cabe entera.
+
+## Preparado para el tramo 2: la carta que se parece y no encaja
+
+El tramo 2 pide cartas de más y cartas que se parecen. El comprobador ya sabe con las dos: una carta que se parece
+a otra de la mesa pero cambia un rasgo que la causa no permite no cabe en ningún orden, así que el nivel se queda
+con el orden bueno y esa carta se descarta. Lo comprueba una prueba con el hielo: «el cubo es agua y el vaso está
+seco» se parece a «el cubo acaba siendo agua», pero no puede pasar, porque no hay agua sin vaso mojado.
+
+Los niveles del tramo 2 se escribirán cuando Dirección apruebe el tramo 1.
+

@@ -58,6 +58,23 @@ describe("AC-186 · comprobador de Ordenar las pruebas", () => {
     expect(r.ok).toBe(false);
   });
 
+  it("una carta que se parece pero no encaja se queda fuera (lo que pedirá el tramo 2)", () => {
+    // Tramo 2: una carta casi igual a una de la mesa, cambiada en un solo rasgo, que no encaja en ningún sitio.
+    // En el hielo: «el cubo es agua y el vaso está seco», que se parece a «el cubo acaba siendo agua» pero no puede
+    // pasar: no hay agua sin vaso mojado.
+    const hielo = HISTORIAS.find((h) => h.id === "hielo")!;
+    const cartas = hielo.cartas.slice(0, 3);
+    const parecida = carta("parecida", { hielo: "agua", vaso: "seco", plato: "seco" });
+    const conParecida = [...cartas, parecida];
+    const respuesta = cartas.map((c: { id: string }) => c.id);
+    const r = checkLevel({ level: 11, historia: hielo, cartas: conParecida, respuesta });
+    expect(r.ok).toBe(true);
+    expect(r.largos[0]).toEqual(respuesta);
+    // Y no vale colarla en el orden: el nivel no admitiría dos respuestas.
+    const colada = checkLevel({ level: 11, historia: hielo, cartas: conParecida, respuesta: [...respuesta, "parecida"] });
+    expect(colada.ok).toBe(false);
+  });
+
   it("checkLevel acepta solo el orden de la tabla", () => {
     const cartas = historia.cartas.slice(0, 3);
     const bien = checkLevel({ level: 1, historia, cartas, respuesta: cartas.map((c: { id: string }) => c.id) });
