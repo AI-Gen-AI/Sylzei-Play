@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run tests/"
+    "test": "vitest run tests/",
+    "mesa": "node scripts/run-game-table-meter.mjs"
   },
   "dependencies": {
     "@fontsource/andika": "5",
