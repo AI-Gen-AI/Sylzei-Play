@@ -388,6 +388,7 @@ export const SylzeiPlayApp: React.FC = () => {
         <MapScreen key={activeSave.slotId} slotId={activeSave.slotId}
           onOpen={hero=>openTerritory(hero,"map")}
           onAdventures={()=>setScreen("UX_ADVENTURES")}
+          onBiblioteca={()=>openBiblioteca(lastHero ?? "Max","map")}
           onExplore={()=>{setSettingsOpen(false);setCampoReturn(undefined);setNovaReturn(undefined);setScreen("UX_EXPLORATION");}} />
       )}
 
