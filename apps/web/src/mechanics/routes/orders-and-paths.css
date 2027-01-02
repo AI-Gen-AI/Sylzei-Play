@@ -38,6 +38,6 @@ button.orders-paths__cell[data-route-flag] { color: #ffe19a; }
   .orders-paths__actions + .orders-paths__actions { grid-row: 5; }
   .orders-paths [data-route-feedback] { grid-column: 2; grid-row: 6; }
   .orders-paths [data-route-help] { grid-column: 2; grid-row: 7; }
-  .orders-paths button { min-height: 36px; padding: .15rem .45rem; font-size: .85rem; }
+  .orders-paths button { min-height: 44px; padding: .15rem .45rem; font-size: .85rem; }
   .orders-paths__line, .orders-paths__actions { gap: .25rem; padding-block: .1rem; }
 }

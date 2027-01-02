@@ -134,7 +134,8 @@ try {
   /** Los mandos, a la vista sin desplazar la pantalla. */
   const measures = [];
   async function fits(where) {
-    const { alto, pantalla, run, mandos, pista } = JSON.parse(await js("JSON.stringify({alto:document.documentElement.scrollHeight,pantalla:innerHeight,run:document.querySelector('.orders-paths__run').getBoundingClientRect().bottom,mandos:Math.max(...[...document.querySelectorAll('.orders-paths__actions button')].map(b=>b.getBoundingClientRect().bottom)),pista:document.querySelector('[data-route-help]')?document.querySelector('[data-route-help]').getBoundingClientRect().bottom:0})"));
+    const { alto, pantalla, run, mandos, pista, chicos } = JSON.parse(await js("JSON.stringify({alto:document.documentElement.scrollHeight,pantalla:innerHeight,run:document.querySelector('.orders-paths__run').getBoundingClientRect().bottom,mandos:Math.max(...[...document.querySelectorAll('.orders-paths__actions button')].map(b=>b.getBoundingClientRect().bottom)),pista:document.querySelector('[data-route-help]')?document.querySelector('[data-route-help]').getBoundingClientRect().bottom:0,chicos:[...document.querySelectorAll('.biblioteca__board button')].filter(b=>b.offsetParent!==null).map(b=>{const r=b.getBoundingClientRect();return [(b.textContent??'').trim().slice(0,24),Math.round(r.width),Math.round(r.height)];}).filter(([,w,h])=>w<44||h<44)})"));
+    if (chicos.length) throw Error(`${where}: botones del tablero por debajo de 44x44: ${JSON.stringify(chicos)}`);
     if (alto > pantalla + 1) throw Error(`${where}: la página mide ${alto} y la pantalla ${pantalla}`);
     if (run > pantalla + 1) throw Error(`${where}: soltar el carrito acaba en ${run} de ${pantalla}`);
     if (mandos > pantalla + 1) throw Error(`${where}: los mandos acaban en ${mandos} de ${pantalla}`);
@@ -224,7 +225,7 @@ try {
   }
 
   const only = process.env.SYLZEI_SIZE;
-  const sizes = [[390, 844, true, '390x844'], [320, 568, true, '320x568'], [1180, 820, false, '1180x820'], [820, 1180, false, '820x1180']]
+  const sizes = [[390, 844, true, '390x844'], [320, 568, true, '320x568'], [1180, 820, false, '1180x820'], [820, 1180, false, '820x1180'], [844, 390, true, '844x390']]
     .filter(([, , , name]) => !only || only === name);
 
   let opened = false;
@@ -259,6 +260,7 @@ try {
     }
     const peor = measures.filter(m => m.where.startsWith(name)).sort((a, b) => b.mandos - a.mandos)[0];
     const cuantos = name === '320x568' || name === '390x844' ? 'los seis tableros' : 'los tableros 3 y 5';
+    if (!peor) continue;
     console.log(`Chrome ${name}: ${name === '390x844' ? 'recorrido entero con sonido y ' : ''}mandos a la vista en ${cuantos}: PASS (lo peor: ${peor.mandos} de ${peor.pantalla}, ${peor.where})`);
   }
 
