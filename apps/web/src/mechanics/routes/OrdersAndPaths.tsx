@@ -6,6 +6,20 @@ import "./orders-and-paths.css";
 const headingText = { N: "arriba", E: "a la derecha", S: "abajo", W: "a la izquierda" } satisfies Record<RouteHeading, string>;
 const arrows = { N: "↑", E: "→", S: "↓", W: "←" } satisfies Record<RouteHeading, string>;
 const names = { F: "Avanzar", L: "Girar a la izquierda", R: "Girar a la derecha" } as const;
+
+/** El carrito, dibujado desde arriba: la cesta, el asa detrás y el frente claro delante. */
+function Cart({ heading }: { heading: RouteHeading }) {
+  const turn = { N: 0, E: 90, S: 180, W: 270 }[heading];
+  return <svg className="orders-paths__cart" viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true" style={{ transform: `rotate(${turn}deg)` }}>
+    {/* Visto desde arriba: la punta verde es el frente, el asa va detrás. */}
+    <path d="M8.6 9 12 3.2 15.4 9z" fill="#6f9a3e" stroke="#3f5a1f" strokeWidth="1" strokeLinejoin="round" />
+    <rect x="6.2" y="8" width="11.6" height="9.6" rx="1.8" fill="#f6e7c1" stroke="#2b1c0e" strokeWidth="1.5" />
+    <path d="M9.4 10.6v4.4M12 10.6v4.4M14.6 10.6v4.4" stroke="#cbb98d" strokeWidth="1" strokeLinecap="round" />
+    <rect x="5.6" y="17.8" width="12.8" height="2.4" rx="1.2" fill="#2b1c0e" />
+    <circle cx="7.6" cy="21.4" r="1.3" fill="#2b1c0e" />
+    <circle cx="16.4" cy="21.4" r="1.3" fill="#2b1c0e" />
+  </svg>;
+}
 const symbols = { F: "↑", L: "↶", R: "↷" } as const;
 
 /** Mount with a key per case. The host owns progression; this view is independent of storage. */
@@ -63,7 +77,7 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved, onTell }: {
   // La familia responde siempre (AC-191/192/193); la pantalla enseña la pista solo si se ha pedido,
   // y pide la del nivel anterior para que el primer toque dé la pista suave.
   const hint = state.help > 0 ? routeFamily.hint(current, { ...state, help: (state.help - 1) as 0 | 1 | 2 }) : null;
-  const [, indexText, hintHeading] = hint?.target.split(":") ?? [];
+  const [, indexText, hintOrder] = hint?.target.split(":") ?? [];
   const hintIndex = hint?.target.startsWith("flag") ? -1 : Number(indexText);
   const finished = !!result && !animating;
   const solved = finished && won(current, state);
@@ -86,8 +100,10 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved, onTell }: {
   const hintText = !hint ? ""
     : hint.target === "run" ? "Suelta el carrito y mira qué hace."
     : hint.target === "flag" ? "Mira la fila y cuenta dónde acaba el carrito."
-    : hint.target === "otro caso" ? "Este caso ya enseñó la respuesta: toca «Probar otra vez» y mira el siguiente."
+    : hint.target === "otro caso" ? "Este caso ya enseñó la respuesta: toca «Otro caso» y mira la fila que viene."
     : hint.target.startsWith("flag:") ? `La bandera va en la fila ${Number(hint.target.split(":")[1]!.split(",")[1]) + 1}, columna ${Number(hint.target.split(":")[1]!.split(",")[0]) + 1}.`
+    : hint.target.startsWith("remove:") ? `Sobra la orden ${hintIndex + 1}: quítala y mira la fila.`
+    : hintOrder ? `En la orden ${hintIndex + 1} va «${names[hintOrder as "F" | "L" | "R"]}».`
     : hintIndex === program.length ? "Fíjate en dónde acaba la fila; puedes añadir otra orden." : `Fíjate en la orden ${hintIndex + 1}.`;
   return <section className="orders-paths" aria-labelledby={title} data-route-mode={current.mode}>
     <header><p>Tablero {current.level}{current.level === 1 ? " · Ejemplo" : ""}{predicting ? " · Predecir" : ""}</p>
@@ -96,7 +112,7 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved, onTell }: {
         ? "Mira la fila y pon la bandera donde crees que se parará el carrito. Después, suéltalo."
         : "Pon las órdenes en fila y lleva el carrito hasta la estrella. Girar no lo mueve de casilla."}</p>
     </header>
-    <div className="orders-paths__board" role="group" aria-label={goalDescription} style={{ gridTemplateColumns: `repeat(${width}, minmax(0, 3.25rem))` }}>
+    <div className="orders-paths__board" role="group" aria-label={goalDescription} style={{ gridTemplateColumns: `repeat(${width}, minmax(0, 1fr))` }}>
       {current.rows.flatMap((row, y) => [...row].map((cell, x) => {
         const cart = x === position.x && y === position.y;
         const start = x === current.start.x && y === current.start.y;
@@ -104,7 +120,7 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved, onTell }: {
         const target = cell === "*" && !predicting;
         const flagged = !!flag && flag.x === x && flag.y === y;
         const canFlag = predicting && cell !== "#" && result === null;
-        const face = cart ? arrows[position.heading] : flagged ? "⚑" : target ? "★" : cell === "#" ? "■" : start ? arrows[current.start.heading] : "";
+        const face = cart ? <Cart heading={position.heading} /> : flagged ? "⚑" : target ? "★" : cell === "#" ? "■" : start ? arrows[current.start.heading] : "";
         const label = `Fila ${y + 1}, columna ${x + 1}: ${[cell === "#" ? "caja" : "suelo", start && `salida hacia ${headingText[current.start.heading]}`, target && "destino", flagged && "bandera", cart && `carrito hacia ${headingText[position.heading]}`].filter(Boolean).join(", ")}`;
         return canFlag
           ? <button key={`${x},${y}`} type="button" className="orders-paths__cell" data-route-cart={cart || undefined} data-route-target={target || undefined}
@@ -131,7 +147,8 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved, onTell }: {
           aria-label={`${index + 1}. ${names[command]}${blocked ? ", bloqueada" : ""}${hintIndex === index ? ", indicada por la ayuda" : ""}`}
           data-route-order={index + 1} data-route-blocked={blocked || undefined} data-route-hint={hintIndex === index || undefined}
           onClick={() => setSelected(selected === index ? null : index)}>
-          <small>{index + 1}</small> {symbols[command]}{blocked && " ×"}
+          <small>{index + 1}</small> {symbols[command]}
+          {blocked && <span className="orders-paths__blocked" aria-hidden="true">✕</span>}
         </button>;
       })}
     </div>
@@ -141,30 +158,34 @@ export function OrdersAndPaths({ challenge, muted = false, onSolved, onTell }: {
         : "Toca una casilla para poner la bandera."}</p>
       : <p className="orders-paths__edit" role="status">{selected === null ? "Toca una orden de la fila para cambiarla." : `Elige con qué cambiar la orden ${selected + 1}, o quítala.`}</p>}
     {!predicting && <div className="orders-paths__actions" role="group" aria-label={selected === null ? "Añadir orden" : "Cambiar orden"}>
-      {ROUTE_ORDERS.map(order => <button key={order} type="button" disabled={animating}
+      {ROUTE_ORDERS.map(order => <button key={order} type="button" className="orders-paths__chip" disabled={animating}
+        aria-label={`${selected === null ? "Poner" : "Cambiar por"} ${names[order]}`} data-route-add={order}
         onClick={(event) => apply(selected === null ? { kind: "append", order } : { kind: "replace", index: selected, order }, event)}>
-        <span aria-hidden="true">{symbols[order]} </span>{names[order]}
+        <span aria-hidden="true">{symbols[order]}</span>
       </button>)}
-      {selected !== null && <button type="button" disabled={animating} onClick={(event) => apply({ kind: "remove", index: selected }, event)}>Quitar la orden {selected + 1}</button>}
+      {selected !== null && <button type="button" className="orders-paths__chip orders-paths__chip--remove" disabled={animating}
+        aria-label={`Quitar la orden ${selected + 1}`} data-route-remove={selected + 1}
+        onClick={(event) => apply({ kind: "remove", index: selected }, event)}>
+        <span aria-hidden="true">✕</span>
+      </button>}
     </div>}
     <div className="orders-paths__actions">
       {predicting && result !== null
         // En predecir, después de soltar el carrito solo queda volver a empezar: una salida, no tres.
-        ? <button type="button" className="orders-paths__run" onClick={nextCase}>Probar otra vez</button>
+        ? <button type="button" className="orders-paths__run" onClick={nextCase}>Otro caso</button>
         : <>
           <button type="button" className="orders-paths__run" disabled={program.length === 0 || animating || (predicting && !flag)}
             onClick={(event) => apply({ kind: "run" }, event)}>{result ? "Volver a probar" : "Soltar el carrito"}</button>
           <button type="button" disabled={animating || state.help === 2 || solved} onClick={(event) => apply({ kind: "hint" }, event)}>
-            {state.help === 0 ? "Pedir pista" : "Ver hacia dónde mira"}</button>
+            {state.help === 0 ? "Pedir pista" : "Dime qué orden va"}</button>
         </>}
     </div>
     <p role="status" data-route-feedback>{animating ? "El carrito sigue tus órdenes." : !result ? "" : predicting
       ? (solved ? "¡La bandera estaba donde el carrito se para!"
-        : `El carrito se paró en la fila ${result.position.y + 1}, columna ${result.position.x + 1}${result.kind === "blocked" ? `, antes de ${result.obstacle === "box" ? "la caja" : "salirse del tablero"}` : ""}. Mira otra vez la fila y pon la bandera.`)
+        : `El carrito se paró en la fila ${result.position.y + 1}, columna ${result.position.x + 1}${result.kind === "blocked" ? `, antes de ${result.obstacle === "box" ? "la caja" : "salirse del tablero"}` : ""}. Este caso ya está visto: toca «Otro caso» y mira la fila que viene.`)
       : result.kind === "arrived" ? "¡El carrito terminó en el destino!" : result.kind === "blocked"
         ? `El carrito se paró en la orden ${result.blockedAt + 1}, antes de ${result.obstacle === "box" ? "la caja" : "salirse del tablero"}. Tu fila se conserva.`
         : "El carrito no terminó en la estrella. Puedes cambiar la fila y probar de nuevo."}</p>
-    {hint && <p role="status" data-route-help>{hintText}
-      {hintHeading ? ` El carrito mira ${headingText[hintHeading as RouteHeading]} antes de esa orden.` : ""}</p>}
+    {hint && <p role="status" data-route-help>{hintText}</p>}
   </section>;
 }

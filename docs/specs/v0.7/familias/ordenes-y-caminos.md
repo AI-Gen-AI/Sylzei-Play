@@ -149,3 +149,41 @@ orden, quitar una y soltar el carrito. Lo mirado, por nivel:
 | 20 | 178 | 12 órdenes |
 
 El tope de cada nivel es la solución corta más dos órdenes. La hoja de dificultad lleva esta frase.
+
+## Revisión del 30/12: la segunda pista dice qué orden poner
+
+Dirección cambia AC-193: la primera pista dice **dónde mirar** y la segunda dice **qué orden poner ahí**, y
+seguirla acerca siempre a la meta. Nadie se queda atascado.
+
+Lo que se hace: la segunda pista sale del camino corto del nivel. Se compara la fila que hay con ese camino y se
+señala el primer sitio donde se apartan; si a la fila le sobran órdenes al final, lo que sobra es una orden y la
+pista dice que se quite. Así, cada vez que se sigue la pista la fila se acerca un paso, sin dar vueltas.
+
+Antes la segunda pista decía hacia dónde miraba el carrito antes de esa orden, que es mirar, no arreglar. La
+pantalla lo dice con las palabras del juego: «En la orden 3 va «Girar a la izquierda».» y «Sobra la orden 4:
+quítala y mira la fila.».
+
+**La prueba.** `packages/core/tests/challenges/routes.test.ts`, «seguir la segunda pista acerca siempre a la
+meta y acaba ganando»: para cada nivel se pide la pista, se pone la orden que dice, y se comprueba que la
+distancia al camino corto baja exactamente uno. Al final el carrito llega. Si alguna vez la pista dejara la fila
+igual o más lejos, la prueba falla.
+
+## Revisión del 30/12: «Otro caso» y el texto tras fallar
+
+En predecir, después de soltar el carrito el botón se llamaba «Probar otra vez» y el texto mandaba «mira otra vez
+la fila y pon la bandera». La fila que se acaba de mirar ya no vuelve: al tocar, entra otro caso del mismo nivel.
+Queda así: el botón dice «Otro caso», el texto dice dónde se paró el carrito y que ese caso ya está visto, y la
+pista, cuando el intento está cerrado, también manda a «Otro caso». El botón de la pista pasa a decir «Dime qué
+orden va» cuando ya se pidió la primera, porque lo que da es la orden que falta, no hacia dónde mira el carrito.
+
+## Revisión del 30/12: el aspecto del tablero
+
+El tablero parecía un formulario: celdas con borde, botones de texto y un fondo azul de panel. Ahora es una
+bandeja de madera con losas de camino: la caja es un cajón de tablones, la meta una losa con estrella, la salida
+una flecha y el carrito un dibujo que gira con la fila, así que se ve hacia dónde mira sin leer nada. Las órdenes
+son fichas redondas con su número, los mandos son botones de madera y lo que dice el juego va en un bocadillo.
+
+Todo lo que se toca mide 44×44 o más, también en la pantalla baja (antes bajaba a 36 px). La prueba de Chrome lo
+mide en las dos pantallas y falla si algo queda por debajo: `apps/web/scripts/test-orders-and-paths-browser.mjs`,
+que además juega el nivel 3 con toques de verdad, comprueba la pista, el teclado y el modo predecir.
+

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { JOURNEY_POLICY, journeyGains, sparksTotal } from "@sylzei/core";
 import type { Award, Hero, JourneyEvent, SlotId } from "@sylzei/content-schemas";
 import type { ZonePack } from "../../../../../packages/content-schemas/src/zone.schema";
 import { createIndexedDbAdventureStore } from "../../storage/adventure-indexeddb";
@@ -23,13 +24,24 @@ function Run({ pack, hero, slotId, save, onFinish }: {
   pack: ZonePack; hero: Hero; slotId: SlotId; save: AdventureStore; onFinish?: () => void;
 }) {
   const run = useStoryRun(save, slotId, hero, pack.story);
+  // Lo ganado en esta sesión, para no pagar dos veces ni decir de más.
+  const earned = useRef<JourneyEvent[]>([]);
   // La ayuda que se usó viaja con el premio: una pista no vale lo mismo que ninguna.
   const advance = useCallback((story: Parameters<typeof run.save>[0], award?: Award, assistance: "A0" | "A1" | "A2" = "A0") => {
-    void run.save(story, award ? [momentOf(award, hero, slotId, assistance)] : []);
+    if (!award) { void run.save(story); return; }
+    const moment = momentOf(award, hero, slotId, assistance);
+    earned.current = [...earned.current, moment];
+    void run.save(story, [moment]);
+  }, [run, hero, slotId]);
+  // Lo que suma de verdad: lo dice el motor, con la ayuda y con lo ya ganado.
+  const gainOf = useCallback((award: Award, assistance: "A0" | "A1" | "A2") => {
+    const history = [...(run.status === "ready" ? run.events : []), ...earned.current];
+    const gains = journeyGains([...history, momentOf(award, hero, slotId, assistance)], JOURNEY_POLICY);
+    return sparksTotal(gains[gains.length - 1]!.gain);
   }, [run, hero, slotId]);
   if (run.status === "loading") return <p className="biblioteca__said">Cargando la Biblioteca…</p>;
   if (run.status === "error") return <p className="biblioteca__said">No se ha podido abrir la Biblioteca. Vuelve a intentarlo.</p>;
-  return <BibliotecaScreen pack={pack} hero={hero} saved={run.story} onAdvance={advance} onFinish={onFinish} />;
+  return <BibliotecaScreen pack={pack} hero={hero} saved={run.story} onAdvance={advance} gainOf={gainOf} onFinish={onFinish} />;
 }
 
 /**
