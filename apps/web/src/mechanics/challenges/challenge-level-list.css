@@ -1,0 +1,18 @@
+.challenge-levels { max-width: 54rem; margin-inline: auto; padding: .875rem; color: #152b40; }
+.challenge-levels h1, .challenge-levels h2, .challenge-levels p { margin-block: 0 .55rem; }
+.challenge-levels h1 { font-size: clamp(1.55rem, 5vw, 2.25rem); }
+.challenge-levels h2 { font-size: 1.25rem; }
+.challenge-levels__active { padding: .75rem; border: 1px solid #557a97; border-radius: .75rem; background: #e8f3fc; }
+.challenge-levels__idea { display: flex; align-items: center; gap: .4rem; font-weight: 650; }
+.challenge-levels__drawing { flex: none; display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; font-size: 1.18rem; }
+.challenge-levels__drawing svg { width: 100%; height: 100%; }
+.challenge-levels ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.challenge-levels__grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.6rem), 1fr)); }
+.challenge-levels button { width: 100%; min-height: 44px; min-width: 44px; height: 100%; padding: .35rem; overflow-wrap: anywhere; border-radius: .45rem; border: 1px solid #496c89; background: #fff; color: inherit; font: inherit; cursor: pointer; }
+.challenge-levels__grid button span { display: block; font-size: .875rem; }
+.challenge-levels button[aria-current] { box-shadow: inset 0 0 0 2px #073c61; background: #d8efff; }
+.challenge-levels button:disabled { background: #e3eaf1; color: #334b61; cursor: default; }
+.challenge-levels :focus-visible { outline: 3px solid #073c61; outline-offset: 2px; }
+.challenge-levels__nav { margin-top: 1rem; }
+.challenge-levels__nav ol { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.2rem), 1fr)); }
+.challenge-levels__nav button { display: flex; gap: .35rem; align-items: center; text-align: left; }

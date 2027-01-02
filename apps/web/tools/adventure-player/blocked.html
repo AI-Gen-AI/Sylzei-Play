@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><title>Escena de prueba sin salida</title></head>
+<body>
+  <main data-scene-id="prueba">
+    <button data-target data-spot-id="entrada">Entrada</button>
+  </main>
+  <script type="module">
+    const target = document.querySelector('button');
+    target.addEventListener('click', () => {
+      target.dataset.spotId = 'sin-salida';
+      target.textContent = 'Sin salida';
+    }, {once: true});
+  </script>
+</body></html>

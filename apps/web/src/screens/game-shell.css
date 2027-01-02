@@ -1,0 +1,28 @@
+/* DP-05: shared game chrome; the marketing route keeps its own header. */
+.game-shell {grid-template-columns:minmax(0,1fr);gap:12px;width:min(calc(100% - 24px),1120px);padding:10px 0 32px;}
+.game-shell.play-main--world {width:min(calc(100% - 24px),1600px);}
+.game-hud {min-width:0;gap:6px 12px;align-items:center;padding:6px 10px;border:1px solid #536a84;background:#101b2c;border-radius:12px;}
+.game-hud__identity {display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0;}
+.game-hud__identity strong {color:#ecf7fb;font-size:.96rem;}
+.game-hud__identity span {color:#b8dadd;font-size:.82rem;}
+.game-hud__actions {gap:6px;min-width:0;align-items:center;}
+.game-hud .button {min-height:44px;padding:8px 12px;font-size:.875rem;white-space:normal;}
+.game-hud__home {display:inline-flex;align-items:center;min-height:44px;padding:4px 8px;color:#cde8ed;font-size:.85rem;text-decoration:underline;}
+.game-hud button:focus-visible,.game-hud a:focus-visible,.game-help button:focus-visible {outline:3px solid #fff3b1;outline-offset:2px;}
+.game-help h2 {margin:0;font-size:1.04rem;}
+.game-help .button {justify-self:start;min-height:44px;}
+.game-shell--adventure>.play-stage {min-height:0;padding:14px;align-items:start;background:#101b2c;min-width:0;border-radius:16px;}
+.game-shell--adventure .play-stage__content {gap:10px;min-width:0;}
+.game-shell--adventure .play-heading {font-size:clamp(1.35rem,2.4vw,2rem);}
+.game-shell--adventure .eyebrow {margin:0;font-size:.75rem;}
+.game-shell--adventure .story-trail,.game-shell--adventure .nova-story-trail {gap:4px;}
+.game-shell--adventure .story-trail span,.game-shell--adventure .nova-story-trail span {padding:4px 8px;font-size:.78rem;}
+@media(max-width:600px){
+ .game-shell {width:calc(100% - 20px);gap:8px;padding-top:8px;}
+ .game-hud {padding:6px 8px;}
+ .game-hud__identity {width:100%;justify-content:space-between;}
+ .game-hud__actions {width:100%;}
+ .game-hud .button {padding:6px 9px;}
+ .game-shell--adventure>.play-stage {padding:8px;border-radius:12px;}
+}
+@media(prefers-reduced-motion:reduce){.game-hud *,.game-help *{animation:none!important;transition:none!important;}}

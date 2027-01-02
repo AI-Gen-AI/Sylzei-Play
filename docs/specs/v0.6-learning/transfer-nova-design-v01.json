@@ -1,0 +1,51 @@
+{
+  "version": "0.1.0",
+  "status": "NOT_RUNTIME_VARIANT_NOT_APPROVED",
+  "purpose": "Diagnóstico antes de ejecución, no sustituye N3",
+  "initialConfirmed": [
+    "s"
+  ],
+  "nodes": [
+    "s",
+    "t",
+    "v",
+    "x",
+    "y"
+  ],
+  "edges": [
+    [
+      "s",
+      "v"
+    ],
+    [
+      "t",
+      "v"
+    ],
+    [
+      "v",
+      "x"
+    ],
+    [
+      "v",
+      "y"
+    ]
+  ],
+  "missingRequirement": "t",
+  "validNewOrders": [
+    [
+      "t",
+      "v",
+      "x",
+      "y"
+    ],
+    [
+      "t",
+      "v",
+      "y",
+      "x"
+    ]
+  ],
+  "evaluationProposal": "Predicción deliberada del requisito ausente antes de activar; R2 valida orden completo con prefijo s. No acreditar por un primer acierto aislado; separar práctica, diagnóstico y aplicación, revisar con G2. No es una variante persistida ni una política activa.",
+  "diversity": "5 nodos, dos requisitos convergen en V, dos salidas; distinto de diamante y cadena. La diferencia topológica no prueba por sí sola transferencia pedagógica.",
+  "adapterForOfflineCheck": "Etiquetas simbólicas s,t,v,x,y; prefijar node_ para respetar min 2 del schema. No crear IDs de variante/competencia persistidos."
+}

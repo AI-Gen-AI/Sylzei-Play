@@ -4,7 +4,6 @@
 .living-form h3 { margin:.75rem 0 .4rem; }
 .living-discoveries { min-width:0; display:grid; gap:10px; }
 .living-discoveries h3 { margin:8px 0 0; color:#f8e6ae; }
-.living-skill-status { padding:12px; background:#142c39; border:1px solid #6baca9; border-radius:12px; margin:0; }
 .living-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:8px; }
 .living-item { display:grid; gap:5px; background:#17263d; border:1px solid #66758a; border-radius:12px; padding:12px; }
 .living-item[data-unlocked="true"] { border-color:#79d6c6; background:#16343b; }

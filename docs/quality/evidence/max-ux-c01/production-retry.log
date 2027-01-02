@@ -1,0 +1,33 @@
+STEP Fresh local slot
+STEP Select max
+STEP Enter max
+STEP Max N2
+STEP Approach A
+STEP Open comparison
+STEP Close comparison
+STEP Mark A balanced
+STEP Incomplete diagnosis
+STEP Keyboard Enter inspects B
+STEP Mark discordant piece
+STEP Complete diagnosis
+STEP Return to world
+STEP Select nova
+STEP Enter nova
+STEP Enter Nova laboratory
+STEP Inspect calibrate_emitter
+STEP Activate calibrate_emitter
+STEP Inspect stabilize_core
+STEP Activate stabilize_core
+STEP Inspect channel_b
+STEP Activate channel_b
+STEP Inspect channel_a
+STEP Activate channel_a
+STEP Inspect calibrate_emitter
+STEP Activate calibrate_emitter
+STEP Return to world
+STEP Select nova
+STEP Enter nova
+STEP Select nova
+STEP Enter nova
+NETWORK {"scenario":"fresh slot, Max diagnosis error/recovery, Nova relay blocked/success, reload/resume","browser":"Chrome headless","bundle":"Vite production preview on loopback","totalRequests":44,"localRequests":44,"externalRequests":0,"violations":[],"uncaughtErrors":[],"paths":["GET /assets/characters/NOVA-EXPLORER.webp","GET /assets/characters/SYL-MAX-05.webp","GET /assets/companions/max-explorer.png","GET /assets/companions/nova-explorer.png","GET /assets/companions/nova-runtime-v02/activate-mobile.webp","GET /assets/companions/nova-runtime-v02/fallback.png","GET /assets/companions/nova-runtime-v02/idle-mobile.webp","GET /assets/companions/nova-runtime-v02/walk-mobile.webp","GET /assets/environments/SYL-CIU-01_Ciudadela_Central.webp","GET /assets/environments/SYL-LLA-01_Campo_Ensayos.webp","GET /assets/environments/SYL-LLA-02_Llanuras_Practica_Metamorfosis_Convergencia.webp","GET /assets/environments/SYL-NEX-01_Nexo_del_Saber_Panoramica.webp","GET /assets/environments/dp06-nova-n2-v01/channel-inactive.webp","GET /assets/environments/dp06-nova-n2-v01/ciudadela-n2-v03.webp","GET /assets/environments/dp06-nova-n2-v01/core-inactive.webp","GET /assets/environments/dp06-nova-n2-v01/emitter-inactive.webp","GET /assets/index-4cq9y3b_.css","GET /assets/index-D-mRvCdU.js","GET /assets/lato-latin-400-normal-BEhtfm5r.woff2","GET /assets/lato-latin-700-normal-BUGMgin4.woff2","GET /assets/lato-latin-900-normal-C3uaq3BA.woff2","GET /content/catalog.seed.json","GET /content/max-adventure.alpha.json","GET /favicon.ico","GET /jugar"]}
+PRODUCTION_NETWORK PASS

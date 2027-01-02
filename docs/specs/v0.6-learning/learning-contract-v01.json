@@ -1,0 +1,72 @@
+{
+  "version": "0.1.0",
+  "status": "CANDIDATE_NOT_RUNTIME",
+  "sourceOfTruth": {
+    "catalog": "apps/web/public/content/catalog.seed.json",
+    "max": "apps/web/public/content/max-adventure.alpha.json",
+    "nova": "apps/web/src/content/nova-adventure.ts",
+    "schema": "packages/content-schemas/src",
+    "core": "packages/core/src",
+    "persistence": "apps/web/src/storage/db.ts",
+    "policy": "packages/core/src/progression"
+  },
+  "fiches": [
+    "ls-sim-v01.json",
+    "ls-dep-v01.json"
+  ],
+  "designLabelsNotPersistent": true,
+  "method": [
+    "DESCUBRIR",
+    "COMPRENDER",
+    "EXPERIMENTAR",
+    "APLICAR",
+    "DOMINAR",
+    "EVOLUCIONAR"
+  ],
+  "actionFamilies": {
+    "F1": "Construcción",
+    "F2": "Diagnóstico/reparación",
+    "F3": "Secuenciación",
+    "F4": "Indagación",
+    "F5": "Predicción",
+    "F6": "Composición",
+    "F7": "Interpretación/deliberación"
+  },
+  "rubrics": {
+    "R1": "Formal exacta: vigente",
+    "R2": "Dependencias: vigente",
+    "R3": "Expresiva: futuro",
+    "R4": "Empírica: futuro",
+    "R5": "Deliberativa: futuro"
+  },
+  "knowledgeProjection": {
+    "NONE": "No explorado si no exposureRecorded y sin visita confirmada; Descubierto si exposición/hito confirmado",
+    "COMPREHENDED": "Comprendido",
+    "APPLIED": "Aplicado",
+    "CONSOLIDATED": "Consolidado si estado acreditado real; transferencia según policy/transferVerified",
+    "nova": "Descubierto/práctica derivado de narrativa confirmada; no crear competencyProgress ni inferir dominio"
+  },
+  "invariants": [
+    "Sin nuevo enum ni tabla de progreso",
+    "Las fichas y los medios son consultas; no escriben mérito ni forma",
+    "A2 antes de revelar; preservar grupos/slots",
+    "Práctica voluntaria, salida/retoma, acceso directo sin vídeo",
+    "No activar Nova ni cambiar D-MAX",
+    "No IA de puntuación abierta, datos de menores, contador Syn ni inventario en DP06"
+  ],
+  "futureUI": {
+    "entry": [
+      "Mis Sylzei",
+      "Mundo",
+      "Acción contextual en aventura sin draft/guardado activo"
+    ],
+    "return": "Conservar origen de navegación; si existe borrador, utilizar aviso/retoma vigentes, no descartar silenciosamente.",
+    "states": [
+      "loading",
+      "read_error_retry",
+      "available",
+      "unavailable_with_reason"
+    ],
+    "noNewRuntimeInThisCut": true
+  }
+}

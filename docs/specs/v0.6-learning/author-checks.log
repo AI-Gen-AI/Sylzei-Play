@@ -1,0 +1,66 @@
+PASS fiches are non-runtime design resources with exact current references
+PASS Cartesian arrow reflection, same distance and reversed horizontal direction
+PASS var.max.diagnosis_1 correct seal and discordance
+PASS var.max.diagnosis_1 seal alone cannot count as full diagnosis
+PASS var.max.diagnosis_2 correct seal and discordance
+PASS var.max.diagnosis_2 seal alone cannot count as full diagnosis
+PASS var.max.diagnosis_3 correct seal and discordance
+PASS var.max.diagnosis_3 seal alone cannot count as full diagnosis
+PASS var.max.diagnosis_4 correct seal and discordance
+PASS var.max.diagnosis_4 seal alone cannot count as full diagnosis
+PASS var.max.diagnosis_5 correct seal and discordance
+PASS var.max.diagnosis_5 seal alone cannot count as full diagnosis
+PASS var.max.construction_1 exact catalog solution
+PASS var.max.construction_1 missing piece rejected
+PASS var.max.construction_2 exact catalog solution
+PASS var.max.construction_2 missing piece rejected
+PASS var.max.construction_3 exact catalog solution
+PASS var.max.construction_3 missing piece rejected
+PASS var.max.construction_4 exact catalog solution
+PASS var.max.construction_4 missing piece rejected
+PASS var.max.construction_5 exact catalog solution
+PASS var.max.construction_5 missing piece rejected
+PASS var.max.repair_1 exact catalog solution
+PASS var.max.repair_1 missing piece rejected
+PASS var.max.repair_2 exact catalog solution
+PASS var.max.repair_2 missing piece rejected
+PASS var.max.repair_3 exact catalog solution
+PASS var.max.repair_3 missing piece rejected
+PASS var.max.repair_4 exact catalog solution
+PASS var.max.repair_4 missing piece rejected
+PASS var.max.repair_5 exact catalog solution
+PASS var.max.repair_5 missing piece rejected
+PASS example order permission_a,permission_b,open_gate
+PASS example order permission_a,open_gate,permission_b
+PASS example order permission_b,permission_a,open_gate
+PASS example order permission_b,open_gate,permission_a
+PASS example order open_gate,permission_a,permission_b
+PASS example order open_gate,permission_b,permission_a
+PASS example gate after one permission is not satisfied
+PASS future offline S-prefixed t,v,x,y
+PASS future offline S-prefixed t,v,y,x
+PASS future offline S-prefixed t,x,v,y
+PASS future offline S-prefixed t,x,y,v
+PASS future offline S-prefixed t,y,v,x
+PASS future offline S-prefixed t,y,x,v
+PASS future offline S-prefixed v,t,x,y
+PASS future offline S-prefixed v,t,y,x
+PASS future offline S-prefixed v,x,t,y
+PASS future offline S-prefixed v,x,y,t
+PASS future offline S-prefixed v,y,t,x
+PASS future offline S-prefixed v,y,x,t
+PASS future offline S-prefixed x,t,v,y
+PASS future offline S-prefixed x,t,y,v
+PASS future offline S-prefixed x,v,t,y
+PASS future offline S-prefixed x,v,y,t
+PASS future offline S-prefixed x,y,t,v
+PASS future offline S-prefixed x,y,v,t
+PASS future offline S-prefixed y,t,v,x
+PASS future offline S-prefixed y,t,x,v
+PASS future offline S-prefixed y,v,t,x
+PASS future offline S-prefixed y,v,x,t
+PASS future offline S-prefixed y,x,t,v
+PASS future offline S-prefixed y,x,v,t
+PASS future missing requirement and duplicates rejected
+PASS new future topology does not mutate live Nova content or policy
+LEARNING_CONTENT_AUTHOR_CHECKS 65/65

@@ -1,0 +1,57 @@
+{
+ "scope": "Solo vista previa privada. Sin autorización de publicación.",
+ "made": "Edificios recortados con SAM (Apache-2.0) y PyMatting (MIT). El mundo es la lámina de Presidencia, recortada 11 px de alto y pasada a webp.",
+ "notCanon": "La lámina del mundo es nueva y se hizo para el juego a partir de SYL-NEX-01. La punta de la Torre no sale en la lámina y se ha completado. El Techdomo es un recorte de su entrada: no hay lámina de su exterior.",
+ "sources": [
+  {
+   "usedFor": "mundo",
+   "sourceName": "301021298_1798247657087943.jpeg",
+   "madeFrom": "SYL-NEX-01",
+   "sourceSha256": "e0a77bcb3da15c6f259aaba4e5c9f2ecee57568b0cd8057bb4b2cd9fea0a96e0",
+   "status": "PROVIDED_BY_PRESIDENCIA"
+  },
+  {
+   "usedFor": "torre",
+   "sourceName": "SYL-TOR-01_Torre_Semilla_Maestra.jpg",
+   "sourceDriveUrl": "https://drive.google.com/file/d/1YDr5O1nBSiAIx-SiLESixNIdHaHyqhPn/view",
+   "sourceSha256": "394b2555942610b2cd77db83e857b821e880a8761e8955843f8875dcaafabebd",
+   "status": "APPROVED_BY_PRESIDENCIA"
+  },
+  {
+   "usedFor": "techdomo",
+   "sourceName": "SYL-TEC-05_Techdomo_Entrada_Fuera.jpg",
+   "sourceDriveUrl": "https://drive.google.com/file/d/1wLkKrLgwOYUNk6E8ULT5Lg0zPyp-j34S/view",
+   "sourceSha256": "1f436a6800580b867eb1ae2823e833d56a90f57ee898183a7dd369986839afba",
+   "status": "APPROVED_BY_PRESIDENCIA"
+  },
+  {
+   "usedFor": "jardines",
+   "sourceName": "SYL-JAR-01_Jardines_Semilla_Maestra.jpg",
+   "sourceDriveUrl": "https://drive.google.com/file/d/1QpX5foWYIpNKOvXhTIs7R12Re0w2v_Cj/view",
+   "sourceSha256": "13f9523bfda76d89fe04a11326200edb4fdf3ec63dd2a5ae04845f09bb05a7b8",
+   "status": "APPROVED_BY_PRESIDENCIA"
+  }
+ ],
+ "assets": [
+  {
+   "publicPath": "/assets/environments/mapa/jardines.webp",
+   "sha256": "32ddc117ce1cb47675171cf3a6f60cb03caa8e1c0b4a949479a44e1a17631d6a",
+   "bytes": 39948
+  },
+  {
+   "publicPath": "/assets/environments/mapa/mundo.webp",
+   "sha256": "c590dc9cbf89a67952692d37d59662633767fd70ff53fbf7f131b069eaf72e01",
+   "bytes": 725140
+  },
+  {
+   "publicPath": "/assets/environments/mapa/techdomo.webp",
+   "sha256": "b3c57c4a091ed71a958d599c027733d41a78a0374bef295f34a626fafccdc997",
+   "bytes": 38810
+  },
+  {
+   "publicPath": "/assets/environments/mapa/torre.webp",
+   "sha256": "4faa2060cc5d25c0dcc64aa95c2de26a0c8bfa4bb919ce5399022b2d569a244b",
+   "bytes": 51796
+  }
+ ]
+}

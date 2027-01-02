@@ -1,5 +1,5 @@
 import React from "react";
-import { HeroSection } from "../components/HeroSection.js";
+import { StartHeroes } from "../components/StartHeroes.js";
 import { NexoBand } from "../components/NexoBand.js";
 import { CharacterGallery } from "../components/CharacterGallery.js";
 import { TopicSection } from "../components/TopicSections.js";
@@ -8,7 +8,7 @@ import { ENVIRONMENT_ART } from "../content/media.js";
 export const HomePage: React.FC = () => (
   <>
     <main>
-      <HeroSection />
+      <StartHeroes />
       <NexoBand />
       <TopicSection
         id="universo"
@@ -48,7 +48,15 @@ export const HomePage: React.FC = () => (
       />
     </main>
     <footer className="site-footer">
-      <div className="container">Sylzei · Universo educativo</div>
+      <div className="container">
+        Sylzei · Universo educativo
+        <details>
+          <summary>Información de la vista previa para adultos</summary>
+          <p style={{ overflowWrap: "anywhere" }}>
+            SHA de compilación: {__SYLZEI_BUILD_SHA__ ? <code>{__SYLZEI_BUILD_SHA__}</code> : "No disponible"}
+          </p>
+        </details>
+      </div>
     </footer>
   </>
 );

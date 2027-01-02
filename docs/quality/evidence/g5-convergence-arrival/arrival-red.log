@@ -1,0 +1,2 @@
+FAIL G5 Qwen arrival: immediate destination activation must not commit during WALK — Error: G5 defect reproduced: enabled at 62 ms of 620 ms WALK; activation committed at 139 ms; persisted narrative changed=true
+STORAGE_BROWSER 0/1

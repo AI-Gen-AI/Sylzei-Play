@@ -1,0 +1,8 @@
+# Sylzei P1 · Game Experience 02
+
+Base #34 exacta `a3475b4a6fc5c29516933cc2ea02137a9cf21f8d`. Un solo tramo y mismo plano de `300×200` unidades. Separar exploración del Campo, presentación del reto existente y guardado de la aventura. No se cambia el motor, la geometría lógica ni las reglas de alcance, colisión o aprendizaje.
+
+- El modo queda a pantalla completa en la página, sin pedir permiso de Fullscreen. La cámara centra el cuerpo y conserva proyección uniforme. Tocar convierte coordenadas del lienzo a coordenadas lógicas. Teclado, cancelación, enfoque al entrar, objetivos fuera de cuadro y reducción de movimiento se resuelven sin duplicar el motor. No hay ampliación de Nova.
+- El Campo tiene una orilla continua que entra desde el primer plano, taludes, sombras, camino, oclusión y partículas de ambiente. Referencia canónica de fondo y pose estática; terreno, tratamiento de marcha, interacción y encendido provisionales y rotulados. `p1-game-experience-02-assets.md` especifica lo que falta y los presupuestos.
+- Acciones junto al terreno o cuando Max está cerca. Guía y mandos alternativos aparecen al pedirlos. El relieve conserva los tres huecos del mundo y muestra las causas de error al mismo tiempo que se ve el paisaje; C03 y las construcciones existentes conservan sus evaluadores y dibujan el mismo lugar sin nuevo progreso.
+- La veta y el núcleo pueden manifestar energía temporal en el Campo. Volver tras completar N5 muestra puente y vegetación restaurados leyendo el estado guardado, sin escribir nada desde el paisaje. Sin cambios al Libro del Saber, mérito, ledger, evolución o DP-06. No mezclar autoría, QA de G5 y aprobación de Dirección.

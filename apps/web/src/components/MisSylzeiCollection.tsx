@@ -4,12 +4,15 @@ import { ArtworkFrame } from "./CharacterGallery.js";
 import { CHARACTERS } from "../content/characters.js";
 import { db } from "../storage/db.js";
 import { loadMaxStoryContent } from "../storage/max-story.js";
+import {maxLearningActivities} from "../exploration/campo-journey.js";
+import {CampoLearning} from "../exploration/CampoLearning.js";
 import "./living-collection.css";
 
 export interface MisSylzeiCollectionProps {
   slotId: SlotId;
   onBackToHub: () => void;
   onOpenMax: () => void;
+  onPracticeMax: () => void;
 }
 
 async function readCollection(slotId: SlotId) {
@@ -39,18 +42,14 @@ async function readCollection(slotId: SlotId) {
       narrative.visitedNodeIds.includes(bundle.adventure.closureNodeId);
     return {form,tier,capabilities,manifestations,
       stage:competency?.accreditedStage??"NONE",
-      exposed:competency?.exposureRecorded??false,
+      activities:maxLearningActivities(narrative,competency?.exposureRecorded??false),transfer:competency?.transferVerified??false,
       storyStatus:narrative?.status??"NOT_STARTED",
       earned:!!earned,pending:pending.length>0};
   });
 }
 type Collection = Awaited<ReturnType<typeof readCollection>>;
-const stages:Record<string,string> = {
-  NONE:"Por descubrir", COMPREHENDED:"Comprendido",
-  APPLIED:"Aplicado", CONSOLIDATED:"Consolidado",
-};
 
-export function MisSylzeiCollection({slotId,onBackToHub,onOpenMax}:MisSylzeiCollectionProps) {
+export function MisSylzeiCollection({slotId,onBackToHub,onOpenMax,onPracticeMax}:MisSylzeiCollectionProps) {
   const [data,setData] = useState<Collection|null>(null);
   const [error,setError] = useState(false);
   const [retry,setRetry] = useState(0);
@@ -86,8 +85,7 @@ export function MisSylzeiCollection({slotId,onBackToHub,onOpenMax}:MisSylzeiColl
             <span className="status-pill">Tu forma actual</span>
           </div>
           <div className="living-discoveries">
-            <h3>Descubrimientos</h3>
-            <p className="living-skill-status">Reflexión axial: <strong>{data.stage==="NONE"&&data.exposed?"En exploración":stages[data.stage]??"Por descubrir"}</strong></p>
+            <CampoLearning expanded reading={{stage:data.stage,transfer:data.transfer,formTier:data.tier,formLabel:data.form.canonicalDisplayName,...data.activities,storyStatus:data.storyStatus,pending:data.pending}}/>
             <h3>Capacidades</h3>
             <div className="living-cards">{data.capabilities.map(cap=>
               <div key={cap.id} className="living-item" data-capability-id={cap.id} data-unlocked={cap.unlocked}>
@@ -106,6 +104,7 @@ export function MisSylzeiCollection({slotId,onBackToHub,onOpenMax}:MisSylzeiColl
         <button type="button" className="button button--primary" onClick={onOpenMax}>
           {data.storyStatus==="NOT_STARTED"?"Comenzar aventura de Max":"Continuar aventura de Max"}
         </button>
+        {data.storyStatus==="COMPLETED"&&!data.pending&&<button type="button" className="button button--ghost" onClick={onPracticeMax}>Seguir practicando con Max</button>}
       </article>
       <section className="collection-card living-rewards" aria-labelledby="living-rewards-title">
         <h2 id="living-rewards-title">Recuerdos y objetos</h2>
@@ -129,7 +128,7 @@ export function MisSylzeiCollection({slotId,onBackToHub,onOpenMax}:MisSylzeiColl
     <article className="collection-card collection-card--accent" aria-labelledby="collection-nova">
       <header className="collection-card__header"><p className="eyebrow">Techzei · Próximas aventuras</p><h2 id="collection-nova">Nova</h2></header>
       <div className="living-nova"><ArtworkFrame src={nova.forms[0].assetPath} sheetCode={nova.forms[0].sheetCode} alt="Nova, referencia visual provisional"/>
-        <p>Nova está disponible en una demostración técnica del relé. Su aventura y su progreso todavía no están conectados.</p></div>
+        <p>Nova tiene una aventura con progreso narrativo guardado. Su dominio y evolución todavía no están acreditados.</p></div>
     </article>
   </section>;
 }

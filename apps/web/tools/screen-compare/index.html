@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comparar pantallas · Taller Sylzei</title>
+  <link rel="stylesheet" href="./screen-compare.css">
+</head>
+<body>
+  <main>
+    <p class="tool-name">Taller local · Sylzei</p>
+    <h1>Comparar pantallas</h1>
+    <p>Elige la última tanda aprobada y una candidata. Las imágenes no salen de este equipo.</p>
+    <form>
+      <div class="folders">
+        <div class="picker"><input id="approved" type="file" webkitdirectory aria-describedby="approved-summary" required><label for="approved">Elegir carpeta aprobada</label><p id="approved-summary">Sin seleccionar</p></div>
+        <div class="picker"><input id="candidate" type="file" webkitdirectory aria-describedby="candidate-summary" required><label for="candidate">Elegir carpeta candidata</label><p id="candidate-summary">Sin seleccionar</p></div>
+      </div>
+      <button type="submit">Comparar pantallas</button>
+    </form>
+    <p id="progress" role="status"></p>
+    <div id="results"></div>
+  </main>
+  <script type="module" src="./screen-compare.ts"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+
+> sylzei-play-monorepo@0.1.0-alpha.0 test /tmp/sylzei-p1i
+> pnpm -r test
+
+Scope: 3 of 4 workspace projects
+packages/content-schemas test$ vitest run
+packages/content-schemas test:  RUN  v2.1.9 /tmp/sylzei-p1i/packages/content-schemas
+packages/content-schemas test:  ✓ tests/domain-contracts.test.ts (30 tests) 12ms
+packages/content-schemas test:  ✓ tests/schemas.test.ts (3 tests) 14ms
+packages/content-schemas test:  ✓ tests/max-c03-save.test.ts (3 tests) 5ms
+packages/content-schemas test:  Test Files  3 passed (3)
+packages/content-schemas test:       Tests  36 passed (36)
+packages/content-schemas test:    Start at  03:29:35
+packages/content-schemas test:    Duration  1.89s (transform 295ms, setup 0ms, collect 406ms, tests 31ms, environment 5ms, prepare 466ms)
+packages/content-schemas test: Done
+packages/core test$ vitest run
+packages/core test:  RUN  v2.1.9 /tmp/sylzei-p1i/packages/core
+packages/core test:  ✓ tests/exploration-engine.test.ts (16 tests) 76ms
+packages/core test:  ✓ tests/core-invariants.test.ts (3 tests) 4ms
+packages/core test:  ✓ tests/r1-geometry.test.ts (37 tests) 21ms
+packages/core test:  ✓ tests/variants.test.ts (16 tests) 14ms
+packages/core test:  ✓ tests/competency.test.ts (8 tests) 14ms
+packages/core test:  ✓ tests/eligibility.test.ts (21 tests) 16ms
+packages/core test:  ✓ tests/r2-dag.test.ts (12 tests) 5ms
+packages/core test:  ✓ tests/max-c03.test.ts (3 tests) 3ms
+packages/core test:  Test Files  8 passed (8)
+packages/core test:       Tests  116 passed (116)
+packages/core test:    Start at  03:29:38
+packages/core test:    Duration  4.54s (transform 512ms, setup 0ms, collect 983ms, tests 152ms, environment 1ms, prepare 1.01s)
+packages/core test: Done
+apps/web test$ vitest run tests/max-exploration-session.test.ts
+apps/web test:  RUN  v2.1.9 /tmp/sylzei-p1i/apps/web
+apps/web test:  ✓ tests/max-exploration-session.test.ts (6 tests) 34ms
+apps/web test:  Test Files  1 passed (1)
+apps/web test:       Tests  6 passed (6)
+apps/web test:    Start at  03:29:43
+apps/web test:    Duration  876ms (transform 308ms, setup 0ms, collect 423ms, tests 34ms, environment 0ms, prepare 122ms)
+apps/web test: Done

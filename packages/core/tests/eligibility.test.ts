@@ -15,6 +15,12 @@ describe("WBS 2.2.2 — assistance and rescue",()=>{
   expect(result.evidenceRecord.evidenceRole).toBe(expected);
   expect(result.evidenceRecord.assistanceLevel).toBe(level);
  });
+ it.each([recognize,transfer])("new replay event cannot repeat a credited semantic achievement: $id",v=>{
+  const first=resolveChallengeTurn(input(v));
+  const replay=resolveChallengeTurn(input(v,{eventId:"new_replay_event",sessionId:"later_session",existingLedger:first.updatedLedger,existingCompetencyState:first.updatedCompetency,priorEvidenceRecordsInSlot:[first.evidenceRecord]}));
+  expect(replay.evidenceRecord.evidenceRole).toBe("RETENTION_CHECK");
+  expect(replay.updatedCompetency.comprehensionChecksPassed).toBe(first.updatedCompetency.comprehensionChecksPassed);
+ });
  it("does not grant comprehension when policy excludes A1",()=>{
   const result=resolveChallengeTurn(input(recognize,{masteryPolicy:{...policy,comprehension:{...policy.comprehension,allowedAssistance:["A0"]}},existingLedger:withHelp(recognize,"A1")}));
   expect(result.evidenceRecord.evidenceRole).toBe("PRACTICE");
@@ -71,5 +77,21 @@ describe("WBS 2.2.2 — assistance and rescue",()=>{
   expect(next.everRevealedA2).toBe(true);
   expect(next.firstRevealSource).toBe("USER_HINT");
   expect(next.activeRunMaxAssistance).toBe("A1");
+ });
+ it("leaving and coming back keeps an unsolved hint: solving later is not autonomous",()=>{
+  const hinted=withHelp(applyA,"A1");
+  const back=resolveChallengeTurn(input(applyA,{sessionId:"session_two",existingLedger:hinted}));
+  expect(back.evidenceRecord.assistanceLevel).toBe("A1");
+  expect(back.updatedLedger.autonomousA0SolvedEver).toBe(false);
+  const later=resolveChallengeTurn(input(applyA,{eventId:"evt_later",sessionId:"session_three",existingLedger:back.updatedLedger}));
+  expect(later.evidenceRecord.assistanceLevel).toBe("A0");
+ });
+ it("leaving and coming back keeps the failures of an unsolved attempt",()=>{
+  let ledger=null as EvaluationSubmissionInput["existingLedger"];
+  const rescued=[1,2,3].map(i=>{
+   const r=resolveChallengeTurn(input(applyA,{eventId:"evt_out_"+i,sessionId:"session_"+i,playerResponse:response(applyA,false),existingLedger:ledger}));
+   ledger=r.updatedLedger;return r.rubricOutcome.autoTriggeredRevealA2;
+  });
+  expect(rescued).toEqual([false,false,true]);
  });
 });

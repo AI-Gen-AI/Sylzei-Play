@@ -1,0 +1,205 @@
+{
+  "version": "0.1.0",
+  "status": "AUTHOR_TECHNICALLY_CHECKED_PENDING_G2_PRODUCT",
+  "designLabelsOnly": true,
+  "persistedId": null,
+  "runtimeEnabled": false,
+  "accessibility": {
+    "language": "es",
+    "textAlternativeRequired": true,
+    "noColorOnly": true,
+    "optionalAudio": true,
+    "reducedMotionEquivalent": true,
+    "noTimeCriterion": true
+  },
+  "help": {
+    "A0": "Accesibilidad o resolución autónoma; no penalizar toque asistido.",
+    "A1": "Conceptual, no revela respuesta; comprensión si la política lo admite.",
+    "A2": "Revelación persistida antes de mostrar. Práctica; no crédito autónomo de grupo revelado."
+  },
+  "pedagogySource": "https://ies.ed.gov/ncee/WWC/PracticeGuide/1",
+  "pedagogyLimit": "IES WWC recomienda alternar ejemplos resueltos con resolución propia, combinar gráficos y explicación y recuperar conocimiento; no valida Sylzei ni los umbrales de ascenso.",
+  "designLabel": "LS-SIM",
+  "specialtyId": "spec.logizei",
+  "characterId": "char.max",
+  "competencyId": "comp.logizei.axial_reflection",
+  "competencyDefinitionVersion": "1.0.0",
+  "title": "Reflejar una figura",
+  "prerequisites": [
+    "Reconocer formas y posiciones",
+    "Identificar un eje",
+    "Comparar pares"
+  ],
+  "resultIds": [
+    "M1",
+    "M2",
+    "M3"
+  ],
+  "explanation": "Imagina un espejo sobre una línea. Cada punto y su reflejo quedan a la misma distancia perpendicular del eje, en lados opuestos, salvo los puntos que están en el eje. Si la figura tiene dirección, también se refleja: una flecha hacia la izquierda puede aparecer hacia la derecha.",
+  "example": {
+    "purpose": "DEMONSTRATION_NOT_EVALUABLE",
+    "coordinates": "Cartesianas matemáticas, no celdas del juego",
+    "axis": "x=0",
+    "originalCenter": [
+      -2,
+      1
+    ],
+    "reflectedCenter": [
+      2,
+      1
+    ],
+    "originalDirection": [
+      -1,
+      0
+    ],
+    "reflectedDirection": [
+      1,
+      0
+    ],
+    "diagram": "ls-sim-v01.svg",
+    "alt": "Eje vertical x=0. Una flecha centrada en (-2,1) apunta a la izquierda; la reflejada en (2,1) apunta a la derecha. Ambas están a 2 unidades del eje.",
+    "counterexample": "Trasladar la primera flecha a (2,1) sin invertir dirección no es su reflejo."
+  },
+  "actionFamilies": [
+    "F1",
+    "F2",
+    "F5"
+  ],
+  "rubric": "R1_AXIAL_SYMMETRY",
+  "policyRef": {
+    "masteryId": "pol.mastery.max_alpha",
+    "version": "1.0.0",
+    "status": "PROVISIONAL_INTERNAL",
+    "evolutionId": "pol.evo.max.alpha",
+    "evolutionVersion": "1.0.0"
+  },
+  "variants": [
+    {
+      "id": "var.max.diagnosis_1",
+      "semanticGroup": "max_diagnosis_1",
+      "contentVersion": "1.1.0",
+      "rubricVersion": "1.1.0",
+      "intendedRole": "COMPREHENSION",
+      "activityFamily": "F2"
+    },
+    {
+      "id": "var.max.diagnosis_2",
+      "semanticGroup": "max_diagnosis_2",
+      "contentVersion": "1.1.0",
+      "rubricVersion": "1.1.0",
+      "intendedRole": "COMPREHENSION",
+      "activityFamily": "F2"
+    },
+    {
+      "id": "var.max.diagnosis_3",
+      "semanticGroup": "max_diagnosis_3",
+      "contentVersion": "1.1.0",
+      "rubricVersion": "1.1.0",
+      "intendedRole": "COMPREHENSION",
+      "activityFamily": "F2"
+    },
+    {
+      "id": "var.max.diagnosis_4",
+      "semanticGroup": "max_diagnosis_4",
+      "contentVersion": "1.1.0",
+      "rubricVersion": "1.1.0",
+      "intendedRole": "COMPREHENSION",
+      "activityFamily": "F2"
+    },
+    {
+      "id": "var.max.diagnosis_5",
+      "semanticGroup": "max_diagnosis_5",
+      "contentVersion": "1.1.0",
+      "rubricVersion": "1.1.0",
+      "intendedRole": "COMPREHENSION",
+      "activityFamily": "F2"
+    },
+    {
+      "id": "var.max.construction_1",
+      "semanticGroup": "max_construction_1",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "intendedRole": "APPLICATION",
+      "activityFamily": "F1"
+    },
+    {
+      "id": "var.max.construction_2",
+      "semanticGroup": "max_construction_2",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "intendedRole": "APPLICATION",
+      "activityFamily": "F1"
+    },
+    {
+      "id": "var.max.construction_3",
+      "semanticGroup": "max_construction_3",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "intendedRole": "APPLICATION",
+      "activityFamily": "F1"
+    },
+    {
+      "id": "var.max.construction_4",
+      "semanticGroup": "max_construction_4",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "intendedRole": "APPLICATION",
+      "activityFamily": "F1"
+    },
+    {
+      "id": "var.max.construction_5",
+      "semanticGroup": "max_construction_5",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "intendedRole": "APPLICATION",
+      "activityFamily": "F1"
+    },
+    {
+      "id": "var.max.repair_1",
+      "semanticGroup": "max_repair_1",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "intendedRole": "TRUE_TRANSFER",
+      "activityFamily": "F5"
+    },
+    {
+      "id": "var.max.repair_2",
+      "semanticGroup": "max_repair_2",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "intendedRole": "TRUE_TRANSFER",
+      "activityFamily": "F5"
+    },
+    {
+      "id": "var.max.repair_3",
+      "semanticGroup": "max_repair_3",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "intendedRole": "TRUE_TRANSFER",
+      "activityFamily": "F5"
+    },
+    {
+      "id": "var.max.repair_4",
+      "semanticGroup": "max_repair_4",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "intendedRole": "TRUE_TRANSFER",
+      "activityFamily": "F5"
+    },
+    {
+      "id": "var.max.repair_5",
+      "semanticGroup": "max_repair_5",
+      "contentVersion": "1.0.0",
+      "rubricVersion": "1.0.0",
+      "intendedRole": "TRUE_TRANSFER",
+      "activityFamily": "F5"
+    }
+  ],
+  "practiceDestination": {
+    "adventureId": "adv.max.symmetry_core",
+    "existingEntry": "Práctica voluntaria desde ficha/cierre/Mundo según disponibilidad del selector",
+    "routingRule": "Resolver por selector y estado de partida; no fijar una variante revelada como nuevo crédito."
+  },
+  "scientificSource": "https://openstax.org/books/algebra-and-trigonometry-2e/pages/3-5-transformation-of-functions",
+  "scientificLimit": "Fuente matemática para reflexión sobre ejes; comprobación exacta adicional por coordenadas, sin importar la gráfica de la fuente."
+}

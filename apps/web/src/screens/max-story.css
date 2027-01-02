@@ -57,3 +57,146 @@ button.story-cell { cursor:pointer; }
 .story-audio { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:4px 0; }
 .story-audio small,.story-companion-control small { color:#cbd5e1; line-height:1.45; }
 .story-audio p { margin:0; }
+
+/* DP-01: actual repair grid inside the Campo de los Ensayos scene. */
+.story-board--world { background:#0b1c2be8; gap:9px; }
+.core-objective {background:#143932;border-left:3px solid #80e6c9;border-radius:8px;padding:8px 12px;}
+.core-objective p {margin:4px 0;font-size:.9rem;line-height:1.35;}
+.core-world {border:1px solid #84b3a5;border-radius:14px;background:#0b2327;overflow:auto;}
+.core-world {background-size:cover;background-position:center;overflow:hidden;}
+.core-world-grid-scroll {width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;}
+.story-grid-static {width:100%;}
+.core-world .story-grid {overflow:hidden;}
+.core-world .story-cell {background:#142d3b65;border-color:#96bdc038;}
+.core-world .story-cell--locked {background:#48516b70;border-color:#b6c4df70;}
+.core-world .story-cell:focus-visible {outline:3px solid white;outline-offset:-3px;z-index:3;}
+.core-world .story-cell--guide {border:2px dashed #ffe29a;}
+.core-piece-art {display:block;width:94%;height:94%;max-width:62px;max-height:62px;filter:drop-shadow(0 3px 4px #071a25);}
+.core-world-path {position:relative;width:100%;height:150px;border-top:1px solid #b1cfc488;background:linear-gradient(180deg,#122a3060,#091d26cb);overflow:hidden;}
+.core-world-location {position:absolute;top:5px;left:8px;font-size:.75rem;color:#e3f7ec;background:#0b1c2ac9;padding:2px 6px;border-radius:5px;z-index:1;}
+.core-world-companion {position:absolute;width:clamp(84px,14vw,108px);bottom:5px;transform:translateX(-50%);pointer-events:none;transition:left .28s ease;}
+.core-world-companion .scene-companion {max-height:116px;}
+.core-world-companion .scene-companion img {max-height:116px;}
+.core-world[data-max-world-restored="true"] {border-color:#9ef3c7;box-shadow:0 0 18px #76e4c04d;}
+.core-world[data-max-world-restored="true"] .core-piece-art {filter:drop-shadow(0 0 6px #77f2cd);}
+.core-restoration {display:grid;gap:8px;padding:10px;border:1px solid #619d8b;border-radius:16px;background:#12332dc9;}
+.core-restoration h3,.core-restoration p {margin:0;}
+.core-piece-actions {display:flex;flex-wrap:wrap;gap:8px;}
+.core-piece-actions .button {min-height:44px;}
+@media(max-width:600px){.story-board--world{padding:7px}.story-board--world .story-companion-control{padding:8px;gap:7px}.story-board--world .story-companion-control__info small{display:none}.core-objective p{font-size:.84rem}}
+@media(prefers-reduced-motion:reduce){.core-world-companion{transition:none!important}}
+
+.core-extra-controls summary {cursor:pointer;color:#d4ede7;padding:10px 0;font-size:.88rem;min-height:44px;}
+
+/* DP-02: contextual manipulation, with the exact piece orientation drawn in SVG. */
+.core-context-tools {display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.core-context-tools .button {min-height:44px;}
+.core-selected-preview {display:flex;align-items:center;gap:8px;padding:4px 8px;min-height:48px;background:#172b3b;border:1px solid #769aa4;border-radius:10px;}
+.core-selected-preview .core-piece-art {width:40px;height:40px;flex-shrink:0;}
+.core-selected-preview span {font-size:.875rem;}
+.core-world .story-cell--selected {outline:3px solid #ffe29a;outline-offset:-3px;z-index:3;}
+
+@media(max-width:600px){.core-world-path{height:128px}.core-world-companion{width:84px}.core-world-companion .scene-companion,.core-world-companion .scene-companion img{max-height:92px}}
+
+/* DP-05 N2: one landscape composition with exact, reversible inspection. */
+.story-board--seals {background:#0b1c2b;gap:6px;padding:8px;min-width:0;}
+.seal-world {display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:10px;padding:10px;border:1px solid #769a94;border-radius:14px;background-size:cover;background-position:center;min-width:0;}
+.seal-world-overview {display:grid;align-content:start;gap:6px;min-width:0;}
+.seal-world-caption {display:grid;gap:3px;margin:0;color:#e5fff2;font-size:.88rem;}
+.seal-world-caption span,.seal-detail-heading span {font-size:.77rem;line-height:1.25;color:#d9ece7;}
+.seal-pedestals {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-items:end;}
+.seal-pedestal {display:grid;justify-items:center;gap:2px;min-width:0;min-height:44px;background:transparent;color:#f8fafc;border:1px solid transparent;border-radius:8px;padding:3px;cursor:pointer;font:inherit;}
+.seal-pedestal[aria-pressed="true"] {border-color:#ffe19a;background:#263f3e91;}
+.seal-stone-art {display:block;width:100%;height:auto;max-height:105px;filter:drop-shadow(0 3px 4px #071a25);}
+.seal-pedestal strong {font-size:.85rem;}
+.seal-pedestal span {font-size:.7rem;line-height:1.15;overflow-wrap:anywhere;}
+.seal-world-path {height:76px;position:relative;background:linear-gradient(0deg,#081a2288,transparent);border-bottom:1px solid #c0d8c64d;}
+.seal-world-companion {position:absolute;width:68px;bottom:2px;transform:translateX(-50%);pointer-events:none;transition:left .28s ease;}
+.seal-world-companion .scene-companion img {max-height:70px;}
+.seal-choice-summary {display:flex;flex-wrap:wrap;gap:3px 12px;padding:5px 8px;background:#102b32d9;border-radius:7px;color:#e5f7f1;font-size:.8rem;}
+.seal-detail {background:#0b1d2be8;border:1px solid #8daea7;gap:6px;padding:8px;min-width:0;}
+.seal-detail-toolbar {display:flex;flex-wrap:wrap;gap:6px;}
+.seal-detail-toolbar .button {flex:1 1 125px;min-height:44px;padding:7px 8px;font-size:.86rem;}
+.seal-detail-heading {display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;}
+.seal-detail .story-grid-wrap {overflow-x:auto;max-width:440px;}
+.seal-detail .story-grid {min-width:352px;}
+.seal-detail .story-cell {background:#23424755;border-color:#94b1b94d;}
+.seal-detail .story-cell--guide {border:2px dashed #ffe19a;}
+.seal-detail .core-piece-art {width:90%;height:90%;}
+.seal-guide-note {margin:0;color:#fff4bb;font-size:.82rem;}
+.seal-world .story-cell:focus-visible {outline-offset:-3px;}
+[data-story-node="N2"] .story-internal-note {font-size:.8rem;margin:0;}
+[data-story-node="N2"] .max-story h2 {font-size:1.13rem;margin:0;}
+[data-story-node="N2"] [data-guided] {display:grid;gap:6px;min-width:0;}
+[data-story-node="N2"] [data-guided]>p {margin:0;font-size:.9rem;}
+@media(max-width:760px){
+ .seal-world {grid-template-columns:minmax(0,1fr);padding:6px;gap:6px;}
+ .seal-world-caption {display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;}
+ .seal-stone-art {max-height:65px;}
+ .seal-world-path {height:60px;}
+ .seal-world-companion {width:58px;}
+ .seal-world-companion .scene-companion img {max-height:55px;}
+ .seal-world-overview {gap:3px;}
+ .seal-choice-summary {font-size:.74rem;}
+ .seal-detail {padding:5px;}
+ .seal-detail .story-grid-wrap {scrollbar-width:auto;}
+}
+@media(prefers-reduced-motion:reduce){.seal-world-companion{transition:none!important}}
+
+.seal-world-caption {background:#0b1c2be8;border-radius:7px;padding:5px 8px;}
+.seal-scroll-note {display:none;margin:0;color:#d9ece7;font-size:.73rem;line-height:1.25;}
+.seal-detail .story-grid-wrap:focus-visible {outline:3px solid #fff3b1;outline-offset:2px;}
+@media(max-width:600px){.seal-scroll-note{display:block;}}
+
+.seal-compare-toggle {grid-column:1/-1;justify-self:start;min-height:44px;padding:7px 10px;font-size:.81rem;}
+.seal-comparison {grid-column:1/-1;min-width:0;background:#0b1d2bf5;border:1px solid #8daea7;border-radius:10px;padding:9px;display:grid;gap:6px;}
+.seal-comparison h3,.seal-comparison p{margin:0;}
+.seal-comparison p {font-size:.82rem;color:#d9ece7;}
+.seal-comparison-boards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,352px),1fr));gap:10px;min-width:0;}
+.seal-comparison-board {min-width:0;display:grid;gap:5px;padding:6px;border:1px solid #536a84;border-radius:8px;}
+.seal-comparison-board .story-grid-wrap{max-width:440px;overflow-x:auto;}
+/* Read-only global comparison scales the entire exact grid, not the touch targets
+   of the separate interactive inspection. */
+.seal-comparison-board .story-grid{min-width:0;width:100%;}
+.seal-comparison-board .story-grid-wrap{min-width:0;overflow-x:visible;}
+.seal-comparison-board .story-cell{min-width:0;min-height:0;}
+.seal-comparison-board .core-piece-art{width:90%;height:90%;max-width:100%;}
+.seal-comparison-board .story-grid-wrap:focus-visible {outline:3px solid #fff3b1;}
+@media(max-width:760px){.seal-compare-toggle{padding:5px 8px;min-height:44px;}}
+
+.practice-choices {display:grid;gap:8px;min-width:0;}
+.practice-choice-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:8px;}
+.practice-choice {display:grid;gap:4px;justify-items:start;text-align:left;min-height:64px;white-space:normal;}
+.practice-choice span,.practice-choice small {font-size:.78rem;color:#d9ece7;}
+[data-max-practice] .max-story {width:100%;max-width:920px;margin-inline:auto;}
+
+/* DP06/C1: provisional route projection. Final bridge plate and gait belong to G4. */
+.seal-world-overview--route .seal-pedestals {padding-inline:12.5%;}
+.seal-world-overview--route .seal-world-path {overflow:visible;}
+.seal-world-overview--route .seal-world-companion {width:min(68px,20%);}
+.seal-arrival {align-content:start;min-height:84px;}
+.seal-arrival p {margin:0;}
+.seal-arrival .button {min-height:44px;}
+
+/* MAX-UX-C01: progressive disclosure; existing scene, geometry and R1 intact. */
+.seal-discovery {grid-column:1/-1; display:grid; gap:5px; background:#0b1c2bf5; border:1px solid #769a94; border-radius:9px; padding:8px; min-width:0;}
+.seal-discovery p,.seal-discovery h3 {margin:0; line-height:1.35;}
+.seal-discovery h3 {color:#ffe19a;font-size:1.02rem;}
+.seal-discovery h3:focus-visible {outline:2px solid #fff3b1;outline-offset:3px;}
+.seal-mission {font-weight:700;font-size:.88rem;}
+.seal-example {font-size:.82rem;}
+.seal-example summary,.seal-coordinates summary {display:list-item;cursor:pointer;min-height:44px;align-content:center;}
+.seal-example svg {display:block;width:min(100%,240px);height:auto;margin:0 auto;}
+.seal-example p {margin:4px 0;}
+.seal-back-step {justify-self:start;min-height:44px;padding:5px 9px;}
+.seal-guided-mode,.seal-choice-warning {color:#fff3b1;font-weight:700;font-size:.85rem;}
+.seal-choice-warning {margin:0;padding:6px;border:1px solid #d5bd85;border-radius:6px;background:#302a22;}
+.seal-coordinates {font-size:.76rem;}
+@media(max-width:760px){.seal-discovery{padding:6px;gap:4px;}.seal-discovery h3{font-size:.95rem;}}
+@media(max-width:360px){
+ [data-story-node="N2"] .seal-world{padding:4px;row-gap:4px;}
+ [data-story-node="N2"] .seal-choice-summary{row-gap:1px;}
+ [data-story-node="N2"] .seal-discovery{padding:5px;}
+ [data-story-node="N2"] .seal-world-path{height:48px;}
+ [data-story-node="N2"] .seal-world-companion .scene-companion img{max-height:44px;}
+}

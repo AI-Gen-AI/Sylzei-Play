@@ -30,13 +30,23 @@ export function createInitialVariantLedger(
   };
 }
 
+/**
+ * Una sesión nueva empieza de cero solo si el intento anterior terminó: resuelto, o con la
+ * solución a la vista (eso ya lo recuerda para siempre `everRevealedA2`). Salir y volver a
+ * entrar a medias conserva las pistas y los fallos.
+ */
+export function startsNewRun(ledger: VariantAttemptLedger, sessionId: string): boolean {
+  return ledger.lastAttemptSessionId !== sessionId &&
+    (ledger.activeRunSolved !== false || ledger.activeRunMaxAssistance === "A2");
+}
+
 export function recordAssistanceOnLedger(
   ledger: VariantAttemptLedger,
   level: AssistanceLevel,
   source: "USER_HINT" | "AUTO_FEEDBACK_REVEAL",
   sessionId: string
 ): VariantAttemptLedger {
-  const isNewSession = ledger.lastAttemptSessionId !== sessionId;
+  const isNewSession = startsNewRun(ledger, sessionId);
   const baseActive = isNewSession ? "A0" : ledger.activeRunMaxAssistance;
   const nextActive = maxAssistance(baseActive, level);
   const becomesA2 = level === "A2";
@@ -45,6 +55,7 @@ export function recordAssistanceOnLedger(
     ...ledger,
     lastAttemptSessionId: sessionId,
     activeRunMaxAssistance: nextActive,
+    activeRunSolved: false,
     activeRunFailedSubmissions: isNewSession ? 0 : ledger.activeRunFailedSubmissions,
     everRevealedA2: ledger.everRevealedA2 || becomesA2,
     firstRevealSource:

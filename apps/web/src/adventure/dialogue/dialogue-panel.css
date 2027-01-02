@@ -1,0 +1,29 @@
+.torre-bubble {
+  position: relative;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(370px, calc(100vw - 24px));
+  padding: 11px 16px 12px 18px;
+  border-radius: 20px;
+  background: var(--paper, #fff7e6);
+  color: var(--ink, #33261d);
+  box-shadow: 0 6px 18px #0006;
+  font: 19px/1.32 Andika, "Trebuchet MS", sans-serif;
+  text-align: left;
+}
+.torre-bubble strong { display: block; min-height: 22px; padding-right: 48px; font-size: 15px; line-height: 1.2; color: #8a4e0e; }
+.torre-bubble p { margin: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+.torre-bubble button { font: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+.torre-bubble-ear { position: absolute; right: 4px; top: 0; width: 46px; height: 44px; padding: 11px 12px; background: none; color: #8a4e0e; }
+.torre-bubble-ear svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.torre-bubble-actions { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 8px; }
+.torre-bubble .torre-bubble-skip { min-height: 44px; padding: 4px 12px; background: none; color: #6d5644; font-size: 16px; }
+.torre-bubble .torre-bubble-next { min-height: 44px; min-width: 44px; padding: 5px 14px 7px; border-radius: 12px; background: var(--ink, #33261d); color: var(--paper, #fff7e6); font-size: 17px; font-weight: 700; }
+.torre-bubble-next::after { content: ""; display: inline-block; margin-left: 9px; border: 6px solid transparent; border-left-color: #ffd45c; border-right: 0; animation: torre-nudge .9s infinite; }
+@keyframes torre-nudge { 50% { translate: 4px 0; } }
+.torre-bubble button:focus-visible { outline: 3px solid #b8640b; outline-offset: 2px; }
+.torre-bubble[data-who="static"], .torre-bubble[data-who="nulls"] { background: #201b2b; color: #efeaff; border-radius: 4px; box-shadow: 0 0 0 2px #8d6bff, 5px 0 0 -1px #5ff2e2aa; }
+.torre-bubble[data-who="static"] :is(strong, .torre-bubble-ear, .torre-bubble-skip), .torre-bubble[data-who="nulls"] :is(strong, .torre-bubble-ear, .torre-bubble-skip) { color: #b9a4ff; }
+.torre-bubble[data-who="static"] .torre-bubble-next, .torre-bubble[data-who="nulls"] .torre-bubble-next { background: #6f4be0; color: #fff; }
+@media (max-width: 480px) { .torre-bubble { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { .torre-bubble-next::after { animation: none; } }

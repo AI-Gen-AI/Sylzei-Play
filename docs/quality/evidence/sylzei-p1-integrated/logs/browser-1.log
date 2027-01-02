@@ -1,0 +1,16 @@
+PASS native IndexedDB smoke: create three separate slots and reopen
+PASS WBS 3.2.3.02: evidence ID collision with another slot is rejected atomically
+PASS WBS 3.2.2.03: failed hint write never resolves as a saved reveal
+PASS WBS 3.2.4.03: failed presentation acknowledgement remains recoverable
+PASS WBS 2.2.4.01: distinguish a distance defect from an unreflected translation
+PASS G5 P07: exhausted approved practice bank offers safe pause without false autonomous variants
+PASS N3: failed narrative write rolls back learning and retry resumes at second variant
+PASS DP05 shared HUD: dedicated game route, compact controls, accessible help and no redundant Nova backdrop
+PASS UX 3.3.4: fresh slot shows only Explorer, innate capability, latent symbols and no reward; read-only
+PASS DP04 World: canonical map, native touch and keyboard, actual statuses, direct resume and missing pointer
+PASS DP01 Nova: inspecting moves companion without activation, valid prefixes light only verified links, both orders accepted
+PASS UX N1-N5: autonomous complete journey, reload at second construction and acknowledge evolution
+PASS UX media: optional illustrated opening plays on demand with saved audio/subtitle preferences
+PASS P0-02 AC-02: completed adventures reopen and replay with one durable merit and three isolated slots
+PASS DP06 B N3: distinct supports, safe travel, hidden dependencies, A2 and failed commits
+STORAGE_BROWSER 15/15

@@ -1,0 +1,3 @@
+.techdomo-scene{position:absolute;inset:0;overflow:hidden;border-radius:14px;background:radial-gradient(120% 90% at 50% 0%,#1b2748 0%,#0b1020 70%)}
+.techdomo-scene canvas{display:block;inline-size:100%;block-size:100%}
+.techdomo-scene[data-no-webgl]::after{content:"";position:absolute;inset:0;background:linear-gradient(#16203a,#0b1020)}

@@ -1,0 +1,172 @@
+id,actividad,estado_en_v0.6,decision,continua_en,motivo
+1.1.1.01,"Registrar SHA, rama y estado de trabajo",AUTOR_VERIFICADO,CONSERVAR,,Base verificada; se comprueba en cada PR
+1.1.1.02,Instalar dependencias congeladas,AUTOR_VERIFICADO,CONSERVAR,,Base verificada; se comprueba en cada PR
+1.1.1.03,Registrar instrucciones de arranque reproducible,PARCIAL,CONTINUA,1.1.4.02,El arranque queda escrito y comprobado en la automatización
+1.1.2.01,Ejecutar pruebas Zod existentes,AUTOR_VERIFICADO,CONSERVAR,,Base verificada; se comprueba en cada PR
+1.1.2.02,Anadir prueba de contrato R1/R2 y tipos discriminados,AUTOR_VERIFICADO,CONSERVAR,,Base verificada; se comprueba en cada PR
+1.1.2.03,Anadir casos de tres slots y 4 versiones,AUTOR_VERIFICADO,CONSERVAR,,Base verificada; se comprueba en cada PR
+1.1.2.04,Corregir esquemas si fallan los nuevos casos,AUTOR_VERIFICADO,CONSERVAR,,Base verificada; se comprueba en cada PR
+1.1.3.01,Ejecutar typecheck de linea base,AUTOR_VERIFICADO,CONSERVAR,,Base verificada; se comprueba en cada PR
+1.1.3.02,Ejecutar build de linea base,AUTOR_VERIFICADO,CONSERVAR,,Base verificada; se comprueba en cada PR
+1.1.3.03,Verificar ausencia de depuracion en build base,AUTOR_VERIFICADO,CONSERVAR,,Base verificada; se comprueba en cada PR
+1.2.1.01,Inventariar alcance V0.1-alpha y exclusiones,PARCIAL,CONTINUA,1.2.5.01,Alcance fijado por el mandato del 25/12/2026
+1.2.1.02,Resolver alcance del Espacio familiar alpha/beta,PENDIENTE_DECISION,CONTINUA,3.2.5.02,"El espacio familiar se reduce a copia de seguridad, ajustes y avisos"
+1.2.1.03,Ratificar matriz pedagogica de Max,PENDIENTE_DECISION,CONTINUA,2.3.1.05,La matriz de Max se revisa con los datos de la prueba
+1.2.1.04,Ratificar alcance del corte interno,PARCIAL,CONTINUA,1.2.5.01,Alcance fijado por el mandato del 25/12/2026
+1.2.2.01,Vincular ADR-001/002 a pruebas de arquitectura y contratos,PARCIAL,CONSERVAR,,Las decisiones de arquitectura siguen vigentes
+1.2.2.02,Vincular ADR-003 a pruebas de dominio,PARCIAL,CONSERVAR,,Las decisiones de arquitectura siguen vigentes
+1.2.2.03,Vincular ADR-004 a pruebas de guardado y copia,PARCIAL,CONSERVAR,,Las decisiones de arquitectura siguen vigentes
+1.2.2.04,Actualizar ADR-005 con prueba iPad real,PENDIENTE_FISICO,CONTINUA,5.1.8.02,Se ratifica con la prueba en iPad
+1.2.2.05,Ratificar ADR con evidencia y decisiones del propietario,PENDIENTE_FISICO,CONTINUA,5.1.8.02,Se ratifica con la prueba en iPad
+1.2.3.01,Descomponer entregables y actividades del alpha,PARCIAL,CONTINUA,1.2.5.02,Se estima corte a corte
+1.2.3.02,Confirmar responsable unico y disponibilidad por actividad,PARCIAL,CONTINUA,1.2.5.02,Se estima corte a corte
+1.2.3.03,Estimar esfuerzo y duracion de cada actividad,PARCIAL,CONTINUA,1.2.5.02,Se estima corte a corte
+1.2.3.04,"Calcular red, camino critico y nivelar recursos",PARCIAL,CONTINUA,1.2.5.02,Se estima corte a corte
+1.2.3.05,Aprobar linea base de cronograma,PENDIENTE_DECISION,CONTINUA,1.2.5.02,Se estima corte a corte
+2.1.1.01,Ejecutar prueba R1 existente,AUTOR_VERIFICADO,CONSERVAR,,Motor de simetría y circuitos probado; sigue como práctica
+2.1.1.02,Crear casos de reflexion horizontal y orientacion,AUTOR_VERIFICADO,CONSERVAR,,Motor de simetría y circuitos probado; sigue como práctica
+2.1.1.03,Crear casos de reflexion diagonal principal/antidiagonal,AUTOR_VERIFICADO,CONSERVAR,,Motor de simetría y circuitos probado; sigue como práctica
+2.1.1.04,"Probar duplicados, fuera de rango, solapamiento, tipo y extra",AUTOR_VERIFICADO,CONSERVAR,,Motor de simetría y circuitos probado; sigue como práctica
+2.1.1.05,Corregir R1 y ejecutar regresion geometrica,AUTOR_VERIFICADO,CONSERVAR,,Motor de simetría y circuitos probado; sigue como práctica
+2.1.2.01,Probar seleccion exacta de sellos diagnosticos,AUTOR_VERIFICADO,CONSERVAR,,Motor de simetría y circuitos probado; sigue como práctica
+2.1.2.02,Probar reparacion de fragmento discordante,AUTOR_VERIFICADO,CONSERVAR,,Motor de simetría y circuitos probado; sigue como práctica
+2.1.2.03,Ajustar rubricas diagnostico/resonador si fallan,AUTOR_VERIFICADO,CONSERVAR,,Motor de simetría y circuitos probado; sigue como práctica
+2.1.3.01,Ejecutar prueba causal existente,AUTOR_VERIFICADO,CONSERVAR,,Motor de simetría y circuitos probado; sigue como práctica
+2.1.3.02,Probar ordenes alternativos y entradas invalidas del DAG,AUTOR_VERIFICADO,CONSERVAR,,Motor de simetría y circuitos probado; sigue como práctica
+2.1.3.03,Corregir R2 si falla y ejecutar regresion,AUTOR_VERIFICADO,CONSERVAR,,Motor de simetría y circuitos probado; sigue como práctica
+2.2.1.01,Contrastar los dos modulos candidatos con especificacion,PARCIAL,CONSERVAR,,Contenido actual en uso como práctica
+2.2.1.02,Extraer politica de dominio y ascenso a JSON versionado,PARCIAL,CONSERVAR,,Contenido actual en uso como práctica
+2.2.1.03,Definir y validar grafo N1-N5 y familias de actividad,PARCIAL,CONSERVAR,,Contenido actual en uso como práctica
+2.2.1.04,Validar catalogo Max/Nova y manifestaciones permitidas,PARCIAL,CONSERVAR,,Contenido actual en uso como práctica
+2.2.2.01,Ejecutar prueba existente de A2 intersesion,AUTOR_VERIFICADO,CONTINUA,2.2.2.05,Se corrige la pérdida de pistas y fallos al salir
+2.2.2.02,"Probar A0, A1 y A2 por rol y sesion",AUTOR_VERIFICADO,CONTINUA,2.2.2.05,Se corrige la pérdida de pistas y fallos al salir
+2.2.2.03,Probar A2 automatica tras umbral configurado,AUTOR_VERIFICADO,CONTINUA,2.2.2.05,Se corrige la pérdida de pistas y fallos al salir
+2.2.2.04,Corregir ledger y clasificador si fallan,AUTOR_VERIFICADO,CONTINUA,2.2.2.05,Se corrige la pérdida de pistas y fallos al salir
+2.2.3.01,Probar progresion y no duplicacion semantica,AUTOR_VERIFICADO,CONTINUA,2.3.1.03,La evolución pasa a los puntos
+2.2.3.02,Probar ascenso independiente y manifestaciones,AUTOR_VERIFICADO,CONTINUA,2.3.1.03,La evolución pasa a los puntos
+2.2.3.03,Probar conservacion de forma y logro ante fallo,AUTOR_VERIFICADO,CONTINUA,2.3.1.03,La evolución pasa a los puntos
+2.2.3.04,Corregir motores y ejecutar pruebas de dominio,AUTOR_VERIFICADO,CONTINUA,2.3.1.03,La evolución pasa a los puntos
+2.2.4.01,Catalogar variantes estaticas y grupos semanticos,PARCIAL,CONSERVAR,,Banco de variantes en uso
+2.2.4.02,Probar derivador isomorfico y rechazo de colisiones,AUTOR_VERIFICADO,CONSERVAR,,Banco de variantes en uso
+2.2.4.03,Probar seleccion ante A2 y banco agotado,AUTOR_VERIFICADO,CONSERVAR,,Banco de variantes en uso
+2.2.4.04,Corregir selector/derivador y validar todas las variantes,AUTOR_VERIFICADO,CONSERVAR,,Banco de variantes en uso
+3.1.1.01,Disenar tableros de tres sellos N2 con eje exacto,AUTOR_VERIFICADO,CONSERVAR,,"Tableros actuales, en uso como práctica"
+3.1.1.02,Implementar seleccion multiple y senalar discordancia,AUTOR_VERIFICADO,CONSERVAR,,"Tableros actuales, en uso como práctica"
+3.1.1.03,Probar diagnostico tactil con acierto y error,AUTOR_VERIFICADO,CONSERVAR,,"Tableros actuales, en uso como práctica"
+3.1.2.01,Implementar colocar y retirar por toque,AUTOR_VERIFICADO,CONSERVAR,,"Tableros actuales, en uso como práctica"
+3.1.2.02,Implementar giro visible y ejes horizontal/diagonal,AUTOR_VERIFICADO,CONSERVAR,,"Tableros actuales, en uso como práctica"
+3.1.2.03,Implementar arrastre PointerEvents con cancelacion,PARCIAL,CONSERVAR,,"Tableros actuales, en uso como práctica"
+3.1.2.04,"Probar construccion, rotacion y reset",AUTOR_VERIFICADO,CONSERVAR,,"Tableros actuales, en uso como práctica"
+3.1.3.01,Conectar submodo resonador y fragmento precolocado,AUTOR_VERIFICADO,CONSERVAR,,"Tableros actuales, en uso como práctica"
+3.1.3.02,Probar fixture Nova por toque/orden causal,AUTOR_VERIFICADO,CONSERVAR,,"Tableros actuales, en uso como práctica"
+3.1.3.03,Probar reparacion correcta e incorrecta desde UI,AUTOR_VERIFICADO,CONSERVAR,,"Tableros actuales, en uso como práctica"
+3.1.4.01,"Distinguir piezas con forma/etiqueta, no solo color",PARCIAL,CONTINUA,3.4.6.02,Accesibilidad del recorrido completo
+3.1.4.02,"Anadir foco, teclado y etiquetas accesibles",PARCIAL,CONTINUA,3.4.6.02,Accesibilidad del recorrido completo
+3.1.4.03,Ajustar tacto y contraste de instrucciones,PARCIAL,CONTINUA,3.4.6.02,Accesibilidad del recorrido completo
+3.1.4.04,Implementar feedback A0/A1/A2 sin mostrar solucion antes de guardado,AUTOR_VERIFICADO,CONSERVAR,,Ayuda guardada antes de mostrarse
+3.2.1.01,Crear prueba de tres partidas y emblemas,AUTOR_VERIFICADO,CONSERVAR,,Guardado atómico probado; lo nuevo se apoya en él
+3.2.1.02,Implementar alta/carga de slot y metadatos,AUTOR_VERIFICADO,CONSERVAR,,Guardado atómico probado; lo nuevo se apoya en él
+3.2.1.03,Solicitar storage.persist sin bloquear y tratar error,AUTOR_VERIFICADO,CONSERVAR,,Guardado atómico probado; lo nuevo se apoya en él
+3.2.1.04,Ejecutar prueba de aislamiento y cambio de slot,AUTOR_VERIFICADO,CONSERVAR,,Guardado atómico probado; lo nuevo se apoya en él
+3.2.2.01,Configurar suite fake-indexeddb prevista en arquitectura,PARCIAL,CONSERVAR,,Guardado atómico probado; lo nuevo se apoya en él
+3.2.2.02,"Escribir pruebas rollback, idempotencia y competencia",AUTOR_VERIFICADO,CONSERVAR,,Guardado atómico probado; lo nuevo se apoya en él
+3.2.2.03,Persistir ledger A1/A2 antes de revelar ayuda,AUTOR_VERIFICADO,CONSERVAR,,Guardado atómico probado; lo nuevo se apoya en él
+3.2.2.04,Integrar submitMaxTurn con escritura atomica y nodo separado,AUTOR_VERIFICADO,CONSERVAR,,Guardado atómico probado; lo nuevo se apoya en él
+3.2.2.05,Ejecutar pruebas de atomicidad e idempotencia,AUTOR_VERIFICADO,CONSERVAR,,Guardado atómico probado; lo nuevo se apoya en él
+3.2.3.01,Probar exportacion/restauracion valida por slot,AUTOR_VERIFICADO,CONTINUA,3.2.5.02,"Existe en el código, falta la pantalla"
+3.2.3.02,"Probar corrupcion, version y colision de eventId/presentationId",AUTOR_VERIFICADO,CONTINUA,3.2.5.02,"Existe en el código, falta la pantalla"
+3.2.3.03,Corregir exportSlotBackup/importSlotBackupSafely,AUTOR_VERIFICADO,CONTINUA,3.2.5.02,"Existe en el código, falta la pantalla"
+3.2.3.04,Ejecutar pruebas de copia y recuperacion,AUTOR_VERIFICADO,CONTINUA,3.2.5.02,"Existe en el código, falta la pantalla"
+3.2.4.01,Probar cierre tras commit y antes de presentacion,AUTOR_VERIFICADO,CONSERVAR,,Guardado atómico probado; lo nuevo se apoya en él
+3.2.4.02,Probar recarga tras A2 y doble pestana/envio,AUTOR_VERIFICADO,CONSERVAR,,Guardado atómico probado; lo nuevo se apoya en él
+3.2.4.03,Implementar recuperacion y reconciliacion de PENDING,AUTOR_VERIFICADO,CONSERVAR,,Guardado atómico probado; lo nuevo se apoya en él
+3.2.4.04,Ejecutar suite de recuperacion,AUTOR_VERIFICADO,CONSERVAR,,Guardado atómico probado; lo nuevo se apoya en él
+3.3.1.01,Conectar entrada UX01 a gesto y preferencias,AUTOR_VERIFICADO,CONTINUA,3.4.1.01,Nuevo inicio
+3.3.1.02,Conectar selector UX02 a slots reales y emblemas,AUTOR_VERIFICADO,CONSERVAR,,Tres partidas en uso
+3.3.1.03,Implementar hub UX03 con progreso y acceso a PENDING,AUTOR_VERIFICADO,CONTINUA,3.4.1.01,Nuevo inicio
+3.3.1.04,Implementar UX05 lista de aventuras con estado doble,AUTOR_VERIFICADO,CONTINUA,3.4.1.01,Nuevo inicio
+3.3.2.01,Implementar N1 exposicion y avance a N2,AUTOR_VERIFICADO,CONSERVAR,,La aventura de simetría queda como práctica de la Torre
+3.3.2.02,Integrar N2 diagnostico con motor,AUTOR_VERIFICADO,CONSERVAR,,La aventura de simetría queda como práctica de la Torre
+3.3.2.03,Integrar N3 dos aplicaciones con grupos distintos,AUTOR_VERIFICADO,CONSERVAR,,La aventura de simetría queda como práctica de la Torre
+3.3.2.04,Integrar N4 reparacion y N5 cierre narrativo,AUTOR_VERIFICADO,CONSERVAR,,La aventura de simetría queda como práctica de la Torre
+3.3.2.05,Probar recorrido N1-N5 sin ayuda y con A2,AUTOR_VERIFICADO,CONSERVAR,,La aventura de simetría queda como práctica de la Torre
+3.3.3.01,Conectar recomendaciones a variantes frescas y rescate,AUTOR_VERIFICADO,CONSERVAR,,Práctica retomable en uso
+3.3.3.02,Implementar opcion de pausa y maximo 2 extras,AUTOR_VERIFICADO,CONSERVAR,,Práctica retomable en uso
+3.3.3.03,Implementar comprobacion retomable desde ficha y Nexo,AUTOR_VERIFICADO,CONSERVAR,,Práctica retomable en uso
+3.3.3.04,"Probar A2, pausa, banco agotado y retorno",AUTOR_VERIFICADO,CONSERVAR,,Práctica retomable en uso
+3.3.4.01,Mostrar forma real de Max en ficha UX04,AUTOR_VERIFICADO,CONTINUA,3.4.5.01,Evolución con gran prueba
+3.3.4.02,Mostrar capacidades y manifestaciones reales,AUTOR_VERIFICADO,CONTINUA,3.4.5.01,Evolución con gran prueba
+3.3.4.03,Implementar UX08 presentacion pendiente y confirmacion,AUTOR_VERIFICADO,CONTINUA,3.4.5.01,Evolución con gran prueba
+3.3.4.04,"Probar ascenso tardio, reentrada y rejugar",AUTOR_VERIFICADO,CONTINUA,3.4.5.01,Evolución con gran prueba
+3.3.5.01,Implementar preferencias locales de audio/subtitulos,AUTOR_VERIFICADO,CONTINUA,3.4.1.02,Zona de adultos
+3.3.5.02,Implementar controles familiares conforme decision D-FAM,PARCIAL,CONTINUA,3.4.1.02,Zona de adultos
+3.3.5.03,Probar preferencias y acciones familiares acordadas,PARCIAL,CONTINUA,3.4.1.02,Zona de adultos
+4.1.1.01,Localizar maestros existentes de Max S04 y Nova S01/S02,PARCIAL,CONSERVAR,,Inventario vigente
+4.1.1.02,"Identificar fichas 05/06/08, fondos y logotipo aprobados",PARCIAL,CONSERVAR,,Inventario vigente
+4.1.1.03,Inspeccionar binarios con ffprobe y huellas SHA256,PARCIAL,CONSERVAR,,Inventario vigente
+4.1.1.04,Confirmar clips utilizables y titularidad/estado,PENDIENTE_REVISION,CONTINUA,4.1.5.03,Derechos de uso
+4.1.2.01,Preparar WebP y recortes de fichas canonicas,PARCIAL,CONSERVAR,,Derivados en uso
+4.1.2.02,Preparar clips apertura y cierre de Max faststart,PARCIAL,CONSERVAR,,Derivados en uso
+4.1.2.03,Preparar clips existentes para spike Safari,NO_VERIFICADO,CONSERVAR,,Derivados en uso
+4.1.2.04,Verificar derivados y actualizar manifiesto,PARCIAL,CONSERVAR,,Derivados en uso
+4.1.3.01,Confirmar voz vigente de Max con propietario,PARCIAL,CONTINUA,4.1.5.03,Voces de la serie
+4.1.3.02,Seleccionar locuciones y preparar subtitulos WebVTT,PARCIAL,CONTINUA,4.1.5.03,Voces de la serie
+4.1.3.03,"Revisar voz, sincronizacion y derechos de pistas",PARCIAL,CONTINUA,4.1.5.03,Voces de la serie
+4.2.1.01,Probar play rechazado y boton Continuar,PARCIAL,APLAZAR,,El vídeo no forma parte de la aventura 1; se conserva lo hecho
+4.2.1.02,Mantener unico elemento video entre etapas,PARCIAL,APLAZAR,,El vídeo no forma parte de la aventura 1; se conserva lo hecho
+4.2.1.03,Implementar pausa y retorno visibilitychange,PARCIAL,APLAZAR,,El vídeo no forma parte de la aventura 1; se conserva lo hecho
+4.2.1.04,"Probar subtitulos, mute y reanudacion simulada",PARCIAL,APLAZAR,,El vídeo no forma parte de la aventura 1; se conserva lo hecho
+4.2.2.01,Integrar apertura audiovisual de N1,PARCIAL,APLAZAR,,El vídeo no forma parte de la aventura 1; se conserva lo hecho
+4.2.2.02,Integrar cierre audiovisual N5,PARCIAL,APLAZAR,,El vídeo no forma parte de la aventura 1; se conserva lo hecho
+4.2.2.03,Preparar metamorfosis aprobada o transicion 05 a 06,PARCIAL,APLAZAR,,El vídeo no forma parte de la aventura 1; se conserva lo hecho
+4.2.2.04,Probar secuencia audiovisual completa,PARCIAL,APLAZAR,,El vídeo no forma parte de la aventura 1; se conserva lo hecho
+4.2.3.01,Reservar iPad fisico y origen de prueba autorizado,PENDIENTE_FISICO,CONTINUA,5.1.8.02,Prueba en iPad real
+4.2.3.02,Montar spike video A-glifo-video B,PENDIENTE_FISICO,CONTINUA,5.1.8.02,Prueba en iPad real
+4.2.3.03,Ejecutar spike temprano en iPad real,PENDIENTE_FISICO,CONTINUA,5.1.8.02,Prueba en iPad real
+4.2.3.04,Corregir y repetir en iPad sobre recorrido final,PENDIENTE_FISICO,CONTINUA,5.1.8.02,Prueba en iPad real
+5.1.1.01,Redactar casos P01-P15 con pasos y datos de prueba,PARCIAL,CONSERVAR,,Casos de aceptación vigentes
+5.1.1.02,Trazar requisitos a casos y paquetes WBS,PARCIAL,CONSERVAR,,Casos de aceptación vigentes
+5.1.1.03,Preparar entorno E2E y fixture de tres slots,PARCIAL,CONSERVAR,,Casos de aceptación vigentes
+5.1.2.01,Revisar de forma independiente geometria y R2,PARCIAL,CONTINUA,5.1.8.01,Revisión independiente por corte
+5.1.2.02,"Revisar elegibilidad, grupos, banco y evolucion",PARCIAL,CONTINUA,5.1.8.01,Revisión independiente por corte
+5.1.2.03,"Revisar aislamiento, atomicidad, backup y recuperacion",PARCIAL,CONTINUA,5.1.8.01,Revisión independiente por corte
+5.1.3.01,Ejecutar recorrido autonomo de Max desde slot vacio,PARCIAL,CONTINUA,5.1.8.01,Revisión independiente por corte
+5.1.3.02,Ejecutar recorrido guiado y reanudacion diferida,PARCIAL,CONTINUA,5.1.8.01,Revisión independiente por corte
+5.1.3.03,"Ejecutar repeticion, interrupcion y banco agotado",PARCIAL,CONTINUA,5.1.8.01,Revisión independiente por corte
+5.1.3.04,"Validar accesibilidad, tacto y medios",PENDIENTE_REVISION,CONTINUA,5.1.8.01,Revisión independiente por corte
+5.1.3.05,Validar evidencia de prueba fisica iPad,PENDIENTE_FISICO,CONTINUA,5.1.8.02,Prueba en iPad real
+5.1.4.01,Inspeccionar almacenamiento y red del prototipo,PARCIAL,CONTINUA,5.1.8.01,"Privacidad, canon y activos en cada corte"
+5.1.4.02,"Revisar canon, voz, derechos y seguridad de activos",PENDIENTE_REVISION,CONTINUA,5.1.8.01,"Privacidad, canon y activos en cada corte"
+5.1.4.03,Verificar presupuesto y limites de publicacion,PENDIENTE_REVISION,CONTINUA,5.1.8.01,"Privacidad, canon y activos en cada corte"
+5.1.5.01,Integrar cambios aprobados en rama de prueba,PARCIAL,CONTINUA,1.1.4.03,Unir la pila de PR
+5.1.5.02,Ejecutar regresion final build/typecheck/tests y anti-debug,PARCIAL,CONTINUA,1.1.4.02,Integración y regresión automáticas
+5.1.5.03,Repetir casos funcionales criticos sobre SHA integrado,PARCIAL,CONTINUA,1.1.4.02,Integración y regresión automáticas
+5.1.5.04,Emitir dictamen independiente y lista de defectos,PENDIENTE_G5,CONTINUA,5.1.8.01,Dictamen por corte
+5.1.5.05,Aceptar o rechazar el corte interno,PENDIENTE_G5,CONTINUA,5.2.2.01,Aceptación de la aventura 1
+1.2.4.01,Registrar alcance dual y estimar delta por responsables,PARCIAL,CONTINUA,1.2.5.01,Alcance dual recogido en este plan
+1.2.4.02,"Entregar contrato de experiencia Max/Nova, Mundo y movilidad híbrida",SPEC_READY,CONTINUA,1.2.5.01,Alcance dual recogido en este plan
+2.2.5.01,Convertir R2 en contenido de aventura Nova versionado,PARCIAL,CONSERVAR,,Contenido de Nova en uso como práctica
+2.2.5.02,Definir reglas declarativas de descubrimiento/desbloqueo de personajes y regiones futuras,DISEÑO_CANDIDATO,CONTINUA,3.4.5.04,Descubrir Sylzei nuevos
+3.1.5.01,Mejorar una escena R1 de Max como interacción dentro del mundo,PARCIAL,CONTINUA,3.4.2.01,La escena caminable es ahora el juego
+3.1.5.02,Transformar relé R2 en dispositivo explorable y feedback causal inmediato,PARCIAL,CONSERVAR,,El relé de Nova es la mejor escena actual; se conserva
+3.1.5.03,"Consolidar control de personajes, caminos vivos, corrientes Syl y Sinapsis internas",PARCIAL,CONTINUA,3.4.2.01,La escena caminable es ahora el juego
+3.3.6.01,"Mundo dual: entrada directa, mapa canónico, selección y reanudación por aventura/personaje",AUTOR_VERIFICADO,CONTINUA,3.4.5.03,Mapa y recorrido
+3.3.6.02,Integrar primera aventura R2 completa y persistente,AUTOR_VERIFICADO,CONSERVAR,,"Primera aventura de Nova, en uso como práctica"
+3.3.6.03,Consolidar recompensa y colección común; utilidad opcional,PARCIAL,CONTINUA,3.4.5.03,Mapa y recorrido
+3.3.6.04,Primera colaboración Max–Nova y descubrimiento de siguiente Sylzei,DISEÑO_CANDIDATO,APLAZAR,,La misión conjunta entra en una aventura posterior; no da Syn
+4.1.4.01,Preparar paquete visual e interactivo P0 para ambas escenas,PARCIAL,CONTINUA,4.1.6.01,Arte por capas
+4.1.4.02,Mejorar acabado audiovisual de escenas y desplazamiento del Mundo,PARCIAL,CONTINUA,4.1.6.02,Animación propia de Max
+5.1.6.01,Validar las dos verticales integradas y regresión Max/R2,PENDIENTE_G5,CONTINUA,5.1.8.01,Revisión independiente por corte
+5.1.6.02,"Probar escritorio, iPhone e iPad y aceptación de producto del corte dual y Mundo",PENDIENTE_FISICO_PRODUCTO,CONTINUA,5.1.8.02,Prueba en iPad real
+4.1.4.03,"Arte de dos tramos, obstáculo y objeto",PROPUESTA_NO_AUTORIZADA_IMPLEMENTACION,CONTINUA,4.1.6.01,Arte por capas
+3.3.6.05,"Dos tramos; objeto temporal, obstáculo, rango, persistencia e idempotencia",PROPUESTA_NO_AUTORIZADA_IMPLEMENTACION,CONTINUA,3.4.2.01,Movimiento y objetos en la escena
+5.1.7.01,Validación independiente piloto movimiento/recogida,PROPUESTA_NO_AUTORIZADA_IMPLEMENTACION,CONTINUA,5.1.8.01,Revisión independiente por corte
+2.2.6.01,"Contrato común de contenido/fichas, mapeo y fuentes",DISEÑO_CANDIDATO,CONTINUA,2.3.3.01,La ficha se sustituye por la aventura como datos
+2.2.6.02,"Dos fichas, ejemplos y variantes revisados",DISEÑO_CANDIDATO,CONTINUA,2.3.3.01,La ficha se sustituye por la aventura como datos
+4.1.4.04,Medios y metadatos de un segmento por personaje,DISEÑO_CANDIDATO,APLAZAR,,Vídeo opcional; no bloquea la aventura
+3.3.7.01,"Libro mínimo, dos fichas, estado real y práctica retomable",PROPUESTA_NO_AUTORIZADA_IMPLEMENTACION,APLAZAR,,"Libro del Saber completo, después de la prueba con niños"
+3.3.7.02,"Vincular Historias/episodios, concepto y juego",PROPUESTA_NO_AUTORIZADA_IMPLEMENTACION,APLAZAR,,"Libro del Saber completo, después de la prueba con niños"
+5.1.7.02,Validación educativa y audiovisual mínima,PROPUESTA_NO_AUTORIZADA_IMPLEMENTACION,CONTINUA,5.1.8.01,Revisión independiente por corte
+3.3.8.01,Compañero activo reversible Max/Nova,PROPUESTA_NO_AUTORIZADA_IMPLEMENTACION,CONTINUA,3.4.1.01,El héroe activo se elige y se recuerda
+3.3.8.02,Práctica compartida; Syn opcional comparado con ausencia de contador,PROPUESTA_NO_AUTORIZADA_IMPLEMENTACION,CONTINUA,3.4.3.03,Syn sale de enseñar al héroe; suma para evolucionar
+5.1.7.03,"Validación compañero y Syn, seguridad y accesibilidad",PROPUESTA_NO_AUTORIZADA_IMPLEMENTACION,CONTINUA,5.1.8.01,Revisión independiente por corte

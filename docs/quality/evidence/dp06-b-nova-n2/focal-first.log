@@ -1,0 +1,23 @@
+CAPTURE nova-reduced
+CAPTURE nova-fallback
+CAPTURE nova-partial
+CAPTURE nova-restored
+CAPTURE nova-mobile
+CAPTURE nova-transfer
+CAPTURE nova-closure
+CAPTURE relay-desktop
+CAPTURE relay-mobile
+CAPTURE relay-success
+FAIL G5 Qwen arrival: immediate destination activation must not commit during WALK — Error: Game entry did not load
+PASS DP03 Nova: actual sprite frames, walking ends, accepted action animates once
+PASS DP03 Nova: actual reduced-motion preference preserves static fallback and saved flow
+PASS DP03 Nova: failed atlas uses visible fallback and retries on next idle; rapid actions settle
+PASS DP01 Nova: inspecting moves companion without activation, valid prefixes light only verified links, both orders accepted
+PASS DP01 Nova: blocked emitter explains missing prerequisites, corrects without resetting working devices
+PASS UX Nova mobile: at 390 and 320 CSS px all four actions are visible, large enough and check close to board
+PASS DP01 Nova journey: resume verified partial flow, transfer, close and retain Max independently
+PASS DP01 Nova journey: failed activation write stays dark; A2 survives reset and reentry
+PASS DP05 Nova arrival gate: no premature activation, retarget, cancel and reentry
+PASS DP06 B Nova: physical route retarget and cancel, no jump or save, actual light and retoma
+PASS DP05 Nova scene: contextual console, visible action, explicit activation and committed restoration
+STORAGE_BROWSER 11/12

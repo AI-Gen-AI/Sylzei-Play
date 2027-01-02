@@ -1,0 +1,5 @@
+FAIL DP01 Nova journey: resume verified partial flow, transfer, close and retain Max independently — Error: Game entry did not load
+PASS DP01 Nova journey: failed activation write stays dark; A2 survives reset and reentry
+PASS DP06 B Nova: physical route retarget and cancel, no jump or save, actual light and retoma
+PASS DP06 B N3: distinct supports, safe travel, hidden dependencies, A2 and failed commits
+STORAGE_BROWSER 3/4

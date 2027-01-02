@@ -30,6 +30,44 @@ async function seedLearning(){
  await submitMaxTurn(turn(applyB,"event_apply_b"));
 }
 export async function atomicLearningCases(test:Test){
+ await test("G5 backup atomic snapshot across concurrent evolution",async()=>{
+  await seedLearning();
+  const before=await storage.exportSlotBackup("slot_1",ts);
+  const frame=document.createElement("iframe");frame.src="/jugar";
+  const loaded=new Promise<void>((ok,fail)=>{frame.onload=()=>ok();frame.onerror=()=>fail(Error("iframe load failed"));});
+  document.body.append(frame);
+  try{
+   await loaded;
+   const remote=await (frame.contentWindow as Window & typeof globalThis).eval('import("/src/storage/db.ts")') as typeof storage;
+   if(remote.db===db)throw Error("Expected independent DB connection");
+   await remote.db.open();
+   let concurrent:Promise<Awaited<ReturnType<typeof storage.submitMaxTurn>>>|undefined;
+   const read=(row:Awaited<ReturnType<typeof db.characterProgress.get>>)=>{
+    if(row?.characterId==="char.max"&&!concurrent){
+     // Queue a genuine atomic turn in another connection immediately after reading the old character.
+     concurrent=remote.submitMaxTurn(turn(transfer,"event_g5_export_transfer"));
+    }
+    return row;
+   };
+   db.characterProgress.hook("reading",read);
+   let actual:Awaited<ReturnType<typeof storage.exportSlotBackup>>;
+   try{actual=await storage.exportSlotBackup("slot_1",ts);}
+   finally{db.characterProgress.hook("reading").unsubscribe(read);}
+   if(!concurrent)throw Error("Interleaving did not execute");
+   const result=await concurrent;
+   if(result.kind!=="COMMITTED"||result.resolution.updatedCharacter.currentFormTier!==2)throw Error("Fixture failed to evolve");
+   const after=await storage.exportSlotBackup("slot_1",ts);
+   const payload=JSON.stringify(actual.payload);
+   if(payload!==JSON.stringify(before.payload)&&payload!==JSON.stringify(after.payload)){
+    const summarize=(b:typeof actual)=>({tier:b.payload.characterProgress[0]?.currentFormTier,evidence:b.payload.evidenceRecords.length,presentations:b.payload.pendingPresentations.length,ledger:b.payload.variantLedger.length});
+    throw Error("G5 inconsistent backup: "+JSON.stringify({before:summarize(before),exported:summarize(actual),after:summarize(after)}));
+   }
+   await storage.importSlotBackupSafely(actual,"slot_1");
+   equal((await storage.exportSlotBackup("slot_1",ts)).payload,actual.payload,"coherent export restore");
+   remote.db.close();
+  }finally{frame.remove();}
+ });
+
  await test("WBS 3.2.2.03: manual A2 survives reopen and never grants independent application",async()=>{
   await begin();
   const {saveMaxAssistance,submitMaxTurn}=api();

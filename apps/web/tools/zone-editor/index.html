@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taller de zonas · Sylzei</title>
+  <link rel="stylesheet" href="./zone-editor.css">
+</head>
+<body>
+  <main>
+    <header><p class="eyebrow">Taller local · Sylzei</p><h1>Editar una marca</h1>
+      <p>Borrador de la Torre. Los cambios no se aplican al juego.</p></header>
+    <p id="status" role="status">Abriendo la Torre…</p>
+    <div id="editor" hidden>
+      <section aria-label="Escena">
+        <div id="scene"></div>
+        <p class="legend"><span class="target-key">Marca visible (arrastrable)</span><span class="stand-key">Punto de llegada (fijo)</span></p>
+      </section>
+      <div class="controls">
+        <label for="beat">Momento del recorrido</label><select id="beat"></select>
+        <label for="spot">Sitio</label><select id="spot"></select>
+        <form id="coordinates">
+          <p>Coordenadas, en porcentaje del dibujo.</p>
+          <div class="xy"><label for="x">X<input id="x" type="number" min="0" max="100" step="any" required></label>
+          <label for="y">Y<input id="y" type="number" min="0" max="100" step="any" required></label></div>
+          <button type="submit">Aplicar coordenadas</button>
+        </form>
+        <button type="button" id="export">Descargar borrador JSON</button>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="./zone-editor.ts"></script>
+</body>
+</html>

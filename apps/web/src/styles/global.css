@@ -371,58 +371,6 @@ button {
 
 /* Homepage */
 
-.hero {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  min-height: min(100svh, 920px);
-  padding: 120px 0 112px;
-  overflow: hidden;
-}
-
-.hero-content {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  justify-items: center;
-  gap: 20px;
-  text-align: center;
-}
-
-.hero-title {
-  margin: 0;
-}
-
-.hero-logo {
-  width: min(560px, 74vw);
-  height: auto;
-  filter: drop-shadow(0 16px 48px rgb(0 0 0 / 0.6));
-}
-
-.hero-lede {
-  max-width: 34rem;
-  color: var(--color-muted);
-  font-size: clamp(1.05rem, 2.2vw, 1.3rem);
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 8px;
-}
-
-.horizon {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--color-accent), transparent);
-  opacity: 0.6;
-}
-
 .nexo-band {
   position: relative;
   isolation: isolate;
@@ -909,4 +857,40 @@ button {
   .station-card:hover {
     transform: none;
   }
+}
+
+/* Native modal: the unfinished game remains mounted, but cannot receive pointer
+   or keyboard input while the player decides whether to discard the draft. */
+dialog.play-leave-confirm {
+  width:min(440px,calc(100% - 32px)); max-height:calc(100% - 32px);
+  margin:auto; padding:20px; border:1px solid #8daea7; border-radius:16px;
+  color:#f8fafc; background:#14283a; box-shadow:0 12px 40px #030b18a8;
+  overflow:auto;
+}
+dialog.play-leave-confirm::backdrop {background:#061020b8;}
+dialog.play-leave-confirm h2 {margin-top:0;font-size:1.2rem;}
+dialog.play-leave-confirm .button {min-height:44px;}
+
+/* WBS 3.4.1.02: the adult entry belongs to the header, which loads this sheet.
+   It must not depend on the zone's own stylesheet, which arrives on open. */
+.site-nav__adults {
+  min-block-size: 44px;
+  padding: .45rem .8rem;
+  border: 1px solid var(--color-line);
+  border-radius: .5rem;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.site-nav__adults:hover,
+.site-nav__adults:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-foreground);
+}
+
+.site-nav__adults:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
 }

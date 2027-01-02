@@ -1,0 +1,9 @@
+/* An internal, reversible sprite presentation, derived from source art. */
+.scene-companion {position:relative;display:block;width:100%;isolation:isolate;pointer-events:none;}
+.scene-companion::before {content:"";position:absolute;z-index:-1;left:17%;right:13%;bottom:3%;height:8%;background:#030b15b0;border-radius:50%;filter:blur(2px);}
+.scene-companion img {display:block;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 2px 3px #06141b9e);transform-origin:50% 92%;}
+.scene-companion[data-companion-state="approach"] img {filter:drop-shadow(0 0 3px #f7d8a0a8);}
+.scene-companion[data-companion-state="working"] img,.scene-companion[data-companion-state="interacting"] img {filter:drop-shadow(0 0 4px #f5cf7a);}
+.scene-companion[data-companion-state="blocked"] img {filter:drop-shadow(0 0 4px #ffbd96);}
+.scene-companion[data-companion-state="result"] img {filter:drop-shadow(0 0 5px #a5ffe2);}
+@media(prefers-reduced-motion:reduce){.scene-companion,.scene-companion img{animation:none!important;transition:none!important;}}

@@ -1,0 +1,21 @@
+# GX03 · Campo de los Ensayos y progresión visible
+
+Base exacta #35 `3332fef7948a1f51810e52588b5ea58d181b6235`. Dirección aprobó continuar desde la dirección de GX02, no sustituirlo ni darlo por aceptado por G5.
+
+Fuentes recuperadas: [PROG-LEARN-V02](https://github.com/AI-Gen-AI/Sylzei-Play/issues/22#issuecomment-7690971748), [UX-MAP-EVO-V02](https://github.com/AI-Gen-AI/Sylzei-Play/issues/22#issuecomment-7715252116), [límite de la aprobación visual V2](https://github.com/AI-Gen-AI/Sylzei-Play/issues/22#issuecomment-7715685743), [revisión V3](https://github.com/AI-Gen-AI/Sylzei-Play/issues/22#issuecomment-7716501666), [coordinación GX03](https://github.com/AI-Gen-AI/Sylzei-Play/issues/22#issuecomment-8035055845) y política efectiva versionada en `max-adventure.alpha.json`. Se adopta la dirección conceptual; no se copia la maqueta ni se extienden sus supuestos a producción. Compendio citado por las actas; no se incorpora nueva identidad cromática/iconográfica.
+
+| Resultado | Fuente runtime | Qué no hace |
+|---|---|---|
+| Entrar desde el núcleo y volver a la misma posición | Motor actual, posición confirmada en memoria, mismo plano 300×200. C03 A/B/C y tableros R1 se muestran como estaciones con el mismo terreno y objetos; entrada directa desde Retos conserva su presentación. | No duplica motor; no guarda posición o estados de exploración ni enciende el núcleo al regresar. |
+| La pasarela vuelve a la vida por partes | Resultados confirmados: C03 y N3 inicial → indicio; primera construcción confirmada → primer tramo; N4 → cruce; N5 → resonador; cierre N5 persistido → vegetación y pasarela. Desde Exploración se lee el mismo progreso de la partida; la luz local es reversible. | No infiere éxito de una animación, una respuesta aún no guardada o un movimiento. La restauración narrativa no equivale a mérito. |
+| Syl · conocimiento, Zei · aplicación | Vista de pasos Comprender → Aplicar → Consolidar y siguiente objetivo según `accreditedStage` y `transferVerified`. Descubrir y practicar aparecen como estados vividos distintos de acreditar. La vista se reutiliza en Mis Sylzei. | No calcula energía, XP, porcentajes, umbrales ni capacidades. A2 no cuenta como autonomía. |
+| Syn · conexión | Bloque cualitativo independiente que explica el aprendizaje compartido futuro; sin estado simulado. | No es tercera energía, umbral, causa de evolución ni función interactiva de P2. |
+| Forma, capacidades y recorrido | Forma y capacidades del catálogo/proyección guardada y presentación pendiente existente; desbloqueos narrativos/territoriales siguen consultando el estado y el mapa. Cinco formas canónicas: I Explorador, II Aprendiz, III Erudito, IV Maestro, V de especialidad (Max Axiom; Nova Aurora). | No cambia política efectiva, ledger, Libro del Saber, catálogo, motor, Nova ni DP-06; no habilita formas nuevas. |
+
+## Recepción del atlas de Max
+
+El manifiesto de entrada debe corresponder a la ficha de activos GX02: hoja oficial de forma I o II, versión y referencia de aprobación verificable, SHA-256 para cada WebP, origen local en `assets/companions/max-canonical`, 192×192 por celda, pivote de apoyo (96,166), filas DOWN/LEFT/RIGHT/UP; clips idle 4×125 ms, walk 8×80 ms, interact 6×75 ms, activate 8×65 ms. Al recibirlo, comprobar archivos y hashes reales, inspeccionar apoyos y líneas de vista, luego añadir el registro revisado a la allowlist. Sin activo, si faltan dimensiones o falla carga, el actor provisional sigue visible. Movimiento reducido conserva pose estática. Fin del clip no autoriza llegada, interacción, aprendizaje ni escritura. En este SHA no existe atlas aprobado y no se inicia una ampliación visual Nova.
+
+## Prueba independiente
+
+G5 repite el guion de #35 en PC/iPad físico y comprueba, además, cinco estados de restauración, regreso a idénticas coordenadas, una respuesta errónea sin salto, guía sin mérito, la proyección cualitativa en una partida nueva y otra consolidada, y Syn sin efecto. Probar pérdida de foco, interrupción del guardado, volver con borrador sin confirmar, retoma y cierre antes de confirmar. Confirmar resultado visual a 390/768/1024 CSS px y con movimiento reducido. IT verifica una instancia de revisión separada; no tocar #30 ni reconectar otros candidatos a su nuevo origen.

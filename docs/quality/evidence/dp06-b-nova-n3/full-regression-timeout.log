@@ -1,0 +1,30 @@
+CAPTURE hud-desktop
+CAPTURE hud-mobile
+CAPTURE paths-max-mobile
+CAPTURE paths-nova-reduced
+CAPTURE world-desktop
+CAPTURE world-mobile
+CAPTURE nova-reduced
+CAPTURE nova-fallback
+CAPTURE nova-partial
+CAPTURE nova-restored
+CAPTURE nova-mobile
+CAPTURE nova-transfer
+CAPTURE nova-closure
+CAPTURE max-mobile
+CAPTURE max-repair
+CAPTURE max-restored
+CAPTURE max-apprentice
+CAPTURE max-practice-choices
+CAPTURE max-practice-evolution
+CAPTURE seals-desktop
+CAPTURE seals-mobile
+CAPTURE seals-comparison
+file:///home/aigenadmin/sylzei-play-dp06-b/apps/web/scripts/test-storage-browser.mjs:122
+  if(!result)throw Error("Test page did not return results: "+errors.join("; "));
+                   ^
+
+Error: Test page did not return results:
+    at file:///home/aigenadmin/sylzei-play-dp06-b/apps/web/scripts/test-storage-browser.mjs:122:20
+
+Node.js v22.23.4

@@ -1,0 +1,49 @@
+.torre-board { position: absolute; inset: 0; overflow: clip; background: #2a2320; }
+.torre-board-blur { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(16px) brightness(.45); }
+.torre-board-picture { position: absolute; }
+.torre-board-picture > img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; pointer-events: none; }
+.torre-board[data-plain] { background: radial-gradient(circle at 50% 35%, #8b7d6c, #40372f 75%); }
+.torre-board-picture > i { position: absolute; border-radius: 16px; background: linear-gradient(150deg, #cbbba3, #a3937e); box-shadow: inset 0 0 0 6px #8b7b67, 0 10px 24px #0007; }
+.torre-board[data-plain] .torre-stone { background: linear-gradient(#6d6052, #8a7b69); box-shadow: inset 0 4px 10px #0008, 0 0 0 4px #d8c9b1; }
+.torre-stone { position: absolute; padding: 0; border: 0; border-radius: 10px; background: none; color: #fff; cursor: pointer; touch-action: manipulation; --light: #5ff2e2; }
+.torre-stone:disabled { cursor: default; }
+/* A finger needs more room than a small stone. */
+.torre-stone::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(118%, 46px); height: max(124%, 46px); translate: -50% -50%; }
+.torre-stone:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+.torre-mark { overflow: visible; }
+.torre-mark path { fill: none; stroke: var(--light); stroke-linecap: round; stroke-width: 6; }
+.torre-mark .halo { stroke-width: 17; opacity: .28; }
+.torre-mark circle { fill: #fff; stroke: var(--light); stroke-width: 3; }
+.torre-stone .torre-mark { position: absolute; inset: 6%; width: 88%; height: 88%; animation: torre-appear .3s; }
+.torre-stone:is([data-look="idea"], [data-look="ours"]) { --light: #ffd45c; }
+.torre-stone[data-look="idea"] .branch { stroke-dasharray: 8 9; }
+.torre-stone[data-look="copied"] { --light: #c9b8ff; }
+.torre-stone[data-look="covered"] { background: #1d1a24a8; box-shadow: inset 0 0 0 3px #ffffff40; }
+.torre-stone[data-look="covered"]::after { content: "?"; position: absolute; inset: 0; display: grid; place-items: center; font: 700 1em/1 "Sansita Swashed", Georgia, serif; }
+.torre-stone[data-mark="ask"] { box-shadow: 0 0 0 4px #ffd45c, 0 0 26px #ffd45caa; animation: torre-ask 1.2s infinite; }
+.torre-stone[data-mark="lit"] { background: #5ff2e255; box-shadow: 0 0 34px #5ff2e2; }
+.torre-stone[data-mark="wrong"] { background: #a88bff66; animation: torre-shake .4s; }
+@keyframes torre-ask { 50% { box-shadow: 0 0 0 7px #ffd45c88, 0 0 34px #ffd45c; } }
+@keyframes torre-shake { 25% { translate: -5px 0; } 75% { translate: 5px 0; } }
+
+/* Everything to say or press stays below the stones. */
+.torre-dock { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 12px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.torre-dock-talk { display: flex; align-items: flex-end; justify-content: center; gap: 4px; max-width: 100%; }
+.torre-dock-talk .torre-bubble { flex: 0 1 auto; min-width: 0; }
+.torre-dock-cast { position: relative; flex: none; }
+@media (max-width: 560px) { .torre-dock-talk[data-two] { flex-wrap: wrap; justify-content: space-between; row-gap: 4px; } .torre-dock-talk[data-two] .torre-bubble { order: 2; flex: 1 1 100%; } }
+.torre-dock .torre-choices { position: static; translate: none; }
+.torre-dock .torre-choices .torre-paper { min-height: 48px; padding-block: 5px 7px; }
+.torre-dock .torre-walk-heading { position: static; padding: 0; }
+.torre-pieces { display: flex; gap: 10px; }
+.torre-pieces button { width: 66px; height: 74px; padding: 6px 12px 8px; border: 0; border-radius: 16px; background: #33261d; box-shadow: 0 5px 0 #14100c, 0 9px 18px #0006; cursor: pointer; touch-action: manipulation; --light: #ffd45c; }
+.torre-pieces button:active { translate: 0 3px; box-shadow: 0 2px 0 #14100c; }
+.torre-pieces button:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+.torre-pieces svg { width: 100%; height: 100%; }
+@media (max-width: 480px) { .torre-dock { gap: 9px; } .torre-pieces button { width: 58px; } .torre-dock .torre-choices { gap: 8px; } }
+.torre-dock[data-side] { left: auto; top: 58px; box-sizing: border-box; justify-content: center; gap: 8px; padding: 0 10px 10px; }
+.torre-dock[data-side] .torre-dock-talk { flex-flow: row wrap; align-items: end; width: 100%; }
+.torre-dock[data-side] .torre-bubble { order: 2; flex: 1 1 100%; min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; }
+.torre-dock[data-side] .torre-choices { width: 100%; }
+.torre-dock[data-side] .torre-pieces button { width: 56px; height: 62px; }
+.torre-dock[data-side]:has(.torre-choices, .torre-pieces) .torre-dock-cast { display: none; }

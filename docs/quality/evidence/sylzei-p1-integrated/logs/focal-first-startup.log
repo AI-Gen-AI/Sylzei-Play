@@ -1,0 +1,10 @@
+CAPTURE p1-nova-reduced
+CAPTURE p1-max-core-1024
+CAPTURE p1-max-reduced-768
+FOCAL_BROWSER_FILTER UX exploration|P1 caminos vivos|P1 AC-0
+FAIL UX exploration: Max blocked by geometry; detour opens and resumes the actual Max adventure — Error: Game entry did not load
+PASS UX exploration: Nova enters the existing relay without awarding competence or modifying saved Max
+PASS P1 caminos vivos: confirmed travel, cancellation, companion switch and Nova reduced motion
+PASS P1 AC-01: keyboard and tablet touch, swept collision, focus and suspension
+PASS P1 AC-02: reversible core, vector and static fallback, reload and all slots unchanged
+STORAGE_BROWSER 4/5
