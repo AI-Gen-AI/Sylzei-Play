@@ -20,7 +20,9 @@ Sitios 1 a 5; las orillas son 0 y 6 y siempre sostienen. Apoyo `m` (madera) o `p
 | Barca, estrecha (2) o ancha (3) | Hay un hueco de esa anchura o más | Los apoyos del hueco mayor y sus tramos |
 | Lluvia | No hay madera en 2, 3 ni 4 | Esas maderas y lo que sostenían |
 
-**Pilar antiguo** (`fijo`): piedra que ya está en el río, igual para los dos. Sostiene, estorba, no se gasta de las piezas, no se quita y no cae.
+**Pilar antiguo** (`fijo`): piedra que ya está en el río, igual para los dos. Sostiene, estorba, no se gasta de las piezas, no se quita y no cae. Tampoco sale en la lista de apoyos que caen.
+
+**Qué apoyos caen:** con el carro y con el viento, ninguno: solo se van las tablas. Con la barca, los dos del hueco mayor, menos las orillas y el pilar antiguo. Con la lluvia, las maderas mojadas.
 
 ## Los diez primeros
 
@@ -45,9 +47,9 @@ Desarrollo propone la tabla; Dirección la revisa antes de programar la pantalla
 
 **11 a 20 · Prever.** Antes de la campana, el niño señala qué tramo caerá con la prueba que se le enseña, o dice que no cae ninguno. Fallar la previsión no hace perder: se ve qué pasa y se sigue. Entra el **viento**: se lleva las tablas de un hueco de 3 o más si ninguno de sus dos lados es piedra u orilla.
 
-Lo que se prevé es **un puente ya puesto**, no el del niño: si fuera el suyo y cumpliera el cartel, la respuesta sería casi siempre «no cae nada». La respuesta cambia de un nivel a otro: «no cae ninguno» acierta en tres de diez como mucho, y el viento decide al menos cuatro.
+Lo que se prevé es **un puente ya puesto**, no el del niño: si fuera el suyo y cumpliera el cartel, la respuesta sería casi siempre «no cae nada». La respuesta cambia de un nivel a otro: «no cae ninguno» acierta en tres de diez como mucho, y el viento decide al menos cuatro. La parte de construir también tiene que pedir algo: no gana el puente vacío, el carro sin cristales no va en el cartel (ya se prueba siempre) y colocar al azar gana como mucho la mitad de las veces del 11 al 14 y una de cada tres del 15 al 20.
 
-**21 a 30 · Distinguir.** Dos puentes que aguantan casi lo mismo y una sola prueba para saber cuál cumple el cartel. Se elige la que los separa. Una prueba que pasan los dos, o en la que caen los dos, no dice nada, y el juego lo enseña sin regañar. Diez parejas distintas; el puente bueno está en cada lado cinco veces y nunca más de dos seguidas.
+**21 a 30 · Distinguir.** Dos puentes que aguantan casi lo mismo y una sola prueba para saber cuál cumple el cartel. Se elige la que los separa. Una prueba que pasan los dos, o en la que caen los dos, no dice nada, y el juego lo enseña sin regañar. Diez parejas distintas; el puente bueno está en cada lado cinco veces y nunca más de dos seguidas. Cada nivel dice qué pruebas se ofrecen, entre tres y cinco, y elegir siempre la misma acierta como mucho en cinco de diez.
 
 ## Lo que se comprueba (AC-203)
 

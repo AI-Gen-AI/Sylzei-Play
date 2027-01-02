@@ -199,3 +199,27 @@ El nivel 10 original sí se podía ganar: basta el pilar antiguo, sin poner nada
 3. **El viento no actúa nunca** en el 15, 16, 18, 19 y 20.
 
 Las reglas nuevas de la tabla están en [duelo.md](duelo.md).
+
+## Segunda revisión del 02/01/2027
+
+**Vuelven las tres:** #100, #101 y #117. Juntas pasan tipos y 715 unitarias; lo que falla no lo mira ninguna prueba.
+
+**#117, tablero de la Biblioteca.** Valen la cabecera «Biblioteca» y el primer bocadillo con texto. El tablero, no:
+
+1. **Dibuja mal dos páginas.** `repeat(4, …) !important` devuelve el fallo que arregló la #98. La página 3 es de 3×3 y sale en filas de 4+4+1; la 5 es de 5×2 y sale en 4+4+2. El camino que se ve no es el que recorre el carrito.
+2. **Casillas demasiado pequeñas.** Medido en la página 1, de la versión fusionada a esta: 64 → 38 px a 390×844, 54 → 27 a 320×568 y 40 → 18 a 844×390. A 390 sobra media pantalla.
+3. **A 844×390 el botón sigue detrás del menú** en las páginas 3, 4 y 6: acaba en 334, 339 y 339, y el menú empieza en 315. La prueba no lo ve porque mide después de desplazar la página.
+4. **La frase sale cortada** a 320×568 y a 844×390.
+5. **La prueba nueva no está en `test-browser-pr.mjs`:** la CI no la ejecuta.
+
+Para entrar: columnas y filas salen del tablero de cada página, nunca fijas; casilla de 40 o más en los cinco tamaños y sin encoger donde ya cabía; frase entera; se mide con la página arriba del todo; la prueba comprueba las columnas de las seis páginas y corre en la CI. Con el móvil tumbado, tablero a la izquierda con todo el alto libre y, a la derecha, frase y mandos; el título y las chispas ganadas pueden ceder su sitio.
+
+**#100, motor del duelo.** Tres de los cuatro puntos están bien. Falta uno: **el pilar antiguo sale entre los apoyos que caen**, y el contrato dice que no cae. Pasa, por ejemplo, con el puente del rival del nivel 10 y la barca ancha: devuelve `[1, 3]` y el 3 es el antiguo. Con el carro no cae ningún apoyo, solo el tramo. La prueba que dice «el pilar antiguo no cae nunca» solo mira la lluvia.
+
+**#101, niveles 11 a 30.** Cumple lo que se pidió: tres de diez «no cae nada», viento en cuatro, diez parejas y cinco por lado. Al jugarla salen dos huecos que la revisión anterior no pedía, y ya están en [duelo.md](duelo.md):
+
+1. **Construir no cuesta nada.** El puente vacío gana en el 11, 12, 18, 19 y 20. Al azar se gana el 100 % en el 12 y el 95 % en el 16.
+2. **Distinguir se gana sin mirar.** La barca ancha y el carro con tres cristales sirven en los diez niveles.
+
+Además, el viento se lleva tablas, no apoyos.
+
