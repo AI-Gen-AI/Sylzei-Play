@@ -285,7 +285,7 @@ export const SylzeiPlayApp: React.FC = () => {
 
 
   const adventure=screen==="UX_06_MAX_ADVENTURE"||screen==="UX_10_NOVA_FIXTURE"||screen==="UX_EXPLORATION";
-  const context=screen==="UX_06_MAX_ADVENTURE"?"Max":screen==="UX_10_NOVA_FIXTURE"?"Nova":screen==="UX_EXPLORATION"?"Explorar":screen==="UX_04_MIS_SYLZEI"?"Colección":screen==="UX_03_NEXO_HUB"||screen==="UX_TERRITORY"||screen==="UX_ADVENTURES"?"Mapa":screen==="UX_RETOS"?"Retos":screen==="UX_01_HOME"?"Inicio":"Partidas";
+  const context=screen==="UX_06_MAX_ADVENTURE"?"Max":screen==="UX_10_NOVA_FIXTURE"?"Nova":screen==="UX_EXPLORATION"?"Explorar":screen==="UX_04_MIS_SYLZEI"?"Colección":screen==="UX_03_NEXO_HUB"||screen==="UX_TERRITORY"||screen==="UX_ADVENTURES"?"Mapa":screen==="UX_RETOS"?"Retos":screen==="UX_BIBLIOTECA"?"Biblioteca":screen==="UX_01_HOME"?"Inicio":"Partidas";
   const activeTab:Tab=screen==="UX_01_HOME"?"home":screen==="UX_RETOS"?"games":screen==="UX_04_MIS_SYLZEI"?"collection":
     adventure&&screen!=="UX_EXPLORATION"?(adventureOrigin==="exploration"?"map":ENTRY_ROUTES[adventureOrigin].tab):
     screen==="UX_TERRITORY"?ENTRY_ROUTES[territory.origin].tab:"map";

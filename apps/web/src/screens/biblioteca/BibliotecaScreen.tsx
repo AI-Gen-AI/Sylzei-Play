@@ -67,10 +67,16 @@ export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish
     const url = line && pack.voices[castLine(line, hero)?.voice ?? ""];
     return url && asset(url);
   };
+  // El primer bocadillo dice la frase del momento tambien al volver a una partida guardada: el efecto
+  // de entrada solo pasa la primera vez, asi que sin esto el cuento empezaba con un relleno vacio.
+  const lines = view.lines.length || beat.kind !== "TALK" ? view.lines : beat.lines.flatMap((line) => {
+    const said = castLine(line, hero);
+    return said ? [{ who: said.who, text: said.text, audioSrc: pack.voices[said.voice] ?? null }] : [];
+  });
   // Suena al cambiar el momento, no en cada repintado. Avanzar corta la frase anterior.
   useEffect(() => {
     setMuted(silent);
-    voice.sayAll([...view.lines.map((line) => line.audioSrc ? asset(line.audioSrc) : undefined), recording(asked)]);
+    voice.sayAll([...lines.map((line) => line.audioSrc ? asset(line.audioSrc) : undefined), recording(asked)]);
   }, [view, silent]);
   useEffect(() => () => voice.stop(), []);
 
@@ -84,11 +90,10 @@ export function BibliotecaScreen({ pack, hero, muted, saved, onAdvance, onFinish
       <h1>{pack.story.title}</h1>
     </header>
 
-    {(view.lines.length > 0 || beat.kind === "TALK") && <div className="biblioteca__talk" role="log" aria-live="polite">
-      {view.lines.map((line, i) => <p key={i} className="biblioteca__line" data-who={line.who}>
+    {(lines.length > 0 || beat.kind === "TALK") && <div className="biblioteca__talk" role="log" aria-live="polite">
+      {lines.map((line, i) => <p key={i} className="biblioteca__line" data-who={line.who}>
         <strong>{NAME[line.who]}</strong> {line.text}
       </p>)}
-      {!view.lines.length && <p className="biblioteca__line biblioteca__quiet">…</p>}
     </div>}
 
       {award && award.beatId === view.beatId && <p className="biblioteca__award" data-biblioteca-award={award.sparks} data-biblioteca-award-help={award.help}>
