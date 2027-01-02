@@ -8,11 +8,11 @@ import {HEROES,HERO_KEYS,WORLD_STATUS,STATUS_LABEL,heroSprite} from "./hero-data
 import {useWorldProgress,type Hero} from "./progress.js";
 import {ENVIRONMENT_ART} from "../../content/media.js";
 
-type Props={slotId:SlotId;onOpen:(hero:Hero)=>void;onAdventures:()=>void;onExplore:()=>void};
+type Props={slotId:SlotId;onOpen:(hero:Hero)=>void;onAdventures:()=>void;onExplore:()=>void;onBiblioteca:()=>void};
 const WORLD_ART=worldArt();
 const PIN_LABEL:Record<string,string>={Max:"Llanuras",Nova:"Ciudadela"};
 
-export function MapScreen({slotId,onOpen,onAdventures,onExplore}:Props){
+export function MapScreen({slotId,onOpen,onAdventures,onExplore,onBiblioteca}:Props){
   const {progress,failed,retry}=useWorldProgress(slotId);
   const [zoom,setZoom]=useState(1);
   const [panoramaFailed,setPanoramaFailed]=useState(false);
@@ -64,6 +64,7 @@ export function MapScreen({slotId,onOpen,onAdventures,onExplore}:Props){
             </button>;})}
         </div>
         <div className="stack">
+          <LinkCard icon="book" title="Biblioteca" detail="El cuento de las seis páginas · Órdenes y caminos." onClick={onBiblioteca} data-world-place="biblioteca"/>
           <LinkCard icon="book" title="Mis aventuras" detail="Consulta las misiones iniciadas y completadas." gold onClick={onAdventures}/>
           <GameDetails className="v3-route-list" label="Ver ilustración del mundo" closeLabel="Cerrar ilustración">
           <div className="v3-panorama">{panoramaFailed

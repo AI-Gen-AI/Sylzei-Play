@@ -2703,4 +2703,15 @@ export async function playUiCases(test:(name:string,fn:()=>Promise<void>)=>Promi
   if(doc().querySelector('[data-guided="true"]'))throw Error("Guide shown despite failed save");
   if(await db.variantLedger.count())throw Error("Unexpected ledger");
  }));
+ await test("Biblioteca: se entra desde el mapa y la vuelta lleva al mapa",()=>withPlay(async(_frame,doc)=>{
+  await waitFor(()=>button(doc(),/Nueva travesía.*Espiral/i),"New save unavailable");
+  click(doc(),/Nueva travesía.*Espiral/i);
+  await ensureMap(doc);
+  const place=await waitFor(()=>doc().querySelector<HTMLButtonElement>('[data-world-place="biblioteca"]'),"La Biblioteca no tiene entrada en el mapa");
+  place.click();
+  await waitFor(()=>doc().querySelector('.biblioteca[data-biblioteca-phase]'),"La Biblioteca no se abrió desde el mapa");
+  const back=await waitFor(()=>doc().querySelector<HTMLButtonElement>('[data-nav="map"]:not(:disabled)'),"No se puede volver al mapa");
+  back.click();
+  await waitFor(()=>doc().querySelector('[data-ux3-screen="map"]'),"La vuelta no lleva al mapa");
+ }));
 }
