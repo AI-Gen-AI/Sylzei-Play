@@ -223,3 +223,51 @@ Para entrar: columnas y filas salen del tablero de cada página, nunca fijas; ca
 
 Además, el viento se lleva tablas, no apoyos.
 
+
+## Tercera revisión del 02/01/2027
+
+La cola antigua, revisada entera. **Entra #110.** **Se cierra #104:** todo lo que trae ya llegó con la #98. **Vuelven #102, #103, #105, #106, #107, #108, #111 y #113.** Las de #105 a #113 juntas pasan tipos, las 354 pruebas de `packages/core` y los dos validadores.
+
+**#103, canciones v2.** Mejora: piedras más grandes y «Probar» cabe con el móvil tumbado. Falta:
+
+1. **Las piedras se montan unas sobre otras** a 390×844 en 14 de los 20 niveles; con diez piedras, 6,6 px. Si no caben a 44 sin solaparse, van en dos filas en cualquier ancho.
+2. **A 320×568 «Probar» se sale** en ocho niveles (14, 18, 19, 20, 25, 26, 29 y 30): acaba en 628 de 568. Con el selector abierto también, y a 844×390 en el 30.
+3. La prueba solo mide el nivel 11. Recorre los niveles de tres tarjetas y de diez piedras, y mira solape y visibilidad con la página arriba del todo.
+4. A 844×390 la marca de cada nota apenas se distingue.
+
+**#102, medidor de la mesa.** Se probó rompiendo la pantalla a propósito. Ve un botón pequeño. No ve un menú que tapa «Probar», dos piezas solapadas ni una frase cortada, que es justo lo que se nos ha escapado en las últimas entregas.
+
+1. Comprueba con `elementFromPoint` que cada cosa que se toca está a la vista, y que no se pisan. Una prueba rota por cada caso.
+2. Cuenta todas las frases visibles: en Órdenes hay dos y da por buena una.
+3. Un nombre dentro de su propia pieza no la tapa ni es un botón de texto.
+4. Mide dentro del juego, con cabecera y menú, donde la pantalla tenga entrada.
+5. El README se actualiza con las medidas de hoy.
+
+**#107, palabras con dos sentidos.** La lógica vale. Para entrar:
+
+1. La prueba «si la llave buena no está a mano, la puerta no se abre» comprueba que **sí** se abre. Se le pone el nombre de lo que hace y se añade la que falta.
+2. Con las dos llaves en el mismo sitio gana la primera de la lista. `checkLevel` rechaza ese nivel, con su prueba.
+3. La ficha dice «dos pruebas» y son tres.
+
+**#111, diseño del tramo 2 de Explicar.**
+
+1. «El paso que ya está hecho» no es posible: el comprobador rechaza los 66 casos probados. Se quita.
+2. La carta dice solo «Coge llave». Falta decir cómo distingue el niño las dos llaves, en la carta y en el dibujo, y qué acción separa los dos bancos y las dos hojas: no hay verbos para sentarse ni escribir.
+3. Faltan la frase que lee el niño y los diez niveles: el primero fácil, el décimo especial.
+
+**#108, carta que se parece.** La prueba sirve; el texto no es cierto. La carta sí cabe en un orden más corto. Se escribe: «una carta parecida puede sobrar si el orden bueno sigue siendo el único más largo; se comprueba nivel a nivel». La prueba usa también la cuarta carta, que es a la que se parece.
+
+**#113, diseño del tramo 2 de Ordenar las pruebas.**
+
+1. Dos afirmaciones no son ciertas: que el tramo 1 ya usa cartas de más y que dos cartas de más no caben en ningún orden.
+2. La carta repetida con otras palabras rompe el nivel en los 24 casos probados. Además, las cartas son dibujos.
+3. Dos cartas de más y seis huecos son más piezas, no otra forma de pensar. Hace falta una idea nueva.
+4. El niño no sabe qué se le pide. La pantalla le dice cuántos huecos hay y que las demás cartas se apartan; un orden corto y coherente nunca se da por malo sin explicarlo.
+
+**#105 y #106, documentos.** Se cita de dónde sale cada respuesta: «respuestas del 28/12 recogidas en encargo-desarrollo.md», y solo se pone «Presidencia» donde el repositorio ya lo dice. En la #105 sobra la frase sobre «encuentros», que syn.md no contiene. En la #106, Experimento 7 y 10 preguntan por la causa, y en Órdenes 9 el error está en la segunda orden.
+
+**Pendiente del tramo 1:** las cartas de Ordenar aún dicen «Sigue ardiendo», «Al rato» y «acaba», y los niveles 1 y 2 de Explicar tienen cinco pasos en vez de tres o cuatro.
+
+**Regla desde hoy:** quien entrega rompe antes su pantalla a propósito y enseña que su prueba se pone roja.
+
+**Orden:** #117, #103 y #102; después #100 y #101; después #107 y #108; al final los diseños #111 y #113.
