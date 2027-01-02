@@ -133,6 +133,14 @@ button {
   border-bottom: 1px solid var(--color-line);
 }
 
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  /* Lo que se toca mide 44x44 o más, también en la cabecera (revisión del 30/12). */
+  min-height: 44px;
+  min-width: 44px;
+}
+
 .brand-logo {
   height: 36px;
   width: auto;
@@ -214,12 +222,12 @@ button {
   }
 
   .site-nav a:not(.site-nav__play) {
-    min-height: 40px;
+    min-height: 44px;
     padding: 8px 12px;
   }
 
   .site-nav__play {
-    min-height: 40px;
+    min-height: 44px;
     margin: 0 0 0 12px;
     padding: 8px 16px;
   }
@@ -371,33 +379,9 @@ button {
 
 /* Homepage */
 
-.nexo-band {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  min-height: min(78svh, 680px);
-  padding: 112px 0;
-  overflow: hidden;
-  border-top: 1px solid var(--color-line);
-}
 
-.nexo-band__content {
-  display: grid;
-  justify-items: center;
-  gap: 18px;
-  max-width: 44rem;
-  text-align: center;
-}
 
-.nexo-band__content h2 {
-  font-size: clamp(2.2rem, 5vw, 3.6rem);
-}
 
-.nexo-band__lede {
-  color: var(--color-muted);
-  font-size: 1.15rem;
-}
 
 .section {
   padding: 96px 0;

@@ -13,6 +13,7 @@ const sizes = [
   { name: "820x1180", width: 820, height: 1180, scale: 1 },
   { name: "390x844", width: 390, height: 844, scale: 2 },
   { name: "320x568", width: 320, height: 568, scale: 2 },
+  { name: "844x390", width: 844, height: 390, scale: 2 },
 ];
 const outDir = process.env.SYLZEI_SHOTS_DIR || "/downloads/canciones-shots";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -104,7 +105,12 @@ try {
     await pause(2200);
     await shot(`canciones-ganada-${size.name}`);
     // Nada que desplazar: la pantalla entera cabe en el marco.
-    const fit = await run('JSON.stringify({scroll: document.documentElement.scrollHeight, alto: innerHeight, ancho: innerWidth, desplaza: document.documentElement.scrollWidth > innerWidth})');
+    const fit = await run(`(() => {
+      const submit = document.querySelector("[data-submit]").getBoundingClientRect();
+      const onScreen = submit.top >= 0 && submit.bottom <= innerHeight && submit.left >= 0 && submit.right <= innerWidth;
+      return JSON.stringify({scroll: document.documentElement.scrollHeight, alto: innerHeight, ancho: innerWidth,
+        desplaza: document.documentElement.scrollWidth > innerWidth, probarAVista: onScreen});
+    })()`);
     console.log(`FIT ${size.name} ${fit}`);
   }
 } finally {

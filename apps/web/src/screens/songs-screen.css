@@ -14,16 +14,20 @@
 .songs-grid{display:flex;flex-direction:column;gap:.3rem;padding:.5rem;background:#2a2119;border-radius:.8rem;max-width:34rem;margin:0 auto;width:100%}
 .songs-line{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:.3rem;align-items:center;justify-items:stretch}
 .songs-stone{font-weight:700;font-size:1rem;width:100%;min-width:0;max-width:52px;aspect-ratio:1;justify-self:center;border-radius:50%}
-.songs-card-name{font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:#c9a06a;padding-left:.2rem;margin-top:.2rem;text-align:left}
-/* Cada nota es su propio botón: borde, fondo y relieve, para que la tarjeta no se lea como un solo objeto. */
-.songs-note{display:flex;align-items:center;justify-content:center;min-width:0;min-height:2.2rem;padding:.1rem;background:#2f2519;
- border:2px solid #8a7b69;border-radius:.45rem;box-shadow:0 2px 0 #0007, inset 0 1px 0 #ffffff1f}
+.songs-card-name{display:block;font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:#c9a06a;padding-left:.4rem;text-align:left}
+/* La tarjeta es una sola pieza: un botón con su marco y las notas dentro, sin marcos por nota. */
+.songs .songs-card{display:flex;flex-direction:column;gap:.2rem;width:100%;padding:.25rem 0;border:0;border-radius:.5rem;
+ background:none;box-shadow:inset 0 0 0 2px #8a7b69;text-align:left}
+.songs .songs-card.struck{opacity:.45}
+.songs .songs-card.pointed{box-shadow:inset 0 0 0 2px #8a7b69, 0 0 0 3px #f2c14e, 0 0 16px #f2c14e}
+.songs-notes{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:.3rem;width:100%}
+.songs-note{display:flex;align-items:center;justify-content:center;min-width:0;min-height:2.2rem;padding:.1rem;background:#2f2519;border-radius:.35rem}
 .songs-note.struck{opacity:.4}
 .songs-note .torre-mark{width:2.1rem;height:2.1rem}
 .songs-note .torre-mark path{stroke-width:9}
 .songs-note.pointed{box-shadow:0 0 0 4px #f2c14e, 0 0 18px #f2c14e}
-/* Las casillas caben en su columna: si no, el mínimo táctil de 44 px las descuadra con las piedras. */
-.songs button.songs-note,.songs button.songs-stone{min-width:0}
+/* Las piedras son lo que se toca: 44x44 como mínimo, aunque la columna sea un poco más estrecha. */
+.songs button.songs-stone{min-width:44px;min-height:44px}
 .songs-stone.heard{background:var(--heard);color:#1b1712;border-color:#8a6b23}
 .songs-stone.covered{background:var(--covered)}
 .songs-stone.opened{background:var(--heard);color:#1b1712}
@@ -79,3 +83,9 @@
 
 /* La nota que la pista manda poner se enciende en la canción que queda. */
 .songs-note.lit{box-shadow:0 0 0 3px #f2c14e, 0 0 16px #f2c14e}
+
+/* Pantallas bajas (844x390 y parecidas): todo a la vista, sin desplazar. */
+@media (max-height:430px){.songs{padding:.2rem;gap:.2rem}.songs-scene{padding:.2rem}.songs-grid{gap:.15rem;padding:.2rem}
+ .songs-hero{display:none}.songs-said{font-size:.8rem;line-height:1.15}.songs-card-name{font-size:14px;padding-left:.2rem}
+ .songs .songs-card{padding:.15rem 0}.songs-stone{max-width:44px}.songs-note{min-height:1.6rem}
+ .songs-note .torre-mark{width:1.4rem;height:1.4rem}.songs-actions{gap:.3rem}.songs-exit{padding:0 .6rem}}

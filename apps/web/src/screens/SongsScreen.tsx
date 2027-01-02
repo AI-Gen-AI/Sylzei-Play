@@ -245,22 +245,23 @@ function SongsBoard() {
           })}
         </div>)}
         {caseOf.cards.map((_, card) => {
+          // La tarjeta es UN objeto: un solo botón con su marco y las notas dentro (revisión del 30/12).
           const struck = state.struck.includes(card);
           const on = pointed === "cards" || pointed === `strike:card:${card}` || pointed === `unstrike:card:${card}`;
-          return <React.Fragment key={card}>
-            <div className="songs-card-name">{`Canción ${card + 1}`}</div>
-            {lines(notesOf[card]!).map((line, row) => <div className="songs-line" key={`cancion-${card}-${row}`}>
-              {line.map((note, i) => {
+          return <button key={card} type="button" data-card={card} aria-pressed={struck}
+            data-pointed={on ? "yes" : undefined}
+            className={`songs-card${struck ? " struck" : ""}${on ? " pointed" : ""}`}
+            onClick={() => play({kind: struck ? "unstrike" : "strike", card})}>
+            <span className="songs-card-name">{`Canción ${card + 1}`}</span>
+            <span className="songs-notes" style={{["--cols" as string]: String(columns)}}>
+              {notesOf[card]!.map((note, i) => {
                 // La nota que hay que poner se enciende en la canción que sigue valiendo.
-                const lit = litNote === row * columns + i && !struck;
-                return <button key={row * columns + i} type="button" data-card={card} data-note={note}
-                aria-pressed={struck} data-pointed={on ? "yes" : undefined} data-lit={lit ? "yes" : undefined}
-                className={`songs-note${struck ? " struck" : ""}${on ? " pointed" : ""}${lit ? " lit" : ""}`}
-                onClick={() => play({kind: struck ? "unstrike" : "strike", card})}>
-                <Mark note={note} />
-              </button>;})}
-            </div>)}
-          </React.Fragment>;
+                const lit = litNote === i && !struck;
+                return <span key={i} data-note={note} data-lit={lit ? "yes" : undefined}
+                  className={`songs-note${lit ? " lit" : ""}`}><Mark note={note} /></span>;
+              })}
+            </span>
+          </button>;
         })}
       </div>
     </section>
