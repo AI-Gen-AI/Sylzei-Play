@@ -4,23 +4,27 @@
 
 Propuestas para Sylzei Play. No amplían el canon, autorizan publicación ni aprueban guiones, arte o voz. La revisión de continuidad y los documentos originales quedan fuera de este repositorio público. Los huecos de esta ficha no son encargos de inventar contenido.
 
+**Estado (01/01/2027).** Recoge las respuestas de Presidencia del 28/12/2026 («Preguntas 1 a 9», en [encargo-desarrollo.md](encargo-desarrollo.md)). Sigue en DRAFT_REVIEW: no es canon aprobado ni cambia lo ya aprobado.
+
 ## 1. Conocer no es capturar
 
 **Propuesta.** El álbum registra encuentros, no posesión. Separar tres datos que no se conceden entre sí: identidad documentada, permiso para mostrar arte y encuentro registrado en la partida. Max y Nova mantienen su disponibilidad inicial; para el resto no hay orden implícito por especialidad ni por el orden de la lista. La primera ficha se anotaría al cerrar un encuentro escrito y aprobado para ese Sylzei. Volver a verlo no crea otra ficha. La silueta genérica no revela identidad, no cuesta nada y no caduca. Las fichas de prueba no se mezclan con las reales.
 
-**Decisión solicitada:** ¿la ficha se anota al finalizar el encuentro, o solo al cerrar la actividad opcional que lo acompaña? Recomiendo el encuentro: la habilidad se acredita en el reto y no bloquea conocer al personaje. Hasta decidirlo, ningún personaje nuevo se desbloquea por esta ficha. Véanse WBS 3.4.5.04 y [3.6.5.01](universo.md#36501-mis-sylzei-de-cien-a-mil).
+**Decidido (28/12/2026):** la ficha se anota al cerrar el encuentro, como provisional; lo confirma Presidencia. Hasta esa confirmación, ningún personaje nuevo se desbloquea por esta ficha. Véanse WBS 3.4.5.04 y [3.6.5.01](universo.md#36501-mis-sylzei-de-cien-a-mil).
+
+**Abierto (30/12/2026):** [syn.md](syn.md) sustituye «encuentros» por Syn para conocer Sylzei. Falta confirmar si la ficha del álbum se anota al cerrar el momento Syn.
 
 ## 2. Evolución: ampliar cuando exista una prueba aprobada
 
 **Propuesta.** Usar la [puerta de la Torre](gran-prueba.md) como caso de referencia, no como regla de contenido para todos: pudo abrirse porque hubo práctica; detrás se demuestra lo aprendido. Cada futura transición trae su propia ficha con evidencia que cuenta, regla de acceso a la gran prueba, criterio de superación y referencia de forma aprobada. El progreso narrativo, la disponibilidad de la prueba y la forma ya ganada se conservan por separado. La ayuda no impide continuar la historia; ver la solución no sirve de evidencia de superación de esa fila. Un hueco de diseño no altera la forma ya guardada ni da puntos. Los puntos del juego no redefinen la naturaleza de Syl, Zei y Syn.
 
-**Decisión solicitada:** para una siguiente forma, ¿qué demostración distinta de la de la Torre merece una prueba propia? Sin decisión, se pueden ensayar motores con datos de prueba, no desplegar una transición nueva. Sin tocar reglas ni umbrales vigentes de la Torre.
+**Decidido (28/12/2026):** sí; cada forma nueva trae su propia ficha de demostración (evidencia, acceso, criterio, forma), con la Torre solo como referencia. Sin tocar reglas ni umbrales vigentes de la Torre.
 
 ## 3. Mapa: verificar una conexión cada vez
 
 **Propuesta.** Para cada zona, registrar referencia de lugar, escena de entrada y evidencia que abre el siguiente tramo. Separar que un lugar exista, se intuya en el mapa y esté disponible en Play. Preparar la Biblioteca en gris con el material que ya figure en su [ficha](biblioteca.md); no convertir la tabla de dieciséis paradas en orden obligatorio. No decidir coordenadas, distancias ni rutas de ficción con el código. Si falta guion, voz o arte, mantener descripción de trabajo, texto o cajas según corresponda. Si falta reto, el sustituto en gris no concede puntos (AC-152).
 
-**Decisión solicitada:** aprobar por separado la conexión de salida y el lugar de entrada de cada tramo nuevo; el orden del resto queda abierto. Mar de las Ideas y Abismo del Olvido: no asignar reto, guion ni condición de entrada mientras falten.
+**Decidido (28/12/2026):** sí, por tramos; se aprueba por separado la conexión de salida y el lugar de entrada de cada tramo nuevo y el orden del resto queda abierto. Mar de las Ideas y Abismo del Olvido siguen sin reto, guion ni condición de entrada mientras falten.
 
 ## 4. Retos: validar lo que enseña el gesto
 
@@ -37,7 +41,11 @@ Propuestas para Sylzei Play. No amplían el canon, autorizan publicación ni apr
 | Medir y equilibrar | Usa una comparación para decidir qué pesa más o igual. | Elegir a ojo sin apoyarse en lo que muestra la balanza. |
 | Comprobar la respuesta | Elige un caso nuevo capaz de separar una regla útil de una que falla. | Repetir el ejemplo que ya funcionaba. |
 
-**Decisión solicitada:** revisar primero los contrastes de las tres primeras familias del encargo; no convertirlos en métricas ni decisiones de canon antes de la revisión.
+**Decidido (28/12/2026):** sí; Pedagogía revisa primero los contrastes de las tres primeras familias del encargo antes de medir, sin umbrales nuevos ni cambios de canon.
+
+## 5. Historia del juego
+
+**Decidido (28/12/2026):** el juego cuenta historias paralelas, episodios aparte en el mismo mundo. Está en [universo.md](universo.md#la-historia-del-juego) y el guion de la Biblioteca, aprobado ese día, en [biblioteca-guion.md](biblioteca-guion.md). Esta ficha no añade nada.
 
 ## SDD · Criterios documentales
 
@@ -51,4 +59,4 @@ Estos IDs son locales a esta ficha. No sustituyen criterios del WBS.
 | DOC-04. Los ocho contratos tienen evidencia y contraste. | Pedagogía revisa el gesto frente a un caso que no acredita. | No cambia el motor, el catálogo ni el WBS. |
 | DOC-05. El repositorio puede mostrar esta ficha sin mostrar los libros. | El lector navega las referencias y lee el diff completo. | Solo hay referencias a SDD/repositorio; no hay enlaces de Drive, escenas inéditas, identidades reservadas, ilustraciones ni voces. |
 
-**Entregable:** un documento nuevo. Revisión documental y aceptación por Presidencia pendientes. No requiere un cambio de producto.
+**Entregable:** este documento, con PR propia (2.6.1.01). Respuestas de Presidencia del 28/12/2026 recogidas; la confirmación del álbum queda provisional. No requiere un cambio de producto.
